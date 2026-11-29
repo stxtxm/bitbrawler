@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.10.1',
+    date: '2026-11-29',
+    title: 'fix(idle): preserve offline XP and add content variants (PR #1440)',
+    changes: [
+      '✅ fix(idle): preserve offline XP and add content variants — livré automatiquement apres le merge de la PR #1440.',
+    ],
+  },
+  {
     version: '5.10.0',
     date: '2026-11-29',
     title: 'feat: QA analytics — CI 95% sur fenêtre de combats et seuil d\'alerte explicite (PR #1439)',
