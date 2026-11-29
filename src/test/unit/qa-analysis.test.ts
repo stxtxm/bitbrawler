@@ -28,7 +28,8 @@ import {
   BOSS_DATA_STALE_DAYS,
 } from '../../utils/qa-bot-helpers'
 import { IDLE_CONFIG } from '../../config/idleConfig'
-import { analyze, computeFleetAnalysis } from '../../../scripts/analyze-qa-stats'
+import { analyze, computeFleetAnalysis, characterBuildValid, type RunRecord as QARunRecord } from '../../../scripts/analyze-qa-stats'
+import { getLuckAllocationCap } from '../../utils/statUtils'
 
 // ── Types matching RunRecord from analyze-qa-stats.ts ──
 
@@ -3095,7 +3096,7 @@ describe('QA Recent-Window Alert Analysis (#730)', () => {
     it('alerts on a recent error-rate window instead of the all-time cumulative rate', () => {
       const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
       // Phase 2.3 (#1387): the recent window only carries COMPLETE runs.
-      expect(source).toContain('stats.filter(isRunDataComplete).slice(-RECENT_WINDOW_RUNS)')
+      expect(source).toContain('stats.filter(isBalanceRun).slice(-RECENT_WINDOW_RUNS)')
       expect(source).toContain('recentRuns.filter(isErrorRun)')
       expect(source).toContain('recentRuns.filter(isHalfwayRun)')
     })
@@ -6456,7 +6457,7 @@ describe('QA Data Quality Phase 2.3 (#1387) — analyzer validation', () => {
   it('analyze-qa-stats.ts validates run completeness before inclusion in the analysis', () => {
     const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
     expect(source).toContain('isRunDataComplete')
-    expect(source).toContain('stats.filter(isRunDataComplete)')
+    expect(source).toContain('isRunDataComplete(r) && characterBuildValid(r) !== false')
     expect(source).toContain('incomplete_runs')
     expect(source).toContain('error_patterns_distribution')
   })
@@ -6730,5 +6731,56 @@ describe('fleet_coverage (#1431)', () => {
 
     expect(report.fleet_coverage.missing_members).toEqual(['QA-FRESH', 'QA-MID', 'QA-END'])
     expect(report.issues.some(i => i.includes('Fleet coverage'))).toBe(true)
+  })
+})
+
+
+// ── #1432 QA data contract : character_build_valid + invalid_build_runs ──
+
+function makeCompleteRun(luck: number, name = 'X'): QARunRecord {
+  return {
+    run: 'r',
+    character: name,
+    timestamp: '2026-11-29T00:00:00Z',
+    initial_level: 5,
+    initial_stats: { luck },
+    final_stats: { level: 5, xp: 0, wins: 0, losses: 0 },
+    fights: [{ result: 'victory', xp: 1, fight_duration_ms: 1000 }],
+    errors: [],
+  } as unknown as QARunRecord
+}
+
+describe('character_build_valid (#1432)', () => {
+  const cap = getLuckAllocationCap()
+
+  it('false si luck > cap', () => {
+    expect(characterBuildValid(makeCompleteRun(cap + 1))).toBe(false)
+  })
+
+  it('true si luck <= cap', () => {
+    expect(characterBuildValid(makeCompleteRun(cap))).toBe(true)
+    expect(characterBuildValid(makeCompleteRun(cap - 1))).toBe(true)
+    expect(characterBuildValid(makeCompleteRun(0))).toBe(true)
+  })
+
+  it('null si données manquantes (non exclu)', () => {
+    expect(characterBuildValid(null)).toBeNull()
+    expect(characterBuildValid(undefined)).toBeNull()
+    expect(characterBuildValid({ ...makeCompleteRun(cap), initial_stats: null } as unknown as QARunRecord)).toBeNull()
+    expect(characterBuildValid({ ...makeCompleteRun(cap), initial_stats: {} } as unknown as QARunRecord)).toBeNull()
+    const noLuck = { ...makeCompleteRun(cap), initial_stats: { strength: 10 } } as unknown as QARunRecord
+    expect(characterBuildValid(noLuck)).toBeNull()
+  })
+
+  it('analyze compte invalid_build_runs et exclut ces runs des signaux balance', () => {
+    const report = analyze([makeCompleteRun(cap, 'ok'), makeCompleteRun(cap + 1, 'broken'), makeCompleteRun(cap + 5, 'broken2')])
+    expect(report.invalid_build_runs).toBe(2)
+    expect(report.total_runs).toBe(3)
+  })
+
+  it('un run sans luck (null) n est PAS compté invalid_build_runs', () => {
+    const noLuck = { ...makeCompleteRun(cap), initial_stats: {} } as unknown as QARunRecord
+    const report = analyze([makeCompleteRun(cap, 'ok'), noLuck])
+    expect(report.invalid_build_runs).toBe(0)
   })
 })

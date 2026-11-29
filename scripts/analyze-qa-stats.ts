@@ -19,6 +19,7 @@ import {
   isRunDataComplete,
 } from '../src/utils/qa-bot-helpers.js'
 import { IDLE_CONFIG } from '../src/config/idleConfig'
+import { getLuckAllocationCap } from '../src/utils/statUtils'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -135,7 +136,7 @@ interface FleetCoverage {
   missing_members: string[]
 }
 
-interface RunRecord {
+export interface RunRecord {
   date: string
   run: string
   character: string
@@ -509,6 +510,7 @@ interface AnalysisReport {
   error_runs: number
   empty_runs: number
   incomplete_runs: number  // #1387 Phase 2.3 : runs with data but an incomplete capture (excluded from the analysis)
+  invalid_build_runs: number  // #1432 : runs with luck above getLuckAllocationCap() (excluded from balance signals; null not excluded)
   error_patterns_distribution: Record<string, number>  // #1387 Phase 2.1 : crash-pattern counts across runs
   balance_dashboard: BalanceDashboard  // #1387 Phase 3: win rates by level, loot rates, rebalance signals
   data_freshness: DataFreshness
@@ -1448,6 +1450,24 @@ export function computeFleetAnalysis(runs: RunRecord[]): FleetAnalysis {
   }
 }
 
+/**
+ * #1432 QA data contract : un run est utilisable pour les signaux de balance
+ * si son build est valide. `false` = `luck > getLuckAllocationCap()`,
+ * `true` = `luck <= cap`, `null` = donnée manquante (NON exclu).
+ */
+export function characterBuildValid(run: RunRecord | null | undefined): boolean | null {
+  if (!run || typeof run !== 'object') return null
+  const stats = run.initial_stats
+  if (!stats || typeof stats !== 'object') return null
+  const luck = (stats as Record<string, number>).luck
+  if (typeof luck !== 'number' || !Number.isFinite(luck)) return null
+  return luck <= getLuckAllocationCap()
+}
+
+export function isBalanceRun(r: RunRecord): boolean {
+  return isRunDataComplete(r) && characterBuildValid(r) !== false
+}
+
 export function analyze(stats: RunRecord[]): AnalysisReport {
   const now = new Date().toISOString()
   const data_freshness = computeDataFreshness(stats)
@@ -1457,8 +1477,9 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
   // Phase 2.3 (#1387): runs with combat data but an incomplete capture (missing
   // initial level / final stats) are excluded from the analysis windows —
   // completeness is validated before inclusion.
-  const validRuns = stats.filter(isRunDataComplete)
+  const validRuns = stats.filter(isBalanceRun)
   const incompleteRuns = stats.filter(r => (r.fights?.length ?? 0) > 0 && !isRunDataComplete(r))
+  const invalidBuildRuns = stats.filter(r => characterBuildValid(r) === false)
   const errorPatternsDist: Record<string, number> = {}
   for (const r of stats) {
     for (const p of r.error_patterns ?? []) {
@@ -1643,7 +1664,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     if (signal.severity === 'info') suggestions.push(signal.detail)
     else issues.push(signal.detail)
   }
-  const recentRuns = stats.filter(isRunDataComplete).slice(-RECENT_WINDOW_RUNS)
+  const recentRuns = stats.filter(isBalanceRun).slice(-RECENT_WINDOW_RUNS)
 
   // Fight-type classification (#863, #705, #1303). VOID TITAN emitted as
   // 'pve' is a boss fight; idle fights live in idle_fights[] (legacy runs may
@@ -2427,6 +2448,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     error_runs: errorRuns.length,
     empty_runs: emptyRuns.length,
     incomplete_runs: incompleteRuns.length,
+    invalid_build_runs: invalidBuildRuns.length,
     error_patterns_distribution: errorPatternsDist,
     balance_dashboard: balanceDashboard,
     data_freshness,
