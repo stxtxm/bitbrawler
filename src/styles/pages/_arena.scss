@@ -2050,6 +2050,20 @@
     }
 }
 
+.hall-fame-btn {
+    width: 100%;
+    min-height: 38px;
+    margin: 4px 0 0;
+    font-size: 0.55rem;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+
+    @include mobile {
+        min-height: 36px;
+        font-size: 0.48rem;
+    }
+}
+
 .pvp-feed {
     display: flex;
     flex-direction: column;

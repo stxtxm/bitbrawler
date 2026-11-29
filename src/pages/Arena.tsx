@@ -240,6 +240,7 @@ const Arena = () => {
               {...combat.actionPanelProps}
               onOpenInventory={inventory.openInventoryFiltered}
               pvpHistory={settings.combinedHistory}
+              onViewHallOfFame={() => navigate('/rankings')}
             />
           </>
         )}

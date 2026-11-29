@@ -184,6 +184,15 @@ describe('Arena settings modal', () => {
     expect(stored.claimed).toContain(1)
   })
 
+  it('shows a Hall of Fame button in the PVP tab', async () => {
+    const { getByRole } = renderWithRouter(<Arena />)
+
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('tab', { name: /PVP/ })[0])
+
+    expect(getByRole('button', { name: /HALL OF FAME/i })).toBeInTheDocument()
+  })
+
   it('shows the PvP & defense feed above the fight button with rewards', async () => {
     const { container, getByText, getAllByText } = renderWithRouter(<Arena />)
 

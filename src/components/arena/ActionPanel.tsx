@@ -24,6 +24,8 @@ interface ActionPanelProps {
   tacticalHint?: TacticalHint | null;
   onOpenInventory?: (element?: string) => void;
   pvpHistory?: SettingsLogEntry[];
+  /** Ouvre le Hall of Fame (classement global) depuis l'onglet PVP. */
+  onViewHallOfFame?: () => void;
 }
 
 /**
@@ -45,6 +47,7 @@ export const ActionPanel = memo(function ActionPanel({
   tacticalHint,
   onOpenInventory,
   pvpHistory = [],
+  onViewHallOfFame,
 }: ActionPanelProps) {
   const isPve = pveMode ?? mode !== 'pvp';
   const showTacticalLens = !isPve && tacticalOpponent && tacticalHint && onOpenInventory
@@ -183,6 +186,15 @@ export const ActionPanel = memo(function ActionPanel({
                       : fightsLeft > 0 ? 'FIGHT!' : 'REST NOW'}
             </button>
           </div>
+
+          <button
+            type="button"
+            className="button secondary hall-fame-btn"
+            onClick={onViewHallOfFame}
+            disabled={!onViewHallOfFame}
+          >
+            🏆 HALL OF FAME
+          </button>
         </>
       )}
 
