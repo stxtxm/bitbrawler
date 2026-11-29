@@ -134,9 +134,10 @@ jobs:
             gh issue list --state open --limit 50 --json number,title,labels
 
             Si une issue similaire existe DÉJÀ :
-            - **Ne crée PAS** une nouvelle issue
-            - **Commente** l'issue existante avec les nouvelles données QA
+            - **Ne crée PAS** un doublon de la même issue
+            - **Commente** l'issue existante **seulement s'il y a une nouvelle info ou donnée QA** (nouveau signal, nouveau contrexte, action faite). **Ne re-poste pas** chaque jour le même résumé sans changement, surtout pas sur #1387 ou une autre issue déjà commentée.
             - Si le bug est résolu dans les commits récents → ferme l'issue
+            - **Mais tu DOIS quand même créer UNE nouvelle proposition unique** (non dupliquée) dans le même run, distincte des issues déjà ouvertes — voir section 4.
 
             Issues ouvertes existantes:
             \`\`\`json
@@ -170,7 +171,9 @@ jobs:
 
             ## 4. Actions à réaliser (moins d'issues, plus pertinentes)
 
-            **Qualité > quantité. Maximum 2 nouvelles issues par run** (idéalement 0 ou 1). Crée une issue **seulement** si elle est actionnable et étayée par un signal QA concret, un bug avéré dans les commits/logs, ou une conclusion claire d'une recherche ciblée. Si rien n'est clairement actionnable, **ne crée rien** : un run sans nouvelle issue est un bon run.
+            **Qualité > quantité mais DAILY.** Maximum 2 nouvelles issues par run, mais **AU MOINS 1 nouvelle proposition unique et non dupliquée par run**. Crée toujours **une nouvelle proposition** (titre commençant par \`Proposition:\`) si aucune proposition existante ne couvre exactement ce sujet. Le backlog existant ne dispense pas de produire quelque chose de nouveau : combler la création daily. Ne crée **jamais** un doublon ni une reformulation triviale d'une issue ouverte. Une nouvelle proposition peut être minor (avec /oc) ou majeure (sans /oc + validation humaine).
+
+            En plus de la nouvelle proposition, crée des issues actionnables quand elles sont étayées par un signal QA concret, un bug avéré dans les commits/logs, ou une conclusion claire d'une recherche ciblée.
 
             Pour chaque piste :
             1. Vérifie si une issue similaire existe déjà (liste ci-dessus)
