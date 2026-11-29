@@ -1591,7 +1591,7 @@ describe('QA Bot Overlay Deadlock Contract', () => {
   it('syncAutoMode dismisses open modals before clicking Settings', () => {
     const fn = requireAsyncFunction('syncAutoMode')
     const dismissIdx = fn.indexOf('dismissModals(page)')
-    const settingsClickIdx = fn.indexOf('settingsBtn.click()')
+    const settingsClickIdx = fn.indexOf('settingsBtn.click(')
     expect(dismissIdx).toBeGreaterThan(-1)
     expect(settingsClickIdx).toBeGreaterThan(dismissIdx)
   })

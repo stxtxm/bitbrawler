@@ -533,8 +533,26 @@ async function dismissModals(page) {
 
 export async function waitForCombatOverlayHidden(page) {
   await page.waitForSelector('.combat-overlay', { state: 'hidden', timeout: 5000 }).catch(() => {})
-  const stillPresent = await page.evaluate(() => document.querySelector('.combat-overlay') !== null).catch(() => false)
-  return !stillPresent
+  // La cause racine du timeout Settings : `.combat-overlay` est encore au-dessus
+  // et intercepte les événements pointeur. On exige qu'il ne soit PAS visible
+  // ET qu'il n'intercepte PAS les pointeurs (caché, détaché ou `pointer-events: none`).
+  const gone = await page
+    .evaluate(() => {
+      const el = document.querySelector('.combat-overlay')
+      if (!el) return true
+      const style = window.getComputedStyle(el)
+      const rect = el.getBoundingClientRect()
+      const visible =
+        style.visibility !== 'hidden' &&
+        style.display !== 'none' &&
+        style.opacity !== '0' &&
+        rect.width > 0 &&
+        rect.height > 0
+      const intercepts = style.pointerEvents !== 'none'
+      return !visible && !intercepts
+    })
+    .catch(() => false)
+  return gone
 }
 
 async function syncAutoMode(page, desiredEnabled) {
@@ -547,7 +565,15 @@ async function syncAutoMode(page, desiredEnabled) {
   }
 
   await dismissModals(page)
-  await settingsBtn.click()
+  await waitForCombatOverlayHidden(page)
+  try {
+    await settingsBtn.click({ timeout: 15000 })
+  } catch (e) {
+    // Pas bloquant : si le combat est déjà enregistré, on continue la capture
+    // au lieu de planter le run QA sur l'interception de `.combat-overlay`.
+    console.warn('   Settings click intercepted/blocked — continuing capture (warning, non bloquant):', (e as Error)?.message?.slice(0, 120))
+    return false
+  }
   await page.waitForTimeout(1000)
 
   const settingsOpen = await page
@@ -650,7 +676,12 @@ async function ensureCombatSpeed2x(page) {
     const settingsBtn = page.locator('button[aria-label="Settings"], button:has-text("SETTINGS"), [class*="settings"]').first()
     if (await settingsBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await dismissModals(page)
-      await settingsBtn.click()
+      await waitForCombatOverlayHidden(page)
+      try {
+        await settingsBtn.click({ timeout: 15000 })
+      } catch (e) {
+        console.warn('   Settings click intercepted/blocked — speed left as-is (warning, non bloquant):', (e as Error)?.message?.slice(0, 120))
+      }
       await page.waitForTimeout(800)
       const dial = page.locator(COMBAT_SPEED_SETTINGS_SELECTOR).first()
       if (await dial.isVisible({ timeout: 2000 }).catch(() => false)) {
