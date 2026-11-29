@@ -592,6 +592,16 @@
     text-shadow: 0 0 6px rgba($accent-gold, 0.3);
   }
 
+  .offline-no-gains {
+    font-size: clamp(0.4rem, 0.85cqi, 0.55rem);
+    color: #b9b9c4;
+    margin: 6px 0 10px;
+    padding: 6px 8px;
+    border: 1px dashed rgba(#fff, 0.12);
+    border-radius: 8px;
+    background: rgba(#fff, 0.02);
+  }
+
   .offline-stats {
     display: flex;
     gap: clamp(10px, 2.5vw, 20px);

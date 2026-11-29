@@ -358,6 +358,9 @@ export function useIdleCombat({
           essence: local.essence,
           timeAway,
         })
+      } else {
+        // Toujours afficher la fenêtre de retour, même sans gains.
+        setOfflineGains({ fights, xp, levels, essence, timeAway })
       }
       return
     }
@@ -365,19 +368,20 @@ export function useIdleCombat({
     // ── Fallback: local processing ──
     clearIdleSnapshot()
     const result = runLocalCatchUp(timeAway, currentChar)
-    if (!result) return
+    if (!result) {
+      setOfflineGains({ fights: 0, xp: 0, levels: 0, essence: 0, timeAway })
+      return
+    }
     onCharacterUpdate(result.updatedChar)
     // No onLevelUp here: the WELCOME BACK popup already announces levels
     // gained, and the level-up FX would be hidden behind it anyway.
-    if (result.xp > 0 || result.levels > 0 || result.essence > 0 || result.fights > 0) {
-      setOfflineGains({
-        fights: result.fights,
-        xp: result.xp,
-        levels: result.levels,
-        essence: result.essence,
-        timeAway,
-      })
-    }
+    setOfflineGains({
+      fights: result.fights,
+      xp: result.xp,
+      levels: result.levels,
+      essence: result.essence,
+      timeAway,
+    })
   }, [onCharacterUpdate, runLocalCatchUp])
 
   // On mount: process idle time > 30s and show popup.

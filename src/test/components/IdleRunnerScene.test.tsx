@@ -234,6 +234,17 @@ describe('IdleRunnerScene', () => {
     expect(screen.getByRole('button', { name: /claim rewards/i })).toBeInTheDocument()
   })
 
+  it('shows the return window even with no gains', () => {
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        offlineGains={{ fights: 0, xp: 0, levels: 0, essence: 0, timeAway: 60000 }}
+      />
+    )
+    expect(screen.getByText(/WELCOME BACK/i)).toBeInTheDocument()
+    expect(screen.getByText(/Nothing accumulated this time/i)).toBeInTheDocument()
+  })
+
   it('dismisses the offline popup when clicking CLAIM REWARDS', () => {
     render(
       <IdleRunnerScene

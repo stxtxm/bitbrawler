@@ -470,7 +470,12 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
 
 
       {offlineGains && (
-        <div className="idle-offline-notification" onClick={onClearOfflineGains}>
+        <div
+          className="idle-offline-notification"
+          role="dialog"
+          aria-label="Offline idle summary"
+          onClick={onClearOfflineGains}
+        >
           <div className="offline-glow" />
           <div className="offline-title">
             <span className="offline-title-icon">⚔</span>
@@ -483,6 +488,11 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
           <div className="offline-time">
             ⏰ {formatTimeAway(offlineGains.timeAway)}
           </div>
+          {animatedXp <= 0 && offlineGains.essence <= 0 && offlineGains.fights <= 0 && offlineGains.levels <= 0 ? (
+            <div className="offline-no-gains">
+              Nothing accumulated this time — keep training!
+            </div>
+          ) : null}
           <div className="offline-stats">
             <div className="offline-stat-item">
               <span className="offline-stat-value">+{animatedXp}</span>
