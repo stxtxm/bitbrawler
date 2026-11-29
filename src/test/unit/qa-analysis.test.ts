@@ -6681,3 +6681,54 @@ describe('fleet band violations analysis (#1408)', () => {
     })
   })
 })
+
+describe('fleet_coverage (#1431)', () => {
+  function makeRun(overrides: Partial<RunRecord> = {}): RunRecord {
+    return {
+      date: '2026-11-23T10:00:00.000Z',
+      run: 'r1',
+      character: 'QA-END',
+      fights: [],
+      errors: [],
+      ...overrides,
+    }
+  }
+
+  it('reports full coverage when all 3 bands present in recent window', () => {
+    const runs: RunRecord[] = [
+      makeRun({ run: 'r1', fleet_member: 'QA-FRESH' }),
+      makeRun({ run: 'r2', fleet_member: 'QA-MID' }),
+      makeRun({ run: 'r3', fleet_member: 'QA-END' }),
+    ]
+
+    const report = analyze(runs as never)
+
+    expect(report.fleet_coverage.window_runs).toBe(3)
+    expect(report.fleet_coverage.members).toEqual({ 'QA-FRESH': 1, 'QA-MID': 1, 'QA-END': 1 })
+    expect(report.fleet_coverage.missing_members).toEqual([])
+    expect(report.issues.some(i => i.includes('Fleet coverage'))).toBe(false)
+  })
+
+  it('reports missing band in recent window', () => {
+    const runs: RunRecord[] = [
+      makeRun({ run: 'r1', fleet_member: 'QA-FRESH' }),
+      makeRun({ run: 'r2', fleet_member: 'QA-END' }),
+    ]
+
+    const report = analyze(runs as never)
+
+    expect(report.fleet_coverage.missing_members).toEqual(['QA-MID'])
+    expect(report.issues.some(i => i.includes('Fleet coverage') && i.includes('QA-MID'))).toBe(true)
+  })
+
+  it('reports all bands missing when window has no fleet_member', () => {
+    const runs: RunRecord[] = [
+      makeRun({ run: 'r1', fleet_member: null }),
+    ]
+
+    const report = analyze(runs as never)
+
+    expect(report.fleet_coverage.missing_members).toEqual(['QA-FRESH', 'QA-MID', 'QA-END'])
+    expect(report.issues.some(i => i.includes('Fleet coverage'))).toBe(true)
+  })
+})
