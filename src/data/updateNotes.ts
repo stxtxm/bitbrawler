@@ -8,6 +8,16 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.11.0',
+    date: '2026-11-29',
+    title: 'QA Data Quality campaign — reliable balance signals',
+    changes: [
+      'QA balance reports now verify that recent test runs cover early, mid, and endgame player bands, so balance signals are not skewed by a single bracket.',
+      'Invalid QA character builds are flagged and excluded from balance suggestions, preventing false alerts from broken test characters.',
+      'QA win-rate confidence is now measured over a combat window with an explicit alert threshold, making balance signals clearer and more trustworthy.',
+    ],
+  },
+  {
     version: '5.10.1',
     date: '2026-11-29',
     title: 'fix(idle): preserve offline XP and add content variants (PR #1440)',
