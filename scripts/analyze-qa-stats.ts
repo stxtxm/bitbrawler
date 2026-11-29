@@ -129,6 +129,12 @@ interface FleetAnalysis {
   fleet_band_violations: FleetBandViolationReport[]
 }
 
+interface FleetCoverage {
+  window_runs: number
+  members: Record<string, number>
+  missing_members: string[]
+}
+
 interface RunRecord {
   date: string
   run: string
@@ -558,6 +564,7 @@ interface AnalysisReport {
     boss_win_rate: number | null
   }
   fleet: FleetAnalysis
+  fleet_coverage: FleetCoverage
   issues: string[]
   suggestions: string[]
 }
@@ -2151,6 +2158,25 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
   // --- Shop Real Purchases (#1229) ---
   const shopReal = computeShopRealAnalysis(stats)
   const fleet = computeFleetAnalysis(stats)
+  const recentFleetRuns = stats
+    .slice(-RECENT_WINDOW_RUNS)
+    .filter((r): r is RunRecord & { fleet_member: string } => typeof r.fleet_member === 'string' && r.fleet_member.length > 0)
+  const recentFleetMembers: Record<string, number> = {}
+  for (const r of recentFleetRuns) {
+    recentFleetMembers[r.fleet_member] = (recentFleetMembers[r.fleet_member] ?? 0) + 1
+  }
+  const expectedFleetMembers = ['QA-FRESH', 'QA-MID', 'QA-END']
+  const missingFleetMembers = expectedFleetMembers.filter(m => !recentFleetMembers[m])
+  const fleet_coverage: FleetCoverage = {
+    window_runs: Math.min(RECENT_WINDOW_RUNS, stats.length),
+    members: recentFleetMembers,
+    missing_members: missingFleetMembers,
+  }
+  if (missingFleetMembers.length > 0) {
+    issues.push(
+      `Fleet coverage: ${missingFleetMembers.join(', ')} missing in the last ${fleet_coverage.window_runs} runs (window ${RECENT_WINDOW_RUNS}) — cohort-level readings may be misleading.`,
+    )
+  }
 
   // --- Idle Analysis ---
   // Collect idle fights from both structured idle_fights[] (new) and legacy idle_runner (backward compat)
@@ -2449,6 +2475,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     streak_analysis: streakAnalysis,
     fight_type_breakdown: fightTypeBreakdown,
     fleet,
+    fleet_coverage,
     issues,
     suggestions,
   }
@@ -2700,6 +2727,21 @@ function printReport(report: AnalysisReport): void {
   for (const tw of report.trends) {
     const winColor = tw.win_rate > 0.5 ? green : red
     console.log(`  ${tw.label.padEnd(10)} ${tw.count}runs  ${winColor}${fmtPct(tw.win_rate)}${reset}  ${tw.avg_fights.toFixed(1)} fights/run  ${tw.avg_level !== null ? `lvl ${tw.avg_level.toFixed(1)}` : 'lvl N/A'}  ${report.avg_xp_per_fight.toFixed(0)} XP/f  ${fmtSec(tw.avg_duration_ms)}`)
+  }
+  console.log('')
+
+  console.log(`  ── ${bold}Fleet Coverage (last ${report.fleet_coverage.window_runs} runs)${reset} ──`)
+  const fc = report.fleet_coverage
+  console.log(`  Runs with fleet: ${report.fleet.runs_with_fleet}`)
+  if (Object.keys(fc.members).length > 0) {
+    console.log(`  Members:        ${Object.entries(fc.members).map(([k, v]) => `${k}=${v}`).join(', ')}`)
+  } else {
+    console.log('  Members:        none')
+  }
+  if (fc.missing_members.length > 0) {
+    console.log(`  ${yellow}Missing bands:${reset} ${fc.missing_members.join(', ')}`)
+  } else {
+    console.log(`  ${green}All bands present (QA-FRESH, QA-MID, QA-END)${reset}`)
   }
   console.log('')
 
