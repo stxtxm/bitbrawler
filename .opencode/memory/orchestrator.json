@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-08-03T20:40:00Z",
+  "last_session": "2026-11-29T13:30:00Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 605,
@@ -47,6 +47,20 @@
       ],
       "issues_encountered": [],
       "lesson": ""
+    },
+    {
+      "session": "2026-11-29T13:30:00Z",
+      "parent_issue": 1432,
+      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
+        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
+        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
+      ],
+      "issues_encountered": [],
+      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
     },
     {
       "session": "2026-08-03T20:40:00Z",
