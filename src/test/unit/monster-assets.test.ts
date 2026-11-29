@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { MONSTER_ASSETS, MONSTER_PALETTES } from '../../data/monsterAssets';
+import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 13 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(13);
+  it('defines exactly 15 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(15);
   });
 
   it('has unique IDs', () => {
@@ -18,7 +19,7 @@ describe('Monster assets', () => {
     });
   });
 
-  it('elements are spread across the 8 monsters', () => {
+  it('elements are spread across the monster roster', () => {
     const elements = MONSTER_ASSETS.map(m => m.element);
     expect(elements).toContain('wind');
     expect(elements).toContain('earth');
@@ -78,7 +79,7 @@ describe('Monster assets', () => {
 
   it('new monsters have valid level restrictions', () => {
     const restricted = MONSTER_ASSETS.filter(m =>
-      ['slime', 'wolf', 'skeleton', 'chimera', 'dragon_spawn', 'cinder_imp', 'lava_hound', 'magma_golem'].includes(m.id)
+      ['slime', 'wolf', 'skeleton', 'chimera', 'dragon_spawn', 'cinder_imp', 'lava_hound', 'magma_golem', 'crystal_stag', 'void_mantis'].includes(m.id)
     );
     restricted.forEach(m => {
       expect(m.minLevel).toBeDefined();
@@ -187,5 +188,10 @@ describe('Monster assets', () => {
     // Tier order: cinder_imp < lava_hound < magma_golem
     expect(lavaHound.minLevel!).toBeGreaterThan(cinderImp.minLevel!);
     expect(magmaGolem.minLevel!).toBeGreaterThan(lavaHound.minLevel!);
+  });
+
+  it('adds crystal and void variants to their corresponding biome pools', () => {
+    expect(getBiomeMonsterPool('mountain')).toContain('crystal_stag');
+    expect(getBiomeMonsterPool('abyssal')).toContain('void_mantis');
   });
 });

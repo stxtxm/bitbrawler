@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 148 items', () => {
-    expect(ITEM_ASSETS.length).toBe(148);
+  it('defines 151 items', () => {
+    expect(ITEM_ASSETS.length).toBe(151);
   });
 
   it('assigns unlock levels up to 99', () => {
@@ -125,5 +125,11 @@ describe('Item assets', () => {
   it('covers all 6 elements across items', () => {
     const elements = ITEM_ASSETS.filter((i) => i.element).map((i) => i.element);
     expect(new Set(elements).size).toBeGreaterThanOrEqual(6);
+  });
+
+  it('includes the new glacier, astral, and void equipment variants', () => {
+    expect(ITEM_ASSETS.find((item) => item.id === 'glacier_rapier')?.requiredLevel).toBe(25);
+    expect(ITEM_ASSETS.find((item) => item.id === 'astral_plate')?.requiredLevel).toBe(50);
+    expect(ITEM_ASSETS.find((item) => item.id === 'voidheart_talisman')?.requiredLevel).toBe(99);
   });
 });

@@ -70,7 +70,7 @@ export const OFFLINE_FIGHTS_PER_DAY = 120
 export const IDLE_SWEEP_WINDOW_MS = 12 * 60 * 1000
 const MAX_IDLE_FIGHTS = 50
 const DAY_MS = 24 * 60 * 60 * 1000
-const MONSTER_IDS = ['GOBLIN', 'OGRE', 'WRAITH', 'SLIME', 'SKELETON', 'BAT', 'SPIDER']
+const MONSTER_IDS = ['GOBLIN', 'OGRE', 'WRAITH', 'SLIME', 'SKELETON', 'BAT', 'SPIDER', 'CRYSTAL_STAG', 'VOID_MANTIS']
 
 interface MonsterDef {
   id: string
@@ -87,6 +87,8 @@ const MONSTER_DEFS: Record<string, MonsterDef> = {
   SKELETON: { id: 'SKELETON', name: 'Skeleton', statMultiplier: 1.1, baseStats: { strength: 7, vitality: 5, dexterity: 4, luck: 2, intelligence: 3, focus: 4 } },
   BAT: { id: 'BAT', name: 'Bat', statMultiplier: 0.7, baseStats: { strength: 3, vitality: 2, dexterity: 6, luck: 4, intelligence: 1, focus: 2 } },
   SPIDER: { id: 'SPIDER', name: 'Spider', statMultiplier: 0.9, baseStats: { strength: 5, vitality: 4, dexterity: 5, luck: 3, intelligence: 2, focus: 3 } },
+  CRYSTAL_STAG: { id: 'CRYSTAL_STAG', name: 'Crystal Stag', statMultiplier: 1.15, baseStats: { strength: 7, vitality: 7, dexterity: 6, luck: 4, intelligence: 5, focus: 6 } },
+  VOID_MANTIS: { id: 'VOID_MANTIS', name: 'Void Mantis', statMultiplier: 1.25, baseStats: { strength: 8, vitality: 4, dexterity: 9, luck: 5, intelligence: 5, focus: 7 } },
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -446,11 +448,9 @@ async function processCharacter(
       nowMs,
     )
     if (claimed <= 0) {
-      await supabase.from('characters').update({ last_idle_check: now }).eq('id', candidate.id)
       return { updated: null, fights: 0, xp: 0, levels: 0, essence: 0, dailyEssence: 0 }
     }
     const updates = {
-      last_idle_check: now,
       essence: claimedChar.essence,
       last_daily_essence_claim: claimedChar.lastDailyEssenceClaim,
     }
@@ -637,11 +637,14 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const result = await processCharacter(candidate, supabase)
 
     const nowStr = new Date().toISOString()
+    const responseIdleCheck = result.fights > 0 || candidate.lastCheck <= 0
+      ? nowStr
+      : new Date(candidate.lastCheck).toISOString()
     const updatedPayload = result.updated
-      ? toClientResponse(result.updated, nowStr)
+      ? toClientResponse(result.updated, responseIdleCheck)
       : result.conflict
         ? null
-        : toClientResponse(candidate.char, nowStr)
+        : toClientResponse(candidate.char, responseIdleCheck)
 
     res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({

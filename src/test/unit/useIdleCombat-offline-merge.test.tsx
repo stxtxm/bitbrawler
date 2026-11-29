@@ -167,6 +167,60 @@ describe('useIdleCombat — offline server merge keeps a coherent level/XP pair'
     expect(merged.essence).toBe(20);
   });
 
+  it('preserves the offline watermark when a short absence earns no fight', async () => {
+    const lastIdleCheck = Date.now() - 5 * 60_000;
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        updated: {
+          level: 5,
+          experience: 4800,
+          maxHp: 180,
+          hp: 180,
+          essence: 12,
+          lastIdleCheck: new Date(lastIdleCheck).toISOString(),
+        },
+        fights: 0,
+        xp: 0,
+        levels: 0,
+        essence: 0,
+      }),
+    }));
+
+    const onCharacterUpdate = vi.fn();
+    const onSyncCharacter = vi.fn();
+    renderHook(() =>
+      useIdleCombat({
+        character: makeCharacter({
+          lastActive: Date.now() - 60_000,
+          lastIdleCheck,
+        }),
+        isPaused: true,
+        onCharacterUpdate,
+        onSyncCharacter,
+      }),
+    );
+
+    await act(async () => {});
+    await act(async () => {});
+
+    const updated = onCharacterUpdate.mock.calls
+      .map((call: unknown[]) => call[0] as Character)
+      .find((char) => char.experience === 4800);
+    expect(updated?.lastIdleCheck).toBe(lastIdleCheck);
+
+    const visibilityDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    try {
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+      const lastSync = onSyncCharacter.mock.calls[onSyncCharacter.mock.calls.length - 1]?.[0] as Character | undefined;
+      expect(lastSync?.lastIdleCheck).toBe(lastIdleCheck);
+    } finally {
+      if (visibilityDescriptor) Object.defineProperty(document, 'visibilityState', visibilityDescriptor);
+      else Reflect.deleteProperty(document, 'visibilityState');
+    }
+  });
+
   it.each([
     ['NaN', Number.NaN],
     ['an unparsable string', 'not-a-date' as unknown as number],

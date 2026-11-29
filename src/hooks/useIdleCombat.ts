@@ -259,6 +259,10 @@ export function useIdleCombat({
   const processOfflineOnServer = useCallback(async (timeAway: number) => {
     const currentChar = charRef.current
     if (!currentChar || !currentChar.id) return
+    const idleCheckStart = toFiniteTimestamp(currentChar.lastIdleCheck)
+      || toFiniteTimestamp(currentChar.lastActive)
+    const idleTimeSinceCheck = idleCheckStart > 0 ? Date.now() - idleCheckStart : timeAway
+    const offlineTimeToProcess = Math.max(timeAway, idleTimeSinceCheck)
 
     const snapshot = loadIdleSnapshot()
 
@@ -316,7 +320,9 @@ export function useIdleCombat({
         idleMaxStreak: Math.max(currentChar.idleMaxStreak ?? 0, server.idleMaxStreak ?? 0),
         idleTotalKills: Math.max(currentChar.idleTotalKills ?? 0, server.idleTotalKills ?? 0),
         idleTotalXp: Math.max(currentChar.idleTotalXp ?? 0, server.idleTotalXp ?? 0),
-        lastIdleCheck: Date.now(),
+        lastIdleCheck: toFiniteTimestamp(server.lastIdleCheck)
+          || toFiniteTimestamp(currentChar.lastIdleCheck)
+          || Date.now(),
         lastActive: Date.now(),
       }
       onCharacterUpdate(updatedChar)
@@ -348,7 +354,7 @@ export function useIdleCombat({
       // Serveur a répondu mais sans rien créditer (ex. last_idle_check déjà
       // avancé ou conflit) : ne pas renvoyer 0 silencieusement. On rejoue le
       // rattrapage local avec le temps réel d'absence.
-      const local = runLocalCatchUp(timeAway, currentChar)
+      const local = runLocalCatchUp(offlineTimeToProcess, currentChar)
       if (local && (local.xp > 0 || local.levels > 0 || local.essence > 0 || local.fights > 0)) {
         onCharacterUpdate(local.updatedChar)
         setOfflineGains({
@@ -367,7 +373,7 @@ export function useIdleCombat({
 
     // ── Fallback: local processing ──
     clearIdleSnapshot()
-    const result = runLocalCatchUp(timeAway, currentChar)
+    const result = runLocalCatchUp(offlineTimeToProcess, currentChar)
     if (!result) {
       setOfflineGains({ fights: 0, xp: 0, levels: 0, essence: 0, timeAway })
       return
@@ -858,7 +864,7 @@ export function useIdleCombat({
     setIdleXpGained(prev => prev + totalXpGained)
   }, [onCharacterUpdate, onSyncCharacter, onLevelUp])
 
-  // Visibility change → track background time, sync watermarks on hide,
+  // Visibility change → track background time and persist watermarks on hide,
   // catch up missed fights on return (short gaps not handled by server).
   useEffect(() => {
     const handleVisibility = () => {
@@ -883,7 +889,7 @@ export function useIdleCombat({
         const now = Date.now()
         onSyncCharacter?.({
           ...currentChar,
-          lastIdleCheck: now,
+          lastIdleCheck: toFiniteTimestamp(currentChar.lastIdleCheck) || now,
           lastActive: now,
         } as Character)
       } else if (document.visibilityState === 'visible') {
