@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -29,6 +29,26 @@ const NEW_GRADIENT_PALETTE: Record<number, string> = {
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
+  crystal_stag: {
+    0: 'transparent',
+    1: '#183447',
+    2: '#397b91',
+    3: '#70b7c8',
+    4: '#b8e4df',
+    5: '#72f0da',
+    6: '#f5f8ff',
+    7: '#ffffff',
+  },
+  void_mantis: {
+    0: 'transparent',
+    1: '#25143d',
+    2: '#49236c',
+    3: '#7934a3',
+    4: '#b148b9',
+    5: '#e65e9c',
+    6: '#71f4d0',
+    7: '#ffffff',
+  },
   sunfang: NEW_GRADIENT_PALETTE,
   mossling: NEW_GRADIENT_PALETTE,
   goblin: {
@@ -506,6 +526,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,1,2,3,3,3,3,3,3,3,3,2,1,0,0],
       [0,0,0,1,2,2,2,2,2,2,2,2,1,0,0,0],
       [0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0],
+    ],
+  },
+  {
+    id: 'crystal_stag',
+    name: 'Crystal Stag',
+    element: 'light',
+    specialty: 'Prismatic Charge',
+    baseStats: { strength: 8, vitality: 9, dexterity: 6, luck: 5, intelligence: 5, focus: 7, hp: 78 },
+    growthRates: { strength: 1.4, vitality: 1.7, dexterity: 0.8, luck: 0.6, intelligence: 0.9, focus: 1.1 },
+    palette: MONSTER_PALETTES.crystal_stag,
+    minLevel: 24,
+    maxLevel: 45,
+    pixels: [
+      [0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0],
+      [0,0,1,3,1,0,0,0,0,0,1,3,1,0,0,0],
+      [0,0,0,1,3,1,0,0,0,1,3,1,0,0,0,0],
+      [0,0,0,0,1,3,1,1,1,3,1,0,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,1,2,3,4,3,2,1,0,0,0,0,0],
+      [0,0,0,1,2,3,4,6,4,3,2,1,0,0,0,0],
+      [0,0,0,1,2,3,4,4,4,3,2,1,0,0,0,0],
+      [0,0,0,0,1,2,3,3,3,2,1,0,0,0,0,0],
+      [0,0,1,1,2,2,3,3,3,2,2,1,1,0,0,0],
+      [0,1,2,2,2,2,2,3,2,2,2,2,2,1,0,0],
+      [0,1,2,3,2,2,2,2,2,2,2,3,2,1,0,0],
+      [0,0,1,2,2,2,1,0,0,1,2,2,1,0,0,0],
+      [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+      [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'void_mantis',
+    name: 'Void Mantis',
+    element: 'dark',
+    specialty: 'Rift Cleave',
+    baseStats: { strength: 9, vitality: 5, dexterity: 12, luck: 7, intelligence: 6, focus: 8, hp: 64 },
+    growthRates: { strength: 1.5, vitality: 0.7, dexterity: 2.1, luck: 1.0, intelligence: 1.0, focus: 1.2 },
+    palette: MONSTER_PALETTES.void_mantis,
+    minLevel: 32,
+    maxLevel: 50,
+    pixels: [
+      [0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0],
+      [0,0,0,1,3,1,0,0,0,0,1,3,1,0,0,0],
+      [0,0,1,3,4,3,1,0,0,1,3,4,3,1,0,0],
+      [0,1,3,4,6,4,3,1,1,3,4,6,4,3,1,0],
+      [1,3,3,4,4,3,3,1,1,3,3,4,4,3,3,1],
+      [0,1,2,2,3,3,3,2,2,3,3,3,2,2,1,0],
+      [0,0,1,2,3,4,3,2,2,3,4,3,2,1,0,0],
+      [0,0,0,1,3,5,3,1,1,3,5,3,1,0,0,0],
+      [0,0,1,2,3,3,2,1,1,2,3,3,2,1,0,0],
+      [0,1,2,2,3,2,1,0,0,1,2,3,2,2,1,0],
+      [1,2,2,3,2,1,0,0,0,0,1,2,3,2,2,1],
+      [0,1,2,3,1,0,0,0,0,0,0,1,3,2,1,0],
+      [0,0,1,3,1,0,0,0,0,0,0,1,3,1,0,0],
+      [0,0,1,2,1,0,0,0,0,0,0,1,2,1,0,0],
+      [0,0,1,1,0,0,0,0,0,0,0,0,1,1,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },
 ];

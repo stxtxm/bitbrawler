@@ -1399,6 +1399,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,4,0,0,0],[0,0,0,4,8,0,0,0],[0,0,4,8,8,0,0,0],[0,0,0,4,8,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
+    { id: 'glacier_rapier', name: 'Glacier Rapier', slot: 'weapon', rarity: 'epic', stats: { strength: 7, dexterity: 5 }, element: 'water', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,7,0,0,0],[0,0,7,6,7,0,0,0],[0,0,0,7,7,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 30, items: [
     { id: 'guardian_helm', name: 'Guardian Helm', slot: 'armor', rarity: 'rare', stats: { vitality: 5, hp: 15 }, element: 'earth', pixels: [
@@ -1452,6 +1456,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'primordial_plate', name: 'Primordial Plate', slot: 'armor', rarity: 'legendary', stats: { vitality: 10, strength: 5, hp: 25 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,3,3,0,0,3,3,0],[3,3,4,3,3,4,3,3],[3,3,3,3,3,3,3,3],
       [3,3,3,3,3,3,3,3],[0,3,3,4,4,3,3,0],[0,0,3,3,3,3,0,0],[0,0,0,3,3,0,0,0],
+    ]},
+    { id: 'astral_plate', name: 'Astral Plate', slot: 'armor', rarity: 'legendary', stats: { vitality: 11, hp: 28, focus: 4 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,7,4,4,7,4,4],[4,4,4,7,7,4,4,4],
+      [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
   ]},
   { level: 60, items: [
@@ -1542,6 +1550,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'gods_tear', name: 'God\'s Tear', slot: 'accessory', rarity: 'legendary', stats: { strength: 8, vitality: 8, dexterity: 8, luck: 8, intelligence: 8, focus: 8, hp: 20 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,4,4,0,0,0],[0,0,4,7,7,4,0,0],[0,4,7,7,7,7,4,0],
       [0,4,7,7,7,7,4,0],[0,0,4,7,7,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,4,0,0,0],
+    ]},
+    { id: 'voidheart_talisman', name: 'Voidheart Talisman', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 12, focus: 10, luck: 8 }, element: 'dark', pixels: [
+      [0,0,0,0,8,0,0,0],[0,0,0,8,8,8,0,0],[0,0,8,8,6,8,8,0],[0,8,8,6,8,6,8,8],
+      [0,8,8,8,8,8,8,8],[0,0,8,8,8,8,8,0],[0,0,0,8,8,8,0,0],[0,0,0,0,8,0,0,0],
     ]},
   ]},
 ];

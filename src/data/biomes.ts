@@ -3,7 +3,7 @@ import { MONSTER_ASSETS, MonsterId } from './monsterAssets';
 
 export type BiomeId = 'plains' | 'volcanic' | 'mountain' | 'abyssal' | 'eclipse';
 
-const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf'];
+const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag'];
 
 export type BiomeDef = {
   id: BiomeId;
@@ -16,8 +16,8 @@ export type BiomeDef = {
 };
 
 const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp'];
-const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith'];
-const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem'];
+const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis'];
+const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis'];
 const PLAINS_MONSTER_POOL: MonsterId[] = MONSTER_ASSETS
   .filter((monster) => !VOLCANIC_MONSTER_POOL.includes(monster.id))
   .map((monster) => monster.id);

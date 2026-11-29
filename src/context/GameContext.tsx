@@ -1178,7 +1178,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const updatedChar = normalizeCharacter({
           ...activeCharacter,
           ...data.updated,
-          lastIdleCheck: Date.now(),
+          lastIdleCheck: toFiniteTimestamp(data.updated.lastIdleCheck)
+            || toFiniteTimestamp(activeCharacter.lastIdleCheck)
+            || Date.now(),
           lastActive: Date.now(),
           essence: (activeCharacter.essence ?? 0) + essenceDelta,
         })
