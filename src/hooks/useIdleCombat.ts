@@ -140,7 +140,7 @@ export function useIdleCombat({
   const killsRef = useRef(totalKills)
   const idleXpRef = useRef(idleTotalXp)
   const effIntervalRef = useRef<number>(IDLE_CONFIG.TIMER_INTERVAL)
-  const xpBonusRef = useRef<number>(0)
+  const xpBonusRef = useRef<number>(1)
   const xpPerMinuteRef = useRef<number>(0)
   const xpRatePerSecRef = useRef<number>(0)
   const backgroundStartRef = useRef<number>(0)
@@ -208,7 +208,7 @@ export function useIdleCombat({
         const won = result.winner === 'attacker'
 
         const baseXp = calculateOfflineIdleXp(won, char.level)
-        const xpBonus = xpBonusRef.current - 1
+        const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
@@ -342,6 +342,22 @@ export function useIdleCombat({
 
       if (xp > 0 || levels > 0 || essence > 0 || fights > 0) {
         setOfflineGains({ fights, xp, levels, essence, timeAway })
+        return
+      }
+
+      // Serveur a répondu mais sans rien créditer (ex. last_idle_check déjà
+      // avancé ou conflit) : ne pas renvoyer 0 silencieusement. On rejoue le
+      // rattrapage local avec le temps réel d'absence.
+      const local = runLocalCatchUp(timeAway, currentChar)
+      if (local && (local.xp > 0 || local.levels > 0 || local.essence > 0 || local.fights > 0)) {
+        onCharacterUpdate(local.updatedChar)
+        setOfflineGains({
+          fights: local.fights,
+          xp: local.xp,
+          levels: local.levels,
+          essence: local.essence,
+          timeAway,
+        })
       }
       return
     }
@@ -546,7 +562,7 @@ export function useIdleCombat({
 
         // Calculate XP with bonuses
         const baseXp = calculateIdleXp(won, running.level)
-        const xpBonus = xpBonusRef.current - 1
+        const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
@@ -763,7 +779,7 @@ export function useIdleCombat({
         const won = result.winner === 'attacker'
 
         const baseXp = calculateOfflineIdleXp(won, char.level)
-        const xpBonus = xpBonusRef.current - 1
+        const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
@@ -898,10 +914,7 @@ export function useIdleCombat({
     return () => {
       const currentChar = charRef.current
       if (currentChar) {
-        onSyncCharacter?.({
-          ...currentChar,
-          lastIdleCheck: Date.now(),
-        } as Character)
+        onSyncCharacter?.(currentChar as Character)
       }
       clearPhaseTimers()
       if (timerRef.current) {
