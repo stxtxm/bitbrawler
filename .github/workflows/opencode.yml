@@ -403,7 +403,7 @@ jobs:
         run: |
           ISSUE_BODY=$(cat /tmp/prompt.txt)
           ISSUE_TITLE=$(cat /tmp/issue-title.txt)
-          ISSUE_LABELS=$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.[].name] | join(",")' 2>/dev/null || echo "")
+          ISSUE_LABELS=$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | join(",")' 2>/dev/null || echo "")
 
           IS_PROPOSAL=false
           IS_COMPLEX=false
