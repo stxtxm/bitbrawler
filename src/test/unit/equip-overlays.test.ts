@@ -1465,6 +1465,7 @@ describe('equipment overlays v4 — chunky fitted gear', () => {
     const torso = out.grid.slice(25, 36).flat();
     expect(torso.some((c) => c === TRIM_INDEX || c === TRIM_DARK || c === TRIM_LIGHT)).toBe(true);
     expect(torso).toContain(FIELD_INDEX);
+    expect(torso).toContain(FIELD_DARK);
     const waist = out.grid.slice(33, 36).flat();
     expect(waist.some((c) => c === TINT2_INDEX || c === TINT2_DARK || c === TINT2_LIGHT)).toBe(true);
     // the tinted band is a torso layer: it never leaks onto the legs

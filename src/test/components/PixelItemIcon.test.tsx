@@ -8,7 +8,7 @@ describe('PixelItemIcon', () => {
     const { container } = render(
       <PixelItemIcon pixels={ITEM_ASSETS[0].pixels} size={24} />
     );
-    expect(container.querySelector('svg')).not.toBeNull();
+    expect(container.querySelector('svg')).toHaveClass('pixel-item-icon');
     expect(container.querySelectorAll('rect').length).toBeGreaterThan(0);
   });
 

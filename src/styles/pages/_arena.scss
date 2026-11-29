@@ -1397,6 +1397,13 @@
     z-index: 0;
 }
 
+.scene-pvp-center .pixel-character {
+    filter:
+        drop-shadow(0 3px 0 rgba(0, 0, 0, 0.78))
+        drop-shadow(0 0 8px rgba(255, 204, 0, 0.18));
+    image-rendering: pixelated;
+}
+
 .scene-low-perf .scene-ground-shadow {
     height: 4px;
 }

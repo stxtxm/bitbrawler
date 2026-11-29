@@ -900,6 +900,20 @@ function paintChest(grid: SpriteGrid, torso: Box, cx: number): void {
       if (row[x] === FIELD_INDEX) row[x] = TINT2_INDEX;
     }
   }
+  // Darken the outer plate pixels to give the breastplate a crisp, pixel-art
+  // silhouette instead of leaving its broad center color flat.
+  for (let y = armorTop + 2; y < bandTop; y++) {
+    const row = grid[y];
+    if (!row) continue;
+    const plateXs = row.flatMap((cell, x) =>
+      cell === FIELD_INDEX || cell === FIELD_LIGHT ? [x] : [],
+    );
+    if (plateXs.length < 4) continue;
+    const left = plateXs[0];
+    const right = plateXs[plateXs.length - 1];
+    if (row[left] === FIELD_INDEX) row[left] = FIELD_DARK;
+    if (row[right] === FIELD_INDEX) row[right] = FIELD_DARK;
+  }
 }
 
 function stampHeadgear(grid: SpriteGrid, item: PixelItemAsset, head: Box, faceCx: number): void {

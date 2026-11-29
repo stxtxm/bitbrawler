@@ -20,7 +20,7 @@ export const PixelItemIcon: React.FC<PixelItemIconProps> = ({
 
   return (
     <svg
-      className={className}
+      className={['pixel-item-icon', className].filter(Boolean).join(' ')}
       width={renderedSize}
       height={renderedSize}
       viewBox={`0 0 ${ITEM_PIXEL_GRID_SIZE} ${ITEM_PIXEL_GRID_SIZE}`}
