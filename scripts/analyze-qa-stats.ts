@@ -501,7 +501,7 @@ interface BalanceDashboard {
   rebalance_signals: RebalanceSignal[]
 }
 
-interface AnalysisReport {
+export interface AnalysisReport {
   generated_at: string
   total_runs: number
   total_fights: number
@@ -517,6 +517,7 @@ interface AnalysisReport {
   recent_fight_coverage: number
   combat_yield: CombatYield
   win_rate_ci95: number | null
+  win_rate_ci95_runs: number | null
   character_type_breakdown: CharacterTypeBreakdown
   persistent_level_distribution: Record<string, number>
   win_rate: number
@@ -607,7 +608,12 @@ function median(values: number[]): number {
 
 // Alert windows: issues/suggestions use a recent window so stale all-time
 // cumulative data (e.g. pre-fix eras) does not keep triggering alerts (#730).
-const RECENT_WINDOW_RUNS = 30
+export const RECENT_WINDOW_RUNS = 30
+export const RECENT_WINDOW_FIGHTS = 150
+// CI de Wilson-normal à 95 % sur une proportion 50 % : 1.96 * sqrt(0.25 / n) * 100.
+// Avec RECENT_WINDOW_FIGHTS=150 combats, CI ≈ 8 pts ; on alerte au-delà de 10 pts
+// pour signaler une fenêtre trop petite/imprécise pour piloter la balance.
+export const WIN_RATE_CI_ALERT_PTS = 10
 const RECENT_IDLE_RUNS = 15
 
 const LOOT_DELTA_WINDOW_RUNS = 150
@@ -1414,11 +1420,27 @@ function computeCombatYield(runs: RunRecord[]): CombatYield {
   }
 }
 
+function isResultFight(fight: FightRecord): boolean {
+  return typeof fight.result === 'string' && fight.result.length > 0
+}
+
+export function selectRecentFightsByCount(runs: RunRecord[], fightCount: number): FightRecord[] {
+  if (fightCount <= 0) return []
+  const selected: FightRecord[] = []
+  for (let i = runs.length - 1; i >= 0 && selected.length < fightCount; i--) {
+    const fights = (runs[i].fights ?? []).filter(isResultFight)
+    for (let j = fights.length - 1; j >= 0 && selected.length < fightCount; j--) {
+      selected.push(fights[j])
+    }
+  }
+  return selected.reverse()
+}
+
 // Half-width of the 95% normal approximation on a 50% win rate, expressed in
 // percentage points: 1.96 * sqrt(0.25 / n) * 100. A fixed fight threshold
 // cannot tell an actionable window from a noisy one (#1329).
-function computeWinRateCi95(fights: FightRecord[]): number | null {
-  const n = fights.filter(f => typeof f.result === 'string' && f.result.length > 0).length
+export function computeWinRateCi95(fights: FightRecord[]): number | null {
+  const n = fights.filter(isResultFight).length
   if (n === 0) return null
   return Math.round(196 * Math.sqrt(0.25 / n))
 }
@@ -1698,16 +1720,19 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
   // actionable when the window actually holds combat data. #1329 replaces the
   // fixed coverage threshold (structurally unreachable: 5 fights/day × 3 days =
   // 15) with the win-rate confidence interval and the combat yield, both of
-  // which name the actionable cause.
+  // which name the actionable cause. #1433 computes the CI on a fight window
+  // (RECENT_WINDOW_FIGHTS) so the alert reflects actual sample size.
   const recentRawRuns = stats.slice(-RECENT_WINDOW_RUNS)
   const recent_fight_coverage = recentRawRuns.reduce((s, r) => s + (r.fights?.length ?? 0), 0)
   const combat_yield = computeCombatYield(recentRawRuns)
-  const recentResultFights = recentRawRuns
+  const recentResultFightsRuns = recentRawRuns
     .flatMap(r => r.fights ?? [])
-    .filter(f => typeof f.result === 'string' && f.result.length > 0)
+    .filter(isResultFight)
+  const recentResultFights = selectRecentFightsByCount(stats, RECENT_WINDOW_FIGHTS)
   const win_rate_ci95 = computeWinRateCi95(recentResultFights)
-  if (win_rate_ci95 !== null && win_rate_ci95 > 15) {
-    issues.push(`QA window imprecise: ${recentResultFights.length} fights over last ${recentRawRuns.length} runs (95% CI ±${win_rate_ci95} pts) — balance signals unreliable`)
+  const win_rate_ci95_runs = computeWinRateCi95(recentResultFightsRuns)
+  if (win_rate_ci95 !== null && win_rate_ci95 > WIN_RATE_CI_ALERT_PTS) {
+    issues.push(`QA window imprecise: ${recentResultFights.length} fights in last ${RECENT_WINDOW_FIGHTS}-fight window (${recentRawRuns.length} recent runs, 95% CI ±${win_rate_ci95} pts) — balance signals unreliable`)
   }
   if (combat_yield.yield_rate < 0.75) {
     const dominantSkip = Object.entries(combat_yield.skip_reasons).sort((a, b) => b[1] - a[1])[0]
@@ -2455,6 +2480,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     recent_fight_coverage,
     combat_yield,
     win_rate_ci95,
+    win_rate_ci95_runs,
     character_type_breakdown: characterTypeBreakdown,
     persistent_level_distribution: persistentLevelDist,
     win_rate: Math.round(winRate * 1000) / 1000,
@@ -2527,7 +2553,10 @@ function printReport(report: AnalysisReport): void {
   console.log(`        ${bold}Fights in recent window:${reset} ${report.recent_fight_coverage} (min ${MIN_RECENT_FIGHTS} for reliable signals)`)
   console.log(`        ${bold}Combat yield:${reset} ${report.combat_yield.executed}/${report.combat_yield.attempted} attempts (${(report.combat_yield.yield_rate * 100).toFixed(0)}%), ${report.combat_yield.fights_per_run.toFixed(1)} fights/run`)
   if (report.win_rate_ci95 !== null) {
-    console.log(`        ${bold}Win-rate 95% CI:${reset} ±${report.win_rate_ci95} pts`)
+    console.log(`        ${bold}Win-rate 95% CI (${RECENT_WINDOW_FIGHTS} fights):${reset} ±${report.win_rate_ci95} pts`)
+  }
+  if (report.win_rate_ci95_runs !== null) {
+    console.log(`        ${bold}Win-rate 95% CI (${RECENT_WINDOW_RUNS} runs):${reset} ±${report.win_rate_ci95_runs} pts`)
   }  const ct = report.character_type_breakdown
   console.log(`  ${bold}Characters:${reset} ${ct.persistent_runs} persistent (longitudinal), ${ct.fresh_runs} fresh (first-session), ${ct.unknown_runs} unknown`)
   if (Object.keys(report.persistent_level_distribution).length > 0) {

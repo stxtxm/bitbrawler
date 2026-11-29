@@ -28,7 +28,16 @@ import {
   BOSS_DATA_STALE_DAYS,
 } from '../../utils/qa-bot-helpers'
 import { IDLE_CONFIG } from '../../config/idleConfig'
-import { analyze, computeFleetAnalysis, characterBuildValid, type RunRecord as QARunRecord } from '../../../scripts/analyze-qa-stats'
+import {
+  analyze,
+  computeFleetAnalysis,
+  characterBuildValid,
+  type RunRecord as QARunRecord,
+  computeWinRateCi95,
+  selectRecentFightsByCount,
+  RECENT_WINDOW_FIGHTS,
+  WIN_RATE_CI_ALERT_PTS,
+} from '../../../scripts/analyze-qa-stats'
 import { getLuckAllocationCap } from '../../utils/statUtils'
 
 // ── Types matching RunRecord from analyze-qa-stats.ts ──
@@ -3943,8 +3952,10 @@ describe('QA Empty-Run Validity & Window Coverage (#1186)', () => {
   })
 })
 
-describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
+describe('QA Combat Yield & Win-Rate Precision (#1329, #1433)', () => {
   const WINDOW = 30
+  const FIGHT_WINDOW = 150
+  const CI_ALERT_PTS = 10
 
   interface CombatYield {
     runs: number
@@ -3980,7 +3991,19 @@ describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
     }
   }
 
-  function computeWinRateCi95(fights: FightRecord[]): number | null {
+  function selectRecentFightsByCountLocal(runs: RunRecord[], fightCount: number): FightRecord[] {
+    if (fightCount <= 0) return []
+    const selected: FightRecord[] = []
+    for (let i = runs.length - 1; i >= 0 && selected.length < fightCount; i--) {
+      const fights = (runs[i].fights ?? []).filter(f => typeof f.result === 'string' && f.result.length > 0)
+      for (let j = fights.length - 1; j >= 0 && selected.length < fightCount; j--) {
+        selected.push(fights[j])
+      }
+    }
+    return selected.reverse()
+  }
+
+  function computeWinRateCi95Local(fights: FightRecord[]): number | null {
     const n = fights.filter(f => typeof f.result === 'string' && f.result.length > 0).length
     if (n === 0) return null
     return Math.round(196 * Math.sqrt(0.25 / n))
@@ -3990,12 +4013,10 @@ describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
     const issues: string[] = []
     const recent = runs.slice(-WINDOW)
     const yieldStats = computeCombatYield(recent)
-    const resultFights = recent
-      .flatMap(r => r.fights ?? [])
-      .filter(f => typeof f.result === 'string' && f.result.length > 0)
-    const ci = computeWinRateCi95(resultFights)
-    if (ci !== null && ci > 15) {
-      issues.push(`QA window imprecise: ${resultFights.length} fights over last ${recent.length} runs (95% CI ±${ci} pts) — balance signals unreliable`)
+    const resultFights = selectRecentFightsByCountLocal(runs, FIGHT_WINDOW)
+    const ci = computeWinRateCi95Local(resultFights)
+    if (ci !== null && ci > CI_ALERT_PTS) {
+      issues.push(`QA window imprecise: ${resultFights.length} fights in last ${FIGHT_WINDOW}-fight window (${recent.length} recent runs, 95% CI ±${ci} pts) — balance signals unreliable`)
     }
     if (yieldStats.yield_rate < 0.75) {
       const dominant = Object.entries(yieldStats.skip_reasons).sort((a, b) => b[1] - a[1])[0]
@@ -4034,15 +4055,15 @@ describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
     expect(yieldStats.yield_rate).toBe(0.5)
     expect(yieldStats.fights_per_run).toBe(0.5)
     expect(yieldStats.skip_reasons).toEqual({ no_energy: 15 })
-    expect(computeWinRateCi95(runs.flatMap(r => r.fights))).toBe(25)
+    expect(computeWinRateCi95Local(runs.flatMap(r => r.fights))).toBe(25)
 
     const issues = precisionIssues(runs)
     expect(issues).toHaveLength(2)
-    expect(issues[0]).toBe('QA window imprecise: 15 fights over last 30 runs (95% CI ±25 pts) — balance signals unreliable')
+    expect(issues[0]).toBe('QA window imprecise: 15 fights in last 150-fight window (30 recent runs, 95% CI ±25 pts) — balance signals unreliable')
     expect(issues[1]).toBe('QA combat yield 50%: 15/30 attempts skipped (no_energy) — daily quota exhausted before the run')
   })
 
-  it('fenêtre brute avec runs à 0 combat → yield < 1 et alerte (pas de biais de survie, #1417)', () => {
+  it('fenêtre brute avec runs à 0 combat → yield < 1 et alerte CI sur la fenêtre combat (#1417, #1433)', () => {
     const runs: RunRecord[] = [
       ...Array.from({ length: 22 }, (_, i) => makeRun(`fight-${i}`, 1)),
       ...Array.from({ length: 5 }, (_, i) => makeRun(`blocked-${i}`, 0, { not_attackable: 1 })),
@@ -4059,7 +4080,7 @@ describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
 
     const issues = precisionIssues(runs)
     expect(issues).toHaveLength(2)
-    expect(issues[0]).toBe('QA window imprecise: 22 fights over last 30 runs (95% CI ±21 pts) — balance signals unreliable')
+    expect(issues[0]).toBe('QA window imprecise: 22 fights in last 150-fight window (30 recent runs, 95% CI ±21 pts) — balance signals unreliable')
     expect(issues[1]).toBe('QA combat yield 73%: 8/30 attempts skipped (not_attackable) — daily quota exhausted before the run')
 
     const filtered = runs.filter(r => (r.fights?.length ?? 0) > 0)
@@ -4067,12 +4088,12 @@ describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
     expect(yieldStats.yield_rate).toBeLessThan(1)
   })
 
-  it('100 combats sans skip → CI 10 et aucune issue', () => {
-    const runs: RunRecord[] = Array.from({ length: 20 }, (_, i) => makeRun(`r${i}`, 5))
-    const fights = runs.flatMap(r => r.fights)
-    expect(fights).toHaveLength(100)
-    expect(computeWinRateCi95(fights)).toBe(10)
-    expect(computeCombatYield(runs).yield_rate).toBe(1)
+  it('150 combats sans skip → CI 8 et aucune alerte précision (#1433)', () => {
+    const runs: RunRecord[] = Array.from({ length: 30 }, (_, i) => makeRun(`r${i}`, 5))
+    const fights = selectRecentFightsByCountLocal(runs, FIGHT_WINDOW)
+    expect(fights).toHaveLength(150)
+    expect(computeWinRateCi95Local(fights)).toBe(8)
+    expect(computeCombatYield(runs.slice(-WINDOW)).yield_rate).toBe(1)
     expect(precisionIssues(runs)).toHaveLength(0)
   })
 
@@ -4091,8 +4112,8 @@ describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
       { xp: 100, fight_duration_ms: 5000 },
       { xp: 25, fight_duration_ms: 3000 },
     ] as unknown as FightRecord[]
-    expect(computeWinRateCi95(fightsWithoutResult)).toBeNull()
-    expect(computeWinRateCi95([])).toBeNull()
+    expect(computeWinRateCi95Local(fightsWithoutResult)).toBeNull()
+    expect(computeWinRateCi95Local([])).toBeNull()
   })
 
   it('expose combat_yield, skipped_summary et win_rate_ci95 dans l analyseur', () => {
@@ -4100,18 +4121,101 @@ describe('QA Combat Yield & Win-Rate Precision (#1329)', () => {
     expect(source).toContain('combat_yield')
     expect(source).toContain('skipped_summary?: Record<string, number>')
     expect(source).toContain('win_rate_ci95')
+    expect(source).toContain('win_rate_ci95_runs')
+    expect(source).toContain('RECENT_WINDOW_FIGHTS')
+    expect(source).toContain('WIN_RATE_CI_ALERT_PTS')
     expect(source).toContain('QA window imprecise')
     expect(source).toContain('QA combat yield')
   })
 
-  it('calcule yield, couverture et CI sur la fenêtre brute non filtrée (#1417)', () => {
+  it('calcule yield, couverture et CI sur les fenêtres attendues (#1417, #1433)', () => {
     const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
     expect(source).toContain('const recentRawRuns = stats.slice(-RECENT_WINDOW_RUNS)')
     expect(source).toContain('const recent_fight_coverage = recentRawRuns.reduce(')
     expect(source).toContain('const combat_yield = computeCombatYield(recentRawRuns)')
-    expect(source).toContain('const recentResultFights = recentRawRuns')
+    expect(source).toContain('const recentResultFightsRuns = recentRawRuns')
+    expect(source).toContain('selectRecentFightsByCount(stats, RECENT_WINDOW_FIGHTS)')
+    expect(source).toContain('WIN_RATE_CI_ALERT_PTS')
     expect(source).not.toContain('const combat_yield = computeCombatYield(recentRuns)')
     expect(source).not.toContain('const recent_fight_coverage = recentRuns.reduce(')
+  })
+
+  it('expose les constantes de fenêtre combat et seuil CI (#1433)', () => {
+    expect(RECENT_WINDOW_FIGHTS).toBe(150)
+    expect(WIN_RATE_CI_ALERT_PTS).toBe(10)
+  })
+
+  it('selectRecentFightsByCount prend les N derniers combats et ignore les fights sans result (#1433)', () => {
+    const runs: RunRecord[] = [
+      { date: '1', run: 'r1', character: 'C', fights: [
+        { result: 'victory', xp: 1, fight_duration_ms: 1, fight_type: 'pvp' },
+        { result: 'defeat', xp: 1, fight_duration_ms: 1, fight_type: 'pvp' },
+      ], errors: [] },
+      { date: '2', run: 'r2', character: 'C', fights: [
+        { result: 'draw', xp: 1, fight_duration_ms: 1, fight_type: 'pvp' },
+        { xp: 1, fight_duration_ms: 1, fight_type: 'pvp' } as unknown as FightRecord,
+        { result: 'victory', xp: 1, fight_duration_ms: 1, fight_type: 'pvp' },
+      ], errors: [] },
+    ]
+    const scriptRuns = runs as unknown as Parameters<typeof selectRecentFightsByCount>[0]
+    expect(selectRecentFightsByCount(scriptRuns, 0)).toEqual([])
+    const selected = selectRecentFightsByCount(scriptRuns, 2)
+    expect(selected).toHaveLength(2)
+    expect(selected.map(f => f.result)).toEqual(['draw', 'victory'])
+  })
+
+  it('computeWinRateCi95 exporté: n < seuil implicite pas d alerte, n >= seuil alerte, fenêtre vide null (#1433)', () => {
+    const makeFights = (n: number): FightRecord[] => Array.from({ length: n }, () => ({
+      result: 'victory' as const,
+      xp: 100,
+      fight_duration_ms: 1000,
+      fight_type: 'pvp' as const,
+    }))
+    expect(computeWinRateCi95([])).toBeNull()
+    expect(computeWinRateCi95(makeFights(150))).toBe(8)
+    expect((computeWinRateCi95(makeFights(150)) ?? 0) > WIN_RATE_CI_ALERT_PTS).toBe(false)
+    expect(computeWinRateCi95(makeFights(96))).toBe(10)
+    expect((computeWinRateCi95(makeFights(96)) ?? 0) > WIN_RATE_CI_ALERT_PTS).toBe(false)
+    expect(computeWinRateCi95(makeFights(95))).toBe(10)
+    expect((computeWinRateCi95(makeFights(87)) ?? 0) > WIN_RATE_CI_ALERT_PTS).toBe(true)
+  })
+
+  it('analyze expose win_rate_ci95 sur 150 combats et win_rate_ci95_runs sur 30 runs (#1433)', () => {
+    const runs = Array.from({ length: 30 }, (_, i) => ({
+      date: `2026-01-01T00:00:${String(i).padStart(2, '0')}Z`,
+      run: `r${i}`,
+      character: 'QA-PERSI-1',
+      character_type: 'persistent' as const,
+      initial_level: 10,
+      initial_max_hp: 100,
+      final_max_hp: 100,
+      final_stats: { level: 10, xp: 0, wins: 1, losses: 0 },
+      fights: [{ result: 'victory' as const, xp: 100, fight_duration_ms: 1000, fight_type: 'pvp' as const }],
+      errors: [] as string[],
+    }))
+    const report = analyze(runs as unknown as Parameters<typeof analyze>[0])
+    expect(report.win_rate_ci95_runs).toBe(18)
+    expect(report.win_rate_ci95).toBe(18)
+    expect(report.issues.some(i => i.includes('QA window imprecise'))).toBe(true)
+  })
+
+  it('analyze n alerte pas quand la fenêtre combat atteint 150 combats (#1433)', () => {
+    const runs = Array.from({ length: 30 }, (_, i) => ({
+      date: `2026-01-01T00:00:${String(i).padStart(2, '0')}Z`,
+      run: `r${i}`,
+      character: 'QA-PERSI-1',
+      character_type: 'persistent' as const,
+      initial_level: 10,
+      initial_max_hp: 100,
+      final_max_hp: 100,
+      final_stats: { level: 10, xp: 0, wins: 5, losses: 0 },
+      fights: Array.from({ length: 5 }, () => ({ result: 'victory' as const, xp: 100, fight_duration_ms: 1000, fight_type: 'pvp' as const })),
+      errors: [] as string[],
+    }))
+    const report = analyze(runs as unknown as Parameters<typeof analyze>[0])
+    expect(report.win_rate_ci95_runs).toBe(8)
+    expect(report.win_rate_ci95).toBe(8)
+    expect(report.issues.some(i => i.includes('QA window imprecise'))).toBe(false)
   })
 })
 
