@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.10.0',
+    date: '2026-11-29',
+    title: 'feat: QA analytics — CI 95% sur fenêtre de combats et seuil d\'alerte explicite (PR #1439)',
+    changes: [
+      '✅ feat: QA analytics — CI 95% sur fenêtre de combats et seuil d\'alerte explicite — livré automatiquement apres le merge de la PR #1439.',
+    ],
+  },
+  {
     version: '5.9.5',
     date: '2026-11-27',
     title: 'fix(ci): auto-dev sans force-push inutile, /oc en fin de ligne, majeures jamais dispatchées (PR #1429)',
