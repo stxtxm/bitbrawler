@@ -532,7 +532,7 @@ async function dismissModals(page) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function waitForCombatOverlayHidden(page) {
+export async function waitForCombatOverlayHidden(page) {
   await page.waitForSelector('.combat-overlay', { state: 'hidden', timeout: 5000 }).catch(() => {})
   const stillPresent = await page.evaluate(() => document.querySelector('.combat-overlay') !== null).catch(() => false)
   return !stillPresent

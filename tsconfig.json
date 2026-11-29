@@ -20,6 +20,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "qa/qa-bot-helpers.d.ts"],
+  "include": ["src", "qa/qa-bot-helpers.d.ts", "qa/qa-bot.mjs.d.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
