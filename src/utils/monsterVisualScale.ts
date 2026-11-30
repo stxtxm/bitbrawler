@@ -3,6 +3,8 @@ import { MonsterId } from '../data/monsterAssets'
 export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   crystal_stag: 1.15,
   void_mantis: 1.1,
+  mire_lurker: 1.15,
+  stormrook: 0.95,
   sunfang: 1,
   mossling: 1,
   slime: 0.7,

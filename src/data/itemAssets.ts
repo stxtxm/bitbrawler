@@ -1382,6 +1382,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 22, items: [
+    { id: 'gale_spear', name: 'Gale Spear', slot: 'weapon', rarity: 'rare', stats: { strength: 3, dexterity: 2 }, element: 'wind', pixels: [
+      [0,0,0,0,2,0,0,0],[0,0,0,2,2,2,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,2,0,0,0],
+      [0,0,0,1,1,1,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+    { id: 'boulder_maul', name: 'Boulder Maul', slot: 'weapon', rarity: 'epic', stats: { strength: 5, vitality: 2, hp: 5 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,4,4,4,4,0],[0,4,4,4,4,4,4,0],
+      [0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'mire_hide', name: 'Mire Hide', slot: 'armor', rarity: 'rare', stats: { vitality: 3, hp: 8 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,7,7,7,7,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,7,7,7,7,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'storm_pendant', name: 'Storm Pendant', slot: 'accessory', rarity: 'epic', stats: { intelligence: 3, focus: 2, dexterity: 1 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,7,0,0,0,0],[0,0,7,4,7,0,0,0],[0,7,4,7,7,4,0,0],
+      [0,0,7,4,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+    { id: 'zephyr_band', name: 'Zephyr Band', slot: 'accessory', rarity: 'uncommon', stats: { dexterity: 2, focus: 1 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,7,7,7,7,0,0],[0,7,7,7,7,7,7,0],[0,7,7,2,2,7,7,0],
+      [0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 25, items: [
     { id: 'dire_cleaver', name: 'Dire Cleaver', slot: 'weapon', rarity: 'rare', stats: { strength: 5, vitality: 2, hp: 10 }, element: 'earth', pixels: [
       [0,0,0,2,2,0,0,0],[0,0,2,2,2,0,0,0],[0,0,2,2,2,0,0,0],[0,0,0,2,2,0,0,0],

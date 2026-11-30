@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 151 items', () => {
-    expect(ITEM_ASSETS.length).toBe(151);
+  it('defines 156 items', () => {
+    expect(ITEM_ASSETS.length).toBe(156);
   });
 
   it('assigns unlock levels up to 99', () => {
