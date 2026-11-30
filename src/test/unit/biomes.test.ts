@@ -104,11 +104,11 @@ describe('getBiomeMonsterPool', () => {
     expect(getBiomeMonsterPool('plains').length).toBeGreaterThan(0);
   });
 
-  it('returns a non-empty volcanic pool with the 3 exclusive volcanic monsters', () => {
+  it('returns a non-empty volcanic pool with the exclusive volcanic monsters', () => {
     const pool = getBiomeMonsterPool('volcanic');
     expect(pool.length).toBeGreaterThan(0);
     expect(pool).not.toEqual(getBiomeMonsterPool('plains'));
-    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp']);
+    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper']);
   });
 
   it('keeps volcanic monsters out of the plains pool', () => {

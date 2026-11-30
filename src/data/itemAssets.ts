@@ -1426,6 +1426,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,1,1,1,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
+  { level: 28, items: [
+    { id: 'rime_reaver', name: 'Rime Reaver', slot: 'weapon', rarity: 'epic', stats: { dexterity: 5, strength: 3 }, element: 'water', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,4,0,0,0],[0,0,7,4,7,0,0,0],[0,0,0,7,7,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'storm_hammer', name: 'Storm Hammer', slot: 'weapon', rarity: 'rare', stats: { strength: 4, vitality: 1, focus: 1 }, element: 'wind', pixels: [
+      [0,0,7,7,7,7,0,0],[0,7,7,7,7,7,7,0],[7,7,4,7,7,4,7,7],[7,7,7,7,7,7,7,7],
+      [0,0,7,7,7,7,0,0],[0,0,0,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'barkhide_cuirass', name: 'Barkhide Cuirass', slot: 'armor', rarity: 'rare', stats: { vitality: 4, hp: 10 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,3,3,0,0,3,3,0],[3,3,9,3,3,9,3,3],[3,3,3,3,3,3,3,3],
+      [3,3,3,3,3,3,3,3],[0,3,3,9,9,3,3,0],[0,0,3,3,3,3,0,0],[0,0,0,3,3,0,0,0],
+    ]},
+    { id: 'void_pendant', name: 'Void Pendant', slot: 'accessory', rarity: 'epic', stats: { luck: 4, focus: 3, hp: 5 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,8,8,8,0,0,0],[0,8,8,4,8,8,0,0],
+      [0,8,8,8,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+    { id: 'gale_idol', name: 'Gale Idol', slot: 'accessory', rarity: 'rare', stats: { dexterity: 3, luck: 2 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,7,0,0,0,0],[0,0,7,7,7,0,0,0],[0,7,7,4,7,7,0,0],
+      [0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+  ]},
   { level: 30, items: [
     { id: 'guardian_helm', name: 'Guardian Helm', slot: 'armor', rarity: 'rare', stats: { vitality: 5, hp: 15 }, element: 'earth', pixels: [
       [0,0,2,2,2,2,0,0],[0,2,2,2,2,2,2,0],[2,2,2,2,2,2,2,2],[2,2,2,1,1,2,2,2],

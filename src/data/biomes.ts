@@ -15,7 +15,7 @@ export type BiomeDef = {
   rewardMultiplier: number;
 };
 
-const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp'];
+const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper'];
 const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis'];
 const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis'];
 const PLAINS_MONSTER_POOL: MonsterId[] = MONSTER_ASSETS
