@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.13.0',
+    date: '2026-11-30',
+    title: 'feat(ui): design-system pass — modales accessibles, onglets ARIA, primitives partagées (PR #1444)',
+    changes: [
+      '✅ feat(ui): design-system pass — modales accessibles, onglets ARIA, primitives partagées — livré automatiquement apres le merge de la PR #1444.',
+    ],
+  },
+  {
     version: '5.12.0',
     date: '2026-11-30',
     title: 'feat: 2 nouveaux monstres + 5 items (tier niveau 28) (PR #1443)',
