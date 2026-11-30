@@ -8,7 +8,14 @@ body {
 }
 
 body {
-    background-color: #000;
+    background-color: #05060c;
+    // Scène ambiante « midnight neon » : halo indigo en haut, lueurs dorée
+    // et cyan discrètes en bas — le noir n'est plus un fond plat.
+    background-image:
+        radial-gradient(100% 65% at 50% -15%, rgba(74, 82, 170, 0.38) 0%, transparent 62%),
+        radial-gradient(75% 50% at 88% 112%, rgba(255, 204, 0, 0.08) 0%, transparent 60%),
+        radial-gradient(65% 45% at 8% 105%, rgba(76, 201, 240, 0.07) 0%, transparent 60%);
+    background-attachment: fixed;
     overflow-x: hidden;
     overflow-y: auto;
     display: flex;
@@ -116,7 +123,7 @@ main {
     justify-content: flex-start;
     padding-top: 20px;
     scrollbar-width: thin;
-    scrollbar-color: #333 #000;
+    scrollbar-color: #3d4a63 #070910;
 
     @include mobile {
         padding-top: 10px;

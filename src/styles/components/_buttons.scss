@@ -1,9 +1,9 @@
 @use '../variables' as *;
 
 .button {
-    background: linear-gradient(180deg, #17171c 0%, #000 100%);
-    color: #fff;
-    border: 2px solid #fff;
+    background: linear-gradient(180deg, #1c2138 0%, #0b0d18 100%);
+    color: #eef1f8;
+    border: 2px solid #dfe6f2;
     padding: 15px 20px;
     font-family: $font-pixel;
     font-size: 14px;
@@ -20,15 +20,17 @@
         color 0.12s ease,
         border-color 0.12s ease,
         background 0.2s ease;
-    @include pixel-shadow(#fff, 4px, 4px);
+    @include pixel-shadow(#232a40, 4px, 4px);
     min-width: 150px;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 
     // Hover réservé aux pointeurs fins : sur tactile il persiste après le tap.
     @include hoverable {
         &:hover:not(:disabled) {
-            background: #2a2a30;
+            background: linear-gradient(180deg, #26305a 0%, #10142a 100%);
             transform: translate(-2px, -2px);
             @include pixel-shadow($accent-gold, 6px, 6px);
+            box-shadow: 6px 6px 0 $accent-gold, 0 0 18px rgba(255, 204, 0, 0.35);
             color: $accent-gold;
             border-color: $accent-gold;
         }
@@ -38,7 +40,7 @@
     &:active:not(:disabled) {
         transform: translate(2px, 2px);
         box-shadow: none;
-        background: #000;
+        background: #070910;
     }
 
     // Navigation clavier lisible sur fond noir comme sur les panneaux.
