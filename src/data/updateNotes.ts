@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.16.0',
+    date: '2026-11-30',
+    title: 'feat(ui): palette « dark fantasy » — braises, oxblood, arcane (PR #1447)',
+    changes: [
+      '✅ feat(ui): palette « dark fantasy » — braises, oxblood, arcane — livré automatiquement apres le merge de la PR #1447.',
+    ],
+  },
+  {
     version: '5.15.0',
     date: '2026-11-30',
     title: 'feat(ui): ambiance animée — étoiles, barres néon, glow rareté (PR #1446)',
