@@ -4104,3 +4104,101 @@
     from { opacity: 0.35; }
     to { opacity: 0.7; }
 }
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Mobile-first Pixel 9a (~430px) : rendre visible, lisible, tactile.
+// Les passes "midnight neon" sont volontairement discrètes ; ici on accentue
+// les éléments UX sans dégrader la scène verrouillée (PvE/PvP).
+// ─────────────────────────────────────────────────────────────────────────────
+@include mobile {
+    // Surfaces légèrement plus contrastées pour ressortir du fond noir.
+    .character-display,
+    .action-panel {
+        border-color: rgba($accent-gold, 0.28);
+    }
+
+    .action-panel {
+        border-top-width: 2px;
+    }
+
+    // Scène idle lisible + toujours stable.
+    .scene-box {
+        min-height: 118px;
+        border-color: rgba($accent-gold, 0.35);
+    }
+
+    // Onglets PVE / PVP / BOSS : cibles ≥ 44px + état actif fort.
+    .arena-bottom-tabs {
+        gap: 6px;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+        border-top-color: rgba($accent-gold, 0.7);
+    }
+
+    .arena-bottom-tab {
+        min-height: 46px;
+        font-size: 0.62rem;
+        letter-spacing: 0.5px;
+
+        &.active {
+            background: linear-gradient(180deg, rgba(255, 204, 0, 0.32), rgba(255, 204, 0, 0.1));
+            border-color: $accent-gold;
+            color: #fff;
+            text-shadow: 0 0 8px rgba(255, 204, 0, 0.55);
+        }
+    }
+
+    // FIGHT sous le pouce, plus haut.
+    .fight-btn,
+    .giant-btn {
+        min-height: 52px !important;
+        height: 52px;
+        font-size: 1rem !important;
+    }
+
+    .hall-fame-btn {
+        min-height: 44px;
+        font-size: 0.58rem;
+    }
+
+    // Journal PvP : texte plus grand + un peu plus d'air, scroll interne propre.
+    .pvp-feed {
+        border-color: rgba($accent-gold, 0.4);
+    }
+
+    .pvp-feed-title {
+        font-size: 0.56rem;
+        color: $accent-gold;
+    }
+
+    .pvp-feed-badge {
+        font-size: 0.4rem;
+        color: #ffd966;
+        border-color: rgba($accent-gold, 0.4);
+    }
+
+    .pvp-feed-list {
+        max-height: clamp(96px, 18svh, 150px);
+        gap: 5px;
+    }
+
+    .pvp-feed-opponent {
+        font-size: 0.56rem;
+    }
+
+    .pvp-feed-direction,
+    .pvp-feed-outcome,
+    .pvp-feed-date,
+    .pvp-feed-reward {
+        font-size: 0.4rem;
+    }
+
+    // Stats : un peu plus lisibles sans tout déborder.
+    .compact-stat-label {
+        font-size: 0.42rem;
+    }
+
+    .compact-stat-value {
+        font-size: 0.56rem;
+    }
+}

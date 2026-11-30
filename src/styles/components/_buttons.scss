@@ -56,6 +56,13 @@
         transform: none;
     }
 
+    // Mobile-first (Pixel 9a ~430px) : cibles tactiles et texte lisible.
+    @include mobile {
+        min-height: 44px;
+        font-size: 0.78rem;
+        margin: 8px;
+    }
+
     &.secondary {
         border-color: #666;
         color: #aaa;
