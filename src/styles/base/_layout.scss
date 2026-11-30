@@ -65,6 +65,12 @@ body {
     animation: pageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+// Verrou de scroll du body pendant qu'une modale est ouverte
+// (posée par ModalShell / useModalScrollLock via la classe `modal-open`).
+body.modal-open {
+    overflow: hidden;
+}
+
 // PWA: lock global scroll and overscroll while keeping browser refresh intact.
 body.pwa {
     overflow: hidden;

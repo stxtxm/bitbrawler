@@ -108,3 +108,27 @@
         font-size: 8px;
     }
 }
+
+// Focus visible uniforme pour les contrôles custom (hors `.button` qui a son
+// propre style) : tout élément interactif doit rester repérable au clavier.
+// Les contrôles ayant déjà un focus coloré dédié (or/rouge) ne sont pas
+// listés ici pour ne pas les écraser.
+.inventory-tab:focus-visible,
+.settings-medals-category-btn:focus-visible,
+.arena-bottom-tab:focus-visible,
+.combat-speed-dial-option:focus-visible,
+.pixel-switch:focus-visible,
+.shop-buy-btn:focus-visible,
+.shop-reroll-btn:focus-visible,
+.forge-confirm-cancel:focus-visible,
+.forge-confirm-ok:focus-visible,
+.forge-action-btn:focus-visible,
+.forge-close-btn:focus-visible,
+.inventory-close:focus-visible,
+.notification__close:focus-visible,
+.nav-btn:focus-visible,
+.settings-back:focus-visible,
+.settings-link:focus-visible {
+    outline: 3px solid $accent-blue;
+    outline-offset: 2px;
+}

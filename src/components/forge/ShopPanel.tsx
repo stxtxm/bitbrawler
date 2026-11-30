@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useGame } from '../../context/GameContext';
 import { useNotification } from '../../hooks/useNotification';
 import { useSound } from '../../hooks/useSound';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { getItemStatEntries, ITEM_STAT_META } from '../../hooks/useInventory';
 import { SHOP_OFFERS, REROLL_COST } from '../../data/shopConstants';
 import { ITEM_ASSETS } from '../../data/itemAssets';
@@ -141,6 +142,11 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
   const handleRerollCancel = useCallback(() => {
     setShowRerollConfirm(false);
   }, []);
+
+  // Échap ferme la surcouche la plus haute sans démonter la modale inventaire.
+  useEscapeKey(confirmIndex !== null, handleCancel);
+  useEscapeKey(showRerollConfirm, handleRerollCancel);
+  useEscapeKey(revealItem !== null, handleCloseReveal);
 
   const canReroll = !rerollUsed && !rerolling && (freeRerolls > 0 || (activeCharacter?.essence ?? 0) >= REROLL_COST);
 
@@ -293,7 +299,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
 
       {/* Reroll confirmation overlay */}
       {showRerollConfirm && (
-        <div className="forge-confirm-overlay">
+        <div className="forge-confirm-overlay" role="alertdialog" aria-modal="true" aria-label="Confirm reroll">
           <div className="forge-confirm-dialog">
             <div className="forge-confirm-title">Confirm Reroll</div>
             <div className="forge-confirm-item">
@@ -321,7 +327,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
       {confirmIndex !== null && (() => {
         const confirmOffer = offers.find(o => o.index === confirmIndex);
         return (
-          <div className="forge-confirm-overlay">
+          <div className="forge-confirm-overlay" role="alertdialog" aria-modal="true" aria-label="Confirm purchase">
             <div className="forge-confirm-dialog">
               <div className="forge-confirm-title">Confirm Purchase</div>
               <div className="forge-confirm-item">
@@ -353,6 +359,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
         <div
           className={`lootbox-result-overlay ${revealItem.rarity === 'legendary' ? 'lootbox-result-overlay-legendary' : ''}`}
           role="dialog"
+          aria-modal="true"
           aria-label="Lootbox reward"
           onClick={handleCloseReveal}
         >

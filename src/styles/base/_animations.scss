@@ -147,3 +147,20 @@
         animation: none;
     }
 }
+
+// Verrou global : sous prefers-reduced-motion, toute animation/transition
+// non essentielle devient quasi-instantanée (état final immédiat, aucun
+// mouvement). Les composants très animés (combat, idle runner) ont leurs
+// propres gardes via useLowPerformanceMode.
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+        scroll-behavior: auto !important;
+    }
+}

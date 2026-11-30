@@ -11,11 +11,14 @@ import { getCodexIds, getCodexProgress } from '../../utils/codexUtils';
 import { grantFreeReroll } from '../../utils/shopStorage';
 import { CODEX_ENTRIES, getCodexEntry } from '../../data/codex';
 import type { Character } from '../../types/Character';
+import { useRovingTabs } from '../../hooks/useRovingTabs';
 import { ArmoryCard } from './ArmoryCard';
 import { BestiaryCard } from './BestiaryCard';
 import '../../styles/components/_compendium.scss';
 
 type CompendiumTab = 'bestiary' | 'armory';
+
+const COMPENDIUM_TABS: CompendiumTab[] = ['bestiary', 'armory'];
 
 interface CompendiumPanelProps {
   onClose?: () => void;
@@ -58,6 +61,12 @@ export const CompendiumPanel = ({ onClose }: CompendiumPanelProps) => {
   const { activeCharacter, addEssence } = useGame() as { activeCharacter: Character | null; addEssence?: (amount: number) => Promise<Character | null> };
   const { notify } = useNotification();
   const [activeTab, setActiveTab] = useState<CompendiumTab>('bestiary');
+  const compendiumTabs = useRovingTabs<CompendiumTab>({
+    tabs: COMPENDIUM_TABS,
+    activeTab,
+    onChange: setActiveTab,
+    idPrefix: 'compendium',
+  });
   const snapshotRef = useRef<CompendiumSnapshot | null>(null);
   const [claimVersion, setClaimVersion] = useState(0);
 
@@ -140,29 +149,31 @@ export const CompendiumPanel = ({ onClose }: CompendiumPanelProps) => {
         </div>
       </div>
 
-      <div className="settings-medals-categories" role="tablist" aria-label="Compendium sections">
+      <div
+        className="settings-medals-categories"
+        role="tablist"
+        aria-label="Compendium sections"
+        ref={compendiumTabs.listRef}
+        onKeyDown={compendiumTabs.handleKeyDown}
+      >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'bestiary'}
+          {...compendiumTabs.getTabProps('bestiary')}
           className={`settings-medals-category-btn ${activeTab === 'bestiary' ? 'active' : ''}`}
-          onClick={() => setActiveTab('bestiary')}
         >
           BESTIARY {bestiary.seen}/{bestiary.total}
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'armory'}
+          {...compendiumTabs.getTabProps('armory')}
           className={`settings-medals-category-btn ${activeTab === 'armory' ? 'active' : ''}`}
-          onClick={() => setActiveTab('armory')}
         >
           ARMORY {armory.seen}/{armory.total}
         </button>
       </div>
 
       {activeTab === 'bestiary' ? (
-        <div className="settings-medals-grid" role="tabpanel" aria-label="Bestiary">
+        <div className="settings-medals-grid" {...compendiumTabs.getPanelProps('bestiary')}>
           {globalClaimable.length > 0 && (
             <div className="compendium-global-rewards">
               {globalClaimable.map((reward) => (
@@ -188,7 +199,7 @@ export const CompendiumPanel = ({ onClose }: CompendiumPanelProps) => {
           ))}
         </div>
       ) : (
-        <div className="settings-medals-grid" role="tabpanel" aria-label="Armory">
+        <div className="settings-medals-grid" {...compendiumTabs.getPanelProps('armory')}>
           {CODEX_ENTRIES.map((entry) => (
             <ArmoryCard
               key={entry.id}

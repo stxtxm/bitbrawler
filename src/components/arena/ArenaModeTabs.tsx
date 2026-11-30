@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useRovingTabs } from '../../hooks/useRovingTabs';
 import type { ArenaMode } from './arenaTypes';
 
 interface ArenaModeTabsProps {
@@ -14,6 +15,8 @@ const TABS: Array<{ id: ArenaMode; label: string }> = [
   { id: 'boss', label: '👑 BOSS' },
 ];
 
+const TAB_IDS = TABS.map((tab) => tab.id);
+
 /**
  * Barre d'onglets mobile en bas de l'arène. Un seul point d'entrée pour les
  * trois modes, partagé par l'ActionPanel (PVE/PVP) et l'écran BOSS.
@@ -23,16 +26,28 @@ export const ArenaModeTabs = memo(function ArenaModeTabs({
   onModeChange,
   bossLocked = false,
 }: ArenaModeTabsProps) {
+  const modeTabs = useRovingTabs<ArenaMode>({
+    tabs: TAB_IDS,
+    activeTab: mode,
+    onChange: (next) => onModeChange?.(next),
+    idPrefix: 'arena-mode',
+  });
+
   return (
-    <div className="arena-bottom-tabs" role="tablist" aria-label="Game mode">
+    <div
+      className="arena-bottom-tabs"
+      role="tablist"
+      aria-label="Game mode"
+      ref={modeTabs.listRef}
+      onKeyDown={modeTabs.handleKeyDown}
+    >
       {TABS.map((tab) => (
         <button
           key={tab.id}
           type="button"
+          {...modeTabs.getTabProps(tab.id)}
           className={`arena-bottom-tab ${mode === tab.id ? 'active' : ''}`}
-          role="tab"
-          aria-selected={mode === tab.id}
-          onClick={() => onModeChange?.(tab.id)}
+          aria-label={tab.id === 'boss' && bossLocked ? 'BOSS (locked)' : undefined}
         >
           {tab.label}
           {tab.id === 'boss' && bossLocked && (

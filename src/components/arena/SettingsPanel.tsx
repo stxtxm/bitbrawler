@@ -8,6 +8,9 @@ import { getMedalsByCategory, getUnlockedCount, getTotalMedalCount } from '../..
 import type { MedalCategory, MedalProgressMap } from '../../utils/medalUtils';
 import { GAME_RULES, type CombatSpeed } from '../../config/gameRules';
 import { getDefaultSeasonId, usePassProgress } from '../../hooks/usePassProgress';
+import { useRovingTabs } from '../../hooks/useRovingTabs';
+import { ModalShell } from '../ui/ModalShell';
+import { ModalHeader } from '../ui/ModalHeader';
 
 const CATEGORY_LABELS: Record<MedalCategory, string> = {
   combat: 'Combat',
@@ -90,28 +93,39 @@ export const SettingsPanel = memo(function SettingsPanel({
     visibleCategories[0] ?? null,
   );
 
+  const medalTabs = useRovingTabs<MedalCategory>({
+    tabs: visibleCategories,
+    activeTab: selectedCategory ?? visibleCategories[0] ?? 'combat',
+    onChange: setSelectedCategory,
+    idPrefix: 'medals',
+  });
+
+  const settingsTitle =
+    settingsView === 'logs' ? 'COMBAT LOGS' :
+    settingsView === 'medals' ? 'MEDALS' :
+    settingsView === 'compendium' ? 'COMPENDIUM' :
+    settingsView === 'pass' ? 'SEASON PASS' : 'SETTINGS';
+
   return (
-    <div
-      className={`retro-modal-overlay settings-overlay${closing ? ' closing' : ''}`}
-      onClick={onClose}
+    <ModalShell
+      onClose={onClose}
+      closing={closing}
+      labelledBy="settings-modal-title"
+      overlayClassName="settings-overlay"
+      modalClassName="settings-modal"
     >
-      <div className="retro-modal settings-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="inventory-header settings-header">
-          <div className="settings-title-row">
-            {settingsView !== 'main' && (
-              <button className="button settings-back" onClick={onReturnToMain}>BACK</button>
-            )}
-            <h2 className="inventory-title">{
-              settingsView === 'logs' ? 'COMBAT LOGS' :
-              settingsView === 'medals' ? 'MEDALS' :
-              settingsView === 'compendium' ? 'COMPENDIUM' :
-              settingsView === 'pass' ? 'SEASON PASS' : 'SETTINGS'
-            }</h2>
-          </div>
-          <button className="inventory-close" onClick={onClose} aria-label="Close settings">
-            <PixelIcon type="close" size={14} />
-          </button>
-        </div>
+        <ModalHeader
+          title={settingsTitle}
+          titleId="settings-modal-title"
+          onClose={onClose}
+          closeLabel={`Close ${settingsTitle.toLowerCase()}`}
+          className="inventory-header settings-header"
+          leading={
+            settingsView !== 'main' ? (
+              <button type="button" className="button settings-back" onClick={onReturnToMain}>BACK</button>
+            ) : undefined
+          }
+        />
 
         <div className={`settings-body ${settingsView === 'medals' || settingsView === 'compendium' || settingsView === 'pass' ? 'settings-body--padded' : ''}`}>
           {settingsView === 'logs' ? (
@@ -154,12 +168,19 @@ export const SettingsPanel = memo(function SettingsPanel({
             <SeasonPassView onClose={onReturnToMain} />
           ) : settingsView === 'medals' ? (
             <div className="settings-medals-list">
-              <div className="settings-medals-categories">
+              <div
+                className="settings-medals-categories"
+                role="tablist"
+                aria-label="Medal categories"
+                ref={medalTabs.listRef}
+                onKeyDown={medalTabs.handleKeyDown}
+              >
                 {visibleCategories.map((cat) => (
                   <button
+                    type="button"
                     key={cat}
+                    {...medalTabs.getTabProps(cat)}
                     className={`settings-medals-category-btn ${selectedCategory === cat ? 'active' : ''}`}
-                    onClick={() => setSelectedCategory(cat)}
                   >
                     {CATEGORY_LABELS[cat]}
                   </button>
@@ -168,7 +189,7 @@ export const SettingsPanel = memo(function SettingsPanel({
 
               {selectedCategory && (
                 <div className="settings-medals-section">
-                  <div className="settings-medals-grid">
+                  <div className="settings-medals-grid" {...medalTabs.getPanelProps(selectedCategory)}>
                     {(groupedMedals[selectedCategory] ?? []).map((medalDef) => {
                       const progress = medalProgress?.[medalDef.id] ?? { completed: false, progress: 0 };
                       return <MedalCard key={medalDef.id} medalDef={medalDef} progress={progress} />;
@@ -356,7 +377,6 @@ export const SettingsPanel = memo(function SettingsPanel({
             </>
           )}
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 });
