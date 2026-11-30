@@ -5,6 +5,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   void_mantis: 1.1,
   mire_lurker: 1.15,
   stormrook: 0.95,
+  cinderviper: 0.9,
+  barkshell: 1.3,
   sunfang: 1,
   mossling: 1,
   slime: 0.7,
