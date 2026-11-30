@@ -1311,6 +1311,9 @@
     position: relative;
     flex: 1;
     @include retro-border(2px, #fff);
+    box-shadow:
+        0 0 24px rgba(110, 140, 255, 0.14),
+        inset 0 0 30px rgba(10, 14, 30, 0.5);
     min-height: 150px;
     max-height: 320px;
     margin-bottom: 10px;
@@ -1450,9 +1453,11 @@
 
 .xp-bar-container {
     height: 12px;
-    background: #111;
-    border: 1px solid #3a3a42;
-    box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.6);
+    background: linear-gradient(180deg, #0a0d18 0%, #05060c 100%);
+    border: 1px solid #3d4a63;
+    box-shadow:
+        inset 0 2px 0 rgba(0, 0, 0, 0.65),
+        inset 0 0 10px rgba(0, 120, 200, 0.15);
     position: relative;
     overflow: hidden;
 
@@ -1463,8 +1468,10 @@
 
 .xp-bar {
     height: 100%;
-    background: linear-gradient(90deg, #00ccff, #0066aa);
-    box-shadow: 0 0 8px rgba(0, 170, 255, 0.35);
+    background: linear-gradient(90deg, #00e5ff 0%, #0090ff 55%, #7b61ff 100%);
+    box-shadow:
+        0 0 10px rgba(0, 180, 255, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: width 0.6s ease;
     position: relative;
     overflow: hidden;
@@ -1482,7 +1489,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .xp-bar::after {
+    .xp-bar::after,
+    .hp-bar::after {
         animation: none;
         display: none;
     }
@@ -1507,9 +1515,10 @@
 .bar-container {
     flex: 1;
     height: 6px;
-    background: #111;
+    background: linear-gradient(180deg, #0a0d18 0%, #05060c 100%);
     margin: 0 10px;
-    border: 1px solid #444;
+    border: 1px solid #2c3a55;
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.6);
 
     @include mobile {
         height: 4px;
@@ -1519,7 +1528,23 @@
 
 .hp-bar {
     height: 100%;
-    background: $accent-red;
+    background: linear-gradient(180deg, #ff7a6b 0%, #e03131 55%, #8f1414 100%);
+    box-shadow:
+        0 0 8px rgba(255, 80, 60, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    position: relative;
+    overflow: hidden;
+
+    // Même balayage que la barre d'XP : une seule signature visuelle pour
+    // toutes les progressions.
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+        transform: translateX(-120%);
+        animation: barShine 3.2s ease-in-out infinite;
+    }
 }
 
 .stats-grid-compact {
@@ -1533,9 +1558,11 @@
 }
 
 .compact-stat {
-    background: linear-gradient(180deg, #17171c 0%, #0c0c10 100%);
-    border: 1px solid #2c2c34;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    background: linear-gradient(180deg, #18203a 0%, #0b0e1a 100%);
+    border: 1px solid #2c3a55;
+    box-shadow:
+        inset 0 1px 0 rgba(160, 180, 255, 0.08),
+        0 0 10px rgba(60, 80, 160, 0.08);
     padding: 5px 2px;
     @include flex-center;
     flex-direction: column;
@@ -1820,12 +1847,12 @@
         padding: 6px 8px;
         background: linear-gradient(
             180deg,
-            rgba(10, 10, 14, 0) 0%,
-            rgba(8, 8, 10, 0.92) 24%,
-            rgba(5, 5, 6, 0.98) 100%
+            rgba(16, 20, 42, 0) 0%,
+            rgba(12, 15, 30, 0.92) 24%,
+            rgba(7, 9, 18, 0.98) 100%
         );
-        border-top: 2px solid #26262c;
-        box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.45);
+        border-top: 1px solid rgba(255, 204, 0, 0.3);
+        box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.5);
     }
 
     @include small-mobile {
@@ -2449,8 +2476,21 @@
 .boss-hp-fill {
     height: 100%;
     background: linear-gradient(90deg, #7b2fff 0%, $accent-gold 100%);
-    box-shadow: 0 0 10px $accent-gold;
+    box-shadow:
+        0 0 10px $accent-gold,
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: width 0.6s ease;
+    position: relative;
+    overflow: hidden;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+        transform: translateX(-120%);
+        animation: barShine 3.2s ease-in-out infinite;
+    }
 }
 
 .boss-hp-values {
@@ -3143,15 +3183,19 @@
 .arena-bottom-tabs {
     display: flex;
     gap: 4px;
-    background: #08080c;
-    border: 2px solid #26262c;
+    background:
+        radial-gradient(120% 100% at 50% -20%, rgba(130, 150, 255, 0.12) 0%, transparent 60%),
+        linear-gradient(180deg, #10142a 0%, #070910 100%);
+    border: 2px solid #2c3a55;
     border-top-color: rgba(255, 204, 0, 0.55);
     padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
     justify-content: space-around;
     position: sticky;
     bottom: 0;
     z-index: 6;
-    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.45);
+    box-shadow:
+        0 -6px 16px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(160, 180, 255, 0.1);
 }
 
 .arena-bottom-tab {
@@ -3347,8 +3391,21 @@
 .boss-hp-fill {
     height: 100%;
     background: linear-gradient(90deg, var(--boss-accent) 0%, $accent-gold 100%);
-    box-shadow: 0 0 12px var(--boss-accent);
+    box-shadow:
+        0 0 12px var(--boss-accent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: width 0.6s ease;
+    position: relative;
+    overflow: hidden;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+        transform: translateX(-120%);
+        animation: barShine 3.2s ease-in-out infinite;
+    }
 }
 
 .boss-hp-values {

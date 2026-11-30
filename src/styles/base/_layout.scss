@@ -27,7 +27,41 @@ body {
     flex-direction: column;
     flex: 1;
     width: 100%;
+    // Au-dessus du champ d'étoiles (body::before, z-index 0) sans masquer
+    // les modales (portail body, z-index 1000+).
+    position: relative;
+    z-index: 1;
     // Remove individual tablet padding here, handled by .App
+}
+
+// Champ d'étoiles : deux couches de points dérivant lentement en sens
+// opposés (parallaxe). Purement décoratif, pointer-events coupés.
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.7) 0.8px, transparent 1.4px),
+        radial-gradient(circle, rgba(160, 190, 255, 0.55) 0.7px, transparent 1.3px),
+        radial-gradient(circle, rgba(255, 220, 140, 0.4) 0.9px, transparent 1.5px);
+    background-size:
+        340px 340px,
+        520px 520px,
+        720px 720px;
+    background-position:
+        0 0,
+        120px 80px,
+        40px 200px;
+    opacity: 0.5;
+    animation: starDrift 180s linear infinite;
+}
+
+// Dérive globale des trois couches (positions relatives décalées).
+@keyframes starDrift {
+    from { background-position: 0 0, 120px 80px, 40px 200px; }
+    to { background-position: -340px 680px, 440px -440px, 400px 1120px; }
 }
 
 .App {
