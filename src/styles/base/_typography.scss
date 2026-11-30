@@ -17,8 +17,8 @@ h3 {
     text-transform: uppercase;
     margin-bottom: 30px;
     text-shadow:
-        4px 4px 0 #990000,
-        0 0 16px rgba(255, 204, 0, 0.22);
+        4px 4px 0 #5e0a18,
+        0 0 16px rgba(255, 120, 60, 0.18);
     letter-spacing: 2px;
 
     @include mobile {
@@ -30,8 +30,8 @@ h3 {
     h1 {
         font-size: 1.5rem;
         text-shadow:
-            3px 3px 0 #990000,
-            0 0 12px rgba(255, 204, 0, 0.2);
+            3px 3px 0 #5e0a18,
+            0 0 12px rgba(255, 120, 60, 0.16);
     }
 
     h2 {

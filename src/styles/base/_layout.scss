@@ -8,13 +8,15 @@ body {
 }
 
 body {
-    background-color: #05060c;
-    // Scène ambiante « midnight neon » : halo indigo en haut, lueurs dorée
-    // et cyan discrètes en bas — le noir n'est plus un fond plat.
+    background-color: #070409;
+    // Scène « dark fantasy » : halo oxblood en haut, lueurs braise et
+    // arcanique en bas, vignette sombre sur les bords — le vide n'est plus
+    // un aplat mais une crypte éclairée par des flammes lointaines.
     background-image:
-        radial-gradient(100% 65% at 50% -15%, rgba(74, 82, 170, 0.38) 0%, transparent 62%),
-        radial-gradient(75% 50% at 88% 112%, rgba(255, 204, 0, 0.08) 0%, transparent 60%),
-        radial-gradient(65% 45% at 8% 105%, rgba(76, 201, 240, 0.07) 0%, transparent 60%);
+        radial-gradient(100% 65% at 50% -15%, rgba(110, 18, 42, 0.4) 0%, transparent 62%),
+        radial-gradient(75% 50% at 88% 112%, rgba(255, 122, 40, 0.09) 0%, transparent 60%),
+        radial-gradient(65% 45% at 8% 105%, rgba(150, 60, 190, 0.08) 0%, transparent 60%),
+        radial-gradient(140% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
     background-attachment: fixed;
     overflow-x: hidden;
     overflow-y: auto;
@@ -34,34 +36,44 @@ body {
     // Remove individual tablet padding here, handled by .App
 }
 
-// Champ d'étoiles : deux couches de points dérivant lentement en sens
-// opposés (parallaxe). Purement décoratif, pointer-events coupés.
+// Braises flottantes : trois couches de points chauds qui montent lentement
+// (bougie/cheminee lointaine), dérive horizontale légère incluse. Purement
+// décoratif, pointer-events coupés.
 body::before {
     content: '';
     position: fixed;
-    inset: 0;
+    inset: -10% 0 0 0;
     z-index: 0;
     pointer-events: none;
     background-image:
-        radial-gradient(circle, rgba(255, 255, 255, 0.7) 0.8px, transparent 1.4px),
-        radial-gradient(circle, rgba(160, 190, 255, 0.55) 0.7px, transparent 1.3px),
-        radial-gradient(circle, rgba(255, 220, 140, 0.4) 0.9px, transparent 1.5px);
+        radial-gradient(circle, rgba(255, 150, 60, 0.75) 0.9px, transparent 1.6px),
+        radial-gradient(circle, rgba(255, 90, 40, 0.6) 0.8px, transparent 1.5px),
+        radial-gradient(circle, rgba(255, 210, 140, 0.5) 1px, transparent 1.7px);
     background-size:
-        340px 340px,
-        520px 520px,
-        720px 720px;
+        300px 300px,
+        460px 460px,
+        640px 640px;
     background-position:
         0 0,
-        120px 80px,
-        40px 200px;
-    opacity: 0.5;
-    animation: starDrift 180s linear infinite;
+        140px 60px,
+        60px 220px;
+    opacity: 0.55;
+    animation:
+        emberRise 26s linear infinite,
+        emberFlicker 7s ease-in-out infinite alternate;
 }
 
-// Dérive globale des trois couches (positions relatives décalées).
-@keyframes starDrift {
-    from { background-position: 0 0, 120px 80px, 40px 200px; }
-    to { background-position: -340px 680px, 440px -440px, 400px 1120px; }
+// Montée continue des trois couches (la texture défile vers le haut =
+// les braises semblent s'élever).
+@keyframes emberRise {
+    from { background-position: 0 0, 140px 60px, 60px 220px; }
+    to { background-position: 90px -1200px, -180px -1800px, 240px -2400px; }
+}
+
+// Scintillement doux des flammes.
+@keyframes emberFlicker {
+    from { opacity: 0.4; }
+    to { opacity: 0.6; }
 }
 
 .App {
@@ -157,7 +169,7 @@ main {
     justify-content: flex-start;
     padding-top: 20px;
     scrollbar-width: thin;
-    scrollbar-color: #3d4a63 #070910;
+    scrollbar-color: #5a3040 #0a0510;
 
     @include mobile {
         padding-top: 10px;

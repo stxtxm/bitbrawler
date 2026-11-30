@@ -7,8 +7,8 @@
 .history-modal {
     max-width: 450px !important;
     background:
-        radial-gradient(120% 60% at 50% -10%, rgba(130, 150, 255, 0.1) 0%, transparent 55%),
-        linear-gradient(180deg, #12172b 0%, #070a13 75%) !important;
+        radial-gradient(120% 60% at 50% -10%, rgba(190, 70, 90, 0.14) 0%, transparent 55%),
+        linear-gradient(180deg, #241722 0%, #0e0810 75%) !important;
     @include retro-border(4px, $accent-gold);
 }
 
@@ -132,8 +132,8 @@
     padding: 24px;
     @include retro-border(4px, $accent-gold);
     background:
-        radial-gradient(120% 60% at 50% -10%, rgba(130, 150, 255, 0.1) 0%, transparent 55%),
-        linear-gradient(180deg, #12172b 0%, #070a13 75%);
+        radial-gradient(120% 60% at 50% -10%, rgba(190, 70, 90, 0.14) 0%, transparent 55%),
+        linear-gradient(180deg, #241722 0%, #0e0810 75%);
     display: flex;
     flex-direction: column;
     gap: 12px;
