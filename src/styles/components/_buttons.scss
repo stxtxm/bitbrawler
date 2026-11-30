@@ -94,6 +94,28 @@
         }
     }
 
+    // Balayage lumineux périodique : signature « arcade » des CTA pleins.
+    // Le contenu reste au-dessus via z-index.
+    &.primary-btn {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: -20%;
+            bottom: -20%;
+            left: -40%;
+            width: 35%;
+            background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+            transform: skewX(-18deg);
+            animation: btnShine 3.4s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+    }
+
     @include mobile {
         font-size: 9px;
         padding: 7px 8px;
@@ -109,6 +131,13 @@
     @include small-mobile {
         font-size: 8px;
     }
+}
+
+// Balayage spéculaire des CTA : passe toutes les ~3.4s, jamais sous
+// prefers-reduced-motion (verrou global dans base/_animations.scss).
+@keyframes btnShine {
+    0%, 55% { left: -40%; }
+    85%, 100% { left: 130%; }
 }
 
 // Focus visible uniforme pour les contrôles custom (hors `.button` qui a son

@@ -213,10 +213,11 @@
 .inventory-slot {
     position: relative;
     aspect-ratio: 1 / 1;
-    background: linear-gradient(145deg, #111 0%, #050505 100%);
+    background: linear-gradient(145deg, #161c30 0%, #080b14 100%);
     border: 2px solid #333;
-    box-shadow: inset 0 0 0 2px #000;
+    box-shadow: inset 0 0 0 2px #05060c;
     padding: 0;
+    transition: box-shadow $dur-fast ease, border-color $dur-fast ease;
 
     &::after {
         content: '';
@@ -249,20 +250,26 @@
     box-shadow: inset 0 0 0 2px #000, 0 0 6px rgba(255, 204, 0, 0.35);
 }
 
+// Glow coloré par rareté : la rareté se lit d'un coup d'œil dans la grille,
+// pas seulement à la bordure.
 .inventory-slot.rarity-common {
-    border-color: #666;
+    border-color: #59636e;
+    box-shadow: inset 0 0 0 2px #05060c, 0 0 6px rgba(89, 99, 110, 0.35);
 }
 
 .inventory-slot.rarity-uncommon {
     border-color: #4cd964;
+    box-shadow: inset 0 0 0 2px #05060c, 0 0 8px rgba(76, 217, 100, 0.4);
 }
 
 .inventory-slot.rarity-rare {
     border-color: #63b3ff;
+    box-shadow: inset 0 0 0 2px #05060c, 0 0 8px rgba(99, 179, 255, 0.45);
 }
 
 .inventory-slot.rarity-epic {
     border-color: #9b59b6;
+    box-shadow: inset 0 0 0 2px #05060c, 0 0 10px rgba(155, 89, 182, 0.5);
 }
 
 // ============================================
