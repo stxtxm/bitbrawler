@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.15.0',
+    date: '2026-11-30',
+    title: 'feat(ui): ambiance animée — étoiles, barres néon, glow rareté (PR #1446)',
+    changes: [
+      '✅ feat(ui): ambiance animée — étoiles, barres néon, glow rareté — livré automatiquement apres le merge de la PR #1446.',
+    ],
+  },
+  {
     version: '5.14.0',
     date: '2026-11-30',
     title: 'feat(ui): refonte visuelle « midnight neon » (PR #1445)',
