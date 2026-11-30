@@ -75,7 +75,7 @@ function topLevelBlock(source: string, selector: string): string | null {
 
 /** Durée SCSS → millisecondes. Accepte les littéraux `0.2s`/`200ms` et les
  * tokens `$dur-*` définis dans `_variables.scss`. */
-function durationMs(source: string, token: string): number {
+function durationMs(token: string): number {
   if (token.startsWith('$')) {
     const vars = read(VARIABLES);
     const raw = vars.match(new RegExp(`${token.replace('$', '\\$')}:\\s*([\\d.]+)(ms|s)`, ''))?.slice(1);
@@ -90,7 +90,7 @@ function durationMs(source: string, token: string): number {
 /** Extrait `animation: <name> <durée> <ease>` d'un bloc en ms. */
 function animationDurationMs(block: string, name: string): number {
   const match = block.match(new RegExp(`animation:\\s*${name}\\s+(\\$[\\w-]+|[\\d.]+m?s)`));
-  return match ? durationMs(block, match[1]) : Number.NaN;
+  return match ? durationMs(match[1]) : Number.NaN;
 }
 
 describe('feeling mobile — animations et transitions', () => {
@@ -107,7 +107,7 @@ describe('feeling mobile — animations et transitions', () => {
     // Une transition de page doit rester sous 400ms : au-delà, la navigation
     // paraît lente sur mobile.
     const duration = layout.match(/animation:\s*pageEnter\s+(\$[\w-]+|[\d.]+m?s)/)?.[1];
-    expect(durationMs(layout, duration ?? '')).toBeLessThanOrEqual(400);
+    expect(durationMs(duration ?? '')).toBeLessThanOrEqual(400);
   });
 
   it('fait monter les modales en bottom-sheet sur mobile', () => {
@@ -118,7 +118,7 @@ describe('feeling mobile — animations et transitions', () => {
     // répondre instantanément au doigt.
     expect(mobileBlock).toMatch(/modalSlideUp\s+(\$[\w-]+|[\d.]+m?s)/);
     const upDuration = mobileBlock.match(/modalSlideUp\s+(\$[\w-]+|[\d.]+m?s)/)?.[1];
-    expect(durationMs(mobileBlock, upDuration ?? '')).toBeLessThanOrEqual(400);
+    expect(durationMs(upDuration ?? '')).toBeLessThanOrEqual(400);
   });
 
   it('garde un fade d\'overlay rapide (0.2s max)', () => {
