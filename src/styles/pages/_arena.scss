@@ -28,8 +28,13 @@
     align-items: center;
     gap: 8px;
     padding: 10px 15px;
-    border-bottom: 2px solid #26262c;
-    background: linear-gradient(180deg, #101014 0%, #000 100%);
+    border-bottom: 1px solid rgba(255, 204, 0, 0.22);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), inset 0 -8px 16px -12px rgba(255, 204, 0, 0.25);
+    background:
+        radial-gradient(120% 80% at 50% -30%, rgba(130, 150, 255, 0.14) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(20, 24, 44, 0.92) 0%, rgba(8, 10, 18, 0.94) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     margin-bottom: 10px;
     overflow: hidden;
 
@@ -914,6 +919,10 @@
 .arena-char-name {
     font-size: 1.5rem;
     color: $accent-gold;
+    text-shadow:
+        3px 3px 0 #7a5b00,
+        0 0 14px rgba(255, 204, 0, 0.3);
+    letter-spacing: 1px;
     margin: 0;
     max-width: 100%;
     overflow: hidden;
