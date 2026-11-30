@@ -37,7 +37,7 @@ export const StatsPanel = memo(function StatsPanel({
     : 0;
 
   return (
-    <div className="stats-panel">
+    <div className={`stats-panel ${pveMode ? 'stats-panel-pve' : 'stats-panel-pvp'}`}>
       <div className="stats-grid-compact">
         {statOptions.map((stat) => (
           <div key={stat.key} className="compact-stat" title={`${stat.label}: ${STAT_TOOLTIPS[stat.key]}`}>

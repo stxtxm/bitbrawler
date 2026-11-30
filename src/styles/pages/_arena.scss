@@ -4258,3 +4258,73 @@
 .arena-container .pageEnter {
     animation: none !important;
 }
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PVP mobile (Pixel 9a) : scène personnage en hauteur + logs lisibles.
+// ─────────────────────────────────────────────────────────────────────────────
+@include mobile {
+    .scene-box-pvp,
+    .scene-box-pvp.scene-box {
+        flex: 1 1 auto;
+        min-height: clamp(200px, 30svh, 320px);
+        max-height: none;
+    }
+
+    .stats-panel-pvp {
+        // Ce qui n'est pas utile en PVP ne vole pas la hauteur de la scène.
+        .idle-efficiency { display: none; }
+        .compact-stat-label { font-size: 0.42rem; }
+        .compact-stat-value { font-size: 0.56rem; }
+    }
+
+    .action-panel-pvp {
+        gap: 5px;
+        padding-top: 5px;
+
+        .daily-status-compact {
+            min-height: 0;
+            padding: 3px 5px;
+        }
+
+        .mini-pips { gap: 3px; }
+        .mini-pip { width: 7px; height: 7px; }
+
+        .hall-fame-btn { min-height: 40px; }
+
+        // Journal PvP plus compact mais lisible + scroll interne.
+        .pvp-feed {
+            padding: 6px 7px;
+            gap: 5px;
+        }
+
+        .pvp-feed-list {
+            max-height: clamp(104px, 20svh, 168px);
+            gap: 5px;
+        }
+
+        .pvp-feed-item {
+            padding: 5px 7px;
+            gap: 6px;
+            grid-template-columns: 16px minmax(0, 1fr) auto;
+        }
+
+        .pvp-feed-title { font-size: 0.56rem; }
+        .pvp-feed-opponent { font-size: 0.56rem; }
+        .pvp-feed-direction,
+        .pvp-feed-outcome,
+        .pvp-feed-date,
+        .pvp-feed-reward,
+        .pvp-feed-badge {
+            font-size: 0.4rem;
+        }
+
+        .pvp-feed-rewards { min-width: 52px; }
+
+        .fight-btn,
+        .giant-btn {
+            min-height: 50px !important;
+            height: 50px;
+        }
+    }
+}

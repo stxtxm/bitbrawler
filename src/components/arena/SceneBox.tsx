@@ -33,7 +33,7 @@ export const SceneBox = memo(function SceneBox({
 
   return (
     <div
-      className={`scene-box${lowPerf ? ' scene-low-perf' : ''}`}
+      className={`scene-box${lowPerf ? ' scene-low-perf' : ''}${pveMode ? ' scene-box-pve' : ' scene-box-pvp'}`}
       data-biome={activeBiomeId}
       data-low-perf={lowPerf ? 'true' : 'false'}
       style={sceneLightingStyle(lighting, lowPerf)}

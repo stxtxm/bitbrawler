@@ -55,7 +55,7 @@ export const ActionPanel = memo(function ActionPanel({
   const visibleHistory = pvpHistory.slice(0, 8);
 
   return (
-    <div className="action-panel">
+    <div className={`action-panel ${isPve ? 'action-panel-pve' : 'action-panel-pvp'}`}>
       <div className="daily-status-compact">
         {isPve ? (
           <div className="status-label">
