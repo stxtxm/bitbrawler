@@ -136,6 +136,7 @@ state + presentational component for UI. See [AGENTS.md](AGENTS.md) for the full
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, coding conventions, PR process |
 | [AGENTS.md](AGENTS.md) | OpenCode agent workflows, responsibilities, automation |
 | [TESTING.md](TESTING.md) | Testing guidelines, test structure, writing tests |
+| [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) | Design tokens, shared UI primitives, accessibility & mobile rules |
 | [BOSS_PVE.md](BOSS_PVE.md) | Raid boss system: mechanics, balance invariants, persistence, tests |
 
 ---
@@ -364,7 +365,7 @@ bitbrawler/
 │   │   ├── components/             # Per-component styles
 │   │   └── pages/                  # Per-page styles
 │   │
-│   ├── test/                       # Vitest test suite (1482 tests, 99 files)
+│   ├── test/                       # Vitest test suite
 │   │   ├── unit/                   # Pure function tests
 │   │   ├── components/             # Component tests (RTL)
 │   │   ├── integration/            # Cross-system integration tests

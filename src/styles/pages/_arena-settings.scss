@@ -470,17 +470,27 @@
     background: #050505;
     border: 2px solid #333;
     cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    transition: border-color $dur-fast ease, color $dur-fast ease, background $dur-fast ease, box-shadow $dur-fast ease, transform $dur-instant ease;
+    border-radius: 3px;
 
     &.active {
         color: $accent-gold;
         border-color: $accent-gold;
-        background: rgba($accent-gold, 0.08);
+        background: linear-gradient(180deg, rgba(255, 204, 0, 0.14), rgba(255, 204, 0, 0.05));
+        box-shadow: 0 0 10px rgba(255, 204, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        text-shadow: 0 0 6px rgba(255, 204, 0, 0.4);
     }
 
-    &:hover:not(.active) {
-        color: #ccc;
-        border-color: #666;
+    @include hoverable {
+        &:hover:not(.active) {
+            color: #ccc;
+            border-color: #666;
+            transform: translateY(-1px);
+        }
+    }
+
+    &:active:not(.active) {
+        transform: translateY(1px);
     }
 
     @include mobile {

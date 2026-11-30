@@ -64,6 +64,7 @@
 .hero-title {
     font-size: 1.1rem;
     margin-bottom: 5px;
+    text-shadow: 0 0 18px rgba(255, 204, 0, 0.25), 2px 2px 0 #000;
 
     @include tablet {
         font-size: 0.9rem;
@@ -149,16 +150,23 @@
 }
 
 .feature-card {
-    background: #000;
+    background: linear-gradient(180deg, #101014 0%, #08080a 100%);
     @include retro-border(1px, #333);
     padding: 8px;
     text-align: center;
-    transition: all 0.15s;
+    transition: transform $dur-fast ease, border-color $dur-fast ease, box-shadow $dur-fast ease;
 
-    &:hover {
-        transform: translate(-1px, -1px);
-        @include pixel-shadow($accent-gold, 2px, 2px);
-        border-color: $accent-gold;
+    // Hover réservé aux pointeurs fins : sur tactile il persiste après le tap.
+    @include hoverable {
+        &:hover {
+            transform: translate(-1px, -2px);
+            @include pixel-shadow($accent-gold, 3px, 3px);
+            border-color: $accent-gold;
+        }
+    }
+
+    &:active {
+        transform: translate(1px, 1px);
     }
 
     .feature-icon {

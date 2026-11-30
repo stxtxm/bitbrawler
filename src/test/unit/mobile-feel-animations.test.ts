@@ -73,6 +73,26 @@ function topLevelBlock(source: string, selector: string): string | null {
   return null;
 }
 
+/** Durée SCSS → millisecondes. Accepte les littéraux `0.2s`/`200ms` et les
+ * tokens `$dur-*` définis dans `_variables.scss`. */
+function durationMs(source: string, token: string): number {
+  if (token.startsWith('$')) {
+    const vars = read(VARIABLES);
+    const raw = vars.match(new RegExp(`${token.replace('$', '\\$')}:\\s*([\\d.]+)(ms|s)`, ''))?.slice(1);
+    if (!raw) return Number.NaN;
+    const value = Number(raw[0]);
+    return raw[1] === 's' ? value * 1000 : value;
+  }
+  const value = Number.parseFloat(token);
+  return token.endsWith('ms') ? value : value * 1000;
+}
+
+/** Extrait `animation: <name> <durée> <ease>` d'un bloc en ms. */
+function animationDurationMs(block: string, name: string): number {
+  const match = block.match(new RegExp(`animation:\\s*${name}\\s+(\\$[\\w-]+|[\\d.]+m?s)`));
+  return match ? durationMs(block, match[1]) : Number.NaN;
+}
+
 describe('feeling mobile — animations et transitions', () => {
   it('définit les keyframes partagées pageEnter et modalSlideUp', () => {
     const source = read(ANIMATIONS);
@@ -86,8 +106,8 @@ describe('feeling mobile — animations et transitions', () => {
     expect(layout).toMatch(/\.App > \.container\s*\{[^}]*animation:\s*pageEnter/);
     // Une transition de page doit rester sous 400ms : au-delà, la navigation
     // paraît lente sur mobile.
-    const duration = layout.match(/animation:\s*pageEnter\s+([\d.]+)s/)?.[1];
-    expect(Number(duration)).toBeLessThanOrEqual(0.4);
+    const duration = layout.match(/animation:\s*pageEnter\s+(\$[\w-]+|[\d.]+m?s)/)?.[1];
+    expect(durationMs(layout, duration ?? '')).toBeLessThanOrEqual(400);
   });
 
   it('fait monter les modales en bottom-sheet sur mobile', () => {
@@ -96,14 +116,15 @@ describe('feeling mobile — animations et transitions', () => {
     expect(mobileBlock).toContain('modalSlideUp');
     // La montée est encore plus courte que la page : une modale doit
     // répondre instantanément au doigt.
-    expect(mobileBlock).toMatch(/modalSlideUp\s+[\d.]+s/);
+    expect(mobileBlock).toMatch(/modalSlideUp\s+(\$[\w-]+|[\d.]+m?s)/);
+    const upDuration = mobileBlock.match(/modalSlideUp\s+(\$[\w-]+|[\d.]+m?s)/)?.[1];
+    expect(durationMs(mobileBlock, upDuration ?? '')).toBeLessThanOrEqual(400);
   });
 
   it('garde un fade d\'overlay rapide (0.2s max)', () => {
     const overlay = blockContaining(read(CONTAINERS), '.retro-modal-overlay');
     expect(overlay).not.toBeNull();
-    const duration = overlay!.match(/animation:\s*fadeIn\s+([\d.]+)s/)?.[1];
-    expect(Number(duration)).toBeLessThanOrEqual(0.2);
+    expect(animationDurationMs(overlay!, 'fadeIn')).toBeLessThanOrEqual(200);
   });
 
   it('anime le contenu des onglets inventaire/shop/fusion au switch', () => {

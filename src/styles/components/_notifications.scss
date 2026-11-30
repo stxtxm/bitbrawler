@@ -28,10 +28,13 @@
   border-radius: 4px;
   font-size: 14px;
   font-family: 'Press Start 2P', cursive;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   pointer-events: auto;
-  animation: slideInRight 0.3s ease-out;
+  animation: slideInRight 0.3s $ease-out-back;
   max-width: 400px;
+  border-left: 4px solid transparent;
+  background: linear-gradient(180deg, #14141a 0%, #0b0b0f 100%);
+  color: #f2f2f2;
 
   @include mobile {
     max-width: 100%;
@@ -71,36 +74,43 @@
     }
   }
 
-  // Type variants
+  // Type variants : fond sombre unifié + bordure/icône colorée — plus
+  // cohérent avec le reste de l'UI que des aplats criards.
   &--success {
-    background-color: #4a9e3f;
-    color: #ffffff;
+    border-left-color: $accent-success;
+
+    .notification__icon { color: $accent-success; }
   }
 
   &--error {
-    background-color: #d32f2f;
-    color: #ffffff;
+    border-left-color: $accent-danger;
+
+    .notification__icon { color: $accent-danger; }
   }
 
   &--warning {
-    background-color: #f57f17;
-    color: #ffffff;
+    border-left-color: $accent-orange;
+
+    .notification__icon { color: $accent-orange; }
   }
 
   &--info {
-    background-color: #1976d2;
-    color: #ffffff;
+    border-left-color: $accent-info;
+
+    .notification__icon { color: $accent-info; }
   }
 
   &--xp {
-    background-color: #ffd700;
-    color: #000000;
+    border-left-color: $accent-gold;
+
+    .notification__icon { color: $accent-gold; }
   }
 
   &--level-up {
-    background-color: #9c27b0;
-    color: #ffffff;
-    animation: slideInRight 0.3s ease-out, pulse 0.5s ease-out;
+    border-left-color: $accent-purple;
+
+    .notification__icon { color: $accent-purple; }
+    animation: slideInRight 0.3s $ease-out-back, pulse 0.5s ease-out;
   }
 }
 
