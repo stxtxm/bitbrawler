@@ -1,4 +1,5 @@
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useModalScrollLock } from '../hooks/useModalScrollLock';
 
 interface ConnectionModalProps {
   open: boolean
@@ -14,6 +15,7 @@ const ConnectionModal = ({
   title = 'CONNECTION REQUIRED',
 }: ConnectionModalProps) => {
   const modalRef = useFocusTrap<HTMLDivElement>(open, onClose);
+  useModalScrollLock(open);
 
   if (!open) return null
 
@@ -21,11 +23,15 @@ const ConnectionModal = ({
     <div
       className="retro-modal-overlay"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
     >
-      <div className="retro-modal error-modal" onClick={(e) => e.stopPropagation()} ref={modalRef}>
+      <div
+        className="retro-modal error-modal"
+        onClick={(e) => e.stopPropagation()}
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <div className="modal-header">{title}</div>
         <div className="modal-body">
           <p>{message}</p>

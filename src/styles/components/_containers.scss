@@ -45,11 +45,70 @@
 
     @include mobile {
         padding: 20px;
+        padding-bottom: max(20px, env(safe-area-inset-bottom));
         border-width: 2px;
         @include pixel-shadow($accent-gold, 4px, 4px);
         // Feel bottom-sheet : la modale monte du bas de l'écran, ouverture
         // plus rapide pour ne pas retarder le pouce.
         animation: modalSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+// En-tête de modale (ModalHeader) : titre + éventuel contenu « leading »
+// (ex. bouton retour) regroupés à gauche, bouton fermer à droite.
+.modal-header-titles {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+// Icône des EmptyState partagés (composant ui/EmptyState).
+.ui-empty-state__icon {
+    font-size: 2rem;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+
+// Scrollbars discrètes et cohérentes sur les zones scrollables internes des
+// modales et panneaux (les listes ayant déjà leur style gardent le leur,
+// chargées plus tard dans la cascade).
+.settings-body,
+.inventory-shop-tab,
+.inventory-fusion-tab,
+.home-notes-list,
+.compendium-panel {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3f47 #0b0d10;
+
+    &::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: #0b0d10;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: #3a3f47;
+        border: 2px solid #0b0d10;
+    }
+}
+
+// Cibles tactiles : hit-area invisible autour des petits boutons icônes —
+// la zone cliquable dépasse le glyphe visible sans changer le rendu.
+@media (pointer: coarse) {
+    .inventory-close,
+    .forge-close-btn,
+    .notification__close {
+        position: relative;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -9px;
+        }
     }
 }
 

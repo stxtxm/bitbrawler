@@ -10,6 +10,7 @@ import { useConnectionGate } from '../hooks/useConnectionGate'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useSound } from '../hooks/useSound'
 import ConnectionModal from '../components/ConnectionModal'
+import { useModalScrollLock } from '../hooks/useModalScrollLock'
 import { generateInitialStats, generateCharacterName } from '../utils/characterUtils'
 import { PixelIcon } from '../components/PixelIcon'
 import { prefetchArena } from '../routes/lazyPages'
@@ -36,6 +37,7 @@ const CharacterCreation = () => {
 
   const successModalRef = useFocusTrap<HTMLDivElement>(showSuccessModal, undefined);
   const errorModalRef = useFocusTrap<HTMLDivElement>(showErrorModal, () => setShowErrorModal(false));
+  useModalScrollLock(showSuccessModal || showErrorModal);
 
   const generateRandomCharacter = (currentGender: 'male' | 'female' = gender) => {
     setIsGenerating(true)

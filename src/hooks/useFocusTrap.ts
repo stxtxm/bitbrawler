@@ -30,7 +30,7 @@ export const useFocusTrap = <T extends HTMLElement>(open: boolean, onClose?: () 
             if (!container) return;
 
             const focusableElements = container.querySelectorAll<HTMLElement>(
-                'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+                'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
             );
 
             if (focusableElements.length === 0) {
@@ -69,7 +69,7 @@ export const useFocusTrap = <T extends HTMLElement>(open: boolean, onClose?: () 
             if (!container) return;
 
             const focusable = container.querySelector<HTMLElement>(
-                'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+                'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
             );
 
             if (focusable) {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { PixelIcon } from '../components/PixelIcon'
 import { GameLogo } from '../components/GameLogo'
 import { UPDATE_NOTES } from '../data/updateNotes'
+import { ModalShell } from '../components/ui/ModalShell'
 
 const HomePage = () => {
   const [showUpdateNotes, setShowUpdateNotes] = useState(false)
@@ -98,9 +99,13 @@ const HomePage = () => {
       </main>
 
       {showUpdateNotes && (
-        <div className="retro-modal-overlay home-notes-overlay" onClick={() => setShowUpdateNotes(false)} role="dialog" aria-modal="true" aria-label="Patch notes">
-          <div className="retro-modal home-notes-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">PATCH NOTES</div>
+        <ModalShell
+          onClose={() => setShowUpdateNotes(false)}
+          labelledBy="patch-notes-title"
+          overlayClassName="home-notes-overlay"
+          modalClassName="home-notes-modal"
+        >
+          <div className="modal-header" id="patch-notes-title">PATCH NOTES</div>
             <div className="modal-body">
               <div className="home-notes-list" ref={notesListRef}>
                 {visibleNotes.map((note) => (
@@ -130,8 +135,7 @@ const HomePage = () => {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   )

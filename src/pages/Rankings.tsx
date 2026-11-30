@@ -6,6 +6,9 @@ import { SpriteCanvas } from '../components/sprite/SpriteCanvas'
 import { useGame } from '../context/GameContext'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { useFocusTrap } from '../hooks/useFocusTrap'
+import { useModalScrollLock } from '../hooks/useModalScrollLock'
+import { EmptyState } from '../components/ui/EmptyState'
+import { LoadingState } from '../components/ui/LoadingState'
 import { useStreakLadder } from '../hooks/useStreakLadder'
 import { StreakLadderPanel } from '../components/streak/StreakLadderPanel'
 import { RANKINGS_SELECT_COLUMNS } from '../utils/supabaseUtils'
@@ -129,6 +132,7 @@ const Rankings = () => {
     }
 
     const resetModalRef = useFocusTrap<HTMLDivElement>(showResetModal, resetStatus === 'confirm' ? cancelReset : undefined);
+    useModalScrollLock(showResetModal);
 
     return (
         <div className="container retro-container rankings-page">
@@ -149,46 +153,50 @@ const Rankings = () => {
 
             <main id="main-content" className="rankings-content">
                 {!isOnline || !dbAvailable ? (
-                    <div className="empty-state">
-                        <p>CONNECTION REQUIRED</p>
-                        <p className="sub-text">Connect to load the Hall of Fame.</p>
-                        <button
-                            className="button retro-btn"
-                            onClick={async () => {
-                                if (!isOnline) return
-                                const ok = await retryConnection()
-                                if (ok) fetchCharacters()
-                            }}
-                        >
-                            RETRY CONNECTION
-                        </button>
-                    </div>
+                    <EmptyState
+                        title="CONNECTION REQUIRED"
+                        subtitle="Connect to load the Hall of Fame."
+                        action={
+                            <button
+                                className="button retro-btn"
+                                onClick={async () => {
+                                    if (!isOnline) return
+                                    const ok = await retryConnection()
+                                    if (ok) fetchCharacters()
+                                }}
+                            >
+                                RETRY CONNECTION
+                            </button>
+                        }
+                    />
                 ) : loading ? (
-                    <div className="loading-state">
-                        <p className="blink">LOADING DATA...</p>
-                    </div>
+                    <LoadingState label="LOADING DATA..." />
                 ) : loadError ? (
-                    <div className="empty-state">
-                        <p>CONNECTION REQUIRED</p>
-                        <p className="sub-text">{loadError}</p>
-                        <button
-                            className="button retro-btn"
-                            onClick={async () => {
-                                if (!isOnline) return
-                                const ok = await retryConnection()
-                                if (ok) fetchCharacters()
-                            }}
-                        >
-                            RETRY CONNECTION
-                        </button>
-                    </div>
+                    <EmptyState
+                        title="CONNECTION REQUIRED"
+                        subtitle={loadError}
+                        action={
+                            <button
+                                className="button retro-btn"
+                                onClick={async () => {
+                                    if (!isOnline) return
+                                    const ok = await retryConnection()
+                                    if (ok) fetchCharacters()
+                                }}
+                            >
+                                RETRY CONNECTION
+                            </button>
+                        }
+                    />
                 ) : characters.length === 0 ? (
-                    <div className="empty-state">
-                        <p>NO FIGHTERS REGISTERED YET</p>
-                        <button className="button retro-btn" onClick={() => navigate('/create-character')}>
-                            BE THE FIRST
-                        </button>
-                    </div>
+                    <EmptyState
+                        title="NO FIGHTERS REGISTERED YET"
+                        action={
+                            <button className="button retro-btn" onClick={() => navigate('/create-character')}>
+                                BE THE FIRST
+                            </button>
+                        }
+                    />
                 ) : (
                     <div className="rankings-grid">
                         <div className="rankings-header">

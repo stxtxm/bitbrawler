@@ -2,7 +2,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ItemSlot, PixelItemAsset } from '../../types/Item';
 import type { Character } from '../../types/Character';
 import { getItemStatEntries } from '../../hooks/useInventory';
-import { useInventoryPanel } from '../../hooks/useInventoryPanel';
+import { useInventoryPanel, type InventoryTab } from '../../hooks/useInventoryPanel';
+import { useRovingTabs } from '../../hooks/useRovingTabs';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { ModalShell } from '../ui/ModalShell';
+import { ModalHeader } from '../ui/ModalHeader';
 import { useNotification } from '../../hooks/useNotification';
 import { useSound } from '../../hooks/useSound';
 import { ESSENCE_YIELD, MAX_UPGRADE_LEVEL } from '../../data/forgeConstants';
@@ -77,6 +81,8 @@ const SLOT_ICONS: Record<ItemSlot, string> = {
   accessory: '💍',
 };
 
+const INVENTORY_TABS: InventoryTab[] = ['inventory', 'shop', 'fusion'];
+
 export const InventoryPanel = memo(function InventoryPanel({
   inventory,
   inventoryCapacity,
@@ -121,6 +127,18 @@ export const InventoryPanel = memo(function InventoryPanel({
     equippedForPreviewSlot,
     comparison,
   } = useInventoryPanel({ inventory, equippedItems, previewItem });
+
+  const inventoryTabs = useRovingTabs<InventoryTab>({
+    tabs: INVENTORY_TABS,
+    activeTab,
+    onChange: handleTabChange,
+    isDisabled: (tab) =>
+      (tab === 'shop' && !shopUnlocked) || (tab === 'fusion' && !fusionUnlocked),
+    idPrefix: 'inv',
+  });
+
+  // Échap ferme d'abord la révélation lootbox, pas toute la modale.
+  useEscapeKey(!!lootboxResult, onCloseLootboxResult);
 
   const lootboxStats = useMemo(() => getItemStatEntries(lootboxResult), [lootboxResult]);
   const isPreviewEquipped = useMemo(
@@ -216,45 +234,47 @@ export const InventoryPanel = memo(function InventoryPanel({
   const epicBoostPct = (epicBoost * 100).toFixed(1);
 
   return (
-    <div
-      className={`retro-modal-overlay inventory-overlay${closing ? ' closing' : ''}`}
-      onClick={onClose}
+    <ModalShell
+      onClose={onClose}
+      closing={closing}
+      labelledBy="inv-modal-title"
+      overlayClassName="inventory-overlay"
+      modalClassName={`inventory-modal${lootboxRolling ? ' lootbox-active' : ''}`}
     >
-      <div
-        className={`retro-modal inventory-modal ${lootboxRolling ? 'lootbox-active' : ''}`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="inventory-header">
-          <h2 className="inventory-title">INVENTORY</h2>
-          <button className="inventory-close" onClick={onClose} aria-label="Close inventory">
-            ×
-          </button>
-        </div>
+        <ModalHeader
+          title="INVENTORY"
+          titleId="inv-modal-title"
+          onClose={onClose}
+          closeLabel="Close inventory"
+        />
 
-        <div className="inventory-tabs">
+        <div
+          className="inventory-tabs"
+          role="tablist"
+          aria-label="Inventory sections"
+          ref={inventoryTabs.listRef}
+          onKeyDown={inventoryTabs.handleKeyDown}
+        >
           <button
+            type="button"
+            {...inventoryTabs.getTabProps('inventory')}
             className={`inventory-tab ${activeTab === 'inventory' ? 'active' : ''}`}
-            onClick={() => handleTabChange('inventory')}
-            role="tab"
-            aria-selected={activeTab === 'inventory'}
           >
             🎒 INVENTORY
           </button>
           <button
+            type="button"
+            {...inventoryTabs.getTabProps('shop')}
             className={`inventory-tab ${!shopUnlocked ? 'locked' : ''} ${activeTab === 'shop' ? 'active' : ''}`}
-            onClick={() => handleTabChange('shop')}
-            role="tab"
-            aria-selected={activeTab === 'shop'}
             disabled={!shopUnlocked}
             title={shopUnlocked ? 'Shop' : `Unlocks at LVL ${PROGRESSION_GATES.SHOP_UNLOCK_LEVEL}`}
           >
             {shopUnlocked ? '🏪 SHOP' : `🔒 SHOP LVL ${PROGRESSION_GATES.SHOP_UNLOCK_LEVEL}`}
           </button>
           <button
+            type="button"
+            {...inventoryTabs.getTabProps('fusion')}
             className={`inventory-tab ${!fusionUnlocked ? 'locked' : ''} ${activeTab === 'fusion' ? 'active' : ''}`}
-            onClick={() => handleTabChange('fusion')}
-            role="tab"
-            aria-selected={activeTab === 'fusion'}
             disabled={!fusionUnlocked}
             title={fusionUnlocked ? 'Fusion' : `Unlocks at LVL ${PROGRESSION_GATES.FUSION_UNLOCK_LEVEL}`}
           >
@@ -263,7 +283,7 @@ export const InventoryPanel = memo(function InventoryPanel({
         </div>
 
         {activeTab === 'inventory' ? (
-          <div className="inventory-body">
+          <div className="inventory-body" {...inventoryTabs.getPanelProps('inventory')}>
             <div className="inventory-roll">
               <button
                 className="button lootbox-btn"
@@ -547,15 +567,15 @@ export const InventoryPanel = memo(function InventoryPanel({
             </div>
           </div>
         ) : activeTab === 'fusion' ? (
-          <div className="inventory-fusion-tab">
+          <div className="inventory-fusion-tab" {...inventoryTabs.getPanelProps('fusion')}>
             <FusionPanel onClose={() => handleTabChange('inventory')} />
           </div>
         ) : shopUnlocked ? (
-          <div className="inventory-shop-tab">
+          <div className="inventory-shop-tab" {...inventoryTabs.getPanelProps('shop')}>
             <ShopPanel onClose={onClose} />
           </div>
         ) : (
-          <div className="inventory-shop-tab inventory-shop-locked">
+          <div className="inventory-shop-tab inventory-shop-locked" {...inventoryTabs.getPanelProps('shop')}>
             <div className="shop-locked-message">
               <span className="shop-locked-icon">🔒</span>
               <p className="shop-locked-text">Shop unlocks at LVL {PROGRESSION_GATES.SHOP_UNLOCK_LEVEL}</p>
@@ -626,7 +646,6 @@ export const InventoryPanel = memo(function InventoryPanel({
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </ModalShell>
   );
 });
