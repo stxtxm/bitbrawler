@@ -4245,3 +4245,16 @@
 .arena-header {
     border-bottom-color: rgba(255, 255, 255, 0.08);
 }
+
+
+// Aucun remontage/fade noir de l'arène, y compris changement d'onglet.
+.arena-container {
+    animation: none !important;
+}
+
+.arena-container .scene-swap,
+.arena-container .scene-biome-swap,
+.arena-container .combat-overlay,
+.arena-container .pageEnter {
+    animation: none !important;
+}
