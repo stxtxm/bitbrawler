@@ -14,8 +14,8 @@
     padding: 20px 24px 24px;
     @include retro-border(4px, $accent-gold);
     background:
-        radial-gradient(120% 60% at 50% -10%, rgba(130, 150, 255, 0.1) 0%, transparent 55%),
-        linear-gradient(180deg, #12172b 0%, #070a13 75%);
+        radial-gradient(120% 60% at 50% -10%, rgba(190, 70, 90, 0.14) 0%, transparent 55%),
+        linear-gradient(180deg, #241722 0%, #0e0810 75%);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -213,9 +213,9 @@
 .inventory-slot {
     position: relative;
     aspect-ratio: 1 / 1;
-    background: linear-gradient(145deg, #161c30 0%, #080b14 100%);
+    background: linear-gradient(145deg, #2a1a26 0%, #0e0810 100%);
     border: 2px solid #333;
-    box-shadow: inset 0 0 0 2px #05060c;
+    box-shadow: inset 0 0 0 2px #0a0510;
     padding: 0;
     transition: box-shadow $dur-fast ease, border-color $dur-fast ease;
 
@@ -254,22 +254,22 @@
 // pas seulement à la bordure.
 .inventory-slot.rarity-common {
     border-color: #59636e;
-    box-shadow: inset 0 0 0 2px #05060c, 0 0 6px rgba(89, 99, 110, 0.35);
+    box-shadow: inset 0 0 0 2px #0a0510, 0 0 6px rgba(89, 99, 110, 0.35);
 }
 
 .inventory-slot.rarity-uncommon {
     border-color: #4cd964;
-    box-shadow: inset 0 0 0 2px #05060c, 0 0 8px rgba(76, 217, 100, 0.4);
+    box-shadow: inset 0 0 0 2px #0a0510, 0 0 8px rgba(76, 217, 100, 0.4);
 }
 
 .inventory-slot.rarity-rare {
     border-color: #63b3ff;
-    box-shadow: inset 0 0 0 2px #05060c, 0 0 8px rgba(99, 179, 255, 0.45);
+    box-shadow: inset 0 0 0 2px #0a0510, 0 0 8px rgba(99, 179, 255, 0.45);
 }
 
 .inventory-slot.rarity-epic {
     border-color: #9b59b6;
-    box-shadow: inset 0 0 0 2px #05060c, 0 0 10px rgba(155, 89, 182, 0.5);
+    box-shadow: inset 0 0 0 2px #0a0510, 0 0 10px rgba(155, 89, 182, 0.5);
 }
 
 // ============================================
