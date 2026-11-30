@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.12.0',
+    date: '2026-11-30',
+    title: 'feat: 2 nouveaux monstres + 5 items (tier niveau 28) (PR #1443)',
+    changes: [
+      '✅ feat: 2 nouveaux monstres + 5 items (tier niveau 28) — livré automatiquement apres le merge de la PR #1443.',
+    ],
+  },
+  {
     version: '5.11.1',
     date: '2026-11-30',
     title: 'docs: v5.11.0 patch notes for campaign #1387 (PR #1441)',
