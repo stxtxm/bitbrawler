@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.11.1',
+    date: '2026-11-30',
+    title: 'docs: v5.11.0 patch notes for campaign #1387 (PR #1441)',
+    changes: [
+      '✅ docs: v5.11.0 patch notes for campaign #1387 — livré automatiquement apres le merge de la PR #1441.',
+    ],
+  },
+  {
     version: '5.11.0',
     date: '2026-11-29',
     title: 'QA Data Quality campaign — reliable balance signals',
