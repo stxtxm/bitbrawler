@@ -123,7 +123,7 @@ const handle = async ({ request, env }: PagesContext): Promise<Response> => {
 
   let result: { ok: true } | { ok: false; reason: string }
   try { result = await verify(token) } catch (e) { return json({ error: 'verification failed', detail: String(e) }, 401) }
-  if (!result.ok) return json({ error: 'unauthorized', reason: result.reason }, 403)
+  if (result.ok === false) return json({ error: 'unauthorized', reason: result.reason }, 403)
 
   return json({ key })
 }
