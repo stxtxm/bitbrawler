@@ -5,6 +5,10 @@
     width: 100%;
     max-width: 1100px;
     margin: 0 auto;
+    // Layout pro moderne : pas de bordure extérieure "retro" dure.
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
     @include mobile {
         margin: 0 auto;
@@ -4201,4 +4205,30 @@
     .compact-stat-value {
         font-size: 0.56rem;
     }
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pas de flashes noirs : ne pas réinitialiser l'opacité de la scène à 0
+// lors d'un swap (idle perpétuelle + changement d'onglet PvE/PvP/BOSS).
+// ─────────────────────────────────────────────────────────────────────────────
+.scene-swap,
+.scene-biome-swap {
+    animation: none !important;
+}
+
+.combat-overlay {
+    animation: none !important;
+}
+
+// Hairlines modernes au lieu de bordures retro dures dans l'arène.
+.arena-container .character-display,
+.arena-container .action-panel,
+.arena-container .scene-box,
+.arena-container .pvp-feed {
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.arena-header {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
 }
