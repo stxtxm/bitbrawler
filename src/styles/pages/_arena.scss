@@ -11,17 +11,30 @@
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
     @include mobile {
-        margin: 0 auto;
-        padding: 8px;
+        // Full-bleed mobile : pas de bord noire latérale (Pixel 9a ~430px).
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding:
+            max(8px, env(safe-area-inset-top, 0px))
+            max(8px, env(safe-area-inset-right, 0px))
+            max(8px, env(safe-area-inset-bottom, 0px))
+            max(8px, env(safe-area-inset-left, 0px));
         // Vue arène verrouillée : la scène PvE/PvP ne défile plus. Seul le
         // journal PvP a son propre scroll interne (cf. .pvp-feed-list).
-        // 30px = marges/paddings verticaux de .App (8 haut + 14 bas + 8 de
-        // respiration), ce qui évite de dépasser le viewport mobile. Les
-        // encoches (PWA iOS) sont retirées en plus : .App les ajoute déjà.
-        height: calc(100dvh - 30px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        height: 100dvh;
         min-height: 0;
-        max-height: calc(100dvh - 30px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        max-height: 100dvh;
         overflow: hidden;
+    }
+}
+
+// .App contient .arena-container : retirer le padding mobile global pour que
+// l'arène occupe tout l'écran sans bord noire.
+@include mobile {
+    .App:has(> .arena-container) {
+        padding: 0;
+        justify-content: stretch;
     }
 }
 
