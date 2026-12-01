@@ -1,16 +1,16 @@
 {
   "run": "2026-12-01",
-  "character": "QA-FRESH",
+  "character": "QA-MID",
   "exhausted": false,
-  "updated_at": "2026-12-01T11:04:25.497Z",
+  "updated_at": "2026-12-01T14:05:05.213Z",
   "source": "reused",
   "character_type": "persistent",
   "persistent_generation": 0,
-  "persistent_created_at": "2026-11-24T08:09:01.006Z",
-  "persistent_reset_ready": true,
-  "pvp_since_last_pve": 1,
+  "persistent_created_at": "2026-12-01T08:01:36.010Z",
+  "persistent_reset_ready": false,
+  "pvp_since_last_pve": 2,
   "generation": 0,
-  "created_at": "2026-11-24T08:09:01.006Z",
+  "created_at": "2026-12-01T08:01:36.010Z",
   "fleet": {
     "QA-END": {
       "character": "QA-END",
@@ -31,11 +31,11 @@
       "last_run_failed": false
     },
     "QA-MID": {
-      "character": "FENCERFLUX",
+      "character": "QA-MID",
       "generation": 0,
       "created_at": "2026-12-01T08:01:36.010Z",
-      "level": 2,
-      "last_run": "2026-12-01T08:03:31.500Z",
+      "level": 16,
+      "last_run": "2026-12-01T14:05:11.916Z",
       "exhausted": false,
       "last_run_failed": false
     }
