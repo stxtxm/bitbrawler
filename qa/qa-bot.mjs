@@ -9,6 +9,7 @@ import {
   parseResultXpPopup,
   persistentNameForGeneration,
   shouldForcePersistentReset,
+  PERSISTENT_RESET_LEVEL_HEADROOM,
   COMBAT_SPEED_STORAGE_KEY,
   COMBAT_SPEED_SETTINGS_SELECTOR,
   getCombatSpeedFromStorageRaw,
@@ -3633,8 +3634,10 @@ async function run() {
       : null
     if (persistentInfo && !persistentInfo.reset) {
       const reuseLevel = parseLevelFromText(await readBodyText(page))
-      if (shouldForcePersistentReset(reuseLevel)) {
-        console.log(`♻️ Persistent fighter already at LVL ${reuseLevel} (cap ${config.persistentCharacterMaxLevel}, idle cron overshoot) — forcing a new generation now`)
+      const resetCap = activeFleetMember?.maxLevel ?? config.persistentCharacterMaxLevel
+      const resetHeadroom = activeFleetMember ? 0 : PERSISTENT_RESET_LEVEL_HEADROOM
+      if (shouldForcePersistentReset(reuseLevel, resetCap, resetHeadroom)) {
+        console.log(`♻️ Persistent fighter already at LVL ${reuseLevel} (cap ${resetCap}, idle cron overshoot) — forcing a new generation now`)
         persistQaState(runKey, runRecord.character, 'overlevel-detected', false, {
           character_type: runRecord.character_type,
           persistent_generation: activeGeneration,
@@ -3917,10 +3920,12 @@ async function run() {
     runRecord.auto_mode_enabled = false
     runRecord.auto_mode_sync_ok = await syncAutoMode(page, false)
     if (persistentInfo) {
+      const resetCap = activeFleetMember?.maxLevel ?? config.persistentCharacterMaxLevel
+      const resetHeadroom = activeFleetMember ? 0 : PERSISTENT_RESET_LEVEL_HEADROOM
       const persistentResetReady =
         runRecord.final_stats?.level !== null &&
         runRecord.final_stats?.level !== undefined &&
-        runRecord.final_stats.level >= config.persistentCharacterMaxLevel
+        runRecord.final_stats.level >= resetCap - resetHeadroom
       persistQaState(runKey, runRecord.character, runRecord.character_action, fighterExhausted, {
         character_type: runRecord.character_type,
         persistent_generation: activeGeneration,
@@ -3929,7 +3934,7 @@ async function run() {
         pvp_since_last_pve: runRecord.pvp_since_last_pve ?? 0,
       })
       if (persistentResetReady) {
-        console.log(`   ♻️ Persistent fighter reached LVL ${runRecord.final_stats.level} (cap ${config.persistentCharacterMaxLevel}) — next run will create a new generation`)
+        console.log(`   ♻️ Persistent fighter reached LVL ${runRecord.final_stats.level} (cap ${resetCap}) — next run will create a new generation`)
       }
     } else {
       persistQaState(runKey, runRecord.character, runRecord.character_action, fighterExhausted, {

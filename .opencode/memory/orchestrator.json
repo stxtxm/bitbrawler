@@ -29,26 +29,6 @@
   },
   "session_notes": [
     {
-      "session": "2026-08-03T00:00:00Z",
-      "parent_issue": 605,
-      "title": "QA bot PvE timeout fix (campaign-605)",
-      "sub_issues_created": [
-        608,
-        609
-      ],
-      "sub_issues_dispatched": [
-        608
-      ],
-      "lessons_learned": [
-        "Issue #605 est un bugfix mono-fichier (qa-bot.mjs) mais avec deux responsabilités distinctes : helper de détection + câblage dans la boucle fight → découpé en 2 sub-issues linéaires",
-        "La scène IdleRunnerScene n'expose jamais VICTORY/DEFEAT/DRAW dans innerText → les marqueurs DOM (phase-result, big-xp-label, data-monster, compteur BOSS FIGHTS) sont la seule source fiable pour PvE",
-        "PvP fonctionne avec la détection texte (~11.5s) — ne pas toucher ce chemin dans #609",
-        "Le label campaign-605 n'existait pas → créé avec --force (aucun conflit)"
-      ],
-      "issues_encountered": [],
-      "lesson": ""
-    },
-    {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
       "title": "QA data contract — character_build_valid et exclusion des builds invalides",

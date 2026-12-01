@@ -35,6 +35,7 @@ import {
   parseResultXpPopup,
   selectFleetMember,
   resolvePersistentCharacter,
+  shouldForcePersistentReset,
 } from '../../utils/qa-bot-helpers'
 
 describe('qa-bot-helpers combat speed', () => {
@@ -725,5 +726,19 @@ describe('qa-bot-helpers selectFleetMember (#1405)', () => {
   it('returns null member and null violation for a disabled fleet', () => {
     expect(selectFleetMember({ fleet: {} }, [])).toEqual({ member: null, bandViolation: null })
     expect(selectFleetMember({ fleet: {} }, null)).toEqual({ member: null, bandViolation: null })
+  })
+})
+
+describe('qa-bot-helpers shouldForcePersistentReset fleet band cap (#1448)', () => {
+  it('resets a FRESH member at its band max level', () => {
+    expect(shouldForcePersistentReset(5, 5, 0)).toBe(true)
+  })
+
+  it('does not reset a FRESH member below its band max level', () => {
+    expect(shouldForcePersistentReset(4, 5, 0)).toBe(false)
+  })
+
+  it('does not reset an END member far below its band max level', () => {
+    expect(shouldForcePersistentReset(14, 99, 0)).toBe(false)
   })
 })
