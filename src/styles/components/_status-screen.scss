@@ -12,7 +12,10 @@
     justify-content: center;
     padding: 20px;
     text-align: center;
-    background: radial-gradient(circle at top, #101010 0%, #000 65%);
+    background:
+        // animated-free CRT texture + depth
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
+        radial-gradient(circle at top, #101010 0%, #000 65%);
 
     @include mobile {
         padding: 10px;
@@ -67,6 +70,7 @@
     height: 8px;
     border-radius: 2px;
     background: $accent-gold;
+    box-shadow: 0 0 8px rgba(255, 204, 0, 0.6);
     animation: statusPulse 1s infinite ease-in-out;
 
     &:nth-child(2) {

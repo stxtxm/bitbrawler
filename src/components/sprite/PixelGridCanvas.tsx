@@ -26,7 +26,7 @@ import { spritePixelScale } from './spritePixelScale';
  *         (une dague balaie 49°, un bâton 14°), allonge du poing ramenée de
  *         4 à 2 px et corps calé sur la frame d'impact.
  */
-export const SPRITE_RENDER_REV = 'r1180-jewel-anchor';
+export const SPRITE_RENDER_REV = 'r1181-pixel-perfect';
 
 function useDevicePixelRatio(): number {
   const [dpr, setDpr] = useState<number>(
@@ -209,6 +209,10 @@ export const PixelGridCanvas = memo(function PixelGridCanvas({
     imageRendering: 'pixelated',
     width: `${deviceWidth / dpr}px`,
     height: `${deviceHeight / dpr}px`,
+    // Promote to its own GPU layer + avoid backface flicker on transforms.
+    willChange: 'transform',
+    backfaceVisibility: 'hidden',
+    WebkitBackfaceVisibility: 'hidden',
   };
 
   return (

@@ -3,6 +3,7 @@ import { applyEquipmentToCharacter, getEquippedItems } from './equipmentUtils'
 import { COMBAT_BALANCE } from '../config/combatBalance'
 import { GAME_RULES } from '../config/gameRules'
 import { getBotArchetype, getAffinityMultiplier } from './affinityUtils'
+import { mulberry32 } from './randomUtils'
 
 export interface CombatStats {
   totalPower: number;
@@ -17,6 +18,88 @@ export interface CombatStats {
 export interface CombatSnapshot {
   attackerHp: number;
   defenderHp: number;
+}
+
+/** Random source returning a float in [0, 1). Defaults to `Math.random`. */
+export type CombatRng = () => number;
+
+export interface SimulateCombatOptions {
+  /** Custom RNG. Takes precedence over `seed`. */
+  rng?: CombatRng;
+  /**
+   * Deterministic seed (number or string). Builds a `mulberry32` stream so the
+   * exact same fight replays identically — reproducible tests, replays, QA.
+   * When a seed (or `rng`) is supplied, the wall-clock safety break is
+   * disabled: only `roundLimit` bounds the fight, so results are stable.
+   */
+  seed?: number | string;
+}
+
+/** Structured combat event — richer machine-readable mirror of `details`. */
+export type CombatEventKind =
+  | 'opening'
+  | 'hit'
+  | 'crit'
+  | 'magic'
+  | 'miss'
+  | 'ko'
+  | 'draw'
+  | 'timeout';
+
+export type CombatActorSide = 'attacker' | 'defender' | 'system';
+
+export interface CombatEvent {
+  round: number;
+  side: CombatActorSide;
+  kind: CombatEventKind;
+  /** damage dealt by this strike (0 for miss / opening / summary). */
+  damage: number;
+  /** true when the hit was a critical strike. */
+  crit: boolean;
+  /** true when the hit triggered a magic surge. */
+  magic: boolean;
+  /** true when the hit benefited from elemental affinity. */
+  superEffective: boolean;
+  /** true when this strike was a counter. */
+  counter: boolean;
+  /** affinity multiplier applied to damage. */
+  affinityMultiplier: number;
+  /** remaining HP after this event, clamped at 0. */
+  attackerHp: number;
+  defenderHp: number;
+  /** human-readable message (mirrors the matching `details` entry). */
+  message: string;
+}
+
+export interface CombatResult {
+  winner: 'attacker' | 'defender' | 'draw';
+  rounds: number;
+  /** human-readable log (stable format, parsed by combatLogUtils). */
+  details: string[];
+  /** per-step HP snapshots. */
+  timeline: CombatSnapshot[];
+  /** structured events, parallel to `details`. Present on engine output; optional for hand-built results. */
+  events?: CombatEvent[];
+}
+
+/** FNV-1a string hash → 32-bit seed for `mulberry32`. */
+function stringToSeed(text: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** Resolve the RNG for a simulation. */
+function resolveRng(options?: SimulateCombatOptions): { rng: CombatRng; deterministic: boolean } {
+  if (options?.rng) return { rng: options.rng, deterministic: true };
+  if (options?.seed !== undefined) {
+    const seed = typeof options.seed === 'string' ? stringToSeed(options.seed) : options.seed >>> 0;
+    return { rng: mulberry32(seed), deterministic: true };
+  }
+  return { rng: Math.random, deterministic: false };
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -97,12 +180,13 @@ export function getCombatBalance(stats: CombatStats): string {
   return "⚖️ Balanced";
 }
 
-export function simulateCombat(attacker: Character, defender: Character): {
-  winner: 'attacker' | 'defender' | 'draw';
-  rounds: number;
-  details: string[];
-  timeline: CombatSnapshot[];
-} {
+export function simulateCombat(
+  attacker: Character,
+  defender: Character,
+  options?: SimulateCombatOptions
+): CombatResult {
+  const { rng, deterministic } = resolveRng(options)
+
   const effectiveAttacker = applyEquipmentToCharacter(attacker)
   const effectiveDefender = applyEquipmentToCharacter(defender)
   const intruder = buildCombatStats(effectiveAttacker)
@@ -120,21 +204,44 @@ export function simulateCombat(attacker: Character, defender: Character): {
 
   const details: string[] = []
   const timeline: CombatSnapshot[] = []
+  const events: CombatEvent[] = []
   let attackerHp = effectiveAttacker.hp
   let defenderHp = effectiveDefender.hp
   let rounds = 0
   const startTime = Date.now()
 
   const clampHp = (hp: number) => Math.max(0, Math.round(hp))
-  const record = (detail: string) => {
+
+  const pushEvent = (event: Omit<CombatEvent, 'attackerHp' | 'defenderHp'>) => {
+    events.push({
+      ...event,
+      attackerHp: clampHp(attackerHp),
+      defenderHp: clampHp(defenderHp),
+    })
+  }
+
+  const record = (detail: string, event?: Omit<CombatEvent, 'attackerHp' | 'defenderHp'>) => {
     details.push(detail)
     timeline.push({
       attackerHp: clampHp(attackerHp),
       defenderHp: clampHp(defenderHp)
     })
+    if (event) pushEvent(event)
   }
 
-  record(`${attacker.name} vs ${defender.name}`)
+  const openingMessage = `${attacker.name} vs ${defender.name}`
+  record(openingMessage, {
+    round: 0,
+    side: 'system',
+    kind: 'opening',
+    damage: 0,
+    crit: false,
+    magic: false,
+    superEffective: false,
+    counter: false,
+    affinityMultiplier: 1,
+    message: openingMessage,
+  })
 
   const resolveAttack = (
     actor: Character,
@@ -144,7 +251,8 @@ export function simulateCombat(attacker: Character, defender: Character): {
     targetHp: number,
     round: number,
     isCounter: boolean,
-    affinityMultiplier: number
+    affinityMultiplier: number,
+    side: CombatActorSide
   ) => {
     const actorComeback = actorHp < (actor.maxHp * COMBAT_BALANCE.comeback.hpThresholdRatio)
       ? COMBAT_BALANCE.comeback.damageMultiplier
@@ -161,11 +269,12 @@ export function simulateCombat(attacker: Character, defender: Character): {
       COMBAT_BALANCE.hitChance.max
     )
 
-    if (Math.random() * 100 < finalHitChance) {
+    if (rng() * 100 < finalHitChance) {
       let damageMultiplier = 1
       let msg = ""
 
-      if (Math.random() * 100 < actorStats.critChance) {
+      const crit = rng() * 100 < actorStats.critChance
+      if (crit) {
         damageMultiplier = COMBAT_BALANCE.damage.critMultiplier
         msg = " CRIT!"
       }
@@ -176,15 +285,15 @@ export function simulateCombat(attacker: Character, defender: Character): {
         (actorStats.magicPower * COMBAT_BALANCE.magic.powerWeight) +
         (actorStats.focus * COMBAT_BALANCE.magic.focusWeight)
       )
-      const isMagic = Math.random() * 100 < magicChance
+      const isMagic = rng() * 100 < magicChance
       const magicSurge = isMagic ? Math.round(actorStats.magicPower * COMBAT_BALANCE.magic.damageWeight) : 0
       const focusStability = Math.min(
         COMBAT_BALANCE.focusVariance.maxStability,
         actorStats.focus * COMBAT_BALANCE.focusVariance.stabilityWeight
       )
       const varianceRange = COMBAT_BALANCE.focusVariance.baseRange - focusStability
-      const varianceFactor = (1 - (varianceRange / 2)) + (Math.random() * varianceRange)
-      const focusSurge = Math.random() * 100 < Math.min(
+      const varianceFactor = (1 - (varianceRange / 2)) + (rng() * varianceRange)
+      const focusSurge = rng() * 100 < Math.min(
         COMBAT_BALANCE.focusSurge.maxChance,
         actorStats.focus * COMBAT_BALANCE.focusSurge.chanceWeight
       ) ? COMBAT_BALANCE.focusSurge.damageMultiplier : 1
@@ -199,30 +308,70 @@ export function simulateCombat(attacker: Character, defender: Character): {
       )
       targetHp -= damage
 
-      const affinityMsg = affinityMultiplier > 1 ? ` (super effective!)` : ""
+      const superEffective = affinityMultiplier > 1
+      const affinityMsg = superEffective ? ` (super effective!)` : ""
 
       if (isMagic) {
         const magicVerb = isCounter ? "counters with MAGIC SURGE!" : "uses MAGIC SURGE!"
+        const detail = `Round ${round}: ${actor.name} ${magicVerb} ${damage} DMG${affinityMsg}`
         return {
           actorHp,
           targetHp,
-          detail: `Round ${round}: ${actor.name} ${magicVerb} ${damage} DMG${affinityMsg}`
+          detail,
+          event: {
+            round,
+            side,
+            kind: 'magic' as CombatEventKind,
+            damage,
+            crit,
+            magic: true,
+            superEffective,
+            counter: isCounter,
+            affinityMultiplier,
+            message: detail,
+          },
         }
       }
 
       const actionVerb = isCounter ? "counter" : "hit"
+      const detail = `Round ${round}: ${actor.name} ${actionVerb}${msg} ${damage} DMG${affinityMsg}`
       return {
         actorHp,
         targetHp,
-        detail: `Round ${round}: ${actor.name} ${actionVerb}${msg} ${damage} DMG${affinityMsg}`
+        detail,
+        event: {
+          round,
+          side,
+          kind: (crit ? 'crit' : 'hit') as CombatEventKind,
+          damage,
+          crit,
+          magic: false,
+          superEffective,
+          counter: isCounter,
+          affinityMultiplier,
+          message: detail,
+        },
       }
     }
 
     const missVerb = isCounter ? "missed counter!" : "missed!"
+    const detail = `Round ${round}: ${actor.name} ${missVerb}`
     return {
       actorHp,
       targetHp,
-      detail: `Round ${round}: ${actor.name} ${missVerb}`
+      detail,
+      event: {
+        round,
+        side,
+        kind: 'miss' as CombatEventKind,
+        damage: 0,
+        crit: false,
+        magic: false,
+        superEffective: false,
+        counter: isCounter,
+        affinityMultiplier,
+        message: detail,
+      },
     }
   }
 
@@ -231,67 +380,79 @@ export function simulateCombat(attacker: Character, defender: Character): {
 
     const initiativeChance = COMBAT_BALANCE.initiative.baseChance +
       ((intruder.speed - target.speed) * COMBAT_BALANCE.initiative.speedWeight)
-    const attackerFirst = Math.random() < clamp(
+    const attackerFirst = rng() < clamp(
       initiativeChance,
       COMBAT_BALANCE.initiative.minChance,
       COMBAT_BALANCE.initiative.maxChance
     )
 
     if (attackerFirst) {
-      const attackerStrike = resolveAttack(attacker, intruder, target, attackerHp, defenderHp, rounds, false, getAffinity(attackerWeapon, defenderArchetype))
+      const attackerStrike = resolveAttack(attacker, intruder, target, attackerHp, defenderHp, rounds, false, getAffinity(attackerWeapon, defenderArchetype), 'attacker')
       attackerHp = attackerStrike.actorHp
       defenderHp = attackerStrike.targetHp
-      record(attackerStrike.detail)
+      record(attackerStrike.detail, attackerStrike.event)
 
       if (defenderHp <= 0) break
 
-      const defenderStrike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, rounds, true, getAffinity(defenderWeapon, attackerArchetype))
+      const defenderStrike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, rounds, true, getAffinity(defenderWeapon, attackerArchetype), 'defender')
       defenderHp = defenderStrike.actorHp
       attackerHp = defenderStrike.targetHp
-      record(defenderStrike.detail)
+      record(defenderStrike.detail, defenderStrike.event)
     } else {
-      const defenderStrike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, rounds, false, getAffinity(defenderWeapon, attackerArchetype))
+      const defenderStrike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, rounds, false, getAffinity(defenderWeapon, attackerArchetype), 'defender')
       defenderHp = defenderStrike.actorHp
       attackerHp = defenderStrike.targetHp
-      record(defenderStrike.detail)
+      record(defenderStrike.detail, defenderStrike.event)
 
       if (attackerHp <= 0) break
 
-      const attackerStrike = resolveAttack(attacker, intruder, target, attackerHp, defenderHp, rounds, true, getAffinity(attackerWeapon, defenderArchetype))
+      const attackerStrike = resolveAttack(attacker, intruder, target, attackerHp, defenderHp, rounds, true, getAffinity(attackerWeapon, attackerArchetype), 'attacker')
       attackerHp = attackerStrike.actorHp
       defenderHp = attackerStrike.targetHp
-      record(attackerStrike.detail)
+      record(attackerStrike.detail, attackerStrike.event)
     }
 
-    const elapsed = Date.now() - startTime
-    if (elapsed >= GAME_RULES.COMBAT.MAX_DURATION_MS) {
-      break
+    // Wall-clock safety break only for non-deterministic runs. Seeded /
+    // injected-RNG fights are bounded by `roundLimit` alone so they replay
+    // bit-for-bit identically.
+    if (!deterministic) {
+      const elapsed = Date.now() - startTime
+      if (elapsed >= GAME_RULES.COMBAT.MAX_DURATION_MS) {
+        break
+      }
     }
   }
 
-  let winner: 'attacker' | 'defender' | 'draw'
+  let winner: CombatResult['winner']
   if (attackerHp <= 0 && defenderHp <= 0) {
     winner = 'attacker'
-    record(`${attacker.name} gagne (KO simultané) !`)
+    const message = `${attacker.name} gagne (KO simultané) !`
+    record(message, summaryEvent(rounds, 'ko', message))
   } else if (attackerHp <= 0) {
     winner = 'defender'
-    record(`${defender.name} gagne !`)
+    const message = `${defender.name} gagne !`
+    record(message, summaryEvent(rounds, 'ko', message))
   } else if (defenderHp <= 0) {
     winner = 'attacker'
-    record(`${attacker.name} gagne !`)
+    const message = `${attacker.name} gagne !`
+    record(message, summaryEvent(rounds, 'ko', message))
   } else if (rounds >= COMBAT_BALANCE.roundLimit) {
     winner = 'draw'
-    record("Limite de rounds atteinte !")
+    const message = "Limite de rounds atteinte !"
+    record(message, summaryEvent(rounds, 'timeout', message))
   } else {
     if (attackerHp > defenderHp) {
       winner = 'attacker'
-      record(`${attacker.name} gagne (timeout, reason: timeout_cap) !`)
+      const message = `${attacker.name} gagne (timeout, reason: timeout_cap) !`
+      record(message, summaryEvent(rounds, 'timeout', message))
     } else if (defenderHp > attackerHp) {
       winner = 'defender'
-      record(`${defender.name} gagne (timeout, reason: timeout_cap) !`)
+      const message = `${defender.name} gagne (timeout, reason: timeout_cap) !`
+      record(message, summaryEvent(rounds, 'timeout', message))
     } else {
       winner = 'draw'
-      record("Timeout - Match nul ! (reason: timeout_cap)")
+      const message = "Timeout - Match nul ! (reason: timeout_cap)"
+      record(message, summaryEvent(rounds, 'draw', message))
     }
   }
 
@@ -299,6 +460,26 @@ export function simulateCombat(attacker: Character, defender: Character): {
     winner,
     rounds,
     details,
-    timeline
+    timeline,
+    events
+  }
+}
+
+function summaryEvent(
+  round: number,
+  kind: CombatEventKind,
+  message: string
+): Omit<CombatEvent, 'attackerHp' | 'defenderHp'> {
+  return {
+    round,
+    side: 'system',
+    kind,
+    damage: 0,
+    crit: false,
+    magic: false,
+    superEffective: false,
+    counter: false,
+    affinityMultiplier: 1,
+    message,
   }
 }
