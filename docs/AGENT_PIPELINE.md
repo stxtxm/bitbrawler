@@ -1,6 +1,6 @@
 # Pipeline Agents OpenCode × GitHub Actions
 
-> Référence du flux autonome : issue → dev agent → PR → CI → reviewer → merge auto (faible impact) ou manuel (gros impact) → patch notes auto → déploiement Cloudflare.
+> Référence du flux autonome : tech-lead → issue (`auto-dev`) → dev agent → PR → CI → reviewer (verdict IA) → **squash merge déterministe** (minor auto, major après label `human-approved`) → patch notes auto → déploiement Cloudflare.
 > Toute modification des workflows DOIT mettre à jour ce document.
 
 ## Vue d'ensemble
@@ -61,13 +61,62 @@
 - Le reviewer force-checkout la branche PR : le compactor dirty le workspace
   mémoire, un checkout simple aborterait sur les PR touchant ces fichiers.
 
-## Merge manuel & patch notes automatiques
+## Labels — piloter le pipeline à la main (2026-12)
 
-- Le reviewer (`reviewer.yml`, déclenché uniquement par `ci.yml` quand la CI est verte)
-  relit la PR et poste **approve** ou **request-changes**, puis **merge automatiquement**
-  les PR de faible impact (≤ 10 fichiers, ≤ 400 lignes, aucun `.github/workflows/`,
-  `supabase/`, schéma DB ou règle de jeu). Les PR à gros impact sont approuvées avec
-  un commentaire « merge manuel requis (gros impact) » et laissées au mainteneur.
+| Où | Label | Effet |
+|---|---|---|
+| Issue | `auto-dev` | lance le dev agent (`opencode.yml`, événement `issues: labeled`). Équivaut à une ligne `/oc` |
+| Issue | `no-auto` | opt-out : aucun scan (tech-lead, opencode) ne la dispatche jamais |
+| Issue | `migration` | SQL à exécuter par un humain dans Supabase — jamais de dev auto |
+| PR | `auto-review` | (re)lance la revue IA + merge si minor (`reviewer.yml`, `pull_request: labeled`) |
+| PR | `human-approved` | **validation humaine** d'une PR majeure → le reviewer la squash-merge |
+| PR | `impact:minor` / `impact:major` | posés par le reviewer (`scripts/pr-impact.mjs`), informatifs |
+| PR | `needs-human` | posé par le reviewer : PR majeure en attente, ou 3 tours de correction épuisés |
+
+⚠️ Un label posé par un **agent** (GITHUB_TOKEN) ne déclenche aucun workflow
+(anti-récursion GitHub) : les agents dispatchent explicitement
+(`gh workflow run …`). Les labels sont le levier **humain**.
+
+## Impact & merge (déterministe)
+
+Avant 2026-12, le LLM reviewer décidait seul de l'impact et lançait
+`gh pr merge` : avec des modèles gratuits, le résultat était aléatoire, et le
+tech-lead bloquait en plus les « propositions majeures » dès l'issue (#1450 n'a
+jamais été développée). Désormais :
+
+1. **Issue** : plus aucune validation humaine. Le tech-lead dispatche tout
+   (sauf `no-auto` / `migration`) ; une proposition majeure (effort ≥ 4,
+   « majeure ») reçoit `/proposal` → l'orchestrator la découpe en petites
+   sous-issues.
+2. **Impact de la PR** : `scripts/pr-impact.mjs` (testé par `pr-impact.test.ts`),
+   exécuté **depuis master** (une PR ne peut pas modifier son propre juge).
+   `major` si : `.github/workflows/`, `supabase/`, migrations/SQL, `api/`,
+   `functions/`, `wrangler.toml`, `package(-lock).json`, `public/sw.js`, plus de
+   15 fichiers ou 800 lignes (hors tests, `qa/*.json`, mémoires), ou label
+   `impact:major`/`needs-human`/`force-major`. Sinon `minor`.
+3. **Revue IA** : rend un **verdict** (commentaire « ✅ Revue IA OK » ou
+   `request-changes`), ne merge jamais.
+4. **Merge** (étape shell « Squash merge », testée en l'exécutant par
+   `reviewer-merge.test.ts`) : CI re-vérifiée verte ∧ pas de changements demandés
+   sur le commit de tête ∧ (`minor` ∨ `human-approved` ∨ review APPROVED humaine)
+   → `gh pr merge --squash --delete-branch --match-head-commit <sha>`.
+   - Sujet = `squashSubject()` : conventionnel (`Proposition: X` → `feat: X`),
+     suffixé `(#PR)`, **sans** `[skip ci]`/`[CF-Pages-Skip]` (sinon pas de
+     déploiement prod). Corps = `Closes #issue`, impact, statut revue IA.
+   - Revue IA indisponible (quota) + `minor` → merge quand même (gates
+     déterministes vertes) avec un commentaire qui le signale.
+   - Changements demandés → le reviewer **redispatche le dev agent** (une
+     review GITHUB_TOKEN ne déclenche pas `pull_request_review`) ; au 4ᵉ tour,
+     label `needs-human`.
+   - Majeure sans validation → label `needs-human` + commentaire unique
+     « 🧑‍⚖️ Validation humaine requise ».
+5. **Déploiement** : merge sur `master` → Cloudflare Pages (prod) + patch notes.
+
+`opencode.yml` ne merge plus rien : quand une PR existante est déjà propre, il
+**dispatche le reviewer** (avant, l'étape fermait l'issue sans merger).
+
+## Patch notes automatiques
+
 - Au merge sur `master`, `patch-notes.yml` appelle `scripts/update-patch-notes.ts`
   qui insère une entrée en tête de `src/data/updateNotes.ts` (homepage), avec
   incrément de version : `fix:/chore:` → patch, `feat:` → minor.Le script est

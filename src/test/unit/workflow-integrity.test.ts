@@ -46,10 +46,16 @@ describe('Workflow contracts: auto bot-merge reliability ([skip ci] head)', () =
   })
 
   it('reviewer.yml merges low-impact PRs automatically and defers big-impact ones', () => {
+    // Depuis 2026-12 le merge est DÉTERMINISTE (shell), plus confié au LLM :
+    // impact calculé par scripts/pr-impact.mjs (version de master), merge
+    // squash si minor ou si validation humaine (label human-approved).
     const reviewer = readWorkflow('reviewer.yml')
-    expect(reviewer).toContain('MERGE AUTOMATIQUE PAR LE REVIEWER')
-    expect(reviewer).toContain('IMPACT (decide du merge auto)')
+    expect(reviewer).toContain('git show origin/master:scripts/pr-impact.mjs')
+    expect(reviewer).toContain('NE MERGE JAMAIS TOI-MÊME')
     expect(reviewer).toContain('gh pr merge "$PR_NUMBER" --squash --delete-branch')
+    expect(reviewer).toContain('--match-head-commit "$HEAD_SHA" --subject "$SQUASH_SUBJECT"')
+    expect(reviewer).toMatch(/if \[ "\$IMPACT" = "major" \] && \[ "\$HUMAN_OK" != "yes" \]/)
+    expect(reviewer).toContain('human-approved')
   })
 
   it('no workflow declares the invalid `workflows` permission', () => {
@@ -388,8 +394,11 @@ describe('Campagnes — le DAG avance sans intervention humaine', () => {
     expect(reviewer).toContain('gh workflow run opencode.yml -f issue_number=')
   })
 
-  it('opencode.yml (auto-merge inline) fait de même', () => {
-    expect(readWorkflow('opencode.yml')).toContain('dispatching dev-agent for')
+  it('opencode.yml ne merge plus inline : il délègue au reviewer (qui relance le DAG)', () => {
+    // Avant 2026-12 l'étape « PR déjà propre » fermait l'issue sans merger.
+    const opencode = readWorkflow('opencode.yml')
+    expect(opencode).toContain('gh workflow run reviewer.yml -f pr_number="$PR_NUMBER" -f ci_green=true')
+    expect(opencode).not.toContain('Prêt pour merge manuel par le mainteneur')
   })
 })
 
@@ -411,10 +420,9 @@ describe('DAG — la syntaxe réelle des dépendances est reconnue', () => {
   // devient un FLUX (`test("re")` puis `test("i")`) : la regex « i » matche alors toute
   // issue contenant un i, soit toutes — mesuré 32/32 sur le dépôt. Fan-out N² garanti.
   it('les tests jq passent les flags avec un point-virgule, jamais une virgule', () => {
+    expect(readWorkflow('reviewer.yml')).toContain('; "i"')
     for (const file of ['opencode.yml', 'reviewer.yml']) {
-      const wf = readWorkflow(file)
-      expect(wf).toContain('; "i"')
-      expect(wf).not.toContain('", "i")')
+      expect(readWorkflow(file)).not.toContain('", "i")')
     }
   })
 })
@@ -600,12 +608,13 @@ describe('Prompts des workflows : sûrs pour le shell (tech-lead mort 2026-11-08
     expect(offending).toEqual([])
   })
 
-  it('le prompt reviewer échappe les guillemets du commentaire gros impact', () => {
+  it('le prompt reviewer échappe les guillemets de ses commandes de verdict', () => {
     // 2026-11-23 : un guillemet nu autour de « Revue OK — merge manuel requis
     // (gros impact) » a rendu le script bash invalide (syntax error near '('),
     // tuant 4 reviews sur 5 sans jamais lancer de modèle.
     const reviewer = readWorkflow('reviewer.yml')
-    expect(reviewer).toContain('\\"Revue OK — merge manuel requis (gros impact)\\"')
+    expect(reviewer).toContain('--body \\"✅ Revue IA OK')
+    expect(reviewer).toContain('--body \\"...en français, actionnable...\\"')
   })
 
   it('le prompt tech-lead ne ferme pas sa chaîne sur un guillemet interne', () => {
@@ -751,12 +760,21 @@ describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutan
       creation(9013, BOT, '2026-11-18T19:00:00Z', '/oc', ['dispatched-by-watchdog']),
       // proposition légère sans /oc → dispatch + /oc ajouté au corps
       creation(9014, BOT, '2026-11-18T18:00:00Z', 'Petite proposition sans declencheur.', ['proposition'], 'Proposition: ajouter un filtre'),
-      // proposition majeure → skip (l'humain décide)
+      // proposition majeure → dispatch vers l'orchestrator (/proposal ajouté) :
+      // depuis 2026-12 la validation humaine se fait sur la PR majeure, plus
+      // sur l'issue (#1450 restait bloquée à vie).
       creation(9015, BOT, '2026-11-18T17:00:00Z', 'Type: Proposition', ['proposition'], 'Proposition majeure: guilde complete'),
-      // effort 4+ → skip
+      // effort 4+ → dispatch orchestrator (/proposal)
       creation(9016, BOT, '2026-11-18T16:00:00Z', 'Type: Proposition. Effort: 4', ['proposition'], 'Proposition: refonte totale'),
       // "Type: Proposition" dans le corps, titre neutre → dispatch
       creation(9017, BOT, '2026-11-18T15:00:00Z', 'Type: Proposition — petit ajustement.', [], 'Ajuster le taux de loot'),
+      // label auto-dev sans /oc → dispatch (+ /oc ajouté)
+      creation(9018, 'stxtxm', '2026-11-18T14:00:00Z', 'Ajouter un monstre de glace.', ['auto-dev'], 'feat: monstre de glace'),
+      // opt-out humain no-auto, même avec /oc → skip
+      creation(9019, BOT, '2026-11-18T13:00:00Z', '/oc', ['no-auto']),
+      // migration SQL (titre ou label) → jamais en dev auto
+      creation(9020, BOT, '2026-11-18T12:00:00Z', 'ALTER TABLE x\n\n/oc', [], 'Migration: colonne essence'),
+      creation(9021, BOT, '2026-11-18T11:00:00Z', '/oc', ['migration']),
     ]
 
     type DispatchRun = {
@@ -830,18 +848,29 @@ exit 0
 
       // Toute issue sans `dispatched` et avec un /oc dans son corps : humain ou
       // bot, vieille ou récente (no window anymore), '/OC' ou '/opencode' → dispatch.
-      expect(dispatched).toEqual(['9001', '9003', '9004', '9006', '9007', '9010', '9011', '9013', '9014', '9017'])
+      expect(dispatched).toEqual(['9001', '9003', '9004', '9006', '9007', '9010', '9011', '9013', '9014', '9015', '9016', '9017', '9018'])
       expect(run.stdout).toContain('Dispatching OpenCode workflow for issue #9001...')
     })
 
-    it('ajoute /oc au corps des propositions legères avant de les dispatcher', () => {
+    it('ajoute /oc au corps des propositions legères et des issues auto-dev avant de les dispatcher', () => {
       const run = runFilterOnce()
       expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
-      const bodyCalls = run.calls.filter(call => /^issue edit 90(14|17) --body /.test(call))
+      const bodyCalls = run.calls.filter(call => /^issue edit 90(14|17|18) --body /.test(call))
+      expect(bodyCalls.length).toBe(3)
+      expect(bodyCalls.every(call => / \/oc$/.test(call))).toBe(true)
+    })
+
+    it('route les propositions majeures vers l’orchestrator (/proposal), jamais bloquées', () => {
+      const run = runFilterOnce()
+      expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
+      const bodyCalls = run.calls.filter(call => /^issue edit 90(15|16) --body /.test(call))
       expect(bodyCalls.length).toBe(2)
-      expect(bodyCalls.every(call => call.includes('/oc'))).toBe(true)
-      // Les majeures ne sont pas modifiées.
-      expect(run.calls.some(call => /^issue edit 90(15|16) --body /.test(call))).toBe(false)
+      expect(bodyCalls.every(call => / \/proposal$/.test(call))).toBe(true)
+    })
+
+    it('ne touche jamais aux issues no-auto ni aux migrations SQL', () => {
+      const run = runFilterOnce()
+      expect(run.calls.some(call => /90(19|20|21)/.test(call))).toBe(false)
     })
 
     it('réclame chaque issue (label dispatched) AVANT de la dispatcher', () => {
