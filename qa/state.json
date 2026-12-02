@@ -2,7 +2,7 @@
   "run": "2026-12-02",
   "character": "QA-MID",
   "exhausted": true,
-  "updated_at": "2026-12-02T09:46:26.745Z",
+  "updated_at": "2026-12-02T11:03:48.337Z",
   "source": "reused",
   "character_type": "persistent",
   "persistent_generation": 0,
@@ -35,9 +35,9 @@
       "generation": 0,
       "created_at": "2026-12-01T08:01:36.010Z",
       "level": 17,
-      "last_run": "2026-12-02T09:46:33.553Z",
+      "last_run": "2026-12-02T11:05:00.270Z",
       "exhausted": true,
-      "last_run_failed": false
+      "last_run_failed": true
     }
   }
 }
