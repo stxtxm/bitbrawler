@@ -160,6 +160,8 @@ Arena features live in **thin pages + hooks + props-only components**:
 | Arena hooks | `src/hooks/useArenaCombat.ts` (PvP/PvE/Boss orchestration), `useInventory.ts` (lootbox/equipment), `useSettings.ts` (settings/auto-mode/delete), `useArenaLevelUp.ts` |
 | Forge components | `src/components/forge/` — SalvagePanel, FusionPanel, UpgradePanel, ShopPanel |
 | Particle FX | `src/utils/particleSystem.ts` — pooled DOM particles used by CombatView + IdleRunnerScene |
+| Mobile shell / UI | `src/styles/base/_mobile-shell.scss` (bord à bord, safe-area, bottom-sheets, transitions de mode) — **lire [docs/MOBILE_UI.md](docs/MOBILE_UI.md)** avant de toucher layout, modales, sprites ou inventaire |
+| Sprite finish | `polishSprite()` dans `src/components/sprite/spritePolish.ts` (appelé par `PixelGridCanvas.tsx`) — contour + volume automatiques sur tous les sprites ; bumper `SPRITE_RENDER_REV` à chaque changement |
 | Shared types | `src/components/arena/arenaTypes.ts` (view models, prop types) |
 
 Always reuse these patterns rather than adding state back into `Arena.tsx`.
@@ -1069,6 +1071,13 @@ Increase XP multiplier from 1.0 to 1.2 for level 20+.
 ```
 
 ---
+
+## 📱 UI mobile — référence
+
+Voir **[docs/MOBILE_UI.md](docs/MOBILE_UI.md)** : coque PWA bord à bord (fin des bordures noires
+Pixel 9A), couleur système unique (`$app-bg` = manifest = meta theme-color), bottom-sheets,
+préchargement des pages, transitions de mode sans remontage, finition des sprites, overlay
+d'équipement « Loadout v2 ». Garde-fous : `mobile-shell.test.ts`, `sprite-polish.test.ts`.
 
 ## 🤖 Pipeline Agents — référence complète
 

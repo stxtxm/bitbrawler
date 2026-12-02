@@ -1,0 +1,129 @@
+@use '../variables' as *;
+
+// ============================================================================
+// Coque mobile « app native » (bord à bord) — voir docs/MOBILE_UI.md
+// ============================================================================
+// Importé EN DERNIER par main.scss : ces règles doivent gagner sur les règles
+// de page (.arena-container.retro-container, .rankings-page…).
+//
+// Avant : .App avait 6px de padding + .container 94% de large + marge + bordure
+// blanche 2px → cadre noir autour de l'app sur Pixel 9A (et tout Android en
+// PWA). Maintenant, sur mobile, la page occupe 100% de l'écran et les encoches
+// / barre de gestes sont gérées par le padding du conteneur (safe-area).
+//
+// Règle pour les agents : NE PAS remettre de padding/marge/bordure sur .App ou
+// .container en mobile. Pour une nouvelle page, utiliser
+// `<div className="container retro-container ma-page">` et rien d'autre.
+
+:root {
+    // Fond unique de l'app : doit rester identique à theme_color/background_color
+    // (public/manifest.json) et <meta name="theme-color"> (index.html), sinon la
+    // barre de statut Android affiche une bande de couleur différente.
+    --app-bg: #{$app-bg};
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html,
+body {
+    background-color: var(--app-bg);
+}
+
+@include mobile {
+    .App {
+        padding: 0;
+    }
+
+    // (0,3,0) : bat .arena-container.retro-container / .rankings-page.retro-container.
+    .App > .container.retro-container,
+    .App > .container {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+        background: var(--app-bg);
+        padding:
+            max(8px, var(--safe-top))
+            max(6px, var(--safe-right))
+            max(8px, var(--safe-bottom))
+            max(6px, var(--safe-left));
+        min-height: 100dvh;
+    }
+
+    // Pages verrouillées (pas de scroll global) : exactement la hauteur écran.
+    .App > .container.arena-container,
+    .App > .container.rankings-page,
+    body.pwa .App > .container {
+        height: 100dvh;
+        max-height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+}
+
+// ── Modales : bottom-sheet natif pour les grands panneaux ────────────────────
+// Inventaire / réglages / patch notes montent du bas, pleine largeur, comme une
+// feuille Android. Les petites modales (succès, erreur, connexion) restent
+// centrées. Ajouter la classe d'overlay ici pour qu'un nouveau panneau suive.
+@include mobile {
+    // Perf : le flou d'arrière-plan recompose toute la scène animée derrière à
+    // chaque frame (canvas idle). Le voile à 90% d'opacité suffit.
+    .retro-modal-overlay {
+        backdrop-filter: none;
+    }
+
+    .inventory-overlay,
+    .settings-overlay,
+    .home-notes-overlay {
+        align-items: flex-end;
+
+        > .retro-modal {
+            width: 100%;
+            max-width: none;
+            max-height: calc(100dvh - var(--safe-top) - 24px);
+            border-bottom: 0;
+            border-left-width: 0;
+            border-right-width: 0;
+            box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
+            padding-bottom: max(12px, var(--safe-bottom));
+        }
+    }
+}
+
+// ── Transitions entre modes PVE / PVP / BOSS ────────────────────────────────
+// Changer `animation-name` relance l'animation SANS démonter les composants
+// (l'état idle, le canvas et les timers survivent). D'où un keyframe par mode
+// au contenu identique. Arena.tsx pose `data-mode={combat.mode}`.
+@keyframes modeEnterPve { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes modeEnterPvp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes modeEnterBoss { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.arena-content {
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+
+    &[data-mode='pve'] { animation-name: modeEnterPve; }
+    &[data-mode='pvp'] { animation-name: modeEnterPvp; }
+    &[data-mode='boss'] { animation-name: modeEnterBoss; }
+}
+
+// ── Retour tactile ───────────────────────────────────────────────────────────
+// Un appui doit se « sentir » comme dans une app native : léger enfoncement.
+// `:active` uniquement (pas de :hover collant sur tactile, cf. mixin hoverable).
+@media (hover: none) {
+    button:not(:disabled):active,
+    [role='button']:active {
+        filter: brightness(0.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arena-content,
+    .App > .container {
+        animation: none !important;
+    }
+}

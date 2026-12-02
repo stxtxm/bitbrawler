@@ -121,7 +121,8 @@
     "error_recovery": "Quand un workflow échoue, vérifier d'abord shared.json pour les problèmes connus",
     "sub_issue_scope": "Max 1-2 fichiers par sub-issue, jamais de changement schema + logique dans la même",
     "orchestrator_dispatch": "Les sub-issues Level 0 sont dispatchées immédiatement, les autres attendent leur dépendance",
-    "supervisor_pr": "Le supervisor ne push plus sur master directement — crée une PR docs/campaign-N"
+    "supervisor_pr": "Le supervisor ne push plus sur master directement — crée une PR docs/campaign-N",
+    "mobile_ui": "Layout/modales/sprites/inventaire : lire docs/MOBILE_UI.md. Jamais de padding/marge/bordure sur .App/.container en mobile (coque _mobile-shell.scss)."
   },
   "agents": {
     "dev": "Implémente le code défini dans les issues. Lit dev.json au début, écrit dedans à la fin.",

@@ -350,7 +350,7 @@ export const InventoryPanel = memo(function InventoryPanel({
                             title={`View ${item.name}`}
                             aria-label={`View equipped ${item.name}`}
                           >
-                            <PixelItemIcon pixels={item.pixels} size={22} />
+                            <PixelItemIcon pixels={item.pixels} size={32} />
                             {item.element && <AffinityBadge element={item.element} size={10} />}
                             <div className="inv-loadout-item-name">{item.name}</div>
                           </button>
@@ -404,7 +404,7 @@ export const InventoryPanel = memo(function InventoryPanel({
                               title={`View ${item.name}${(itemUpgradeLevels[item.id] ?? 0) > 0 ? ` (+${itemUpgradeLevels[item.id]})` : ''}`}
                               aria-label={`View ${item.name}`}
                             >
-                              <PixelItemIcon pixels={item.pixels} size={22} />
+                              <PixelItemIcon pixels={item.pixels} size={32} />
                               {item.element && <AffinityBadge element={item.element} size={8} />}
                               {(itemUpgradeLevels[item.id] ?? 0) > 0 && (
                                 <span className="inv-upgrade-badge">+{itemUpgradeLevels[item.id]}</span>

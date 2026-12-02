@@ -62,4 +62,57 @@ describe('lazyPages', () => {
 
     expect(loadArenaModule).toHaveBeenCalledTimes(1);
   });
+
+  it('prefetchAllPages précharge toutes les pages en ligne (pas de LOADING entre menus)', async () => {
+    const loaded = vi.fn();
+    setNavigatorOnline(true);
+    for (const page of ['HomePage', 'CharacterCreation', 'Rankings', 'Login', 'Arena', 'NotFound', 'Achievements']) {
+      vi.doMock(`../../pages/${page}`, () => {
+        loaded(page);
+        return { default: () => null };
+      });
+    }
+
+    const { prefetchAllPages } = await import('../../routes/lazyPages');
+    await prefetchAllPages();
+
+    expect(loaded).toHaveBeenCalledTimes(7);
+  });
+
+  it('prefetchAllPages ne charge rien hors ligne', async () => {
+    const loaded = vi.fn();
+    setNavigatorOnline(false);
+    vi.doMock('../../pages/Rankings', () => {
+      loaded();
+      return { default: () => null };
+    });
+
+    const { prefetchAllPages } = await import('../../routes/lazyPages');
+    await prefetchAllPages();
+
+    expect(loaded).not.toHaveBeenCalled();
+  });
+
+  it('scheduleIdlePrefetch renvoie une fonction d’annulation qui empêche le préchargement', async () => {
+    vi.useFakeTimers();
+    const loaded = vi.fn();
+    setNavigatorOnline(true);
+    vi.doMock('../../pages/Rankings', () => {
+      loaded();
+      return { default: () => null };
+    });
+    const ric = window.requestIdleCallback;
+    // jsdom n'a pas requestIdleCallback : on force le repli setTimeout.
+    (window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = undefined;
+    try {
+      const { scheduleIdlePrefetch } = await import('../../routes/lazyPages');
+      const cancel = scheduleIdlePrefetch();
+      cancel();
+      await vi.runAllTimersAsync();
+      expect(loaded).not.toHaveBeenCalled();
+    } finally {
+      (window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = ric;
+      vi.useRealTimers();
+    }
+  });
 });

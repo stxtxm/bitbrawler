@@ -1,0 +1,115 @@
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+
+/**
+ * Garde-fous de la coque mobile bord à bord (docs/MOBILE_UI.md).
+ *
+ * Bug d'origine : sur Pixel 9A en PWA, un cadre noir entourait l'app
+ * (.App padding 6px + .container 94% + marge + bordure). jsdom ne résout pas
+ * le SCSS, donc on vérifie la source (même pattern que
+ * mobile-feel-animations.test.ts). Si un de ces tests casse, relire
+ * docs/MOBILE_UI.md avant de « corriger » le test.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8');
+const SHELL = read('src/styles/base/_mobile-shell.scss');
+const MAIN = read('src/styles/main.scss');
+const VARIABLES = read('src/styles/_variables.scss');
+const EQUIPMENT = read('src/styles/pages/_arena-equipment.scss');
+const ARENA_SCSS = read('src/styles/pages/_arena.scss');
+const ANIMATIONS = read('src/styles/base/_animations.scss');
+
+describe('mobile shell — bord à bord', () => {
+  it('est importé en DERNIER par main.scss (doit gagner sur les règles de page)', () => {
+    const uses = MAIN.match(/@use '[^']+'/g) ?? [];
+    expect(uses[uses.length - 1]).toBe("@use 'base/mobile-shell'");
+  });
+
+  it('retire padding/marge/bordure de .App et .container en mobile', () => {
+    expect(SHELL).toMatch(/\.App\s*\{\s*padding:\s*0;/);
+    const container = SHELL.slice(SHELL.indexOf('.App > .container.retro-container'));
+    expect(container).toMatch(/width:\s*100%/);
+    expect(container).toMatch(/margin:\s*0;/);
+    expect(container).toMatch(/border:\s*0;/);
+  });
+
+  it('gère les encoches et la barre de gestes via safe-area dans le conteneur', () => {
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      expect(SHELL).toContain(`var(--safe-${side})`);
+      expect(SHELL).toContain(`env(safe-area-inset-${side}`);
+    }
+  });
+
+  it('verrouille arène et classement sur exactement 100dvh', () => {
+    expect(SHELL).toMatch(/\.container\.arena-container[\s\S]*?height:\s*100dvh/);
+    expect(SHELL).toContain('.container.rankings-page');
+  });
+});
+
+describe('mobile shell — couleur système', () => {
+  const appBg = VARIABLES.match(/\$app-bg:\s*(#[0-9a-fA-F]{6})/)?.[1];
+
+  it('définit $app-bg', () => {
+    expect(appBg).toBeDefined();
+  });
+
+  it('manifest.json et index.html utilisent la même couleur que le fond de l’app', () => {
+    const manifest = JSON.parse(read('public/manifest.json'));
+    expect(manifest.theme_color).toBe(appBg);
+    expect(manifest.background_color).toBe(appBg);
+    expect(read('index.html')).toContain(`<meta name="theme-color" content="${appBg}"`);
+  });
+
+  it('viewport-fit=cover reste présent (sinon pas de safe-area sur Android/iOS)', () => {
+    expect(read('index.html')).toContain('viewport-fit=cover');
+  });
+});
+
+describe('mobile shell — modales et transitions', () => {
+  it('les grands panneaux sont des bottom-sheets pleine largeur', () => {
+    for (const overlay of ['.inventory-overlay', '.settings-overlay', '.home-notes-overlay']) {
+      expect(SHELL).toContain(overlay);
+    }
+    expect(SHELL).toMatch(/align-items:\s*flex-end/);
+  });
+
+  it('pas de backdrop-filter sur les overlays mobiles (coût GPU sur la scène animée)', () => {
+    expect(SHELL).toMatch(/\.retro-modal-overlay\s*\{\s*backdrop-filter:\s*none;/);
+  });
+
+  it('un keyframe distinct par mode d’arène (relance sans démonter)', () => {
+    for (const mode of ['pve', 'pvp', 'boss']) {
+      expect(SHELL).toMatch(new RegExp(`\\[data-mode='${mode}'\\]\\s*\\{\\s*animation-name:`));
+    }
+    expect(read('src/pages/Arena.tsx')).toContain('data-mode={combat.mode}');
+  });
+
+  it('pageEnter finit sur transform: none (pas de repère parasite pour position: fixed)', () => {
+    const block = ANIMATIONS.slice(ANIMATIONS.indexOf('@keyframes pageEnter'));
+    const to = block.slice(block.indexOf('to {'), block.indexOf('}', block.indexOf('to {')));
+    expect(to).toContain('transform: none');
+  });
+
+  it('respecte prefers-reduced-motion', () => {
+    expect(SHELL).toContain('prefers-reduced-motion: reduce');
+  });
+});
+
+describe('overlay d’équipement — régressions de chevauchement', () => {
+  it('le bloc Loadout v2 est préfixé .inventory-modal (spécificité suffisante)', () => {
+    expect(EQUIPMENT).toContain('Loadout v2');
+    expect(EQUIPMENT.slice(EQUIPMENT.indexOf('Loadout v2'))).toMatch(/\.inventory-modal\s*\{/);
+  });
+
+  it('le bouton retirer reste dans le slot avec une cible tactile ≥ 24px', () => {
+    const v2 = EQUIPMENT.slice(EQUIPMENT.indexOf('Loadout v2'));
+    const btn = v2.slice(v2.indexOf('.inv-unequip-btn'));
+    expect(btn).toMatch(/width:\s*24px/);
+    expect(btn).toMatch(/top:\s*2px/);
+  });
+
+  it('les icônes des compteurs idle n’ont plus line-height: 0 (chevauchait le libellé)', () => {
+    const block = ARENA_SCSS.slice(ARENA_SCSS.indexOf('.compact-stat-icon {'));
+    expect(block.slice(0, block.indexOf('}'))).not.toMatch(/line-height:\s*0;/);
+  });
+});

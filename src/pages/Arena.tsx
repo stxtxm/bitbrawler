@@ -217,7 +217,7 @@ const Arena = () => {
         onLogout={handleLogout}
       />
 
-      <div className="arena-content">
+      <div className="arena-content" data-mode={combat.mode}>
         {combat.mode === 'boss' ? (
           <BossScreen
             character={activeCharacter}

@@ -4,7 +4,7 @@ import { useGame } from './context/GameContext'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { useStreakLadderSubmission } from './hooks/useStreakLadderSubmission'
 import { initClickSound } from './hooks/useSound'
-import { HomePage, CharacterCreation, Rankings, Login, Arena, NotFound, Achievements } from './routes/lazyPages'
+import { HomePage, CharacterCreation, Rankings, Login, Arena, NotFound, Achievements, scheduleIdlePrefetch } from './routes/lazyPages'
 import LoadingScreen from './components/LoadingScreen'
 import { MedalUnlockToast } from './components/MedalUnlockToast'
 import { PushOptInBanner } from './components/PushOptInBanner'
@@ -30,6 +30,12 @@ function App() {
     if (loading) return
     initTelemetry({ level: activeCharacter?.level })
   }, [loading, activeCharacter?.level])
+
+  // Précharge les autres pages après le premier rendu (transitions sans LOADING).
+  useEffect(() => {
+    if (loading) return
+    return scheduleIdlePrefetch()
+  }, [loading])
 
   const handlePushSubscribe = (subscription: SerializedPushSubscription) => {
     updatePushSubscription(buildPushSubscriptionUpdate(subscription))

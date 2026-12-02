@@ -1597,7 +1597,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    line-height: 0;
+    // line-height: 0 faisait déborder l'emoji sur le libellé (chevauchement).
+    line-height: 1;
+    height: 1.2em;
     font-size: 0.7rem;
 }
 
