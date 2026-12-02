@@ -2,6 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { SpriteGrid, SpritePalette } from './spriteTypes';
 import { spritePixelScale } from './spritePixelScale';
+import { parseHex, polishSprite } from './spritePolish';
 
 /**
  * Bump on every sprite-rendering change. Rendered as `data-render-rev` so
@@ -25,8 +26,12 @@ import { spritePixelScale } from './spritePixelScale';
  *         jusqu'au bord de la grille, amplitude mesurée par famille d'arme
  *         (une dague balaie 49°, un bâton 14°), allonge du poing ramenée de
  *         4 à 2 px et corps calé sur la frame d'impact.
+ * r1181 : calque GPU dédié (will-change/backface) — PR #1451.
+ * r1200 : finition automatique de TOUS les sprites (persos, monstres, boss)
+ *         via `polishSprite` : contour sombre teinté là où le sprite n'en a
+ *         pas, lumière zénithale sur les bords hauts, ombre sur les bords bas.
  */
-export const SPRITE_RENDER_REV = 'r1181-pixel-perfect';
+export const SPRITE_RENDER_REV = 'r1200-sprite-polish';
 
 function useDevicePixelRatio(): number {
   const [dpr, setDpr] = useState<number>(
@@ -66,18 +71,15 @@ interface BitmapEntry {
 
 const bitmapCache = new WeakMap<SpriteGrid, BitmapEntry>();
 
-function parseHex(hex: string): [number, number, number] | null {
-  if (!hex || hex === 'transparent') return null;
-  const clean = hex.replace('#', '');
-  const full = clean.length === 3
-    ? clean.split('').map((c) => c + c).join('')
-    : clean;
-  if (full.length !== 6) return null;
-  return [
-    parseInt(full.slice(0, 2), 16),
-    parseInt(full.slice(2, 4), 16),
-    parseInt(full.slice(4, 6), 16),
-  ];
+// Perf : un seul canvas hors-écran partagé, au lieu de deux créations de
+// <canvas> DOM par frame d'animation et par sprite (GC + allocations GPU).
+// Sûr car le dessin est synchrone : putImageData puis drawImage immédiat.
+let scratch: HTMLCanvasElement | null = null;
+function getScratch(width: number, height: number): HTMLCanvasElement | null {
+  if (!scratch) scratch = document.createElement('canvas');
+  if (scratch.width !== width) scratch.width = width;
+  if (scratch.height !== height) scratch.height = height;
+  return scratch;
 }
 
 function buildBitmap(grid: SpriteGrid, palette: SpritePalette, width: number, height: number): ImageData | null {
@@ -87,29 +89,13 @@ function buildBitmap(grid: SpriteGrid, palette: SpritePalette, width: number, he
   }
   let img: ImageData;
   try {
-    const off = document.createElement('canvas');
-    off.width = width;
-    off.height = height;
-    const offCtx = off.getContext('2d');
+    const offCtx = getScratch(width, height)?.getContext('2d');
     if (!offCtx || typeof offCtx.createImageData !== 'function') return null;
     img = offCtx.createImageData(width, height);
   } catch {
     return null;
   }
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const rgb = parseHex(palette[grid[y][x]] ?? '');
-      const i = (y * width + x) * 4;
-      if (!rgb) {
-        img.data[i + 3] = 0;
-        continue;
-      }
-      img.data[i] = rgb[0];
-      img.data[i + 1] = rgb[1];
-      img.data[i + 2] = rgb[2];
-      img.data[i + 3] = 255;
-    }
-  }
+  img.data.set(polishSprite(grid, palette, width, height));
   bitmapCache.set(grid, { palette, width, height, img });
   return img;
 }
@@ -172,10 +158,8 @@ export const PixelGridCanvas = memo(function PixelGridCanvas({
     if (!img) return;
     let off: HTMLCanvasElement | null = null;
     try {
-      off = document.createElement('canvas');
-      off.width = width;
-      off.height = height;
-      off.getContext('2d')?.putImageData(img, 0, 0);
+      off = getScratch(width, height);
+      off?.getContext('2d')?.putImageData(img, 0, 0);
     } catch {
       return;
     }

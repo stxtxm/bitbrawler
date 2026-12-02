@@ -31,3 +31,6 @@
 @use 'pages/rankings';
 @use 'pages/character-creation';
 @use 'pages/not-found';
+
+// Toujours en dernier : coque mobile bord à bord (docs/MOBILE_UI.md)
+@use 'base/mobile-shell';

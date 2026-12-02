@@ -386,3 +386,132 @@
   &.down { color: $accent-red; }
   &.even { color: #666; }
 }
+
+// ============================================
+// Loadout v2 (refonte mobile — docs/MOBILE_UI.md)
+// ============================================
+// Préfixe `.inventory-modal` = spécificité (0,2,0) : gagne sur les doubles
+// définitions de _arena-inventory.scss et du haut de ce fichier. Pour modifier
+// les slots équipés, éditer CE bloc uniquement.
+//
+// Avant : icône de slot (emoji, line-height 1) qui chevauchait le libellé,
+// item rendu à 24px, nom masqué sur mobile, bouton × qui débordait du slot.
+.inventory-modal {
+  .inv-loadout-slot {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    justify-items: center;
+    align-items: center;
+    gap: 3px;
+    min-height: 82px;
+    padding: 6px 4px 5px;
+    min-width: 0;
+
+    &.filled {
+      background:
+        radial-gradient(circle at 50% 45%, var(--slot-glow, rgba(255, 255, 255, 0.06)), transparent 70%),
+        linear-gradient(160deg, #161a20, #08090c);
+    }
+
+    &.filled.rarity-uncommon { --slot-glow: rgba(66, 189, 101, 0.18); }
+    &.filled.rarity-rare { --slot-glow: rgba(74, 157, 223, 0.2); }
+    &.filled.rarity-epic { --slot-glow: rgba(167, 106, 208, 0.24); }
+    &.filled.rarity-legendary { --slot-glow: rgba(255, 204, 0, 0.26); }
+
+    // Slot vide : le glyphe devient un filigrane centré, plus de superposition.
+    &.empty .inv-loadout-slot-icon {
+      grid-row: 2;
+      font-size: 1.1rem;
+      opacity: 0.35;
+    }
+  }
+
+  .inv-loadout-slot-icon {
+    grid-row: 1;
+    display: block;
+    height: 1.25em;
+    line-height: 1.25;
+    font-size: 0.55rem;
+  }
+
+  .inv-loadout-slot.filled .inv-loadout-slot-icon {
+    display: none;
+  }
+
+  .inv-loadout-slot-label {
+    grid-row: 3;
+    font-size: 0.34rem;
+  }
+
+  .inv-loadout-slot.filled .inv-loadout-slot-label {
+    grid-row: 1;
+  }
+
+  .inv-loadout-item {
+    grid-row: 2;
+    position: static;
+    min-width: 0;
+  }
+
+  .inv-loadout-item-select {
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 2px;
+  }
+
+  // Badge d'affinité (svg sans classe) : en coin, il ne décale plus l'icône.
+  .inv-loadout-item-select > svg:not(.pixel-item-icon) {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+  }
+
+  .inv-loadout-item-name {
+    display: block;
+    max-width: 100%;
+    font-size: 0.34rem;
+    color: #e3e3e3;
+  }
+
+  .inv-loadout-empty {
+    grid-row: 3;
+    font-size: 0.3rem;
+    color: #5a5a5a;
+  }
+
+  .inv-loadout-slot.empty .inv-loadout-slot-label {
+    display: none;
+  }
+
+  // Le bouton × reste DANS le slot (coin haut-droit), cible tactile 24px.
+  .inv-unequip-btn {
+    top: 2px;
+    right: 2px;
+    width: 24px;
+    height: 24px;
+    font-size: 0.6rem;
+    background: rgba(0, 0, 0, 0.7);
+  }
+
+  .inv-group-grid {
+    gap: 6px;
+  }
+
+  .inv-group-item {
+    border-radius: 0;
+    background:
+      radial-gradient(circle at 50% 45%, var(--slot-glow, rgba(255, 255, 255, 0.07)), transparent 68%),
+      linear-gradient(145deg, #171b20 0%, #090b0e 75%);
+
+    &[data-rarity='uncommon'] { --slot-glow: rgba(66, 189, 101, 0.16); }
+    &[data-rarity='rare'] { --slot-glow: rgba(74, 157, 223, 0.18); }
+    &[data-rarity='epic'] { --slot-glow: rgba(167, 106, 208, 0.22); }
+    &[data-rarity='legendary'] { --slot-glow: rgba(255, 204, 0, 0.24); }
+
+    &:active {
+      transform: scale(0.96);
+    }
+  }
+}

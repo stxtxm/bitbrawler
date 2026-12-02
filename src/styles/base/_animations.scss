@@ -60,9 +60,11 @@
         transform: translateY(10px);
     }
 
+    // `none` (et pas translateY(0)) : avec fill-mode both, un transform
+    // résiduel ferait du conteneur le repère des overlays position: fixed.
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: none;
     }
 }
 
