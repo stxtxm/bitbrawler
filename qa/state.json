@@ -1,16 +1,16 @@
 {
-  "run": "2026-12-02",
-  "character": "QA-FRESH",
+  "run": "2026-12-03",
+  "character": "QA-MID",
   "exhausted": false,
-  "updated_at": "2026-12-02T20:07:46.921Z",
+  "updated_at": "2026-12-02T23:03:50.174Z",
   "source": "reused",
   "character_type": "persistent",
   "persistent_generation": 0,
-  "persistent_created_at": "2026-11-24T08:09:01.006Z",
-  "persistent_reset_ready": true,
-  "pvp_since_last_pve": 2,
+  "persistent_created_at": "2026-12-02T14:01:44.422Z",
+  "persistent_reset_ready": false,
+  "pvp_since_last_pve": 1,
   "generation": 0,
-  "created_at": "2026-11-24T08:09:01.006Z",
+  "created_at": "2026-12-02T14:01:44.422Z",
   "fleet": {
     "QA-END": {
       "character": "QA-END",
@@ -31,11 +31,11 @@
       "last_run_failed": false
     },
     "QA-MID": {
-      "character": "BRISKVIGIL",
+      "character": "QA-MID",
       "generation": 0,
       "created_at": "2026-12-02T14:01:44.422Z",
-      "level": 4,
-      "last_run": "2026-12-02T14:03:36.817Z",
+      "level": 17,
+      "last_run": "2026-12-02T23:04:00.674Z",
       "exhausted": false,
       "last_run_failed": false
     }
