@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.18.0',
+    date: '2026-12-02',
+    title: 'feat(ui): PWA bord à bord, bottom-sheets, finition sprites, overlay d\'équipement (PR #1452)',
+    changes: [
+      '✅ feat(ui): PWA bord à bord, bottom-sheets, finition sprites, overlay d\'équipement — livré automatiquement apres le merge de la PR #1452.',
+    ],
+  },
+  {
     version: '5.17.0',
     date: '2026-12-02',
     title: 'feat: amélioration graphismes, interfaces, moteur de jeu & background (PR #1451)',
