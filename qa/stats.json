@@ -267625,5 +267625,329 @@
       "budget_blocked_price": null
     },
     "error_patterns": []
+  },
+  {
+    "date": "2026-12-02T14:01:44.422Z",
+    "run": "2026-12-02",
+    "character": "BRISKVIGIL",
+    "character_action": "created",
+    "replaced_character": null,
+    "character_type": "persistent",
+    "fleet_member": "QA-MID",
+    "fleet_band_violation": null,
+    "fights": [
+      {
+        "result": "victory",
+        "xp": 246,
+        "fight_duration_ms": 12172,
+        "max_hp": 337,
+        "fight_type": "pvp",
+        "monster_name": null,
+        "essence_after": 38.6,
+        "essence_before": 20.83,
+        "essence_gained": 17.77
+      }
+    ],
+    "lootbox": {
+      "available": true,
+      "opened": true,
+      "item": "Leather Vest",
+      "rarity": "COMMON",
+      "raw_text": "NEW ITEM"
+    },
+    "auto_mode_enabled": false,
+    "auto_mode_sync_ok": true,
+    "arena_status": {
+      "fightButtonLabel": "FIGHT!",
+      "fightButtonVisible": true,
+      "fightButtonEnabled": true,
+      "fightsAvailable": 5,
+      "isResting": false,
+      "hasFightCta": true,
+      "isSearching": false,
+      "isPveLocked": false,
+      "bossLockedLevel": null
+    },
+    "initial_stats": {
+      "str": 13,
+      "vit": 24,
+      "dex": 6,
+      "luk": 6,
+      "int": 9,
+      "foc": 8,
+      "fights": 0
+    },
+    "initial_level": 1,
+    "initial_xp": {
+      "current": 0,
+      "max": 120
+    },
+    "progression_curve": {
+      "level": 1,
+      "total_xp": 0,
+      "xp_for_next": 120,
+      "percent": 0
+    },
+    "initial_max_hp": 292,
+    "initial_equipment": [],
+    "initial_streak": 0,
+    "final_stats": {
+      "level": 4,
+      "xp": 882,
+      "wins": null,
+      "losses": null
+    },
+    "final_character_stats": {
+      "str": 13,
+      "vit": 25,
+      "dex": 7,
+      "luk": 6,
+      "int": 9,
+      "foc": 9,
+      "last xp": 43,
+      "fights": 3
+    },
+    "final_max_hp": 337,
+    "final_equipment": [],
+    "final_streak": 0,
+    "lootbox_equipment": [
+      {
+        "slot": "🛡️",
+        "name": "Leather Vest",
+        "rarity": "COMMON"
+      }
+    ],
+    "lootbox_streak": 1,
+    "pve_data": {
+      "fights": 0,
+      "wins": 0,
+      "xp_total": 0,
+      "monsters_faced": [],
+      "pve_shifted": false
+    },
+    "level_up_events": [
+      {
+        "fight_number": 1,
+        "fight_type": "pvp",
+        "levels_gained": 3,
+        "previous_level": 1,
+        "new_level": 4
+      }
+    ],
+    "idle_runner": {
+      "observation_duration_ms": 20472,
+      "cycles_observed": 1,
+      "monsters_faced": [
+        "ogre",
+        "sunfang"
+      ],
+      "victories": 2,
+      "defeats": 0,
+      "xp_total": 59,
+      "xp_events": [
+        {
+          "time_ms": 15418,
+          "xp": 16,
+          "monster": "ogre",
+          "result": "VICTORY"
+        },
+        {
+          "time_ms": 15933,
+          "xp": 43,
+          "monster": "sunfang",
+          "result": "VICTORY"
+        }
+      ],
+      "streak_banner_shown": false,
+      "level_up_fx_detected": false,
+      "level_up_events": [],
+      "phase_transition_times_ms": [
+        513,
+        1542,
+        15418
+      ]
+    },
+    "idle_fights": [
+      {
+        "result": "victory",
+        "xp": 16,
+        "essence": 0.24,
+        "monster": "ogre"
+      },
+      {
+        "result": "victory",
+        "xp": 43,
+        "essence": 0.24,
+        "monster": "sunfang"
+      }
+    ],
+    "efficiency_panel": {
+      "visible": true,
+      "essence_per_min": 1.75,
+      "next_level_eta": "⬆ 6s",
+      "power_ratio": "⚔ 0.61x",
+      "speed_ratio": "⚡ 0.50x",
+      "magic_mult": "🧠 0.97x",
+      "interval": "12.0s",
+      "streak_bonus": "🔥 1-win streak (+0%)"
+    },
+    "initial_essence": 20.35,
+    "final_essence": 38.6,
+    "essence": {
+      "before_idle": 20.35,
+      "after_idle": 20.83,
+      "per_fight": [
+        38.6
+      ],
+      "forge_before": null,
+      "forge_after_salvage": null,
+      "forge_after_fusion": null,
+      "forge_after_upgrade": null,
+      "forge_after": null,
+      "shop_before": null,
+      "shop_after": null,
+      "final": 38.6,
+      "flow": {
+        "idle_gained": 0.48,
+        "fights_change": null,
+        "salvage_gained": null,
+        "fusion_cost": null,
+        "upgrade_cost": null,
+        "forge_net": null,
+        "shop_cost": null,
+        "net_change": 18.25
+      }
+    },
+    "level_up_fx": {
+      "detected": false,
+      "glow_class_applied": false,
+      "float_text_shown": false,
+      "level": null
+    },
+    "offline_gains": {
+      "notification_shown": true,
+      "offline_time": "⏰ 1m 8s",
+      "fights": 0,
+      "xp_gained": 0,
+      "essence_gained": null,
+      "levels_gained": null,
+      "claimed": true
+    },
+    "no_legacy_overlay": {
+      "level_up_pop_overlay": false,
+      "stat_points_badge": false,
+      "all_clear": true
+    },
+    "forge": {
+      "visited": false,
+      "essence_before": null,
+      "essence_after_salvage": null,
+      "essence_after_fusion": null,
+      "essence_after_upgrade": null,
+      "items_before": null,
+      "salvage_attempted": false,
+      "salvage_succeeded": false,
+      "fusion_attempted": false,
+      "fusion_succeeded": false,
+      "upgrade_attempted": false,
+      "upgrade_succeeded": false,
+      "essence_after": null,
+      "items_after": null,
+      "salvage_essence_gained": null,
+      "fusion_cost": null,
+      "upgrade_cost": null,
+      "skipped": true,
+      "skip_reason": "forge requires LVL 6"
+    },
+    "shop": {
+      "visited": false,
+      "offers_count": 0,
+      "purchased": false,
+      "offer_type": null,
+      "item_rarity": null,
+      "cost": null,
+      "essence_before": null,
+      "essence_after": null,
+      "skipped": true,
+      "skip_reason": "shop requires LVL 5",
+      "shop_data": {
+        "offers": [],
+        "purchased_offer": null,
+        "essence_after_purchase": null
+      }
+    },
+    "cohort": {
+      "name": "QA-FRESH",
+      "essence_budget": 50
+    },
+    "combat_speed": 2,
+    "pvp_since_last_pve": 2,
+    "skipped_inventory": null,
+    "skipped_fights": [],
+    "ui_feature_checks": {
+      "arena_tabs": {
+        "pve": true,
+        "pvp": true,
+        "boss": true
+      },
+      "boss_ui": {
+        "visible": false,
+        "cta": "LOCKED LVL 20"
+      },
+      "biome_ui": {
+        "visible": true,
+        "bonus": "GAINS x1.00",
+        "options": [
+          {
+            "name": "Plains",
+            "mult": "x1.00",
+            "locked": false,
+            "selected": true
+          },
+          {
+            "name": "Volcanic",
+            "mult": "x1.20",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Mountain",
+            "mult": "x1.35",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Frostpeak",
+            "mult": "x1.50",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Eclipse",
+            "mult": "x1.70",
+            "locked": true,
+            "selected": false
+          }
+        ],
+        "interaction": null
+      },
+      "idle_rates": {
+        "essence_per_min": "💎 ~1.75",
+        "xp_per_min": "⚡ ~225"
+      }
+    },
+    "errors": [],
+    "load_times_ms": {
+      "home": 1138,
+      "arena": 3233
+    },
+    "retry_after_failure": true,
+    "skipped_summary": {},
+    "shop_data": {
+      "offers": [],
+      "purchased_offer": null,
+      "essence_after_purchase": null
+    },
+    "error_patterns": []
   }
 ]
