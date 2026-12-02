@@ -44,6 +44,12 @@ export type BackgroundElement = {
     delay?: number;
     /** rotation in degrees (CSS `rotate`, independent from the animation) */
     rotate?: number;
+    /**
+     * Parallax depth in [0, 1]. 0 = far background (drifts slowly, dims
+     * slightly), 1 = foreground (drifts fastest, stays crisp). Omitted → a
+     * sensible per-type default. Purely presentational; doesn't affect layout.
+     */
+    depth?: number;
 };
 
 export type BackgroundDef = {

@@ -14,6 +14,9 @@
     margin: 10px;
     text-transform: uppercase;
     touch-action: manipulation;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
     transition:
         transform 0.08s ease,
         box-shadow 0.12s ease,
@@ -24,6 +27,18 @@
     min-width: 150px;
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 
+    // Light sweep on hover.
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.12) 48%, transparent 62%);
+        transform: translateX(-120%);
+        transition: transform 0.5s ease;
+        pointer-events: none;
+    }
+
     // Hover réservé aux pointeurs fins : sur tactile il persiste après le tap.
     @include hoverable {
         &:hover:not(:disabled) {
@@ -33,6 +48,10 @@
             box-shadow: 6px 6px 0 $accent-gold, 0 0 18px rgba(255, 140, 60, 0.4);
             color: $accent-gold;
             border-color: $accent-gold;
+
+            &::after {
+                transform: translateX(120%);
+            }
         }
     }
 

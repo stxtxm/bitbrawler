@@ -164,3 +164,47 @@
         scroll-behavior: auto !important;
     }
 }
+
+// ─── Bibliothèque de micro-animations partagées ───────────────────────────────
+
+// Pop d'apparition (éléments, badges, toasts).
+@keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.86); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+// Glissade depuis la droite (entrées latérales, logs).
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(16px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+// Glissade depuis le bas.
+@keyframes slideInUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+// Shimmer doux (reflets, skeletons, surbrillances).
+@keyframes shimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+// Lueur pulsante (accents actifs).
+@keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 6px rgba(255, 204, 0, 0.25); }
+    50%      { box-shadow: 0 0 16px rgba(255, 204, 0, 0.55); }
+}
+
+// Halo respirant générique (couleur via currentColor).
+@keyframes breathe {
+    0%, 100% { opacity: 0.85; transform: scale(1); }
+    50%      { opacity: 1; transform: scale(1.03); }
+}
+
+// Petit rebond vertical.
+@keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+}

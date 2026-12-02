@@ -29,9 +29,87 @@
 
 .scene-bg-gradient,
 .scene-bg-elements,
-.scene-bg-vignette {
+.scene-bg-vignette,
+.scene-bg-light,
+.scene-bg-scanlines,
+.scene-bg-noise {
     position: absolute;
     inset: 0;
+}
+
+// ─── Parallax layers ─────────────────────────────────────────────────────────
+// Elements are bucketed far → mid → near. Each layer drifts at its own speed
+// for 3D depth; far elements dim slightly, near elements stay crisp.
+.scene-bg-elements {
+    pointer-events: none;
+}
+
+.scene-bg-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+.scene-bg-layer-far {
+    animation: sceneParallaxFar 38s ease-in-out infinite alternate;
+    filter: brightness(0.85);
+}
+
+.scene-bg-layer-mid {
+    animation: sceneParallaxMid 30s ease-in-out infinite alternate;
+}
+
+.scene-bg-layer-near {
+    animation: sceneParallaxNear 22s ease-in-out infinite alternate;
+}
+
+@keyframes sceneParallaxFar {
+    from { transform: translate3d(-6px, -3px, 0) scale(1.02); }
+    to   { transform: translate3d(6px, 3px, 0) scale(1.02); }
+}
+
+@keyframes sceneParallaxMid {
+    from { transform: translate3d(-9px, -5px, 0); }
+    to   { transform: translate3d(9px, 5px, 0); }
+}
+
+@keyframes sceneParallaxNear {
+    from { transform: translate3d(-14px, -7px, 0); }
+    to   { transform: translate3d(14px, 7px, 0); }
+}
+
+// Soft accent bloom from the top for atmosphere.
+.scene-bg-light {
+    background:
+        radial-gradient(90% 55% at 50% -5%, color-mix(in srgb, var(--scene-accent, #888) 22%, transparent) 0%, transparent 60%),
+        radial-gradient(60% 45% at 50% 108%, color-mix(in srgb, var(--scene-accent-alt, var(--scene-accent, #888)) 14%, transparent) 0%, transparent 65%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+}
+
+// CRT scanline veil — subtle retro texture over everything.
+.scene-bg-scanlines {
+    background:
+        repeating-linear-gradient(
+            0deg,
+            rgba(0, 0, 0, 0) 0px,
+            rgba(0, 0, 0, 0) 2px,
+            rgba(0, 0, 0, 0.16) 3px,
+            rgba(0, 0, 0, 0) 4px
+        );
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    opacity: 0.6;
+}
+
+// Dithered noise to kill gradient banding.
+.scene-bg-noise {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    opacity: 0.04;
+    pointer-events: none;
+    mix-blend-mode: overlay;
 }
 
 .scene-bg-el {
@@ -263,4 +341,15 @@
 @keyframes crackGlow {
     0%, 100% { opacity: 0.45; filter: brightness(0.85); }
     50% { opacity: 1; filter: brightness(1.55); }
+}
+
+// ============================================
+// Reduced motion — freeze all background animation
+// ============================================
+@media (prefers-reduced-motion: reduce) {
+    .scene-bg *,
+    .scene-bg-layer,
+    .scene-bg-tag {
+        animation: none !important;
+    }
 }

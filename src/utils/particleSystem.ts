@@ -5,6 +5,10 @@ interface ParticleDef {
   y: number;
   vx: number;
   vy: number;
+  /** downward acceleration applied each frame (0 = weightless). */
+  gravity: number;
+  /** per-frame velocity damping in [0,1] (1 = no drag). */
+  drag: number;
   life: number;
   maxLife: number;
   size: number;
@@ -13,7 +17,27 @@ interface ParticleDef {
   el: HTMLElement | null;
 }
 
-type ParticleSeed = Omit<ParticleDef, 'el'>;
+type ParticleSeed =
+  Omit<ParticleDef, 'el' | 'gravity' | 'drag'> &
+  Partial<Pick<ParticleDef, 'gravity' | 'drag'>>;
+
+/** Sensible per-type gravity. Text feedback floats; sparks fall. */
+const TYPE_GRAVITY: Partial<Record<ParticleType, number>> = {
+  spark: 0.05,
+  spark_burst: 0.06,
+  blood_pixel: 0.12,
+  confetti: 0.045,
+  hit: 0.03,
+  dust: 0.02,
+  hit_ring: 0,
+};
+
+const DEFAULT_GRAVITY = 0;
+const DEFAULT_DRAG = 0.985;
+const BASE_PARTICLE_CSS = 'position:absolute;pointer-events:none;left:0;top:0;';
+
+/** Ease-out fade + slight shrink for a polished disappearance. */
+const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 
 const PARTICLE_COLORS: Record<ParticleType, string[]> = {
   dust: ['#8B7355', '#A0896C', '#6B5840'],
@@ -85,10 +109,14 @@ export class ParticleSystem {
       const particle = this.acquire();
       Object.assign(particle, seed);
       particle.text = seed.text;
+      particle.gravity = seed.gravity ?? TYPE_GRAVITY[type] ?? DEFAULT_GRAVITY;
+      particle.drag = seed.drag ?? DEFAULT_DRAG;
 
       const el = particle.el ?? document.createElement('span');
       el.className = `particle particle-${type}`;
-      el.style.cssText = 'position:absolute;pointer-events:none;left:0;top:0;';
+      // Reset ALL inline styles so a recycled element never inherits stale
+      // width/height/background/font from a previous particle kind.
+      el.style.cssText = BASE_PARTICLE_CSS;
       el.textContent = '';
 
       if (particle.text) {
@@ -326,7 +354,8 @@ export class ParticleSystem {
 
   private acquire(): ParticleDef {
     return this.freeList.pop() ?? {
-      x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0, size: 0, color: '', el: null,
+      x: 0, y: 0, vx: 0, vy: 0, gravity: 0, drag: DEFAULT_DRAG,
+      life: 0, maxLife: 0, size: 0, color: '', el: null,
     };
   }
 
@@ -364,13 +393,23 @@ export class ParticleSystem {
         continue;
       }
 
-      particle.x += particle.vx * (delta / 16);
-      particle.y += particle.vy * (delta / 16);
-      const progress = particle.life / particle.maxLife;
+      // Integrate motion: velocity → position, then gravity + air drag.
+      const step = delta / 16;
+      particle.x += particle.vx * step;
+      particle.y += particle.vy * step;
+      particle.vy += particle.gravity * step;
+      const drag = Math.pow(particle.drag, step);
+      particle.vx *= drag;
+      particle.vy *= drag;
+
+      const progress = particle.maxLife > 0 ? particle.life / particle.maxLife : 0;
+      const fade = easeOut(Math.max(0, Math.min(1, progress)));
 
       if (particle.el) {
-        particle.el.style.transform = `translate(${particle.x}px,${particle.y}px)`;
-        particle.el.style.opacity = String(Math.max(0, progress));
+        // Text feedback keeps full size; pixels shrink as they fade.
+        const scale = particle.text ? 1 : 0.55 + 0.45 * fade;
+        particle.el.style.transform = `translate(${particle.x}px,${particle.y}px) scale(${scale})`;
+        particle.el.style.opacity = String(Math.max(0, fade));
       }
 
       this.particles[writeIndex] = particle;

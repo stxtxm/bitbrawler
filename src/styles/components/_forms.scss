@@ -18,10 +18,21 @@ label {
     appearance: none;
     -webkit-appearance: none;
     border-radius: 0;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 
-    &:focus {
+    &::placeholder {
+        color: #666;
+    }
+
+    &:focus,
+    &:focus-visible {
         outline: none;
         border-color: $accent-gold;
+        box-shadow:
+            inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+            0 0 0 2px rgba(255, 204, 0, 0.25),
+            0 0 14px rgba(255, 204, 0, 0.18);
+        background: #0a0a0a;
     }
 
     @include mobile {

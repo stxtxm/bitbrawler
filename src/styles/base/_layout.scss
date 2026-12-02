@@ -103,6 +103,22 @@ body::before {
     }
 }
 
+// Global CRT-style vignette: darkens edges, never blocks input. Sits above
+// content but below modals/toasts. Disabled print. Subtle — scene backgrounds
+// carry their own scanline/noise texture inside combat windows.
+.App::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    pointer-events: none;
+    background:
+        radial-gradient(130% 120% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.38) 100%);
+    @media print {
+        display: none;
+    }
+}
+
 // Content wrapper that pushes footer to the bottom
 .app-content {
     flex: 1;
