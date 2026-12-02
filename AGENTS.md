@@ -350,7 +350,7 @@ dev agent has documented past refactoring failures and preferred patterns there.
 1. Waits for CI checks to pass
 2. Reads the PR title, description, and diff
 3. Checks code quality, security, tests
-4. **Approves or requests changes, then merges low-impact PRs** — les PR à gros impact restent au merge manuel
+4. **Rend un verdict** (commentaire OK ou request-changes) — il ne merge plus lui-même : le workflow squash-merge les PR `minor` et attend le label `human-approved` pour les `major` (`scripts/pr-impact.mjs`, voir [docs/AGENT_PIPELINE.md § Impact & merge](docs/AGENT_PIPELINE.md))
 5. **Requests changes** if issues found
 6. **Never merges** if CI is red
 
@@ -590,7 +590,7 @@ LOOTBOX_RARITY_WEIGHTS.epic: 0.03 → 0.08
 /oc
 ```
 
-#### 💡 Major Features (WITHOUT `/oc`, needs human review)
+#### 💡 Major Features (`/proposal` → orchestrator ; la validation humaine se fait sur la PR majeure, plus sur l'issue)
 
 ```markdown
 # Proposition: Daily Challenge System
@@ -605,7 +605,9 @@ This requires:
 - New UI screens
 - New game mode
 
-Type: Proposition majeure
+Effort: 4
+
+/proposal
 ```
 
 ### QA Stats Analysis
@@ -764,6 +766,13 @@ Stats are used by **tech-lead** for:
 ---
 
 ## How to Trigger Agents
+
+### Pilotage par labels (2026-12)
+
+- Issue + label **`auto-dev`** → dev agent. **`no-auto`** / **`migration`** → jamais de dev auto.
+- PR + label **`auto-review`** → revue + merge si minor. PR majeure + **`human-approved`** → merge.
+- La validation humaine n'existe **que** sur les PR majeures (label `needs-human` posé par le reviewer).
+- Détails : [docs/AGENT_PIPELINE.md § Labels](docs/AGENT_PIPELINE.md).
 
 ### Trigger Dev Agent (Auto-Implement)
 

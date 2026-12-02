@@ -17,8 +17,8 @@ Tu dois:
 1. **Analyser** la santé du projet (QA stats, CI, code quality)
 2. **Identifier** les bugs, les dettes techniques, et les opportunités
 3. **Créer ou mettre à jour des issues** pour les problèmes/améliorations
-4. **Décider** si tu les implémente (mineure + `/oc`) ou si c'est une proposition majeure (validation humaine d'abord)
-5. **Dispatcher** les workflows OpenCode pour les issues avec `/oc`
+4. **Tout envoyer en dev** : chaque issue porte le label `auto-dev` et finit par `/oc` (ou `/proposal` si effort ≥ 4). La validation humaine se fait sur la **PR**, seulement si elle est majeure (`scripts/pr-impact.mjs`)
+5. **Faire grandir le jeu** : au moins une issue de **contenu** (monstres, items, boss, événement) par run
 
 ## 📊 Daily workflow
 
@@ -111,59 +111,42 @@ Qualité > quantité : **maximum 2 nouvelles issues par run** (0 ou 1 idéal). N
    - Suggestion d'ajustement: [valeur concrète]"
 ```
 
-#### Si c'est un NOUVEAU problème vraiment pertinent (mineure, avec `/oc`):
+#### Nouvelle issue (amélioration, contenu ou proposition) — TOUJOURS auto-dev
+```
+gh issue create --label auto-dev --title "feat(content): 2 monstres + 5 items tier 32" --body-file /tmp/issue.md
+```
 ```
 # Titre clair et concis
 
 ## Description
-Contexte et problème
+Contexte, signal QA ou commit qui justifie l'issue
 
-## Solution proposée
-Comment le corriger/améliorer
+## Solution
+Changement précis : fichiers, valeurs, ids
+
+## Tests
+Tests à ajouter / compteurs à mettre à jour
 
 /oc
 ```
+- Effort ≥ 4 (nouveau système, refonte) → dernière ligne `/proposal` : l'orchestrator découpe en sous-issues.
+- ⛔ Ne jamais écrire « validation humaine requise », « pas de /oc » ni « Type: Proposition majeure » : ça bloquait l'auto-dev (#1450).
+- Seule exception : migration SQL → titre `Migration: …`, label `migration`, requête SQL exacte, **sans** `/oc`.
 
-#### Si c'est une NOUVELLE proposition majeure vraiment pertinente (sans `/oc`):
-```
-# Proposition: [Titre]
+### 5. Quota par run (2 à 3 nouvelles issues, jamais de doublon)
 
-## Analyse
-- Problème identifié dans les QA stats
-- Contexte du jeu
+| Type | Nombre | Exemple |
+|---|---|---|
+| Amélioration étayée | 1 | ajustement de constante chiffré, bug, UX mobile |
+| **Contenu** | 1 | 2 monstres + 5 items d'un tier (modèle : commit `cc7b6743`, PR #1443) |
+| Proposition ambitieuse | 0-1 | nouveau système, mode, rétention (`Proposition: …`) |
 
-## Solution proposée
-Détails techniques et fonctionnels
-
-## Impact
-🔴/🟠/🟢 Impact estimé
-
-## Effort
-1-5
-
-## Inspiré de
-- Quels jeux/recherches web
-
-Type: Proposition majeure (validation humaine)
-```
-
-### 5. Séparer: Mineure vs Majeure
-
-**Mineure** (auto-implémente avec `/oc`):
-- ✅ Contenue dans 1-2 fichiers
-- ✅ Pas de breaking change
-- ✅ Pas de changement d'architecture
-- ✅ Changement de constantes (ex: `gameRules.ts`)
-- ✅ Bug fix simple
-- **Action**: Ajoute `/oc` dans l'issue → dev-agent implémente automatiquement
-
-**Majeure** (nécessite validation humaine):
-- ❌ Nouveau système (ex: crafting, guildes, etc.)
-- ❌ Changement d'architecture
-- ❌ Nouveau mode de jeu
-- ❌ Breaking change DB
-- ❌ Refactor large (> 3-4 fichiers)
-- **Action**: Crée l'issue **sans** `/oc` avec analyse détaillée
+#### Issue de contenu — méthode
+1. `git show cc7b6743 --stat` : fichiers et tests touchés par un lot de contenu.
+2. Lire `src/data/monsterAssets.ts`, `src/data/itemAssets.ts`, `src/data/biomes.ts` : ids/noms existants (aucun doublon), tier de niveau le moins couvert.
+3. Alterner : lot monstres + items → items à synergie élémentaire → boss ou événement de biome.
+4. Pour chaque entrée : id, nom, élément, niveaux, biome/pool, stats alignées sur les items voisins du tier, concept visuel en 1 ligne (silhouette + 3-4 couleurs hex).
+5. Max 2 monstres + 5 items par issue (la PR reste minor → merge auto). Les contours des sprites sont automatiques (`docs/MOBILE_UI.md` § Sprites).
 
 ### 6. Recherches web approfondies pour inspiration
 
@@ -219,11 +202,9 @@ Tu **dois** faire des recherches web à chaque run. Utilise `websearch` et `webf
 - ✅ **Ferme les issues résolues** avec explication
 - ✅ **Recherche web obligatoire** — fais au moins 3-5 recherches web par run
 - ✅ Crée des issues basées sur les données réelles (QA stats, CI failures)
-- ✅ **Au moins 1 proposition d'amélioration majeure** par run (sans `/oc`)
-- ✅ Sépare clairement mineure vs majeure
-- ✅ Marque les issues mineures avec `/oc` pour auto-implémentation
+- ✅ **2 à 3 nouvelles issues par run** : 1 amélioration + 1 contenu + 0-1 proposition ambitieuse
+- ✅ Toutes avec label `auto-dev` et `/oc` (ou `/proposal` si effort ≥ 4) — la validation humaine est sur la PR majeure, pas sur l'issue
 - ✅ Consulte les commits récents pour comprendre les tendances
-- ✅ Max 3-4 issues créées par run (les autres = mises à jour d'existantes)
 - ❌ Ne merge jamais une PR si la CI est rouge
 - ❌ N'ignore jamais `qa/stats.json` s'il existe
 - ✅ **Database Safety**: si une feature nécessite une migration DB, vérifie que l'issue contient la requête SQL exacte (format : `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`)

@@ -1,8 +1,11 @@
 name: OpenCode Agent
 
 on:
+  # `labeled` : un humain pose le label `auto-dev` sur une issue → dev agent
+  # (docs/AGENT_PIPELINE.md § Labels). Les labels posés par GITHUB_TOKEN ne
+  # déclenchent rien : les agents dispatchent explicitement (workflow_dispatch).
   issues:
-    types: [opened, edited]
+    types: [opened, edited, labeled]
   pull_request_review:
     types: [submitted]
   workflow_dispatch:
@@ -31,6 +34,12 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (
         github.event_name == 'issues' &&
+        github.event.action == 'labeled' &&
+        github.event.label.name == 'auto-dev'
+      ) ||
+      (
+        github.event_name == 'issues' &&
+        github.event.action != 'labeled' &&
         (
           contains(github.event.issue.body, '/oc') ||
           contains(github.event.issue.body, '/Oc') ||
@@ -110,7 +119,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for LABEL in auto-generated dispatched sub-issue; do
+          for LABEL in auto-generated dispatched sub-issue auto-dev; do
             COLOR="grey"
             [ "$LABEL" = "sub-issue" ] && COLOR="1d76db"
             gh label get "$LABEL" 2>/dev/null || \
@@ -182,7 +191,7 @@ jobs:
             ISSUE_LABELS_EV=$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | join(",")' 2>/dev/null || echo "")
             ISSUE_TITLE_EV=$(cat /tmp/issue-title.txt 2>/dev/null || echo "")
             if grep -qiE '(^|[[:space:]])/(oc|opencode|proposal)[[:space:]]*$' /tmp/prompt.txt \
-              || echo "$ISSUE_LABELS_EV" | grep -qiE '(^|,)proposition(,|$)' \
+              || echo "$ISSUE_LABELS_EV" | grep -qiE '(^|,)(proposition|auto-dev)(,|$)' \
               || echo "$ISSUE_TITLE_EV $(cat /tmp/prompt.txt)" | grep -qiE '(Phase|Effort:\s*[4-9]|Effort:\s*[1-9][0-9])'; then
               echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
             else
@@ -644,7 +653,7 @@ jobs:
             exit 1
           fi
 
-      - name: Skip dev — existing PR already clean (merge manuel)
+      - name: Skip dev — existing PR already clean (délègue au reviewer)
         if: github.event.inputs.mode != 'supervisor' && steps.check_pr.outputs.existing_pr != '' && env.SKIP_DEV_AGENT == 'true' && env.REAL_TRIGGER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -702,75 +711,13 @@ jobs:
             exit 0
           fi
 
-          # --- Approve & merge ---
-          echo "✅ All checks passed — merging PR #$PR_NUMBER"
-
-          # If PR has merge conflicts, rebase it first
-          MERGEABLE=$(gh pr view "$PR_NUMBER" --json mergeable --jq '.mergeable' 2>/dev/null || echo "")
-          if [ "$MERGEABLE" = "CONFLICTING" ]; then
-            echo "⚠ PR has merge conflicts — attempting rebase..."
-            gh pr checkout "$PR_NUMBER" 2>/dev/null || git fetch origin "refs/pull/$PR_NUMBER/head:pr-$PR_NUMBER" && git checkout "pr-$PR_NUMBER"
-            git rebase origin/master || { echo "Rebase failed, cannot merge"; exit 1; }
-            git push origin HEAD:"$(gh pr view "$PR_NUMBER" --json headRefName --jq '.headRefName' 2>/dev/null)" --force-with-lease
-            sleep 5
-          fi
-
-          IS_BOT=$(gh pr view "$PR_NUMBER" --json author --jq '.author.is_bot // false' 2>/dev/null || echo "false")
-          if [ "$IS_BOT" = "true" ]; then
-            echo "ℹ Auto-authored PR — merging directly (skip approval)"
-          else
-            gh pr review --approve "$PR_NUMBER" --body "✅ Revue automatique: CI verte, dépendances résolues, pas de migration SQL."
-          fi
-          gh pr comment "$PR_NUMBER" --body "✅ Revue automatique OK (CI verte, dépendances résolues, pas de migration SQL). Prêt pour merge manuel par le mainteneur." 2>/dev/null || true
-          echo "✓ PR #$PR_NUMBER prête pour merge manuel"
-
-          # --- Traçabilité + fermeture explicite (l'auto-close "Closes #" est fragile en squash : ex. #933 restée OPEN malgré #935 mergée) ---
-          RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          gh issue comment "$ISSUE_NUMBER" --body "✅ Auto-dev terminé : PR #$PR_NUMBER mergée ([run]($RUN_URL))." 2>/dev/null || true
-          gh issue close "$ISSUE_NUMBER" --reason completed 2>/dev/null || echo "⚠ Fermeture issue #$ISSUE_NUMBER à vérifier manuellement"
-
-          # --- Post-merge: lancer les dépendants du DAG ---
-          # Deux cas, et le second manquait : un dépendant qui a DÉJÀ une PR doit être
-          # ré-évalué, mais une sous-issue neuve (aucune PR) doit être LANCÉE. Sans ça la
-          # campagne s'arrête au premier maillon (2026-10-18 : #1202 mergée → #1203 jamais
-          # dispatchée, personne ne la réclame) : le dispatch d'origine ne couvrait que les
-          # PR existantes.
-          echo "🔍 Looking for issues that depend on #$ISSUE_NUMBER..."
-          DEPENDANT_ISSUES=$(gh issue list --state open --json number,body --jq '
-            .[] | select(.body | test("depends-on:\\s*(#+[0-9]+[,\\s]*)*#+'"$ISSUE_NUMBER"'([^0-9]|$)"; "i")) | .number
-          ' 2>/dev/null || echo "")
-          for DEP_ISSUE in $DEPENDANT_ISSUES; do
-            DEP_PR=$(gh pr list --state open --head "feat/auto-$DEP_ISSUE" --json number --jq '.[0].number' 2>/dev/null || echo "")
-            if [ -n "$DEP_PR" ]; then
-              echo "🔄 Re-dispatching opencode.yml for PR #$DEP_PR (issue #$DEP_ISSUE)"
-              gh workflow run opencode.yml -f issue_number="$DEP_ISSUE" --repo "${{ github.repository }}"
-              sleep 3
-              continue
-            fi
-
-            # Aucune PR : ne lancer QUE si TOUTES les dépendances de la sous-issue sont
-            # fermées (sinon on coderait une brique dont l'API n'existe pas encore).
-            DEP_BODY=$(gh issue view "$DEP_ISSUE" --json body --jq '.body // ""' 2>/dev/null || echo "")
-            PENDING=0
-            for UPSTREAM in $(echo "$DEP_BODY" | grep -oiE 'depends-on:[[:space:]]*#+[0-9]+([,[:space:]]*#+[0-9]+)*' | grep -oE '#+[0-9]+' | tr -d '#' | sort -u -n); do
-              UPSTREAM_STATE=$(gh issue view "$UPSTREAM" --json state --jq '.state' 2>/dev/null || echo UNKNOWN)
-              if [ "$UPSTREAM_STATE" != "CLOSED" ]; then
-                echo "⏳ #$DEP_ISSUE attend encore #$UPSTREAM ($UPSTREAM_STATE)"
-                PENDING=1
-              fi
-            done
-            if [ "$PENDING" -eq 1 ]; then continue; fi
-
-            # Claim anti-doublon : le dev workflow pose ce label au démarrage.
-            if gh issue view "$DEP_ISSUE" --json labels --jq '[.labels[].name]|join(",")' 2>/dev/null | grep -qE '(^|,)dispatched(,|$)'; then
-              echo "⚠ #$DEP_ISSUE déjà claim (label dispatched) — skip"
-              continue
-            fi
-
-            echo "🚀 Dependencies resolved — dispatching dev-agent for #$DEP_ISSUE"
-            gh workflow run opencode.yml -f issue_number="$DEP_ISSUE" --repo "${{ github.repository }}"
-            sleep 3
-          done
+          # --- Délégation au reviewer (seul habilité à merger, docs/AGENT_PIPELINE.md) ---
+          # Avant 2026-12 cette étape commentait « PR mergée » et FERMAIT l'issue
+          # sans rien merger (« prête pour merge manuel ») : issue close, PR
+          # orpheline. Le reviewer fait la revue, le squash merge (minor) ou pose
+          # needs-human (major), ferme l'issue et relance les dépendants du DAG.
+          echo "✅ PR #$PR_NUMBER propre — dispatch du reviewer (merge squash déterministe)"
+          gh workflow run reviewer.yml -f pr_number="$PR_NUMBER" -f ci_green=true --repo "${{ github.repository }}"
 
       - name: Implement (fix existing PR)
         if: github.event.inputs.mode != 'supervisor' && steps.check_pr.outputs.existing_pr != '' && env.SKIP_DEV_AGENT != 'true' && env.REAL_TRIGGER == 'true'
@@ -1260,8 +1207,15 @@ jobs:
               continue
             fi
 
-            # Only dispatch if a line ends with /oc, /opencode, or /proposal (pas une mention en prose)
-            if ! printf '%s' "$body" | grep -qiE '(^|[[:space:]])/(oc|opencode|proposal)[[:space:]]*$'; then
+            # Opt-out humain : no-auto / migration ne partent jamais en dev auto.
+            if echo "$labels" | grep -qiE '(^|,)(no-auto|migration)(,|$)'; then
+              continue
+            fi
+
+            # Trigger : label auto-dev, ou une ligne qui se termine par /oc,
+            # /opencode ou /proposal (pas une mention en prose)
+            if ! echo "$labels" | grep -qiE '(^|,)auto-dev(,|$)' \
+              && ! printf '%s' "$body" | grep -qiE '(^|[[:space:]])/(oc|opencode|proposal)[[:space:]]*$'; then
               continue
             fi
 

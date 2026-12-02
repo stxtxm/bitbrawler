@@ -59,6 +59,14 @@ jobs:
           echo "EXISTING_ISSUES=$(cat /tmp/existing-issues.json | wc -l) open issues found"
           echo "issue_count=$(cat /tmp/existing-issues.json | wc -l)" >> "$GITHUB_OUTPUT"
 
+      - name: Ensure pipeline labels exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create auto-dev --color 1d76db --description "Développement automatique par le dev agent" 2>/dev/null || true
+          gh label create no-auto --color 5319e7 --description "Opt-out : jamais de dev automatique" 2>/dev/null || true
+          gh label create migration --color b60205 --description "Migration SQL à exécuter par un humain (Supabase)" 2>/dev/null || true
+
       - name: Mark issue scan start
         run: |
           # Fenêtre glissante (48 h) pour ramasser les issues /oc créées hors
@@ -169,21 +177,30 @@ jobs:
             - git log --oneline -30
             - Regarde les tendances : bugs fréquents, features ajoutées, domaines négligés
 
-            ## 4. Actions à réaliser (moins d'issues, plus pertinentes)
+            ## 4. Actions à réaliser — 2 à 3 NOUVELLES issues par run (jamais de doublon)
 
-            **Qualité > quantité mais DAILY.** Maximum 2 nouvelles issues par run, mais **AU MOINS 1 nouvelle proposition unique et non dupliquée par run**. Crée toujours **une nouvelle proposition** (titre commençant par \`Proposition:\`) si aucune proposition existante ne couvre exactement ce sujet. Le backlog existant ne dispense pas de produire quelque chose de nouveau : combler la création daily. Ne crée **jamais** un doublon ni une reformulation triviale d'une issue ouverte. Une nouvelle proposition peut être minor (avec /oc) ou majeure (sans /oc + validation humaine).
+            Quota de chaque run, en plus des commentaires/fermetures d'issues existantes :
+            - **1 amélioration étayée** : balance, UX mobile, bug, perf — appuyée sur un signal QA chiffré, un commit ou un log.
+            - **1 issue de CONTENU** : nouveaux monstres, items, boss ou événement — voir section 5. Le jeu doit grandir chaque jour.
+            - **0 ou 1 proposition ambitieuse** (titre commençant par Proposition:) : nouveau système, mode, mécanique de rétention.
 
-            En plus de la nouvelle proposition, crée des issues actionnables quand elles sont étayées par un signal QA concret, un bug avéré dans les commits/logs, ou une conclusion claire d'une recherche ciblée.
+            **Tout part en développement automatiquement.** La validation humaine ne se fait PLUS sur l'issue : elle se fait sur la PR, et seulement si la PR est majeure (fichiers sensibles ou plus de 800 lignes, calculé par scripts/pr-impact.mjs). Donc :
+            - Crée chaque issue avec le label auto-dev : gh issue create --label auto-dev --title '...' --body-file /tmp/issue.md
+            - Termine le corps par une ligne contenant SEULEMENT /oc — ou SEULEMENT /proposal si l'effort est 4 ou plus (l'orchestrator la découpe en petites sous-issues).
+            - N'écris JAMAIS validation humaine requise, pas de /oc, ni Type: Proposition majeure : ces formules bloquaient l'auto-dev (#1450 restée sans dev).
+            - Une issue = un livrable testable. Liste les fichiers à modifier et les tests à mettre à jour.
+            - Seule exception : un changement de schéma DB → issue au titre Migration: ... avec le label migration, la requête SQL exacte, et SANS /oc (un humain exécute le SQL dans Supabase).
 
-            Pour chaque piste :
-            1. Vérifie si une issue similaire existe déjà (liste ci-dessus)
-            2. **Si oui** → commente l'issue existante avec les données nouvelles (préféré à une nouvelle issue)
-            3. **Si non et vraiment pertinent** → crée 1 issue (regroupe les points liés en une seule issue plutôt que d'en ouvrir plusieurs)
-            4. **Spéculatif / nice-to-have / non étayé** → n'ouvre pas d'issue
+            Avant chaque création, vérifie la liste des issues ouvertes : si le sujet existe, commente-la (seulement avec une donnée NOUVELLE) au lieu de créer.
 
-            Types d'issues (uniquement si le seuil de pertinence est atteint) :
-            - **Mineures** avec /oc (ajustement de constante chiffré, bug reproductible, petite feature claire)
-            - **Majeures** SANS /oc avec analyse détaillée
+            ## 5. Contenu : monstres, items, boss
+
+            Modèle à suivre : le commit cc7b6743 (PR #1443, 2 monstres + 5 items d'un tier de niveau) — lis-le avec git show cc7b6743 --stat.
+            1. Lis src/data/monsterAssets.ts, src/data/itemAssets.ts et src/data/biomes.ts : note les ids et noms existants (aucun doublon) et le tier de niveau le moins couvert.
+            2. Alterne d'un jour à l'autre : un lot monstres + items, puis un lot d'items à synergie élémentaire, puis un boss ou un événement de biome.
+            3. L'issue liste pour chaque entrée : id, nom, élément, plage de niveaux, biome ou pool, stats indicatives alignées sur les items voisins du même tier, et un concept visuel en une ligne (silhouette + palette de 3-4 couleurs hex).
+            4. Fichiers attendus : monsterAssets.ts, itemAssets.ts, biomes.ts, monsterVisualScale.ts, plus les tests de comptage (monster-assets, item-assets, codexData, biomes). Les contours des sprites sont automatiques (docs/MOBILE_UI.md section Sprites) : ne pas les peindre à la main.
+            5. Maximum 2 monstres + 5 items par issue : la PR reste minor et se merge sans attendre.
 
             Ferme les issues résolues par les commits récents (avec preuve).
 
@@ -195,7 +212,7 @@ jobs:
             Format pour fermer une issue résolue:
             gh issue close #NUM --comment 'Fermé: résolu par [commit/PR #]. Les stats QA récentes confirment.'
 
-            Chaque proposition majeure doit inclure :
+            Chaque proposition ambitieuse doit inclure :
             - Pourquoi c'est adapté à Bitbrawler (mobile, pixel, idle)
             - Impact estimé sur la rétention
             - Effort estimé (1-5)
@@ -203,8 +220,9 @@ jobs:
 
           # Les slugs *-free tombent en ~3 s sur le quota partage ; Z.AI doit
           # avoir le temps de lire les stats et créer les issues (budget primaire).
-          # Recherches ciblées (2-3 max) + peu d'issues (<=2) : efficace, peu de quota.
-          MODEL_BUDGETS=("8m" "5m" "4m" "12m")
+          # 2-3 issues par run dont 1 de contenu (lecture des fichiers data) :
+          # budget relevé (primaire 12m, Z.AI 15m) — total < timeout-minutes: 60.
+          MODEL_BUDGETS=("12m" "5m" "4m" "15m")
           SUCCESS=0
           MODEL_IDX=0
           for MODEL in "${MODELS[@]}"; do
@@ -225,7 +243,7 @@ jobs:
             exit 1
           fi
 
-      - name: Dispatch OpenCode for /oc issues (any author, any age)
+      - name: Dispatch OpenCode for /oc issues (any author, any age, label auto-dev)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -252,6 +270,13 @@ jobs:
               continue
             fi
 
+            # Opt-out humain explicite : jamais de dev auto. `migration` = SQL à
+            # exécuter à la main dans Supabase (AGENTS.md § Database Safety).
+            if echo "$labels" | grep -qiE '(^|,)(no-auto|migration)(,|$)' \
+              || printf '%s' "$title" | grep -qiE '^[[:space:]]*migration[[:space:]]*:'; then
+              continue
+            fi
+
             IS_PROPOSITION=no
             if echo "$labels" | grep -qiE '(^|,)proposition(,|$)' \
               || printf '%s' "$title" | grep -qiE '^[[:space:]]*proposition' \
@@ -259,29 +284,28 @@ jobs:
               IS_PROPOSITION=yes
             fi
 
-            # Les propositions majeures (effort 4+, label major, ou titre
-            # "Proposition majeure ...") restent a la main : jamais de dispatch,
-            # meme si le corps cite /oc.
-            if [ "$IS_PROPOSITION" = "yes" ] \
-              && printf '%s %s' "$title" "$body" | grep -qiE '(proposition majeure|majeure|(^|[[:space:]])major([[:space:]]|$)|effort:[[:space:]]*[4-9])'; then
-              continue
-            fi
-
             # /oc doit terminer sa ligne : une mention en prose ("SANS /oc avec ...")
             # n'est pas un trigger.
             HAS_SLASH=$(printf '%s' "$body" | grep -qiE '(^|[[:space:]])/(oc|opencode|proposal)[[:space:]]*$' && echo yes || echo no)
+            HAS_LABEL=$(echo "$labels" | grep -qiE '(^|,)auto-dev(,|$)' && echo yes || echo no)
 
-            if [ "$HAS_SLASH" != "yes" ] && [ "$IS_PROPOSITION" != "yes" ]; then
+            if [ "$HAS_SLASH" != "yes" ] && [ "$HAS_LABEL" != "yes" ] && [ "$IS_PROPOSITION" != "yes" ]; then
               continue
             fi
 
-            # Une proposition legere n'a pas de /oc : on l'ajoute au corps pour
-            # que le dev agent (opencode.yml) sache qu'il doit implementer.
-            if [ "$HAS_SLASH" != "yes" ] && [ "$IS_PROPOSITION" = "yes" ]; then
-              CURRENT_BODY=$(gh issue view "$number" --json body --jq '.body // ""' 2>/dev/null || printf '%s' "$body")
-              if ! printf '%s' "$CURRENT_BODY" | grep -qiE '(^|[[:space:]])/oc[[:space:]]*$'; then
-                gh issue edit "$number" --body "$(printf '%s\n\n/oc' "$CURRENT_BODY")" 2>/dev/null || true
+            # Plus de validation humaine au niveau ISSUE (décision 2026-12) : elle
+            # se fait sur la PR, et seulement si elle est majeure (pr-impact.mjs).
+            # Une proposition majeure (effort 4+, « majeure », major) part chez
+            # l'orchestrator (/proposal) qui la découpe en petites sous-issues →
+            # petites PR, le plus souvent minor donc mergées sans attendre.
+            if [ "$HAS_SLASH" != "yes" ]; then
+              TRIGGER="/oc"
+              if [ "$IS_PROPOSITION" = "yes" ] \
+                && printf '%s %s' "$title" "$body" | grep -qiE '(proposition majeure|majeure|(^|[[:space:]])major([[:space:]]|$)|effort:[[:space:]]*[4-9])'; then
+                TRIGGER="/proposal"
               fi
+              CURRENT_BODY=$(gh issue view "$number" --json body --jq '.body // ""' 2>/dev/null || printf '%s' "$body")
+              gh issue edit "$number" --body "$(printf '%s\n\n%s' "$CURRENT_BODY" "$TRIGGER")" 2>/dev/null || true
             fi
 
             # Pretend-dispatcher : le watchdog redispache si un dev agent meurt
