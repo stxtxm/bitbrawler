@@ -16,19 +16,15 @@
 // `<div className="container retro-container ma-page">` et rien d'autre.
 
 :root {
-    // Fond unique de l'app : doit rester identique à theme_color/background_color
-    // (public/manifest.json) et <meta name="theme-color"> (index.html), sinon la
-    // barre de statut Android affiche une bande de couleur différente.
+    // Couleur du HAUT du conteneur (dégradé « dark fantasy » de .retro-container) :
+    // c'est ce qui se trouve sous la barre de statut. Doit rester identique à
+    // theme_color/background_color (public/manifest.json) et <meta name="theme-color">
+    // (index.html), sinon la barre de statut Android affiche une bande différente.
     --app-bg: #{$app-bg};
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
-}
-
-html,
-body {
-    background-color: var(--app-bg);
 }
 
 @include mobile {
@@ -43,8 +39,8 @@ body {
         max-width: none;
         margin: 0;
         border: 0;
+        border-radius: 0;
         box-shadow: none;
-        background: var(--app-bg);
         padding:
             max(8px, var(--safe-top))
             max(6px, var(--safe-right))
@@ -97,9 +93,10 @@ body {
 // Changer `animation-name` relance l'animation SANS démonter les composants
 // (l'état idle, le canvas et les timers survivent). D'où un keyframe par mode
 // au contenu identique. Arena.tsx pose `data-mode={combat.mode}`.
-@keyframes modeEnterPve { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes modeEnterPvp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes modeEnterBoss { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+// Glissement SANS opacité : pas de « fade noir » à l'onglet (cf. e51ce779).
+@keyframes modeEnterPve { from { transform: translateY(6px); } to { transform: none; } }
+@keyframes modeEnterPvp { from { transform: translateY(6px); } to { transform: none; } }
+@keyframes modeEnterBoss { from { transform: translateY(6px); } to { transform: none; } }
 
 .arena-content {
     animation-duration: 0.24s;

@@ -40,8 +40,8 @@
         "standalone",
         "fullscreen"
     ],
-    "theme_color": "#0a0a0c",
-    "background_color": "#0a0a0c",
+    "theme_color": "#170f1d",
+    "background_color": "#170f1d",
     "orientation": "portrait",
     "categories": [
         "games",

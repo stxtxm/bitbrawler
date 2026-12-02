@@ -113,3 +113,11 @@ describe('overlay d’équipement — régressions de chevauchement', () => {
     expect(block.slice(0, block.indexOf('}'))).not.toMatch(/line-height:\s*0;/);
   });
 });
+
+describe('mobile shell — pas de fondu au noir sur l’arène', () => {
+  it('les keyframes de mode n’animent pas l’opacité', () => {
+    const frames = SHELL.match(/@keyframes modeEnter\w+[^\n]*/g) ?? [];
+    expect(frames).toHaveLength(3);
+    for (const f of frames) expect(f).not.toContain('opacity');
+  });
+});

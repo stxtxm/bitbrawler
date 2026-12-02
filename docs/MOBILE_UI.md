@@ -18,7 +18,7 @@ par `src/styles/main.scss` pour gagner sur les règles de page.
 | Règle | Pourquoi |
 |---|---|
 | `.App { padding: 0 }` en mobile | plus de bande noire autour |
-| `.App > .container…` : `width:100%`, `margin:0`, `border:0` | le bord de l'écran *est* le cadre |
+| `.App > .container…` : `width:100%`, `margin:0`, `border:0`, `border-radius:0` | le bord de l'écran *est* le cadre |
 | padding du conteneur = `max(8px, var(--safe-top))`… | encoche + barre de gestes Android |
 | arène / classement / PWA : `height: 100dvh` | pas de scroll global, vue verrouillée |
 
@@ -35,7 +35,9 @@ la coque gère déjà safe-area et hauteur. Si la page doit être verrouillée
 
 ### Couleur système (barre de statut Android)
 Une seule source : `$app-bg` dans `src/styles/_variables.scss` (exposée en
-`--app-bg`). Elle doit être **identique** à :
+`--app-bg`) = couleur du **haut** du dégradé de `.retro-container` (ce qui est
+sous la barre de statut). La coque ne surcharge **pas** le fond des pages :
+la palette « dark fantasy » reste maîtresse. Elle doit être **identique** à :
 - `theme_color` et `background_color` de `public/manifest.json`
 - `<meta name="theme-color">` de `index.html`
 
@@ -61,7 +63,7 @@ vaut 0).
 |---|---|---|
 | Entrée de page `pageEnter` | `base/_animations.scss`, `base/_layout.scss` | le keyframe finit sur `transform: none` (un `translateY(0)` résiduel ferait du conteneur le repère des `position: fixed`) |
 | Préchargement des pages | `src/routes/lazyPages.ts` → `scheduleIdlePrefetch()` appelé par `App.tsx` | toutes les pages sont chargées en idle après le 1er rendu : plus d'écran LOADING entre menus. Nouvelle page lazy → l'ajouter à `allImporters` |
-| Changement de mode PVE/PVP/BOSS | `Arena.tsx` pose `data-mode`, `_mobile-shell.scss` | **un keyframe par mode** : changer `animation-name` relance l'animation **sans démonter** (l'état idle, le canvas et les timers survivent). Ne pas utiliser `key={mode}` (remonterait tout) |
+| Changement de mode PVE/PVP/BOSS | `Arena.tsx` pose `data-mode`, `_mobile-shell.scss` | glissement 6px **sans opacité** (jamais de fondu au noir sur l'arène, cf. commit e51ce779) ; **un keyframe par mode** : changer `animation-name` relance l'animation **sans démonter** (l'état idle, le canvas et les timers survivent). Ne pas utiliser `key={mode}` (remonterait tout) |
 | Retour tactile | `_mobile-shell.scss` | `:active` → `brightness(0.85)` sous `(hover: none)` ; pour les effets hover, utiliser le mixin `hoverable` |
 | Mouvement réduit | partout | toute nouvelle animation doit avoir un repli `prefers-reduced-motion: reduce` |
 
