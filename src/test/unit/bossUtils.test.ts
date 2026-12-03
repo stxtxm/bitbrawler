@@ -5,10 +5,12 @@ import { Character } from '../../types/Character';
 import {
   BossProgress,
   isBossUnlocked,
+  isBossUnlockedForCharacter,
   buildBossCharacter,
   createBossProgress,
   ensureBossDailyReset,
   getBossAttacksLeft,
+  getBossTier,
   resolveBossAttack,
   getBossConsolationXp,
   getBossKillXp,
@@ -21,21 +23,22 @@ const makePlayer = (overrides: Record<string, any> = {}): Character => ({
   seed: 'player-test',
   name: 'Test Player',
   gender: 'male' as const,
-  level: overrides.level ?? 30,
+  level: 30,
   experience: 0,
-  strength: overrides.strength ?? 17,
-  vitality: overrides.vitality ?? 17,
-  dexterity: overrides.dexterity ?? 16,
-  luck: overrides.luck ?? 16,
-  intelligence: overrides.intelligence ?? 16,
-  focus: overrides.focus ?? 17,
-  hp: overrides.hp ?? 584,
-  maxHp: overrides.maxHp ?? 584,
-  wins: overrides.wins ?? 10,
-  losses: overrides.losses ?? 2,
+  strength: 17,
+  vitality: 17,
+  dexterity: 16,
+  luck: 16,
+  intelligence: 16,
+  focus: 17,
+  hp: 584,
+  maxHp: 584,
+  wins: 10,
+  losses: 2,
   fightsLeft: 5,
   lastFightReset: Date.now(),
   equippedItems: { weapon: null, armor: null, accessory: null },
+  ...overrides,
 });
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -442,5 +445,50 @@ describe('getBossProgressEstimate', () => {
     expect(estimate.damagePct).toBe(50);
     expect(estimate.averageDamage).toBe(5000);
     expect(estimate.estimatedDays).toBe(1);
+  });
+});
+
+describe('eclipse_warden tier', () => {
+  it('getBossTier returns the configured tier', () => {
+    expect(getBossTier('eclipse_warden')).toEqual(GAME_RULES.BOSS_TIERS.eclipse_warden);
+  });
+
+  it('isBossUnlocked respects the unlock level', () => {
+    expect(isBossUnlocked(59, 'eclipse_warden')).toBe(false);
+    expect(isBossUnlocked(60, 'eclipse_warden')).toBe(true);
+  });
+
+  it('isBossUnlockedForCharacter requires level and one abyssal_monarch kill', () => {
+    const lockedLevel = makePlayer({ level: 59, bossProgresses: { abyssal_monarch: { totalKills: 1 } } } as any);
+    expect(isBossUnlockedForCharacter(lockedLevel, 'eclipse_warden')).toBe(false);
+
+    const lockedKills = makePlayer({
+      level: 60,
+      bossProgresses: { abyssal_monarch: { totalKills: 0 } },
+    } as any);
+    expect(isBossUnlockedForCharacter(lockedKills, 'eclipse_warden')).toBe(false);
+
+    const unlocked = makePlayer({
+      level: 60,
+      bossProgresses: { abyssal_monarch: { totalKills: 1 } },
+    } as any);
+    expect(isBossUnlockedForCharacter(unlocked, 'eclipse_warden')).toBe(true);
+  });
+
+  it('kill and consolation rewards match the tier config', () => {
+    const player = makePlayer({ level: 60 });
+    const tier = GAME_RULES.BOSS_TIERS.eclipse_warden;
+    const levelScaling = 1 + (player.level - 1) * 0.06;
+    const expectedKillXp = Math.round(GAME_RULES.COMBAT.XP_WIN * levelScaling * tier.XP_MODIFIER);
+
+    expect(getBossKillXp(player, 'eclipse_warden')).toBe(expectedKillXp);
+    expect(getBossRewards(player, true, 'eclipse_warden')).toEqual({
+      xpGained: expectedKillXp,
+      essenceGained: tier.ESSENCE_REWARD,
+    });
+    expect(getBossRewards(player, false, 'eclipse_warden')).toEqual({
+      xpGained: tier.CONSOLATION_XP,
+      essenceGained: tier.CONSOLATION_ESSENCE,
+    });
   });
 });
