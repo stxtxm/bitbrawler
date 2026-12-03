@@ -142,6 +142,25 @@
         "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:35:00Z",
+      "parent_issue": 1163,
+      "title": "Proposition: Build Presets — 3 stances sauvegardées qui transforment le mur lvl 30+ en terrain d'expérimentation",
+      "sub_issues_created": [1547, 1549, 1550],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Vérifier toujours les sub-issues existantes avant de créer une nouvelle campagne (anti-duplication) — campaign-1163 en possédait déjà 3 ouvertes",
+        "Ne pas recréer de sub-issues lorsque le parent en a déjà (label campaign-N + label sub-issue) : la politique 'ne jamais créer' s'applique",
+        "Les 3 sub-issues existantes (#1547, #1549, #1550) couvrent totalement le scope : types, persistance, utilities",
+        "Le graphe de dépendances est valide : #1547 (aucun dep) → #1549 + #1550 (tous deux dépendent de #1547)",
+        "Poster un rapport de progression sur le parent plutôt que de créer duplication est la bonne procédure"
+      ],
+      "issues_encountered": [
+        "3 sub-issues already existed under campaign-1163 — aucune création nouvelle nécessaire",
+        "Le label 'dispatched' était déjà présent sur le parent issue #1163"
+      ],
+      "lesson": "Lors d'une campagne qui possède déjà des sub-issues (ouvertes ou fermées), l'orchestrator doit poster un rapport de progression sur le parent et s'abstenir de créer de nouvelles sous-issues, sauf si le label force-replan est présent."
     }
   ]
 }
