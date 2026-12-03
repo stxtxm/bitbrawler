@@ -14,6 +14,7 @@ import {
   getBossKillXp,
   getBossProgressEstimate,
   getBossRewards,
+  getBossTier,
   simulateBossAttack,
 } from '../../utils/bossUtils';
 
@@ -388,6 +389,58 @@ describe('simulateBossAttack', () => {
     if (!outcome.won) {
       expect(outcome.bossHpLeft).toBeLessThan(progress.bossHp);
     }
+  });
+});
+
+describe('eclipse_warden tier', () => {
+  it('exposes the tier config with expected progression', () => {
+    const tier = getBossTier('eclipse_warden');
+    expect(tier.UNLOCK_LEVEL).toBe(60);
+    expect(tier.MAX_DAILY_ATTACKS).toBe(5);
+    expect(tier.REQUIRES_KILLS).toBe(1);
+    expect(tier.REQUIRES_BOSS_ID).toBe('abyssal_monarch');
+    expect(tier.PITY_STEP_DEFEATS).toBe(3);
+    expect(tier.PITY_STEP_REDUCTION).toBe(0.2);
+    expect(tier.PITY_CAP).toBe(0.6);
+    expect(tier.ESSENCE_REWARD).toBe(120);
+    expect(tier.XP_MODIFIER).toBe(7);
+    expect(tier.CONSOLATION_ESSENCE).toBeGreaterThan(GAME_RULES.BOSS_TIERS.abyssal_monarch.CONSOLATION_ESSENCE);
+    expect(tier.CONSOLATION_XP).toBeGreaterThan(GAME_RULES.BOSS_TIERS.abyssal_monarch.CONSOLATION_XP);
+    expect(tier.CONSOLATION_CAP).toBeGreaterThanOrEqual(GAME_RULES.BOSS_TIERS.abyssal_monarch.CONSOLATION_CAP);
+  });
+
+  it('unlocks at level 60', () => {
+    expect(isBossUnlocked(59, 'eclipse_warden')).toBe(false);
+    expect(isBossUnlocked(60, 'eclipse_warden')).toBe(true);
+  });
+
+  it('builds boss character with tier scaling', () => {
+    const player = makePlayer({ level: 60, maxHp: 1000, hp: 1000, strength: 20, vitality: 20, dexterity: 20, luck: 20, intelligence: 20, focus: 20 });
+    const boss = buildBossCharacter(player, undefined, 'eclipse_warden');
+    expect(boss.name).toBe('ECLIPSE WARDEN');
+    expect(boss.level).toBe(60 + GAME_RULES.BOSS_TIERS.eclipse_warden.LEVEL_BOOST);
+    expect(boss.maxHp).toBe(Math.round(1000 * GAME_RULES.BOSS_TIERS.eclipse_warden.HP_MULTIPLIER));
+    expect(boss.strength).toBe(Math.max(1, Math.round(20 * GAME_RULES.BOSS_TIERS.eclipse_warden.STAT_MULTIPLIER)));
+  });
+
+  it('awards configured kill and consolation rewards', () => {
+    const player = makePlayer({ level: 60 });
+    const progress = createBossProgress(player, Date.UTC(2026, 0, 15, 12, 0, 0), 'eclipse_warden');
+    expect(getBossRewards(player, true, progress).essenceGained).toBe(120);
+    expect(getBossRewards(player, true, 'eclipse_warden').xpGained).toBe(getBossKillXp(player, 'eclipse_warden'));
+    expect(getBossRewards(player, false, progress).essenceGained).toBe(GAME_RULES.BOSS_TIERS.eclipse_warden.CONSOLATION_ESSENCE);
+    expect(getBossRewards(player, false, progress).xpGained).toBe(getBossConsolationXp('eclipse_warden'));
+  });
+
+  it('applies pity reduction on repeated defeats', () => {
+    const player = makePlayer({ level: 60, maxHp: 1000, hp: 1000 });
+    let progress = createBossProgress(player, Date.UTC(2026, 0, 15, 12, 0, 0), 'eclipse_warden');
+    const baseMax = progress.bossMaxHp;
+    for (let i = 0; i < 3; i++) {
+      progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 10), false).progress;
+    }
+    expect(progress.pityStacks).toBe(3);
+    expect(progress.bossMaxHp).toBe(Math.round(baseMax * 0.8));
   });
 });
 
