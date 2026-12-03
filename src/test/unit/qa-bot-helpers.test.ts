@@ -759,10 +759,9 @@ describe('qa-bot-helpers QA-COHORT-V2 (#1450)', () => {
     expect(QA_COHORT_CONTRACT_DATE).toBe('2026-12-03')
   })
 
-  it('dérive la cohorte depuis fleet_member en priorité', () => {
+  it('dérive la cohorte depuis fleet_member en priorité quand il est dans sa bande', () => {
     expect(resolveShopCohort(cohorts, 22, null, 'QA-MID')?.name).toBe('QA-MID')
-    expect(resolveShopCohort(cohorts, 22, null, 'QA-END')?.name).toBe('QA-END')
-    expect(resolveShopCohort(cohorts, 8, null, 'QA-FRESH')?.name).toBe('QA-FRESH')
+    expect(resolveShopCohort(cohorts, 20, null, 'QA-MID')?.name).toBe('QA-MID')
   })
 
   it('utilise le fallback level-based pour les runs historiques sans fleet_member', () => {
@@ -783,6 +782,21 @@ describe('qa-bot-helpers QA-COHORT-V2 (#1450)', () => {
   it('un fleet_member inconnu retombe sur le fallback niveau', () => {
     expect(resolveShopCohort(cohorts, 20, null, 'QA-UNKNOWN')?.name).toBe('QA-MID')
     expect(resolveShopCohort(cohorts, 10, null, 'QA-UNKNOWN')).toBeNull()
+  })
+
+  it('ignore un fleet_member hors bande et retombe sur le fallback level-based', () => {
+    expect(resolveShopCohort(cohorts, 17, null, 'QA-FRESH')?.name).toBe('QA-MID')
+    expect(resolveShopCohort(cohorts, 4, null, 'QA-MID')?.name).toBe('QA-FRESH')
+    expect(resolveShopCohort(cohorts, 15, null, 'QA-END')?.name).toBe('QA-MID')
+    expect(resolveShopCohort(cohorts, 28, null, 'QA-END')).toBeNull()
+  })
+
+  it('accepte un fleet_member dans sa bande', () => {
+    expect(resolveShopCohort(cohorts, 20, null, 'QA-MID')?.name).toBe('QA-MID')
+  })
+
+  it('QA_COHORT explicite prime même hors bande du fleet_member', () => {
+    expect(resolveShopCohort(cohorts, 35, 'QA-FRESH', 'QA-END')?.name).toBe('QA-FRESH')
   })
 
   it('isPurchaseWithinBudget reste inchangé', () => {

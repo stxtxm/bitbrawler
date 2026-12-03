@@ -396,8 +396,8 @@ jobs:
           PR_NUMBER="${{ env.PR_NUMBER }}"
           PR_DIFF=$(gh pr diff "$PR_NUMBER" 2>/dev/null || echo "")
 
-          # Check for SQL ALTER TABLE / CREATE TABLE statements (only in .ts/.tsx/.sql files)
-          SQL_CONTENT=$(echo "$PR_DIFF" | awk '/^diff --git/{f=0} /^diff --git.*\.(ts|tsx|sql)$/{f=1} f' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)' && echo "yes" || echo "")
+          # Check for SQL ALTER TABLE / CREATE TABLE statements (only added lines in non-test .ts/.tsx/.sql files)
+          SQL_CONTENT=$(echo "$PR_DIFF" | awk '/^diff --git/{f=0} /^diff --git.*\.(ts|tsx|sql)$/{f=1} /^diff --git.*(\/test\/|\.test\.|\.spec\.)/{f=0} f && /^\+[^+]/' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)' && echo "yes" || echo "")
           if [ -n "$SQL_CONTENT" ]; then
             echo "⛔ SQL migration detected in PR #$PR_NUMBER — blocking merge"
             gh pr review "$PR_NUMBER" --request-changes --body \
@@ -814,6 +814,7 @@ jobs:
             fi
 
             echo "🚀 Dependencies resolved — dispatching dev-agent for #$DEP_ISSUE"
+            gh issue edit "$DEP_ISSUE" --add-label dispatched 2>/dev/null || true
             gh workflow run opencode.yml -f issue_number="$DEP_ISSUE" --repo "${{ github.repository }}"
             sleep 3
           done

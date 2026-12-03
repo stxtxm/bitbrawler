@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Character } from '../../types/Character';
 import { IdleRunnerScene } from '../IdleRunnerScene';
 import { SpriteCanvas } from '../sprite/SpriteCanvas';
@@ -6,6 +6,7 @@ import { ProceduralTerrain } from '../procedural/ProceduralTerrain';
 import { BiomeTerrain } from '../procedural/BiomeTerrain';
 import { getBiomeForCharacter } from '../../data/biomes';
 import { useLowPerformanceMode } from '../../hooks/useLowPerformanceMode';
+import { useViewportSize } from '../../hooks/useViewportSize';
 import { getBiomeLighting, sceneLightingStyle } from './sceneLighting';
 import type { ArenaIdleViewModel } from './arenaTypes';
 
@@ -22,8 +23,16 @@ export const SceneBox = memo(function SceneBox({
   pveMode,
   idle,
 }: SceneBoxProps) {
-  const pvpScale = typeof window !== 'undefined' && window.innerWidth < 480 ? 6 : 8;
+  const { width: viewportWidth, height: viewportHeight } = useViewportSize();
+  const pvpScale = viewportWidth < 380 || viewportHeight < 520 ? 5 : viewportWidth < 480 ? 6 : 8;
   const lowPerf = useLowPerformanceMode();
+  const [hasMountedPve, setHasMountedPve] = useState(pveMode);
+
+  useEffect(() => {
+    if (pveMode && !hasMountedPve) {
+      setHasMountedPve(true);
+    }
+  }, [pveMode, hasMountedPve]);
 
   // Le biome affiché suit la sélection idle (temps réel) pour que le changement
   // de biome soit immédiat, même avant refresh du personnage.
@@ -58,39 +67,47 @@ export const SceneBox = memo(function SceneBox({
         data-low-perf={lowPerf ? 'true' : 'false'}
         aria-hidden="true"
       />
-      {/* La key force le remontage du wrapper uniquement à la bascule de
-          mode : l'animation sceneSwap (fade CSS) se rejoue à chaque swap,
-          sans jamais interférer avec le screen-shake des combats (fils). */}
-      <div className="scene-swap" key={pveMode ? 'pve' : 'pvp'}>
-        {pveMode ? (
-          <IdleRunnerScene
-            character={effectiveCharacter}
-            appearance={effectiveCharacter.appearance}
-            currentMonster={idle.currentMonster}
-            scenePhase={idle.scenePhase}
-            lastCombatResult={idle.lastCombatResult}
-            lastCombatXp={idle.lastCombatXp}
-            offlineGains={idle.offlineGains}
-            onClearOfflineGains={idle.clearOfflineGains}
-            recentLevelUp={idle.recentLevelUp}
-            currentStreak={idle.currentStreak}
-            streakMilestone={idle.streakMilestone}
-            eliteName={idle.eliteName ?? null}
-            eliteElement={idle.eliteElement ?? null}
-          />
-        ) : (
-          <div className="scene-pvp-center">
-            <div className="fighter-character-wrap">
-              <SpriteCanvas
-                seed={character.seed}
-                gender={character.gender}
-                appearance={character.appearance}
-                equippedItems={character.equippedItems}
-                scale={pvpScale}
-                animate="idle"
-                className="pixel-character"
-              />
-              <div className="scene-ground-shadow" aria-hidden="true" />
+      {/* Garde IdleRunnerScene monté entre bascules PvE ⇄ PvP pour préserver
+          le rythme de course sans flash noir ni saut de terrain. */}
+      <div className="scene-swap" data-scene-mode={pveMode ? 'pve' : 'pvp'}>
+        {(pveMode || hasMountedPve) && (
+          <div
+            className={`scene-layer scene-layer-pve ${pveMode ? 'is-active' : 'is-hidden'}`}
+            aria-hidden={!pveMode}
+          >
+            <IdleRunnerScene
+              character={effectiveCharacter}
+              appearance={effectiveCharacter.appearance}
+              currentMonster={idle.currentMonster}
+              scenePhase={idle.scenePhase}
+              lastCombatResult={idle.lastCombatResult}
+              lastCombatXp={idle.lastCombatXp}
+              offlineGains={idle.offlineGains}
+              onClearOfflineGains={idle.clearOfflineGains}
+              recentLevelUp={idle.recentLevelUp}
+              currentStreak={idle.currentStreak}
+              streakMilestone={idle.streakMilestone}
+              eliteName={idle.eliteName ?? null}
+              eliteElement={idle.eliteElement ?? null}
+              paused={!pveMode}
+            />
+          </div>
+        )}
+        {!pveMode && (
+          <div className="scene-layer scene-layer-pvp is-active">
+            <div className="scene-pvp-center">
+              <div className="fighter-character-wrap">
+                <SpriteCanvas
+                  seed={character.seed}
+                  gender={character.gender}
+                  appearance={character.appearance}
+                  equippedItems={character.equippedItems}
+                  scale={pvpScale}
+                  animate="idle"
+                  className="pixel-character"
+                />
+                <div className="scene-ground-shadow" aria-hidden="true" />
+              </div>
             </div>
           </div>
         )}

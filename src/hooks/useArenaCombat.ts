@@ -5,7 +5,7 @@ import { Character } from '../types/Character';
 import { MatchmakingResult } from '../utils/matchmakingUtils';
 import { getTacticalHint } from '../utils/tacticalLens';
 import { getEquippedItems, getInventoryItems } from '../utils/equipmentUtils';
-import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft } from '../data/liveOps';
+import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft, getMiddayRefillRemaining, markMiddayRefillUsed } from '../data/liveOps';
 import { BURST_MUTATORS, getStoredBurstMutator, setStoredBurstMutator } from '../utils/burstMutator';
 import type { BurstMutatorId } from '../utils/burstMutator';
 import type { ArenaMode } from '../components/arena/arenaTypes';
@@ -250,7 +250,8 @@ export const useArenaCombat = ({
     bossHpLeft?: number,
   ) => {
     try {
-      const wasBonusFight = burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
+      const wasBurstBonusFight = burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
+      const wasMiddayBonusFight = !wasBurstBonusFight && baseFightsLeft === 0 && getMiddayRefillRemaining() > 0;
       const opponentName = combatData?.opponent.name ?? 'UNKNOWN';
       const bossIdForFight = (pveMonster?.monsterId as BossId) ?? effectiveBossId;
       /* eslint-disable react-hooks/rules-of-hooks -- callbacks, not hooks */
@@ -263,7 +264,8 @@ export const useArenaCombat = ({
             opponentLevel: combatData?.opponent.level,
           });
       /* eslint-enable react-hooks/rules-of-hooks */
-      if (wasBonusFight) markBurstBonusUsed();
+      if (wasBurstBonusFight) markBurstBonusUsed();
+      if (wasMiddayBonusFight) markMiddayRefillUsed();
       if (burstActive && combatData?.matchType !== 'boss') {
         const ids = BURST_MUTATORS.map(m => m.id);
         const shuffled = [...ids].sort(() => Math.random() - 0.5).slice(0, 3);
