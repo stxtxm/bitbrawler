@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:25:00Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 605,
@@ -21,13 +21,28 @@
     "Le body de chaque sub-issue DOIT contenir /oc pour être dispatché",
     "Le body de chaque sub-issue DOIT mentionner depends-on: #N quand pertinent",
     "Ne pas créer de sub-issue si le parent peut être fait en 1 shot",
-    "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue"
+    "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue",
+    "Si de nombreux runs orchestrateur sont déjà en vol sur le même parent, ne pas dispatcher manuellement (fan-out) — laisser l'étape « Dispatch newly created /oc issues » du workflow et ne PAS poser `dispatched` à sa place (cela bloquerait le dispatch auto)"
   ],
   "dag_patterns": {
     "linear_chain": "Sub-issue 1 (no deps) → Sub-issue 2 (depends-on #1) → Sub-issue 3 (depends-on #2)",
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:25:00Z",
+      "parent_issue": 1350,
+      "title": "Arena Midday Refill — campagne déjà existante, suivi uniquement",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Anti-dup prime: campaign-1350 avait déjà 3 sous-issues OPEN (#1458 L0, #1459/#1460 L1 bloqués par #1458) — ne rien créer, commenter la progression",
+        "Avant un dispatch manuel, regarder `gh run list` + l'étape courante des jobs: ~30 runs orchestrateur en vol + étape workflow « Dispatch newly created /oc issues » = fan-out garanti si on ajoute un run",
+        "Le label `dispatched` sert de claim: le poser sans dispatcher bloque le dispatch automatique du workflow — ne le poser QUE juste avant son propre `gh workflow run`"
+      ],
+      "issues_encountered": [],
+      "lesson": "0 sous-issue créée, 0 dispatch manuel; rapport de progression posté sur #1350 (issuecomment-7391210482)."
+    },
     {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
