@@ -1,21 +1,33 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:26:18Z",
+  "last_session": "2026-12-03T20:46:45Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 1345,
-    "title": "Comeback Visibility — rendre visible le moteur Lose-Forward livré",
+    "parent_issue": 1133,
+    "title": "Balance Remote Config — tuner l'équilibrage depuis Supabase sans redéployer",
     "sub_issues": [
-      1462,
-      1463
+      1572,
+      1573,
+      1576,
+      1577,
+      1578,
+      1579,
+      1580
     ],
+    "migration_issue": 1572,
     "level_0_dispatched": true,
-    "level_0_sub_issue": 1462,
-    "level_1_sub_issue": 1463,
-    "dispatch_run": 47195886861,
-    "created": "2026-12-03T20:26:18Z",
-    "note": "#1463 dispatché quand #1462 fermé (depends-on: #1462)"
+    "level_0_sub_issue": 1573,
+    "level_1_sub_issues": [
+      1576,
+      1577,
+      1578,
+      1579,
+      1580
+    ],
+    "dispatch_run": 47199491631,
+    "created": "2026-12-03T20:46:45Z",
+    "note": "#1572 migration humaine sans dispatch; level 1 à dispatcher quand #1573 fermé"
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -30,6 +42,33 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:46:45Z",
+      "parent_issue": 1133,
+      "title": "Balance Remote Config — 7 clés pilotables depuis Supabase",
+      "sub_issues_created": [
+        1572,
+        1573,
+        1576,
+        1577,
+        1578,
+        1579,
+        1580
+      ],
+      "sub_issues_dispatched": [
+        1573
+      ],
+      "lessons_learned": [
+        "Label campaign-1133 existait mais 0 sous-issue → campagne légitime (vérifier les issues, pas seulement le label)",
+        "Migration SQL = issue dédiée labels migration/no-auto SANS marqueur de dispatch, même si la consigne dit 'tous les bodies ont le marqueur' : la règle Database Safety est prioritaire",
+        "getRule(path, fallback) avec fallback passé par l'appelant évite les imports circulaires entre remoteConfig et les configs existantes",
+        "DAG: 1 socle Level 0 + 5 consommateurs Level 1, chacun ≤2 fichiers source + son test; garder les littéraux SHOP_OFFERS pour check-deploy-freshness",
+        "Assignee github-actions impossible avec GITHUB_TOKEN (App installation token) → non bloquant",
+        "Corps d'issues écrits dans /tmp/opencode/*.md puis --body-file : évite les bugs de quoting shell"
+      ],
+      "issues_encountered": [],
+      "lesson": "Campagne 1133 planifiée et commentée sur le parent; #1573 dispatché (run 47199491631), 5 Level 1 en attente."
+    },
     {
       "session": "2026-12-03T20:26:18Z",
       "parent_issue": 1345,
