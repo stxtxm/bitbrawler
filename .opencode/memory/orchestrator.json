@@ -43,6 +43,22 @@
       "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
     },
     {
+      "session": "2026-12-03",
+      "parent_issue": 1150,
+      "title": "Proposition: Golden Wisp — récompense surprise mid-fight",
+      "sub_issues_created": [1552, 1553, 1556, 1559, 1560],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Anti-duplication check must verify existing campaign-1150 sub-issues before creating new ones",
+        "All 5 sub-issues already existed under campaign-1150 - progress report posted instead of creating new issues",
+        "Dependency graph discovered: #1552 (foundation) → #1556 (hook) → #1559/#1560 (scene integrations), with #1553 (component) independent at Level 0"
+      ],
+      "issues_encountered": [
+        "Initial assumption that sub-issues needed creation - avoided duplication by checking existing issues first",
+        "Dependency relationships not immediately apparent from issue titles - needed to read bodies to discover depends-on metadata"
+      ]
+    },
+    {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
       "title": "QA bot PvE timeout fix — detectPveResult helper",
