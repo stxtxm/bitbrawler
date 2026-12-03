@@ -102,6 +102,20 @@ export interface ForgeRecipe {
   lucky: boolean;
 }
 
+export interface CompanionJournalEntry {
+  day: string;
+  kind: 'return' | 'bored' | 'evolved';
+  text: string;
+}
+
+export interface CharacterCompanion {
+  id?: string;
+  xp?: number;
+  level?: number;
+  pity?: number;
+  journal?: CompanionJournalEntry[];
+}
+
 export interface Character {
   id?: string;
   seed: string;
@@ -197,6 +211,9 @@ export interface Character {
 
   // Seasonal Mastery Pass Lite (30j free track, no migration)
   passProgress?: { xp: number; claimed: number[] };
+
+  // Pixel Companion (local-first, optional DB column)
+  companion?: CharacterCompanion;
 
   burstMutator?: string | null;
 

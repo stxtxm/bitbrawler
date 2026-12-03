@@ -39,6 +39,22 @@ export const normalizeCharacter = (character: Character): Character => {
     essence: character.essence ?? 0,
     itemUpgrades: character.itemUpgrades ?? {},
     passProgress: character.passProgress ?? undefined,
+    companion: (() => {
+      const raw = (character as any).companion;
+      if (!raw || typeof raw !== 'object') return undefined;
+      const id = typeof raw.id === 'string' && raw.id ? raw.id : undefined;
+      const xp = typeof raw.xp === 'number' && Number.isFinite(raw.xp) ? Math.max(0, Math.floor(raw.xp)) : 0;
+      const level = typeof raw.level === 'number' && Number.isFinite(raw.level) ? Math.max(1, Math.floor(raw.level)) : undefined;
+      const pity = typeof raw.pity === 'number' && Number.isFinite(raw.pity) ? Math.max(0, Math.floor(raw.pity)) : 0;
+      const journal = Array.isArray(raw.journal)
+        ? raw.journal
+            .filter((e: any) => e && typeof e === 'object' && typeof e.day === 'string' && (e.kind === 'return' || e.kind === 'bored' || e.kind === 'evolved') && typeof e.text === 'string')
+            .slice(-20)
+            .map((e: any) => ({ day: e.day, kind: e.kind, text: e.text }))
+        : [];
+      if (!id && xp === 0 && !level && pity === 0 && journal.length === 0) return undefined;
+      return { ...(id ? { id } : {}), xp, ...(level ? { level } : {}), pity, ...(journal.length ? { journal } : {}) };
+    })(),
     burstMutator: (character as any).burstMutator ?? null,
     medalProgress: character.medalProgress ?? {},
     medalInventoryBonus: character.medalInventoryBonus ?? 0,

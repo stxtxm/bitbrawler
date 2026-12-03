@@ -3,11 +3,13 @@ import { PixelIcon } from '../PixelIcon';
 import { MedalCard } from '../MedalCard';
 import { CompendiumPanel } from '../compendium/CompendiumPanel';
 import { PassTrack } from '../pass/PassTrack';
+import { CompanionPanel } from '../companion/CompanionPanel';
 import { SettingsLogEntry, formatSettingsLogDate } from '../../utils/arenaUtils';
 import { getMedalsByCategory, getUnlockedCount, getTotalMedalCount } from '../../utils/medalUtils';
 import type { MedalCategory, MedalProgressMap } from '../../utils/medalUtils';
 import { GAME_RULES, type CombatSpeed } from '../../config/gameRules';
 import { getDefaultSeasonId, usePassProgress } from '../../hooks/usePassProgress';
+import { useCompanion } from '../../hooks/useCompanion';
 import { useRovingTabs } from '../../hooks/useRovingTabs';
 import { ModalShell } from '../ui/ModalShell';
 import { ModalHeader } from '../ui/ModalHeader';
@@ -23,7 +25,7 @@ const CATEGORY_LABELS: Record<MedalCategory, string> = {
 const CATEGORY_ORDERS: MedalCategory[] = ['combat', 'loot', 'progression', 'special', 'pve'];
 
 interface SettingsPanelProps {
-  settingsView: 'main' | 'logs' | 'medals' | 'compendium' | 'pass';
+  settingsView: 'main' | 'logs' | 'medals' | 'compendium' | 'pass' | 'companion';
   autoModeEnabled: boolean;
   autoModeUpdating: boolean;
   soundEnabled: boolean;
@@ -44,9 +46,9 @@ interface SettingsPanelProps {
   onOpenMedals: () => void;
   onOpenCompendium: () => void;
   onOpenPass: () => void;
+  onOpenCompanion: () => void;
   onReturnToMain: () => void;
   onSetDeleteStep: (step: 'idle' | 'confirm') => void;
-  /** Modale en cours de fermeture : joue l'animation de sortie (voir useModalExitTransition). */
   closing?: boolean;
 }
 
@@ -70,6 +72,23 @@ const SeasonPassView = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
+const CompanionSettingsView = () => {
+  const companion = useCompanion();
+  return (
+    <CompanionPanel
+      companion={companion.companion}
+      essence={companion.essence}
+      unlockedCompanions={companion.unlockedIds}
+      defs={companion.defs}
+      onSelect={(id) => { void companion.select(id); }}
+      onFeed={() => { void companion.feed(); }}
+      canFeed={companion.canFeed}
+      feedCost={companion.feedCost}
+      pity={companion.pity}
+    />
+  );
+};
+
 export const SettingsPanel = memo(function SettingsPanel({
   settingsView, autoModeEnabled, autoModeUpdating, soundEnabled,
   deleteStep, deletePending, combinedHistory, isOfflineMode, medalProgress,
@@ -77,7 +96,7 @@ export const SettingsPanel = memo(function SettingsPanel({
   telemetryEnabled,
   onSelectCombatSpeed,
   onClose, onToggleAutoMode, onToggleSound, onToggleTelemetry, onDeleteCharacter,
-  onOpenLogs, onOpenMedals, onOpenCompendium, onOpenPass, onReturnToMain, onSetDeleteStep,
+  onOpenLogs, onOpenMedals, onOpenCompendium, onOpenPass, onOpenCompanion, onReturnToMain, onSetDeleteStep,
   closing = false,
 }: SettingsPanelProps) {
   const groupedMedals = useMemo(() => getMedalsByCategory(), []);
@@ -104,7 +123,8 @@ export const SettingsPanel = memo(function SettingsPanel({
     settingsView === 'logs' ? 'COMBAT LOGS' :
     settingsView === 'medals' ? 'MEDALS' :
     settingsView === 'compendium' ? 'COMPENDIUM' :
-    settingsView === 'pass' ? 'SEASON PASS' : 'SETTINGS';
+    settingsView === 'pass' ? 'SEASON PASS' :
+    settingsView === 'companion' ? 'COMPANION' : 'SETTINGS';
 
   return (
     <ModalShell
@@ -127,7 +147,7 @@ export const SettingsPanel = memo(function SettingsPanel({
           }
         />
 
-        <div className={`settings-body ${settingsView === 'medals' || settingsView === 'compendium' || settingsView === 'pass' ? 'settings-body--padded' : ''}`}>
+        <div className={`settings-body ${settingsView === 'medals' || settingsView === 'compendium' || settingsView === 'pass' || settingsView === 'companion' ? 'settings-body--padded' : ''}`}>
           {settingsView === 'logs' ? (
             <>
               <div className="history-list settings-history-list">
@@ -166,6 +186,8 @@ export const SettingsPanel = memo(function SettingsPanel({
             <CompendiumPanel />
           ) : settingsView === 'pass' ? (
             <SeasonPassView onClose={onReturnToMain} />
+          ) : settingsView === 'companion' ? (
+            <CompanionSettingsView />
           ) : settingsView === 'medals' ? (
             <div className="settings-medals-list">
               <div
@@ -347,6 +369,21 @@ export const SettingsPanel = memo(function SettingsPanel({
                   </div>
                   <button className="button settings-link" onClick={onOpenPass} aria-label="Season pass">
                     <PixelIcon type="trophy" size={14} />
+                    VIEW
+                  </button>
+                </div>
+              </div>
+
+              <div className="settings-divider" />
+
+              <div className="settings-section">
+                <div className="settings-row">
+                  <div className="settings-label">
+                    <span>COMPANION</span>
+                    <span className="settings-sub">Feed and evolve your pixel companion.</span>
+                  </div>
+                  <button className="button settings-link" onClick={onOpenCompanion} aria-label="Companion">
+                    <PixelIcon type="heart" size={14} />
                     VIEW
                   </button>
                 </div>
