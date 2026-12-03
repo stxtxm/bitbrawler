@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:30:17Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 605,
@@ -28,6 +28,23 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:30:17Z",
+      "agent": "orchestrator",
+      "parent_issue": 1307,
+      "title": "Codex Field Ops — réactivation PvE monstre lvl 5-29",
+      "sub_issues_created": [1500, 1501, 1502],
+      "sub_issues_dispatched": [1500],
+      "lessons_learned": [
+        "Anti-duplication: campaign-1307 label existait mais 0 sous-issue (--state all) → campagne réellement nouvelle",
+        "Une proposition suggérant 2 sous-issues peut en exiger 3: 'sélecteur + branchement combat' couvrait 3 fichiers source, scindé en UI (ActionPanel+arenaTypes) / hook (useArenaCombat) / récompenses (GameContext+CombatView)",
+        "Vérifier le code réel avant de nommer les fichiers: pveFightsLeft et MAX_DAILY_PVE_FIGHTS existent déjà (jauge 5/jour), CombatView reçoit déjà monsterId, bestiaryUtils/codexUtils fournissent les helpers",
+        "Proposition majeure avec validation humaine: implémenter les défauts explicites du body et reporter l'arbitrage à la review des PR (needs-human), sans bloquer le dispatch Level 0",
+        "Chevauchement essence: #1495/#1318 portent le faucet essence séparément → Field Ops reste 0 essence pour éviter le double faucet"
+      ],
+      "issues_encountered": [],
+      "lesson": "Campagne 3 sous-issues en chaîne linéaire (UI → hook → récompenses), Level 0 #1500 dispatché (run 47196614176) après claim du label dispatched."
+    },
     {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
