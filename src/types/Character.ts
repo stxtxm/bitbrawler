@@ -178,6 +178,8 @@ export interface Character {
   lastActive?: number;
   // Server-authoritative Paris reset day of the last daily login essence claim
   lastDailyEssenceClaim?: string | null;
+  // Ascension opt-in level (0-10), unlocked at level 30+
+  ascensionLevel?: number;
 
   // Medal / Achievement system
   medalProgress?: Record<string, { completed: boolean; progress: number; unlockedAt?: number }>;

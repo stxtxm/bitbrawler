@@ -15,6 +15,7 @@ import { PixelMonster } from '../PixelMonster';
 import { SpriteCanvas } from '../sprite/SpriteCanvas';
 import { ArenaModeTabs } from './ArenaModeTabs';
 import type { ArenaMode } from './arenaTypes';
+import { useViewportSize } from '../../hooks/useViewportSize';
 
 const ELEMENT_EMOJI: Record<Element, string> = {
   fire: '🔥',
@@ -190,9 +191,11 @@ export const BossScreen = memo(function BossScreen({
     [character, progress],
   );
 
-  const compact = typeof window !== 'undefined' && window.innerWidth < 480;
-  const playerScale = compact ? 7 : 9;
-  const bossScale = compact ? 8 : 10;
+  const { width: viewportWidth, height: viewportHeight } = useViewportSize();
+  const compact = viewportWidth < 480;
+  const tightDesktop = !compact && viewportHeight <= 860;
+  const playerScale = compact ? 7 : tightDesktop ? 5 : 9;
+  const bossScale = compact ? 8 : tightDesktop ? 7 : 10;
 
   const bossTier = (GAME_RULES.BOSS_TIERS as any)[bossId] ?? GAME_RULES.BOSS;
   const unlockLevel = bossTier.UNLOCK_LEVEL ?? GAME_RULES.BOSS.UNLOCK_LEVEL;
