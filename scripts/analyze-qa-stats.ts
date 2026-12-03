@@ -203,6 +203,12 @@ export interface RunRecord {
     boss_hp?: number | null
     boss_max_hp?: number | null
   }
+  ui_feature_checks?: {
+    biome_ui?: {
+      visible?: boolean
+      options?: Array<{ name?: string; locked?: boolean; selected?: boolean; mult?: string }>
+    } | null
+  } | null
   level_up_events?: LevelUpEvent[]
   progression_curve?: { level: number; total_xp: number; xp_for_next: number; percent: number }
   essence?: EssenceData
@@ -270,6 +276,10 @@ interface PveAnalysis {
   boss_avg_hp_left: number | null         // average boss HP remaining after boss fights (pool progress)
   boss_last_fight_at: string | null       // most recent run date carrying a boss fight
   boss_data_stale: boolean                // true when boss metrics are older than BOSS_DATA_STALE_DAYS (#1323)
+  eclipse_unlocked_runs: number
+  eclipse_warden_kills: number
+  eclipse_last_kill_at: string | null
+  eclipse_data_stale: boolean
 }
 
 interface EquipmentAnalysis {
@@ -1496,8 +1506,8 @@ export function isBalanceRun(r: RunRecord): boolean {
   return isRunDataComplete(r) && characterBuildValid(r) !== false
 }
 
-export function analyze(stats: RunRecord[]): AnalysisReport {
-  const now = new Date().toISOString()
+export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()): AnalysisReport {
+  const now = typeof nowInput === 'string' ? nowInput : nowInput.toISOString()
   const data_freshness = computeDataFreshness(stats)
 
   // Categorize runs. Empty runs (0 fight, 0 error — silent skipped attempts,
@@ -1544,6 +1554,12 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
   const isBossFight = (f: FightRecord): boolean =>
     f.fight_type === 'boss' ||
     (typeof f.monster_name === 'string' && f.monster_name.trim() === 'VOID TITAN')
+
+  const ECLIPSE_WARDEN_MONSTER_NAMES = new Set(['ECLIPSE WARDEN', 'ECLIPSE_WARDEN'])
+  const isEclipseWardenFight = (f: FightRecord): boolean =>
+    f.fight_type === 'boss' &&
+    typeof f.monster_name === 'string' &&
+    ECLIPSE_WARDEN_MONSTER_NAMES.has(f.monster_name.trim().toUpperCase())
 
   // XP analysis
   const fightsWithXp = allFights.filter((f): f is FightRecord & { xp: number } => f.xp !== null)
@@ -1881,9 +1897,28 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     .filter(r => (r.fights ?? []).some(isBossFight))
     .map(r => r.date)
   const bossFreshness = computeBossDataFreshness(bossFightRunDates, new Date(now))
+  const eclipseKillRunDates = validRuns
+    .filter(r => (r.fights ?? []).some(f => isEclipseWardenFight(f) && f.result === 'victory'))
+    .map(r => r.date)
+  const eclipseWardenKills = validRuns.reduce(
+    (sum, r) => sum + (r.fights ?? []).filter(f => isEclipseWardenFight(f) && f.result === 'victory').length,
+    0,
+  )
+  const eclipseFreshness = computeBossDataFreshness(eclipseKillRunDates, new Date(now))
+  const eclipseUnlockedRuns = validRuns.filter(r =>
+    r.ui_feature_checks?.biome_ui?.options?.some(
+      option => option.name?.trim().toLowerCase() === 'eclipse' && option.locked === false,
+    ),
+  ).length
   let pveAnalysis: PveAnalysis | null = null
 
-  if (pveFights.length > 0 || bossFights.length > 0 || pveShiftedRuns.length > 0) {
+  if (
+    pveFights.length > 0
+    || bossFights.length > 0
+    || pveShiftedRuns.length > 0
+    || eclipseUnlockedRuns > 0
+    || eclipseWardenKills > 0
+  ) {
     const pveWins = pveFights.filter(f => f.result === 'victory')
     const pveXp = pveFights.filter((f): f is FightRecord => f.xp !== null)
     const monsters: Record<string, number> = {}
@@ -1954,6 +1989,10 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
         : null,
       boss_last_fight_at: bossFreshness.boss_last_fight_at,
       boss_data_stale: bossFreshness.boss_data_stale,
+      eclipse_unlocked_runs: eclipseUnlockedRuns,
+      eclipse_warden_kills: eclipseWardenKills,
+      eclipse_last_kill_at: eclipseFreshness.boss_last_fight_at,
+      eclipse_data_stale: eclipseFreshness.boss_data_stale,
     }
 
     const bossStaleIssue = buildBossDataStaleIssue(
@@ -2655,6 +2694,18 @@ function printReport(report: AnalysisReport): void {
       if (report.pve_analysis.boss_last_fight_at !== null) {
         const staleLabel = report.pve_analysis.boss_data_stale ? ` ${red}STALE${reset}` : ''
         console.log(`  Boss last fight: ${report.pve_analysis.boss_last_fight_at.slice(0, 10)}${staleLabel}`)
+      }
+    }
+    if (
+      report.pve_analysis.eclipse_unlocked_runs > 0
+      || report.pve_analysis.eclipse_warden_kills > 0
+      || report.pve_analysis.eclipse_last_kill_at !== null
+    ) {
+      console.log(`  Eclipse unlocks:${report.pve_analysis.eclipse_unlocked_runs} run(s)`)
+      console.log(`  Eclipse kills:  ${report.pve_analysis.eclipse_warden_kills}`)
+      if (report.pve_analysis.eclipse_last_kill_at !== null) {
+        const staleLabel = report.pve_analysis.eclipse_data_stale ? ` ${red}STALE${reset}` : ''
+        console.log(`  Eclipse last:   ${report.pve_analysis.eclipse_last_kill_at.slice(0, 10)}${staleLabel}`)
       }
     }
     console.log(`  XP/fight:       ${report.pve_analysis.avg_xp_per_fight.toFixed(0)}`)
