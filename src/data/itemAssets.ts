@@ -1523,6 +1523,26 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,7,5,6,7,4,0],[0,4,5,4,4,6,4,0],
       [0,4,7,6,5,7,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'emberglass_fang', name: 'Emberglass Fang', slot: 'weapon', rarity: 'epic', stats: { strength: 9, dexterity: 6, intelligence: 3 }, element: 'fire', pixels: [
+      [0,0,0,0,4,0,0,0],[0,0,0,4,3,4,0,0],[0,0,0,3,3,4,0,0],[0,0,0,2,3,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'tidebound_crest', name: 'Tidebound Crest', slot: 'armor', rarity: 'rare', stats: { vitality: 8, hp: 25, focus: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[1,2,3,1,1,3,2,1],[1,2,3,3,3,3,2,1],
+      [1,2,2,3,3,2,2,1],[0,1,2,4,4,2,1,0],[0,0,1,2,2,1,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+    { id: 'galewoven_cloak', name: 'Galewoven Cloak', slot: 'armor', rarity: 'epic', stats: { dexterity: 7, focus: 5, hp: 12 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[1,2,3,1,1,3,2,1],[1,2,3,3,3,3,2,1],
+      [0,1,2,3,3,2,1,0],[0,0,1,3,3,1,0,0],[0,0,4,1,1,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'moonshard_sigil', name: 'Moonshard Sigil', slot: 'accessory', rarity: 'epic', stats: { intelligence: 7, focus: 6, luck: 3 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,1,1,1,1,0,0],[0,1,2,3,3,2,1,0],[0,1,3,4,4,3,1,0],
+      [0,1,2,3,3,2,1,0],[0,0,1,1,1,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'nightfall_crown', name: 'Nightfall Crown', slot: 'accessory', rarity: 'legendary', stats: { strength: 6, vitality: 6, dexterity: 6, luck: 6, intelligence: 6, focus: 6 }, element: 'dark', pixels: [
+      [0,1,0,1,0,1,0,0],[0,2,1,2,1,2,0,0],[1,2,3,2,3,2,1,0],[1,2,3,4,3,2,1,0],
+      [0,1,2,3,2,1,0,0],[0,0,1,2,1,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
   ]},
   { level: 70, items: [
     { id: 'hellfire_claymore', name: 'Hellfire Claymore', slot: 'weapon', rarity: 'rare', stats: { strength: 8, dexterity: 4 }, element: 'fire', pixels: [

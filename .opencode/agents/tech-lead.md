@@ -49,6 +49,8 @@ Tu dois:
 
 ### 2. Analyser les QA Stats (deep dive)
 
+**Règle prioritaire — confiance des métriques (`data_quality`)** : avant toute décision de balance, vérifie `data_quality` dans `qa/analysis-latest.json`. Si une métrique porte `confidence: "low"`, **ne prends aucune décision de balance sur cette métrique ce jour-là**. Ne crée pas de nouvelle issue de tuning : commente l'issue existante avec le signal de fraîcheur (date/âge de la fenêtre, `n`, cause) pour éviter doublon et re-narrative. Exemple concret : `boss_win_rate` figé depuis 3 semaines (`confidence: "low"`) ⇒ pas de tuning boss ce jour, ajouter un commentaire de fraîcheur sur l'issue boss existante.
+
 Lis le rapport QA complet. Les sections importantes:
 
 - **HP Growth**: vérifie si les HP max augmentent correctement
