@@ -1,19 +1,25 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:55:00Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 605,
-    "title": "QA bot PvE timeout fix",
+    "parent_issue": 1456,
+    "title": "Proposition: Eclipse Gateway — débloquer le 5e biome au lvl 60 via un boss sentinelle",
     "sub_issues": [
-      608,
-      609
+      1470,
+      1471,
+      1476,
+      1482
     ],
     "level_0_dispatched": true,
-    "level_0_sub_issue": 608,
-    "level_1_sub_issue": 609,
-    "created": "2026-08-03T00:00:00Z"
+    "level_0_sub_issue": 1470,
+    "level_1_sub_issues": [
+      1471,
+      1476
+    ],
+    "level_2_sub_issue": 1482,
+    "created": "2026-12-03T20:27:00Z"
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -91,6 +97,24 @@
         "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:55:00Z",
+      "parent_issue": 1456,
+      "title": "Progression campaign Eclipse Gateway — anti-duplication check + dispatch #1470",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [
+        1470
+      ],
+      "lessons_learned": [
+        "Vérifier campaign-N existant avant toute décomposition — anti-duplication rule: ne PAS recréer si des sub-issues campaign-N existent déjà (ouvertes ou fermées)",
+        "Lorsqu'un parent a déjà des sub-issues: checker l'état, les dépendances, puis dispatcher seulement celles aux dépendances résolues",
+        "Dispatcher opencode.yml via -f issue_number=N (pas besoin de recréer l'issue)",
+        "Poster rapport de progression sur le parent issue après dispatch",
+        "DAG Eclipse-Gateway: #1470 (Level 0, no deps) dispatché; #1471 + #1476 (Level 1, dépendent de #1470) en attente; #1482 (Level 2, dépend de #1471+#1476) en attente"
+      ],
+      "issues_encountered": [],
+      "lesson": "Pas de nouvelle sous-issue créée: la campagne #1456 possédait déjà 12 sub-issues (4 ouvertes, 8 fermées). Le dispatch déduit via label `dispatched` existant."
     }
   ]
 }
