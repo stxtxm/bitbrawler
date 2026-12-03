@@ -21,7 +21,7 @@ export interface QaBotConfig {
   freshCharacterDay: number
   persistentCharacterMaxLevel: number
   persistentCharacterMaxAgeDays: number
-  /** Cohortes QA v2 (#1230) : profils de dépense par tranche de niveau. */
+  /** Cohortes QA v3 / QA-COHORT-V2 (#1230, #1450, #1469) : profils de dépense par tranche de niveau. */
   cohorts: Array<{
     name: string
     minLevel?: number
