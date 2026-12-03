@@ -3073,6 +3073,8 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
       essence_budget: essenceBudget,
       budget_limited: false,
       budget_blocked_price: null,
+      attempted_index: null,
+      blocked_at_price: null,
     },
   }
 
@@ -3161,27 +3163,57 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   shopResult.essence_before = await parseEssence(page)
   console.log(`   Essence before: ${shopResult.essence_before ?? '?'}`)
 
-  // Try to buy the first available (cheapest) offer the cohort budget can absorb.
-  // Cohortes QA (#1230) : sans ce plafond, le persistant thésauriseur (435 💎
-  // pour une offre min à 24 💎) achetait mécaniquement — real_purchase_rate
-  // saturé et hausses de prix invisibles. Un run « budget limited » est le
-  // signal prix : l'offre est abordable mais la cohorte ne la paie pas.
+  const cohortIndex = cohort?.name ? config.cohorts.findIndex(c => c.name === cohort.name) : -1
+  const dayOfRun = Math.floor(Date.parse(`${runKey}T00:00:00Z`) / 86400000)
+  const affordableWithinBudget = []
+  for (let i = 0; i < shopResult.offers_count; i++) {
+    const price = offersArr[i]?.price ?? null
+    const withinBudget = isPurchaseWithinBudget(price, essenceBudget)
+    const btn = offerCards.nth(i).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)')
+    const affordable = await btn.count().catch(() => 0) > 0
+    offersArr[i] = {
+      ...offersArr[i],
+      affordable,
+      within_budget: withinBudget,
+      attempted: false,
+      purchased: false,
+    }
+    if (affordable && withinBudget) {
+      affordableWithinBudget.push({ index: i, price })
+    }
+  }
+  shopResult.shop_data.offers = offersArr
+
+  const blockedAtPrice = affordableWithinBudget.length > 0
+    ? affordableWithinBudget.reduce((max, offer) => offer.price !== null && (max === null || offer.price > max) ? offer.price : max, null)
+    : null
+  shopResult.shop_data.blocked_at_price = blockedAtPrice
+
   let purchasedIndex = null
   let purchaseBtn = null
+  let attemptedIndex = null
   let budgetBlockedPrice = null
-  for (let i = 0; i < shopResult.offers_count; i++) {
-    const btn = offerCards.nth(i).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)')
-    if (await btn.count().catch(() => 0) > 0) {
-      const price = offersArr[i]?.price ?? null
-      if (!isPurchaseWithinBudget(price, essenceBudget)) {
-        if (price !== null && (budgetBlockedPrice === null || price < budgetBlockedPrice)) {
-          budgetBlockedPrice = price
+
+  if (affordableWithinBudget.length > 0) {
+    const rotationIndex = ((dayOfRun + Math.max(0, cohortIndex)) % affordableWithinBudget.length + affordableWithinBudget.length) % affordableWithinBudget.length
+    const target = affordableWithinBudget[rotationIndex]
+    attemptedIndex = target.index
+    offersArr[attemptedIndex].attempted = true
+    shopResult.shop_data.attempted_index = attemptedIndex
+    purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
+    purchasedIndex = attemptedIndex
+    console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=${affordableWithinBudget.length} -> offer #${attemptedIndex + 1}`)
+  } else {
+    for (let i = 0; i < shopResult.offers_count; i++) {
+      const btn = offerCards.nth(i).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)')
+      if (await btn.count().catch(() => 0) > 0) {
+        const price = offersArr[i]?.price ?? null
+        if (!isPurchaseWithinBudget(price, essenceBudget)) {
+          if (price !== null && (budgetBlockedPrice === null || price < budgetBlockedPrice)) {
+            budgetBlockedPrice = price
+          }
         }
-        continue
       }
-      purchasedIndex = i
-      purchaseBtn = btn.first()
-      break
     }
   }
 
@@ -3190,7 +3222,6 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
       await purchaseBtn.click()
       await page.waitForTimeout(500)
 
-      // Confirm purchase dialog
       const confirmBtn = page.locator('button[aria-label="Confirm purchase"], .forge-confirm-ok')
       if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
         await confirmBtn.click()
@@ -3198,13 +3229,13 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
 
         shopResult.purchased = true
         shopResult.shop_data.purchased_offer = purchasedIndex
+        offersArr[purchasedIndex].purchased = true
         shopResult.cost = shopResult.essence_before !== null
           ? shopResult.essence_before - (await parseEssence(page) ?? shopResult.essence_before)
           : null
 
         console.log(`   ✅ Shop purchase completed (cost: ${shopResult.cost ?? '?'} essence)`)
 
-        // Try to read item rarity from the purchased offer (now sold)
         const soldLabel = page.locator('.shop-offer-card.shop-sold .shop-offer-rarity')
         if (await soldLabel.isVisible({ timeout: 1000 }).catch(() => false)) {
           shopResult.item_rarity = await soldLabel.textContent().catch(() => null)
