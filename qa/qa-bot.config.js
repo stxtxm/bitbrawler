@@ -48,8 +48,8 @@ export default {
   /** Recreate the persistent character once it is older than this many days
    *  (controlled reset by age, #731). 0 disables the age-based reset. */
   persistentCharacterMaxAgeDays: parseInt(process.env.QA_PERSISTENT_MAX_AGE_DAYS || '30', 10),
-  /** Cohortes QA v3 / QA-COHORT-V2 (#1230, #1450). Le harnais ne mesurait qu'un
-   *  profil — le persistant, qui thésaurise, achetait donc mécaniquement et
+  /** Cohortes QA v3 / QA-COHORT-V2 (#1230, #1450, #1469). Le harnais ne mesurait
+   *  qu'un profil — le persistant, qui thésaurise, achetait donc mécaniquement et
    *  saturait le taux d'achat. Chaque cohorte cappe la dépense d'une offre à
    *  son budget ; la métrique redevient sensible au prix.
    *
@@ -60,12 +60,13 @@ export default {
    *  Les gaps 6-14 et 26-29 n'ont pas de profil de dépense dédié : ils restent
    *  `unsegmented` en analyse, ce qui évite de contaminer QA-MID/QA-END.
    *
-   *  `QA_COHORT` force un profil pour un run ciblé. Les budgets restent
-   *  INFÉRIEURS au prix d'offre maximal (~88 💎) pour que le plafond morde. */
+   *  `QA_COHORT` force un profil pour un run ciblé. Échelle (#1469) qui croise
+   *  les paliers de prix SHOP_OFFERS (30, 50, 58, 88) pour produire un signal
+   *  prix mesurable par cohorte. */
   cohorts: [
-    { name: 'QA-FRESH', minLevel: 1, maxLevel: 5, essenceBudget: 50 },
-    { name: 'QA-MID', minLevel: 15, maxLevel: 25, essenceBudget: 40 },
-    { name: 'QA-END', minLevel: 30, essenceBudget: 60 },
+    { name: 'QA-FRESH', minLevel: 1, maxLevel: 5, essenceBudget: 30 },
+    { name: 'QA-MID', minLevel: 15, maxLevel: 25, essenceBudget: 58 },
+    { name: 'QA-END', minLevel: 30, essenceBudget: 90 },
   ],
   /** Cohorte forcée (QA-FRESH | QA-MID | QA-END) — QA_COHORT env. */
   cohort: process.env.QA_COHORT || null,
