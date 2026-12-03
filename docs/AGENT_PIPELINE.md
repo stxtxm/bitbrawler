@@ -8,12 +8,15 @@
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │ 1. DÉCLENCHEMENT                                                  │
-│    Issue body contient /oc (ou /Oc, /OC, /oC)                    │
-│    → issues:opened/edited → opencode.yml                         │
-│    ⚠️ Issue CRÉÉE PAR UN AGENT (GITHUB_TOKEN) = event ignoré     │
-│       par GitHub (anti-récursion) → fix manuel : éditer          │
-│       l'issue (+espace) OU gh workflow run opencode.yml          │
-│       -f issue_number=N                                          │
+│    • Label `auto-dev` (ou `proposition`) sur l'issue             │
+│      → issues:labeled/opened/edited → opencode.yml               │
+│    • OU body contient /oc (ou /Oc, /OC, /oC) en fin de ligne     │
+│    • Filet de secours : si un webhook est perdu/retardé,         │
+│      `watchdog.yml` (1×/h) rattrape les issues `auto-dev` / `/oc`│
+│      sans `dispatched` ni PR ouverte (3 relances max)            │
+│    ⚠️ Issue/label POSÉ PAR UN AGENT (GITHUB_TOKEN) = event ignoré│
+│       par GitHub (anti-récursion) → les agents dispatchent via   │
+│       `gh workflow run opencode.yml -f issue_number=N`           │
 └──────────────────────────────┬───────────────────────────────────┘
                                ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -65,9 +68,9 @@
 
 | Où | Label | Effet |
 |---|---|---|
-| Issue | `auto-dev` | lance le dev agent (`opencode.yml`, événement `issues: labeled`). Équivaut à une ligne `/oc` |
-| Issue | `no-auto` | opt-out : aucun scan (tech-lead, opencode) ne la dispatche jamais |
-| Issue | `migration` | SQL à exécuter par un humain dans Supabase — jamais de dev auto |
+| Issue | `auto-dev` | lance le dev agent (`opencode.yml`, événement `issues: labeled` et `opened`/`edited`). Équivaut à une ligne `/oc`. Si un webhook est perdu ou un claim `dispatched` relâché, `watchdog.yml` rattrape toutes les heures (3 relances `dev-retry-*` max puis `needs-human`) |
+| Issue | `no-auto` | opt-out : aucun scan (`tech-lead`, `opencode`, `watchdog`) ni `opencode.yml` ne la dispatche jamais |
+| Issue | `migration` | SQL à exécuter par un humain dans Supabase — jamais de dev auto (même si `auto-dev` est posé) |
 | PR | `auto-review` | (re)lance la revue IA + merge si minor (`reviewer.yml`, `pull_request: labeled`) |
 | PR | `human-approved` | **validation humaine** d'une PR majeure → le reviewer la squash-merge |
 | PR | `impact:minor` / `impact:major` | posés par le reviewer (`scripts/pr-impact.mjs`), informatifs |
