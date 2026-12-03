@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:30:00Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 605,
@@ -28,6 +28,21 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:30:00Z",
+      "parent_issue": 1335,
+      "title": "Delivery Gate — sortir le merge du LLM (reviewer = script)",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Vérifier l'état RÉEL du dépôt avant de décomposer une proposition ancienne: #1335 (écrite 2026-10-27) était déjà largement livrée par #1453/554aa5fe (déc 2026) — merge shell déterministe + prompt 'NE MERGE JAMAIS TOI-MÊME' en place",
+        "Un pitch de proposition peut être obsolète: #1299 et #1334 (cités comme correctifs à venir) étaient déjà CLOSED; ne pas créer de campagne pour reconstruire ce qui existe",
+        "Quand le seul fichier en scope est un workflow (.github/workflows/reviewer.yml): aucune sous-issue /oc — le dev-agent ne peut pas pusher un workflow, et la mémoire l'interdit. Poster un plan d'application humaine sur le parent",
+        "Distinguer le delta résiduel (gate locale encore conditionnée à CHECK_COUNT -eq 0, L.276-287) du coeur déjà livré: ne pas sur-décomposer un correctif chirurgical en campagne"
+      ],
+      "issues_encountered": [],
+      "lesson": "0 sous-issue créée, 0 dispatch. Plan posté sur #1335 (comment 7391208507): cœur livré par #1453, reste gate inconditionnelle + raccourci optionnel de la chaîne de modèles."
+    },
     {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
