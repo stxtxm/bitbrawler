@@ -1966,6 +1966,17 @@
     }
 }
 
+.label-tag {
+    font-size: 0.45rem;
+    letter-spacing: 1px;
+    color: #111;
+    background: #ffd94d;
+    border: 1px solid #fff;
+    padding: 1px 4px;
+    line-height: 1.2;
+    width: fit-content;
+}
+
 .mini-pips {
     display: flex;
     gap: 8px;

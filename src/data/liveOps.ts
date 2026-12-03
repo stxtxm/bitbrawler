@@ -190,8 +190,49 @@ export function getSeasonWindow(date: Date = new Date()): SeasonWindow {
   };
 }
 
+export function getMiddayRefillBonus(date: Date = new Date()): number {
+  const parts = getZonedParts(date, LIVEOPS_TIMEZONE);
+  return parts.hour >= 12 ? 2 : 0;
+}
+
+export function getMiddayRefillKey(date: Date = new Date()): string {
+  return `bitbrawler_midday_refill_${getDailyResetKey(date.getTime())}`;
+}
+
+export function getMiddayRefillUsedCount(date: Date = new Date()): number {
+  try {
+    const raw = localStorage.getItem(getMiddayRefillKey(date));
+    const parsed = Number(raw ?? '0');
+    if (!Number.isFinite(parsed)) return 0;
+    return Math.max(0, Math.min(getMiddayRefillBonus(date) || 2, Math.floor(parsed)));
+  } catch {
+    return 0;
+  }
+}
+
+export function isMiddayRefillFullyUsed(date: Date = new Date()): boolean {
+  return getMiddayRefillUsedCount(date) >= 2;
+}
+
+export function getMiddayRefillRemaining(date: Date = new Date()): number {
+  return Math.max(0, getMiddayRefillBonus(date) - getMiddayRefillUsedCount(date));
+}
+
+export function markMiddayRefillUsed(date: Date = new Date()): void {
+  try {
+    const next = Math.min(2, getMiddayRefillUsedCount(date) + 1);
+    localStorage.setItem(getMiddayRefillKey(date), String(next));
+  } catch { /* ignore */ }
+}
+
+export function clearMiddayRefillUsed(date: Date = new Date()): void {
+  try {
+    localStorage.removeItem(getMiddayRefillKey(date));
+  } catch { /* ignore */ }
+}
+
 export function getMaxDailyFights(date: Date = new Date()): number {
-  return isBurstActive(date) ? GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + 1 : GAME_RULES.COMBAT.MAX_DAILY_FIGHTS;
+  return GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + (isBurstActive(date) ? 1 : 0) + getMiddayRefillBonus(date);
 }
 
 export function getBurstGrowthChance(date: Date = new Date()): number {
@@ -218,8 +259,9 @@ export function isBurstBonusUsed(date: Date = new Date()): boolean {
 
 export function getEffectiveFightsLeft(fightsLeft: number | undefined | null, date: Date = new Date()): number {
   const base = fightsLeft ?? 0;
-  if (isBurstActive(date) && !isBurstBonusUsed(date)) return base + 1;
-  return base;
+  const burstBonus = isBurstActive(date) && !isBurstBonusUsed(date) ? 1 : 0;
+  const middayBonus = getMiddayRefillRemaining(date);
+  return base + burstBonus + middayBonus;
 }
 
 export function markBurstBonusUsed(date: Date = new Date()): void {

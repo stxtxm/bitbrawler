@@ -49,4 +49,33 @@ describe('ActionPanel', () => {
     fireEvent.click(screen.getByRole('tab', { name: /BOSS/ }));
     expect(onModeChange).toHaveBeenCalledWith('boss');
   });
+
+  it('renders midday refill cap and tag when available', () => {
+    renderPanel({
+      mode: 'pvp',
+      fightsLeft: 7,
+      maxDailyFights: 7,
+      canFight: true,
+      middayRefillActive: true,
+      middayRefillRemaining: 2,
+    });
+
+    expect(screen.getByText('7 / 7 AVAILABLE')).toBeInTheDocument();
+    expect(screen.getByText('+2 MIDDAY')).toBeInTheDocument();
+    expect(document.querySelectorAll('.mini-pip')).toHaveLength(7);
+  });
+
+  it('hides midday tag when refill is unavailable', () => {
+    renderPanel({
+      mode: 'pvp',
+      fightsLeft: 5,
+      maxDailyFights: 7,
+      canFight: true,
+      middayRefillActive: true,
+      middayRefillRemaining: 0,
+    });
+
+    expect(screen.getByText('5 / 7 AVAILABLE')).toBeInTheDocument();
+    expect(screen.queryByText('+2 MIDDAY')).not.toBeInTheDocument();
+  });
 });

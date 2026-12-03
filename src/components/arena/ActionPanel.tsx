@@ -18,6 +18,9 @@ interface ActionPanelProps {
   autoMode?: boolean;
   isOfflineMode?: boolean;
   fightsLeft?: number;
+  maxDailyFights?: number;
+  middayRefillActive?: boolean;
+  middayRefillRemaining?: number;
   onModeChange?: (mode: ArenaMode) => void;
   onFight?: () => void;
   tacticalOpponent?: Character | null;
@@ -41,6 +44,9 @@ export const ActionPanel = memo(function ActionPanel({
   autoMode = false,
   isOfflineMode = false,
   fightsLeft = 0,
+  maxDailyFights = GAME_RULES.COMBAT.MAX_DAILY_FIGHTS,
+  middayRefillActive = false,
+  middayRefillRemaining = 0,
   onModeChange,
   onFight,
   tacticalOpponent,
@@ -76,12 +82,15 @@ export const ActionPanel = memo(function ActionPanel({
                 <span className="label-sub">
                   {isOfflineMode
                     ? 'OFFLINE SNAPSHOT'
-                    : `${fightsLeft} / ${GAME_RULES.COMBAT.MAX_DAILY_FIGHTS} AVAILABLE`}
+                    : `${fightsLeft} / ${maxDailyFights} AVAILABLE`}
                 </span>
+                {middayRefillActive && middayRefillRemaining > 0 ? (
+                  <span className="label-tag midday-refill-tag">+2 MIDDAY</span>
+                ) : null}
               </div>
             </div>
             <div className="mini-pips">
-              {Array.from({ length: GAME_RULES.COMBAT.MAX_DAILY_FIGHTS }).map((_, i) => (
+              {Array.from({ length: maxDailyFights }).map((_, i) => (
                 <div key={i} className={`mini-pip ${i < fightsLeft ? 'active' : 'used'}`} />
               ))}
             </div>
