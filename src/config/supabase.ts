@@ -66,6 +66,7 @@ export type CharacterRow = {
   last_idle_check: string | null;
   last_active: string | null;
   last_daily_essence_claim?: string | null;
+  ascension_level?: number | null;
   idle_streak: number;
   idle_max_streak: number;
   idle_total_kills: number;
