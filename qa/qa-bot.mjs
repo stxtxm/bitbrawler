@@ -107,6 +107,54 @@ function createSkippedShopResult(reason) {
   }
 }
 
+const ABORT_REASON = {
+  SITE_DOWN: 'site_down',
+  CHARACTER_BOOTSTRAP: 'character_bootstrap',
+}
+
+function normalizeAbortReason(err) {
+  const message = String(err?.message ?? err ?? '')
+  if (message.includes(SITE_DOWN_ERROR_PREFIX)) return ABORT_REASON.SITE_DOWN
+  if (/could not be created or reused|Character creation did not reach arena|random name button not found|App-generated random name was empty|Could not create a QA fighter from app-generated names/i.test(message)) {
+    return ABORT_REASON.CHARACTER_BOOTSTRAP
+  }
+  return null
+}
+
+function persistAbortedRun(runKey, runRecord, reason) {
+  const state = loadState()
+  const nextState = {
+    ...state,
+    run: runKey,
+    last_abort_at: new Date().toISOString(),
+    last_abort_reason: reason,
+    last_abort_character: runRecord.character ?? state.character ?? null,
+    exhausted: state.run === runKey ? state.exhausted === true : false,
+  }
+
+  if (reason === ABORT_REASON.CHARACTER_BOOTSTRAP) {
+    nextState.character = null
+    nextState.character_type = null
+    nextState.exhausted = false
+    nextState.persistent_reset_ready = true
+    if (activeFleetMember?.name && nextState.fleet && nextState.fleet[activeFleetMember.name]) {
+      nextState.fleet = {
+        ...nextState.fleet,
+        [activeFleetMember.name]: {
+          ...nextState.fleet[activeFleetMember.name],
+          character: null,
+          exhausted: false,
+          last_run_failed: true,
+          last_abort_reason: reason,
+          last_abort_at: nextState.last_abort_at,
+        },
+      }
+    }
+  }
+
+  saveState(nextState)
+}
+
 async function isTabLocked(tabLocator) {
   const tab = tabLocator.first()
   if (await tab.isDisabled().catch(() => false)) return true
@@ -471,6 +519,11 @@ async function createCharacterWithName(page, charName) {
     }
   }
 
+  console.log(`   Persistent fighter ${charName} could not be created or reused — falling back to a fresh app-generated QA name`)
+  const fallback = await createCharacterFromAppGenerator(page)
+  if (fallback.outcome === 'created') {
+    return fallback
+  }
   throw new Error(`Persistent fighter ${charName} could not be created or reused`)
 }
 
@@ -3591,6 +3644,8 @@ async function run() {
     ui_feature_checks: null,
     errors: [],
     load_times_ms: {},
+    aborted: false,
+    abort_reason: null,
   }
 
   try {
@@ -4102,6 +4157,9 @@ async function run() {
     console.error(`   Stack: ${err.stack}`)
     runRecord.errors.push(err.message)
     runRecord.error_patterns = classifyQaRunErrors(runRecord)
+    const abortReason = config.abortOnInfraError ? normalizeAbortReason(err) : null
+    runRecord.aborted = abortReason !== null
+    runRecord.abort_reason = abortReason
 
     if (typeof page !== 'undefined' && page) {
       const errorScreenshot = join(SCREENSHOTS_DIR, `${runKey}-error.png`)
@@ -4109,13 +4167,22 @@ async function run() {
       console.log(`   Screenshot saved: ${errorScreenshot}`)
     }
 
-    try {
-      const stats = loadStats()
-      stats.push(runRecord)
-      saveStats(stats)
-      console.log(`✅ Error stats saved (run #${stats.length})`)
-    } catch (saveErr) {
-      console.error(`❌ Could not save error stats: ${saveErr.message}`)
+    if (runRecord.aborted) {
+      try {
+        persistAbortedRun(runKey, runRecord, abortReason)
+        console.log(`⚠️ Aborted run not persisted to stats (${abortReason})`)
+      } catch (persistErr) {
+        console.error(`❌ Could not persist aborted run state: ${persistErr.message}`)
+      }
+    } else {
+      try {
+        const stats = loadStats()
+        stats.push(runRecord)
+        saveStats(stats)
+        console.log(`✅ Error stats saved (run #${stats.length})`)
+      } catch (saveErr) {
+        console.error(`❌ Could not save error stats: ${saveErr.message}`)
+      }
     }
   } finally {
     await browser.close()
