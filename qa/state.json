@@ -2,13 +2,13 @@
   "run": "2026-12-03",
   "character": "QA-MID",
   "exhausted": false,
-  "updated_at": "2026-12-03T05:04:00.689Z",
+  "updated_at": "2026-12-03T08:03:34.797Z",
   "source": "reused",
   "character_type": "persistent",
   "persistent_generation": 0,
   "persistent_created_at": "2026-12-02T14:01:44.422Z",
   "persistent_reset_ready": false,
-  "pvp_since_last_pve": 1,
+  "pvp_since_last_pve": 2,
   "generation": 0,
   "created_at": "2026-12-02T14:01:44.422Z",
   "fleet": {
@@ -35,7 +35,7 @@
       "generation": 0,
       "created_at": "2026-12-02T14:01:44.422Z",
       "level": 18,
-      "last_run": "2026-12-03T05:04:08.289Z",
+      "last_run": "2026-12-03T08:03:42.542Z",
       "exhausted": false,
       "last_run_failed": false
     }
