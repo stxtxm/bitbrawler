@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:26:18Z",
+  "last_session": "2026-12-03T20:47:12Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 1345,
@@ -17,6 +17,18 @@
     "created": "2026-12-03T20:26:18Z",
     "note": "#1463 dispatché quand #1462 fermé (depends-on: #1462)"
   },
+  "campaign_1125": {
+    "parent_issue": 1125,
+    "title": "Return Ritual — rituel de retour offline (v1)",
+    "sub_issues": [1574, 1581, 1582],
+    "level_0_dispatched": true,
+    "level_0_sub_issue": 1574,
+    "level_1_sub_issue": 1581,
+    "level_2_sub_issue": 1582,
+    "dispatch_run": 47199624545,
+    "created": "2026-12-03T20:47:12Z",
+    "note": "#1581 dispatché quand #1574 fermé; #1582 quand #1581 fermé. Cap 8h = fenêtre racontée uniquement (économie inchangée)."
+  },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
     "Chaque sub-issue doit être 1-2 fichiers max",
@@ -30,6 +42,24 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:47:12Z",
+      "parent_issue": 1125,
+      "title": "Return Ritual — rituel de retour offline (v1)",
+      "sub_issues_created": [1574, 1581, 1582],
+      "sub_issues_dispatched": [1574],
+      "lessons_learned": [
+        "Anti-duplication confirmée: label campaign-1125 préexistant (run interrompu) mais 0 issue → campagne légitime; vérifier les ISSUES, pas seulement le label",
+        "Numérotation GitHub non contiguë sous créations concurrentes: #1574 puis #1581/#1582 — ne pas coder les numéros de dépendance à l'avance, lire le retour de gh issue create avant d'écrire les bodies suivants",
+        "L'offline 'WELCOME BACK' existe déjà dans IdleRunnerScene.tsx via offlineGains de useIdleCombat (>30s): la campagne doit ENRICHIR ce surface, pas créer un second popup ni un second appel /api/idle-processor",
+        "Cap 8h de la proposition = fenêtre racontée, pas cap de gains: modifier IDLE_CONFIG.MAX_OFFLINE_HOURS (24h) ou api/idle-processor casserait l'économie et xpCurveSync/idleVolumeBudget tests",
+        "Parent 'validation humaine requise' planifié normalement: /oc dans les sous-issues, validation sur la PR majeure (needs-human/human-approved)"
+      ],
+      "issues_encountered": [
+        "gh issue edit --add-assignee github-actions échoue (App installation token) — non bloquant, workflow_dispatch suffit"
+      ],
+      "lesson": "Campagne 1125 planifiée: #1574 Level 0 dispatché (run 47199624545), #1581 attend #1574, #1582 attend #1574+#1581."
+    },
     {
       "session": "2026-12-03T20:26:18Z",
       "parent_issue": 1345,

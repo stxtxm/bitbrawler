@@ -1,7 +1,17 @@
 {
   "version": 1,
-  "last_updated": "2026-12-03T20:26:18Z",
+  "last_updated": "2026-12-03T20:47:12Z",
   "active_campaigns": [
+    {
+      "parent_issue": 1125,
+      "title": "Return Ritual — rituel de retour offline (v1)",
+      "sub_issues": [1574, 1581, 1582],
+      "level_0_dispatched": true,
+      "level_0_sub_issues": [1574],
+      "level_1_sub_issues": [1581],
+      "level_2_sub_issues": [1582],
+      "created": "2026-12-03T20:47:12Z"
+    },
     {
       "parent_issue": 1345,
       "title": "Comeback Visibility — rendre visible le moteur Lose-Forward livré",
