@@ -513,7 +513,14 @@ export function resolveShopCohort(cohorts, level, explicitName = null, fleetMemb
   }
   if (typeof fleetMember === 'string' && fleetMember.length > 0) {
     const byMember = cohorts.find((cohort) => cohort && cohort.name === fleetMember)
-    if (byMember) return byMember
+    if (byMember) {
+      const hasLevel = typeof level === 'number' && Number.isFinite(level)
+      if (hasLevel) {
+        const min = typeof byMember.minLevel === 'number' ? byMember.minLevel : 0
+        const max = typeof byMember.maxLevel === 'number' ? byMember.maxLevel : Number.MAX_SAFE_INTEGER
+        if (level >= min && level <= max) return byMember
+      }
+    }
   }
   if (typeof level !== 'number' || !Number.isFinite(level)) return null
   const band = cohorts.find((cohort) => {

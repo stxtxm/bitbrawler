@@ -342,36 +342,33 @@ describe('QA Bot Fight Type Decision', () => {
     })
   })
 
-  describe('qa-bot.config cohort budgets (#1308, #1310)', () => {
+  describe('qa-bot.config cohort budgets (#1469)', () => {
     const budgetFor = (name: string): number | undefined =>
       qaBotConfig.cohorts.find(c => c.name === name)?.essenceBudget
-    const maxOfferPrice = Math.max(...SHOP_OFFERS.map(offer => offer.price))
 
-    it('caps QA-MID at 40 so the ceiling can bite on the median offer', () => {
-      // 150 was above the profile's average essence (72) and the offer set, so
-      // budget_limited_runs stayed at 0 over 927 runs and the rate measured
-      // hoarding instead of price.
-      expect(budgetFor('QA-MID')).toBe(40)
+    it('sets QA-FRESH budget to 30 to cross the cheapest offer price point', () => {
+      expect(budgetFor('QA-FRESH')).toBe(30)
     })
 
-    it('caps QA-END at 60, below the most expensive offer, so the ceiling can bite', () => {
-      // 120 was above the priciest offer (88), so budget_limited could never
-      // trigger for the end-game cohort.
-      expect(budgetFor('QA-END')).toBe(60)
+    it('sets QA-MID budget to 58 to cross 30, 50 and 58 offer price points', () => {
+      expect(budgetFor('QA-MID')).toBe(58)
     })
 
-    it('leaves QA-FRESH at 50 until the early-game essence fix (#1301)', () => {
-      expect(budgetFor('QA-FRESH')).toBe(50)
+    it('sets QA-END budget to 90 to enable all offers including 88', () => {
+      expect(budgetFor('QA-END')).toBe(90)
     })
 
-    it('gives the end-game cohort more headroom than the mid-game one', () => {
-      expect(budgetFor('QA-MID')).toBeLessThan(budgetFor('QA-END') as number)
-    })
+    it('creates a budget ladder that crosses SHOP_OFFERS price points', () => {
+      const offerPrices = SHOP_OFFERS.map(offer => offer.price).sort((a, b) => a - b)
+      const fresh = budgetFor('QA-FRESH') as number
+      const mid = budgetFor('QA-MID') as number
+      const end = budgetFor('QA-END') as number
 
-    it('keeps every cohort budget below the priciest offer so budget_limited can trigger', () => {
-      for (const cohort of qaBotConfig.cohorts) {
-        expect(cohort.essenceBudget).toBeLessThan(maxOfferPrice)
-      }
+      expect(fresh).toBeGreaterThanOrEqual(offerPrices[0])
+      expect(mid).toBeGreaterThanOrEqual(58)
+      expect(end).toBeGreaterThanOrEqual(Math.max(...offerPrices))
+      expect(fresh).toBeLessThan(mid)
+      expect(mid).toBeLessThan(end)
     })
 
     it('defines one budget per cohort with no missing value', () => {
