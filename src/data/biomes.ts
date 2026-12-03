@@ -45,6 +45,11 @@ function getFrostpeakKills(character: Character): number {
   );
 }
 
+function getEclipseWardenKills(character: Character): number {
+  const anyChar = character as any;
+  return anyChar.bossProgresses?.eclipse_warden?.totalKills ?? 0;
+}
+
 export const BIOMES: BiomeDef[] = [
   {
     id: 'plains',
@@ -78,8 +83,7 @@ export const BIOMES: BiomeDef[] = [
   {
     id: 'eclipse',
     label: 'Eclipse',
-    // Préparé : débloqué par le prochain boss endgame. Inaccessible pour l'instant.
-    unlockAt: () => false,
+    unlockAt: (character) => getEclipseWardenKills(character) > 0,
     monsterPool: ECLIPSE_MONSTER_POOL,
     rewardMultiplier: 1.7,
   },
