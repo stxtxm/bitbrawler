@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:45:00Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 605,
@@ -88,9 +88,26 @@
       ],
       "issues_encountered": [
         "gh label create campaign-476 a dû utiliser --force car label déjà existant dans l'API",
-        "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
+        "gh workflow run a rejeté 'agent' comme input — a utilisé uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:45:00Z",
+      "parent_issue": 1282,
+      "title": "Proposition: Telegram Mini App — packager Bitbrawler en TMA",
+      "sub_issues_created": [1514, 1515, 1516, 1519],
+      "sub_issues_dispatched": [1514, 1515, 1516, 1519],
+      "lessons_learned": [
+        "Vérifier impérativement l'existence de labels campaign-N + sub-issue avant création (anti-duplication)",
+        "Si sous-issues existent déjà → poster progression uniquement, ne jamais réinventer",
+        "Le graphique de dépendances doit être validé avant dispatch Level 0",
+        "Les dépendances cross-sous-issues (#1519 → #1514, #1515, #1517) doivent être suivies"
+      ],
+      "issues_encountered": [
+        "4 sous-issues existaient déjà pour campaign-1282 → plan de progression seulement, pas de nouvelle création"
+      ],
+      "lesson": "Anti-duplication fonctionne : 4 sub-issues existants #1514-#1515-#1516-#1519, pas de création nouvelle."
     }
   ]
 }
