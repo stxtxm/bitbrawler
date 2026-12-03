@@ -1,15 +1,12 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:30:00Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 605,
     "title": "QA bot PvE timeout fix",
-    "sub_issues": [
-      608,
-      609
-    ],
+    "sub_issues": [608, 609],
     "level_0_dispatched": true,
     "level_0_sub_issue": 608,
     "level_1_sub_issue": 609,
@@ -28,6 +25,20 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:30:00Z",
+      "parent_issue": 1442,
+      "title": "Epic Offer Ladder — 391 offres épiques affichées, 0 achetées",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Proposition majeure avec 3 options d'arbitrage: ne pas créer de sous-issues /oc avant validation humaine explicite",
+        "Anti-duplication vérifié: campaign-1442 avait 0 sous-issues; commenter le plan sur le parent est la bonne action",
+        "Signaux QA structurels (epic 0 achats, cheapest_offer_share 1.0, budget_limited_runs 0) ne doivent pas déclencher un retuning prix aveugle"
+      ],
+      "issues_encountered": [],
+      "lesson": "Poster DAG + décision requise sur le parent; attendre validation option avant création campaign."
+    },
     {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
@@ -57,38 +68,6 @@
       "issues_encountered": [
         "Issue #608 déjà label sub-issue + campagne-605 : inutile de créer campaign-608",
         "#610/#611 (plan FR) clôturés parce que redondants de #608/#609 (plan EN)"
-      ],
-      "lesson": ""
-    },
-    {
-      "session": "2026-07-09T18:30:00Z",
-      "parent_issue": 476,
-      "title": "Essence Economy & Shop Balance",
-      "sub_issues_created": [
-        478,
-        479,
-        480,
-        481,
-        482,
-        483
-      ],
-      "sub_issues_dispatched": [
-        478,
-        479,
-        480,
-        481,
-        482
-      ],
-      "lessons_learned": [
-        "Ne pas utiliser 'agent' comme paramètre — le workflow opencode.yml utilise 'mode'",
-        "Vérifier les labels existants avant création car des conflits peuvent arriver",
-        "Issue #472 couvre Phase 1 partiellement — créer nos propres sub-issues QA est plus fiable",
-        "L'Option C (Prestige) dépend de #321 et #309 — cross-campaign blocker",
-        "La Phase 2 (#483) nécessite 7 jours de données après merge de #478+#479"
-      ],
-      "issues_encountered": [
-        "gh label create campaign-476 a dû utiliser --force car label déjà existant dans l'API",
-        "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
     }
