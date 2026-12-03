@@ -33,7 +33,7 @@ vi.mock('../../utils/lootboxUtils', () => ({
 import { findOpponent } from '../../utils/matchmakingUtils';
 import { canRollLootbox, rollLootbox } from '../../utils/lootboxUtils';
 import { ESSENCE_YIELD } from '../../data/forgeConstants';
-import { getBurstBonusKey } from '../../data/liveOps';
+import { getBurstBonusKey, getMiddayRefillKey } from '../../data/liveOps';
 import { GAME_RULES } from '../../config/gameRules';
 import { getDailyResetKey } from '../../utils/dailyReset';
 import { getLuckAllocationCap } from '../../utils/statUtils';
@@ -1237,9 +1237,12 @@ describe('GameContext burst bonus matchmaking', () => {
     setupBurstMocks(burstChar);
 
     const bonusKey = getBurstBonusKey(new Date());
-    (localStorage.getItem as any).mockImplementation((key: string) =>
-      key === bonusKey ? '1' : JSON.stringify(burstChar)
-    );
+    const middayKey = getMiddayRefillKey(new Date());
+    (localStorage.getItem as any).mockImplementation((key: string) => {
+      if (key === bonusKey) return '1';
+      if (key === middayKey) return '2';
+      return JSON.stringify(burstChar);
+    });
 
     const opponent: Character = { ...burstChar, name: 'Opp', id: 'opp-burst-2' };
     (findOpponent as any).mockResolvedValue({

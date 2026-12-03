@@ -22,7 +22,7 @@ import {
   setBossProgressForId,
 } from '../utils/bossUtils';
 import { ABYSSAL_BOSS_ID, BOSS_ID, BossId } from '../data/bossAssets';
-import { getEffectiveFightsLeft } from '../data/liveOps';
+import { getEffectiveFightsLeft, getMiddayRefillRemaining, isBurstActive, isBurstBonusUsed, markMiddayRefillUsed, unmarkMiddayRefillUsed } from '../data/liveOps';
 import { toFiniteTimestamp } from '../utils/timestampUtils';
 import {
   convertFromSupabase,
@@ -1195,9 +1195,16 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   const startMatchmakingForPlayer = useCallback(async (): Promise<MatchmakingResult | null> => {
     if (!activeCharacter?.id) return null;
-    if (getEffectiveFightsLeft(activeCharacter.fightsLeft) <= 0) return null;
-    const bonusFightReserved = (activeCharacter.fightsLeft || 0) === 0
-      && getEffectiveFightsLeft(activeCharacter.fightsLeft) > 0;
+    const baseFightsLeft = activeCharacter.fightsLeft || 0;
+    if (getEffectiveFightsLeft(baseFightsLeft) <= 0) return null;
+    const burstBonusAvailable = isBurstActive() && !isBurstBonusUsed();
+    const middayBonusRemaining = getMiddayRefillRemaining();
+    const bonusFightReserved = baseFightsLeft === 0 && (burstBonusAvailable || middayBonusRemaining > 0);
+    const reservedBonusType: PendingFight['bonusFight'] | undefined = !bonusFightReserved
+      ? undefined
+      : burstBonusAvailable
+        ? 'burst'
+        : 'midday';
     if (activeCharacter.pendingFight) {
       throw new Error('Match already in progress.');
     }
@@ -1205,14 +1212,19 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     await syncIdleBeforeAction();
     initiatedMatchmakingRef.current = true;
 
+    if (reservedBonusType === 'midday') {
+      markMiddayRefillUsed();
+    }
+
     const pending: PendingFight = {
       status: 'searching',
-      startedAt: Date.now()
+      startedAt: Date.now(),
+      ...(reservedBonusType ? { bonusFight: reservedBonusType } : {})
     };
 
     const reservedChar = normalizeCharacter({
       ...activeCharacter,
-      fightsLeft: Math.max(0, (activeCharacter.fightsLeft || 0) - 1),
+      fightsLeft: Math.max(0, baseFightsLeft - 1),
       pendingFight: pending
     });
 
@@ -1227,6 +1239,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         .eq('id', activeCharacter.id!);
        persistCharacter(reservedChar);
      } catch (error: any) {
+       if (reservedBonusType === 'midday') {
+         unmarkMiddayRefillUsed();
+       }
        handleDbError(error, 'matchmaking-start');
        initiatedMatchmakingRef.current = false;
        throw new Error('Connection error - matchmaking not saved.');
@@ -1234,6 +1249,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     const match = await findOpponent(reservedChar);
     if (!match) {
+      if (reservedBonusType === 'midday') {
+        unmarkMiddayRefillUsed();
+      }
       const refundedChar = normalizeCharacter({
         ...reservedChar,
         fightsLeft: bonusFightReserved
@@ -1264,7 +1282,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       status: 'matched',
       startedAt: pending.startedAt,
       opponent: buildPendingOpponent(match.opponent),
-      matchType: match.matchType
+      matchType: match.matchType,
+      ...(reservedBonusType ? { bonusFight: reservedBonusType } : {})
     };
 
     const matchedChar = normalizeCharacter({
@@ -1305,9 +1324,12 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       if (pending.status === 'searching') {
         const match = await findOpponent(character);
         if (!match) {
+          if (pending.bonusFight === 'midday') {
+            unmarkMiddayRefillUsed();
+          }
           const refundedChar = normalizeCharacter({
             ...character,
-            fightsLeft: (character.fightsLeft || 0) + 1,
+            fightsLeft: pending.bonusFight ? (character.fightsLeft || 0) : (character.fightsLeft || 0) + 1,
             pendingFight: undefined
           });
            await supabase
@@ -1326,7 +1348,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           status: 'matched',
           startedAt: pending.startedAt,
           opponent: buildPendingOpponent(match.opponent),
-          matchType: match.matchType
+          matchType: match.matchType,
+          ...(pending.bonusFight ? { bonusFight: pending.bonusFight } : {})
         };
 
         const matchedChar = normalizeCharacter({
