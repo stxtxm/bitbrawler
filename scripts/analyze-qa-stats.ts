@@ -431,6 +431,27 @@ interface DataFreshness {
   stale: boolean
 }
 
+interface ErrorRunsBreakdown {
+  total: number
+  by_category: Record<string, number>
+}
+
+interface MetricConfidence {
+  value: number | null
+  n: number
+  confidence: string
+}
+
+interface DataQuality {
+  error_runs: ErrorRunsBreakdown
+  confidence: {
+    win_rate: MetricConfidence
+    boss_win_rate: MetricConfidence
+    pve_win_rate: MetricConfidence
+    idle_win_rate: MetricConfidence
+  }
+}
+
 interface ProgressionCurveSummary {
   runs_with_data: number
   avg_level: number
@@ -520,6 +541,7 @@ export interface AnalysisReport {
   error_patterns_distribution: Record<string, number>  // #1387 Phase 2.1 : crash-pattern counts across runs
   balance_dashboard: BalanceDashboard  // #1387 Phase 3: win rates by level, loot rates, rebalance signals
   data_freshness: DataFreshness
+  data_quality: DataQuality
   recent_fight_coverage: number
   combat_yield: CombatYield
   win_rate_ci95: number | null
@@ -711,6 +733,103 @@ function computeDataFreshness(stats: RunRecord[]): DataFreshness {
     trailing_error_runs,
     trailing_empty_runs,
     stale: trailing_error_runs + trailing_empty_runs >= FRESHNESS_STALE_RUNS,
+  }
+}
+
+function computeErrorRunsBreakdown(stats: RunRecord[]): ErrorRunsBreakdown {
+  const byCategory: Record<string, number> = {
+    timeout: 0,
+    selector_miss: 0,
+    navigation: 0,
+  }
+  for (const r of stats) {
+    if (!isErrorRun(r)) continue
+    const errors = Array.isArray(r.errors) ? r.errors : []
+    let matchedTimeout = false
+    let matchedSelector = false
+    let matchedNavigation = false
+    for (const err of errors) {
+      const text = String(err ?? '')
+      if (/timeout|timed out/i.test(text)) matchedTimeout = true
+      if (/selector|locator|waitFor/i.test(text)) matchedSelector = true
+      if (/navigation|navigate|net::ERR_|ECONNREFUSED|fetch failed|ECONNRESET|socket hang up|connection/i.test(text)) matchedNavigation = true
+    }
+    if (matchedTimeout) byCategory.timeout += 1
+    if (matchedSelector) byCategory.selector_miss += 1
+    if (matchedNavigation) byCategory.navigation += 1
+  }
+  return {
+    total: stats.filter(isErrorRun).length,
+    by_category: byCategory,
+  }
+}
+
+function computeMetricConfidence(
+  value: number | null,
+  n: number,
+  dataFreshness: DataFreshness,
+  lastDataAt: string | null,
+  now: Date,
+): MetricConfidence {
+  if (value === null || n <= 0) {
+    return { value, n, confidence: 'low — no data' }
+  }
+  const reasons: string[] = []
+  let score = 2
+  if (dataFreshness.stale) {
+    score -= 1
+    reasons.push('stale window')
+  }
+  if (n < 10) {
+    score -= 2
+    reasons.push(`n=${n}`)
+  } else if (n < 30) {
+    score -= 1
+    reasons.push(`n=${n}`)
+  }
+  if (lastDataAt) {
+    const ageMs = now.getTime() - Date.parse(lastDataAt)
+    if (Number.isFinite(ageMs)) {
+      const ageDays = Math.floor(ageMs / (24 * 60 * 60 * 1000))
+      const ageWeeks = Math.floor(ageDays / 7)
+      if (ageWeeks >= 3) {
+        score -= 2
+        reasons.push(`${ageWeeks} wks since last fresh`)
+      } else if (ageWeeks >= 1) {
+        score -= 1
+        reasons.push(`${ageWeeks} wk since last fresh`)
+      }
+    }
+  }
+  const level = score <= 0 ? 'low' : score === 1 ? 'medium' : 'high'
+  const reason = reasons.length > 0 ? `${level} — ${reasons.join(', ')}` : level
+  return { value, n, confidence: reason }
+}
+
+function computeDataQuality(
+  stats: RunRecord[],
+  dataFreshness: DataFreshness,
+  winRate: number,
+  totalFights: number,
+  pveAnalysis: PveAnalysis | null,
+  fightTypeBreakdown: AnalysisReport['fight_type_breakdown'],
+  now: Date,
+): DataQuality {
+  const bossWinRate = pveAnalysis?.boss_win_rate ?? null
+  const bossN = pveAnalysis?.boss_fights ?? 0
+  const bossLast = pveAnalysis?.boss_last_fight_at ?? null
+  const pveWinRate = pveAnalysis ? pveAnalysis.win_rate : null
+  const pveN = pveAnalysis?.total_fights ?? 0
+  const idleWinRate = fightTypeBreakdown.idle_win_rate
+  const idleN = fightTypeBreakdown.idle_fights
+  return {
+    error_runs: computeErrorRunsBreakdown(stats),
+    confidence: {
+      win_rate: computeMetricConfidence(winRate, totalFights, dataFreshness, dataFreshness.last_valid_run_at, now),
+      boss_win_rate: computeMetricConfidence(bossWinRate, bossN, dataFreshness, bossLast, now),
+      pve_win_rate: computeMetricConfidence(pveWinRate, pveN, dataFreshness, dataFreshness.last_valid_run_at, now),
+      idle_win_rate: computeMetricConfidence(idleWinRate, idleN, dataFreshness, dataFreshness.last_valid_run_at, now),
+    },
   }
 }
 
@@ -2470,6 +2589,16 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     }
   }
 
+  const dataQuality = computeDataQuality(
+    stats,
+    data_freshness,
+    winRate,
+    allFights.length,
+    pveAnalysis,
+    fightTypeBreakdown,
+    new Date(now),
+  )
+
   return {
     generated_at: now,
     cohort_contract: {
@@ -2487,6 +2616,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     error_patterns_distribution: errorPatternsDist,
     balance_dashboard: balanceDashboard,
     data_freshness,
+    data_quality: dataQuality,
     recent_fight_coverage,
     combat_yield,
     win_rate_ci95,

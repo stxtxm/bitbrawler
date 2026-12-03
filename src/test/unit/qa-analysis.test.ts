@@ -6910,3 +6910,83 @@ describe('character_build_valid (#1432)', () => {
     expect(report.invalid_build_runs).toBe(0)
   })
 })
+
+describe('QA Data Quality block (#1477)', () => {
+  function makeDataQualityRun(overrides: Partial<QARunRecord> = {}): QARunRecord {
+    return {
+      run: 'dq-run',
+      character: 'QA-DQ',
+      timestamp: '2026-12-03T00:00:00Z',
+      date: '2026-12-03T00:00:00Z',
+      initial_level: 5,
+      initial_stats: { luck: 0, str: 10, dex: 10, int: 10, vit: 10 },
+      final_stats: { level: 5, xp: 0, wins: 1, losses: 0 },
+      fights: [{ result: 'victory', xp: 10, fight_duration_ms: 1000 }],
+      errors: [],
+      ...overrides,
+    } as unknown as QARunRecord
+  }
+
+  it('ajoute data_quality avec error_runs par catégorie et confidence par métrique', () => {
+    const report = analyze([
+      makeDataQualityRun({
+        run: 'ok',
+        fights: [
+          { result: 'victory', xp: 10, fight_duration_ms: 1000, fight_type: 'pvp' },
+          { result: 'defeat', xp: 5, fight_duration_ms: 1000, fight_type: 'pve' },
+          { result: 'victory', xp: 8, fight_duration_ms: 1000, fight_type: 'boss', monster_name: 'VOID TITAN' },
+        ],
+      }),
+      makeDataQualityRun({
+        run: 'timeout',
+        fights: [],
+        errors: ['Request timed out after 30000ms'],
+      }),
+      makeDataQualityRun({
+        run: 'selector',
+        fights: [],
+        errors: ['locator.click: selector ".shop" not found'],
+      }),
+      makeDataQualityRun({
+        run: 'navigation',
+        fights: [],
+        errors: ['net::ERR_CONNECTION_REFUSED during navigation'],
+      }),
+    ])
+
+    expect(report.data_quality.error_runs.total).toBe(3)
+    expect(report.data_quality.error_runs.by_category.timeout).toBe(1)
+    expect(report.data_quality.error_runs.by_category.selector_miss).toBe(1)
+    expect(report.data_quality.error_runs.by_category.navigation).toBe(1)
+    expect(report.data_quality.confidence.win_rate.n).toBe(3)
+    expect(report.data_quality.confidence.boss_win_rate.n).toBe(1)
+    expect(report.data_quality.confidence.pve_win_rate.n).toBe(1)
+    expect(report.data_quality.confidence.win_rate).toHaveProperty('value')
+    expect(report.data_quality.confidence.win_rate).toHaveProperty('confidence')
+  })
+
+  it('marque boss_win_rate low quand la fenêtre est stale et la donnée boss ancienne', () => {
+    const runs: QARunRecord[] = []
+    runs.push(makeDataQualityRun({
+      run: 'boss-old',
+      date: '2026-01-01T00:00:00Z',
+      fights: [{ result: 'defeat', xp: 0, fight_duration_ms: 1000, fight_type: 'boss', monster_name: 'VOID TITAN' }],
+    }))
+    for (let i = 0; i < 10; i++) {
+      runs.push(makeDataQualityRun({
+        run: `empty-${i}`,
+        date: `2026-12-03T00:${String(i).padStart(2, '0')}:00Z`,
+        fights: [],
+        errors: [],
+      }))
+    }
+
+    const report = analyze(runs)
+
+    expect(report.data_freshness.stale).toBe(true)
+    expect(report.data_quality.confidence.boss_win_rate.value).toBe(0)
+    expect(report.data_quality.confidence.boss_win_rate.n).toBe(1)
+    expect(report.data_quality.confidence.boss_win_rate.confidence).toContain('low')
+    expect(report.data_quality.confidence.boss_win_rate.confidence).toMatch(/stale|wks since last fresh|n=1/)
+  })
+})
