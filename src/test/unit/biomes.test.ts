@@ -169,8 +169,8 @@ describe('biome unlock and selection', () => {
     expect(getUnlockedBiomes(withKill).map((b) => b.id)).toContain('abyssal');
   });
 
-  it('keeps eclipse prepared but locked (future endgame boss)', () => {
-    const character = makeCharacter({
+  it('unlocks eclipse only after Eclipse Warden is defeated', () => {
+    const before = makeCharacter({
       level: 99,
       bossProgress: makeBossProgress(5),
       bossProgresses: {
@@ -178,7 +178,20 @@ describe('biome unlock and selection', () => {
         abyssal_monarch: { ...makeBossProgress(3), bossId: 'abyssal_monarch' },
       } as any,
     } as any);
-    expect(getUnlockedBiomes(character).map((b) => b.id)).not.toContain('eclipse');
+    expect(getUnlockedBiomes(before).map((b) => b.id)).not.toContain('eclipse');
+    expect(getBiomeForCharacter(before).id).not.toBe('eclipse');
+
+    const after = makeCharacter({
+      level: 99,
+      bossProgress: makeBossProgress(5),
+      bossProgresses: {
+        stone_colossus: { ...makeBossProgress(1), bossId: 'stone_colossus' },
+        abyssal_monarch: { ...makeBossProgress(3), bossId: 'abyssal_monarch' },
+        eclipse_warden: { ...makeBossProgress(1), bossId: 'eclipse_warden' },
+      } as any,
+    } as any);
+    expect(getUnlockedBiomes(after).map((b) => b.id)).toContain('eclipse');
+    expect(getBiomeForCharacter(after).id).toBe('eclipse');
   });
 
   it('defaults to highest unlocked biome but allows selecting an unlocked one', () => {
