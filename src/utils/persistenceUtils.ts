@@ -78,7 +78,7 @@ export const normalizeCharacter = (character: Character): Character => {
     achievementXpBonus: character.achievementXpBonus ?? 0,
     achievementEssenceBonus: character.achievementEssenceBonus ?? 0,
     achievementCosmetics: character.achievementCosmetics ?? [],
-    companion: normalizeCompanion((character as any).companion),
+    companion: normalizeCompanion(character.companion),
     bossProgress: character.bossProgress ? {
       ...character.bossProgress,
       pityStacks: character.bossProgress.pityStacks ?? 0,
