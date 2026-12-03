@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:30:11.207785+00:00",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 605,
@@ -16,47 +16,47 @@
     "created": "2026-08-03T00:00:00Z"
   },
   "known_limitations": [
-    "Ne jamais créer de sub-issue qui modifie .github/workflows/",
-    "Chaque sub-issue doit être 1-2 fichiers max",
-    "Le body de chaque sub-issue DOIT contenir /oc pour être dispatché",
+    "Ne jamais cr\u00e9er de sub-issue qui modifie .github/workflows/",
+    "Chaque sub-issue doit \u00eatre 1-2 fichiers max",
+    "Le body de chaque sub-issue DOIT contenir /oc pour \u00eatre dispatch\u00e9",
     "Le body de chaque sub-issue DOIT mentionner depends-on: #N quand pertinent",
-    "Ne pas créer de sub-issue si le parent peut être fait en 1 shot",
+    "Ne pas cr\u00e9er de sub-issue si le parent peut \u00eatre fait en 1 shot",
     "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue"
   ],
   "dag_patterns": {
-    "linear_chain": "Sub-issue 1 (no deps) → Sub-issue 2 (depends-on #1) → Sub-issue 3 (depends-on #2)",
-    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
+    "linear_chain": "Sub-issue 1 (no deps) \u2192 Sub-issue 2 (depends-on #1) \u2192 Sub-issue 3 (depends-on #2)",
+    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) \u2192 Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
     {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
+      "title": "QA data contract \u2014 character_build_valid et exclusion des builds invalides",
       "sub_issues_created": [],
       "sub_issues_dispatched": [],
       "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
+        "Avant toute d\u00e9composition, v\u00e9rifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas d\u00e9j\u00e0 atomique (1-2 fichiers, 1 responsabilit\u00e9)",
+        "Une issue d\u00e9j\u00e0 sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nich\u00e9e campaign-1432 sauf besoin r\u00e9el de sous-t\u00e2ches",
+        "V\u00e9rifier l'\u00e9tat r\u00e9el des d\u00e9pendances d\u00e9clar\u00e9es: #1431 \u00e9tait CLOSED, pas un bloqueur actif"
       ],
       "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
+      "lesson": "Pas de sous-issue cr\u00e9\u00e9e: scope atomique + 0 label campaign-1432 existant."
     },
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
-      "title": "QA bot PvE timeout fix — detectPveResult helper",
+      "title": "QA bot PvE timeout fix \u2014 detectPveResult helper",
       "sub_issues_created": [],
       "sub_issues_dispatched": [],
       "lessons_learned": [
-        "AVANT de créer des sub-issues, toujours vérifier si #N est déjà marqué sub-issue + campaign-X (labels) — ne PAS re-décomposer une feuille",
-        "Un parent peut avoir DEUX plans commentés sur la même campagne (#608/#609 EN et #610/#611 FR) → détecter les doublons et traiter le chemin non-encore-fait",
-        "Si un sous-issue Level 0 a déjà sa branche feat/auto-N en vol, ne pas re-dispatching ni re-créer de campagne-nichée",
-        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nichée campaign-N → violation ≤2 fichiers"
+        "AVANT de cr\u00e9er des sub-issues, toujours v\u00e9rifier si #N est d\u00e9j\u00e0 marqu\u00e9 sub-issue + campaign-X (labels) \u2014 ne PAS re-d\u00e9composer une feuille",
+        "Un parent peut avoir DEUX plans comment\u00e9s sur la m\u00eame campagne (#608/#609 EN et #610/#611 FR) \u2192 d\u00e9tecter les doublons et traiter le chemin non-encore-fait",
+        "Si un sous-issue Level 0 a d\u00e9j\u00e0 sa branche feat/auto-N en vol, ne pas re-dispatching ni re-cr\u00e9er de campagne-nich\u00e9e",
+        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nich\u00e9e campaign-N \u2192 violation \u22642 fichiers"
       ],
       "issues_encountered": [
-        "Issue #608 déjà label sub-issue + campagne-605 : inutile de créer campaign-608",
-        "#610/#611 (plan FR) clôturés parce que redondants de #608/#609 (plan EN)"
+        "Issue #608 d\u00e9j\u00e0 label sub-issue + campagne-605 : inutile de cr\u00e9er campaign-608",
+        "#610/#611 (plan FR) cl\u00f4tur\u00e9s parce que redondants de #608/#609 (plan EN)"
       ],
       "lesson": ""
     },
@@ -80,17 +80,33 @@
         482
       ],
       "lessons_learned": [
-        "Ne pas utiliser 'agent' comme paramètre — le workflow opencode.yml utilise 'mode'",
-        "Vérifier les labels existants avant création car des conflits peuvent arriver",
-        "Issue #472 couvre Phase 1 partiellement — créer nos propres sub-issues QA est plus fiable",
-        "L'Option C (Prestige) dépend de #321 et #309 — cross-campaign blocker",
-        "La Phase 2 (#483) nécessite 7 jours de données après merge de #478+#479"
+        "Ne pas utiliser 'agent' comme param\u00e8tre \u2014 le workflow opencode.yml utilise 'mode'",
+        "V\u00e9rifier les labels existants avant cr\u00e9ation car des conflits peuvent arriver",
+        "Issue #472 couvre Phase 1 partiellement \u2014 cr\u00e9er nos propres sub-issues QA est plus fiable",
+        "L'Option C (Prestige) d\u00e9pend de #321 et #309 \u2014 cross-campaign blocker",
+        "La Phase 2 (#483) n\u00e9cessite 7 jours de donn\u00e9es apr\u00e8s merge de #478+#479"
       ],
       "issues_encountered": [
-        "gh label create campaign-476 a dû utiliser --force car label déjà existant dans l'API",
-        "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
+        "gh label create campaign-476 a d\u00fb utiliser --force car label d\u00e9j\u00e0 existant dans l'API",
+        "gh workflow run a rejet\u00e9 'agent' comme input \u2014 a d\u00fb utiliser uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:30:11.207785+00:00",
+      "parent_issue": 1313,
+      "title": "Session Wrap \u2014 campaign-1313 already has sub-issues (anti-duplication)",
+      "sub_issues_created": [],
+      "lessons_learned": [
+        "Ne jamais cr\u00e9er de sous-issues si campaign-N en poss\u00e8de d\u00e9j\u00e0 (ouvertes ou ferm\u00e9es) \u2014 v\u00e9rifier gh issue list --label campaign-N --state all avant toute d\u00e9composition",
+        "Si des sous-issues existent d\u00e9j\u00e0, poster un rapport de progression sur le parent au lieu de recr\u00e9er",
+        "V\u00e9rifier les d\u00e9pendances d\u00e9clar\u00e9es \u2014 #1499 r\u00e9f\u00e9rence #1492 qui n'existe pas, n\u00e9cessite correction",
+        "Le DAG doit \u00eatre valid\u00e9 avant le dispatch : Level 0 ind\u00e9pendant, Level 1 d\u00e9pend de tous les Level 0"
+      ],
+      "issues_encountered": [
+        "campaign-1313 poss\u00e8de d\u00e9j\u00e0 5 sous-issues ouvertes : #1489, #1490, #1491, #1497, #1499",
+        "D\u00e9pendance erron\u00e9e dans #1499 : #1492 inexistant \u2014 doit \u00eatre retir\u00e9 du depends-on"
+      ]
     }
   ]
 }
