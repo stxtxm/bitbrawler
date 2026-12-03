@@ -1,39 +1,89 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:26:18Z",
+  "last_session": "2026-12-03T20:55:00Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 1345,
-    "title": "Comeback Visibility — rendre visible le moteur Lose-Forward livré",
+    "parent_issue": 1137,
+    "title": "Crew Raids \u2014 boss de clan 100% async",
     "sub_issues": [
-      1462,
-      1463
+      1567,
+      1568,
+      1569,
+      1570,
+      1571,
+      1575
     ],
+    "migration_issue": 1566,
     "level_0_dispatched": true,
-    "level_0_sub_issue": 1462,
-    "level_1_sub_issue": 1463,
-    "dispatch_run": 47195886861,
-    "created": "2026-12-03T20:26:18Z",
-    "note": "#1463 dispatché quand #1462 fermé (depends-on: #1462)"
+    "level_0_sub_issues": [
+      1567,
+      1568
+    ],
+    "dispatch_runs": {
+      "1567": 47199521697,
+      "1568": 47199534092
+    },
+    "created": "2026-12-03T20:50:00Z",
+    "note": "DAG: 1567+1568 -> 1569 -> 1570 -> 1571 -> 1575. Dispatcher chaque niveau quand le precedent est ferme. #1566 = migration humaine sans /oc, PAS de label campaign-1137 (sinon supervisor bloque)."
   },
   "known_limitations": [
-    "Ne jamais créer de sub-issue qui modifie .github/workflows/",
-    "Chaque sub-issue doit être 1-2 fichiers max",
-    "Le body de chaque sub-issue DOIT contenir /oc pour être dispatché",
+    "Ne jamais cr\u00e9er de sub-issue qui modifie .github/workflows/",
+    "Chaque sub-issue doit \u00eatre 1-2 fichiers max",
+    "Le body de chaque sub-issue DOIT contenir /oc pour \u00eatre dispatch\u00e9",
     "Le body de chaque sub-issue DOIT mentionner depends-on: #N quand pertinent",
-    "Ne pas créer de sub-issue si le parent peut être fait en 1 shot",
+    "Ne pas cr\u00e9er de sub-issue si le parent peut \u00eatre fait en 1 shot",
     "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue"
   ],
   "dag_patterns": {
-    "linear_chain": "Sub-issue 1 (no deps) → Sub-issue 2 (depends-on #1) → Sub-issue 3 (depends-on #2)",
-    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
+    "linear_chain": "Sub-issue 1 (no deps) \u2192 Sub-issue 2 (depends-on #1) \u2192 Sub-issue 3 (depends-on #2)",
+    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) \u2192 Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
     {
+      "session": "2026-12-03T20:55:00Z",
+      "parent_issue": 1137,
+      "title": "Crew Raids \u2014 campagne #1137d\u00e9j\u00e0 planifi\u00e9e: 6 sous-issues existants, posted progress report",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Issue #1137 poss\u00e9dait d\u00e9j\u00e0 6 sous-issues (1567-1575) avec DAG lin\u00e9aire complet \u2014 r\u00e8gle anti-duplication appliqu\u00e9e: aucune nouvelle sous-issue cr\u00e9\u00e9e, seul le rapport de progression a \u00e9t\u00e9 post\u00e9 sur le parent",
+        "Validation de la DAG : 1567 \u2192 1568 \u2192 1569 \u2192 1570 \u2192 1571 \u2192 1575 (chaque d\u00e9pendance vers le suivant)",
+        "Le parent #1137 est 'proposition majeure (validation humaine requise, pas de /oc)' \u2014 les sous-issues contiennent /oc et depends-on comme requis par la structure, la validation humaine se fait sur la PR majeure",
+        "Commentaire de progression post\u00e9 avec succ\u00e8s via `gh issue comment 1137 -F /tmp/progress_report.md`"
+      ],
+      "issues_encountered": []
+    },
+    {
+      "session": "2026-12-03T20:50:00Z",
+      "parent_issue": 1137,
+      "title": "Crew Raids \u2014 boss de clan 100% async (campagne majeure, validation humaine sur PR)",
+      "sub_issues_created": [
+        1567,
+        1568,
+        1569,
+        1570,
+        1571,
+        1575
+      ],
+      "sub_issues_dispatched": [
+        1567,
+        1568
+      ],
+      "lessons_learned": [
+        "Anti-duplication: verification `gh issue list --label campaign-1137 --state all` + commentaires du parent + existence du label \u2192 0 sous-issue et 0 plan, campagne legitime a creer",
+        "Issue de migration (#1566): labels migration+no-auto SANS /oc et SANS label campaign-N \u2014 sinon le supervisor attend une PR qui n'arrivera jamais (la migration est executee par un humain)",
+        "Parent 'validation humaine requise' se planifie normalement: /oc dans les sous-issues reste correct, la validation humaine se fait sur la PR majeure",
+        "Level 0 parallele (1567 logique pure + 1568 mapping Supabase) rendu possible en imposant des types primitifs cote mapping (pas d'import des types de crewUtils)",
+        "Decouverte code: resolveBossAttack remplit bossHp a fond apres chaque attaque non-kill \u2014 la 'persistance' solo passe par la pitie, pas par un pool HP cumulatif; un pool de crew est donc une nouvelle mecanique, pas un simple crew_id sur BossProgress"
+      ],
+      "issues_encountered": [],
+      "lesson": "Campagne 1137 planifiee: 6 sous-issues + issue migration #1566, plan commente sur le parent, #1567 et #1568 dispatches (runs 47199521697 / 47199534092)."
+    },
+    {
       "session": "2026-12-03T20:26:18Z",
       "parent_issue": 1345,
-      "title": "Comeback Visibility — couche de présentation + instrumentation du moteur déjà livré",
+      "title": "Comeback Visibility \u2014 couche de pr\u00e9sentation + instrumentation du moteur d\u00e9j\u00e0 livr\u00e9",
       "sub_issues_created": [
         1462,
         1463
@@ -42,43 +92,43 @@
         1462
       ],
       "lessons_learned": [
-        "Anti-duplication: label campaign-1345 existait déjà (créé par un run interrompu) mais 0 sous-issue → campagne légitime à créer; toujours vérifier les ISSUES, pas seulement le label",
-        "Un parent 'validation humaine requise' se planifie normalement: la validation se fait sur la PR majeure (needs-human/human-approved), pas sur l'issue — /oc dans les sous-issues reste correct",
-        "Découpage 2 sous-issues (UI puis QA) avec DAG linéaire respecte la limite 1-2 fichiers: UI = ComebackPanel.tsx + Arena.tsx; QA = qa-bot.mjs + analyze-qa-stats.ts",
-        "gh issue edit --add-assignee github-actions échoue avec GITHUB_TOKEN (App installation token: 'Assigning agents is not supported') → non bloquant, workflow_dispatch suffit"
+        "Anti-duplication: label campaign-1345 existait d\u00e9j\u00e0 (cr\u00e9\u00e9 par un run interrompu) mais 0 sous-issue \u2192 campagne l\u00e9gitime \u00e0 cr\u00e9er; toujours v\u00e9rifier les ISSUES, pas seulement le label",
+        "Un parent 'validation humaine requise' se planifie normalement: la validation se fait sur la PR majeure (needs-human/human-approved), pas sur l'issue \u2014 /oc dans les sous-issues reste correct",
+        "D\u00e9coupage 2 sous-issues (UI puis QA) avec DAG lin\u00e9aire respecte la limite 1-2 fichiers: UI = ComebackPanel.tsx + Arena.tsx; QA = qa-bot.mjs + analyze-qa-stats.ts",
+        "gh issue edit --add-assignee github-actions \u00e9choue avec GITHUB_TOKEN (App installation token: 'Assigning agents is not supported') \u2192 non bloquant, workflow_dispatch suffit"
       ],
       "issues_encountered": [],
-      "lesson": "Campagne 1345 planifiée: #1462 Level 0 dispatché (run 47195886861), #1463 en attente de #1462."
+      "lesson": "Campagne 1345 planifi\u00e9e: #1462 Level 0 dispatch\u00e9 (run 47195886861), #1463 en attente de #1462."
     },
     {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
+      "title": "QA data contract \u2014 character_build_valid et exclusion des builds invalides",
       "sub_issues_created": [],
       "sub_issues_dispatched": [],
       "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
+        "Avant toute d\u00e9composition, v\u00e9rifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas d\u00e9j\u00e0 atomique (1-2 fichiers, 1 responsabilit\u00e9)",
+        "Une issue d\u00e9j\u00e0 sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nich\u00e9e campaign-1432 sauf besoin r\u00e9el de sous-t\u00e2ches",
+        "V\u00e9rifier l'\u00e9tat r\u00e9el des d\u00e9pendances d\u00e9clar\u00e9es: #1431 \u00e9tait CLOSED, pas un bloqueur actif"
       ],
       "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
+      "lesson": "Pas de sous-issue cr\u00e9\u00e9e: scope atomique + 0 label campaign-1432 existant."
     },
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
-      "title": "QA bot PvE timeout fix — detectPveResult helper",
+      "title": "QA bot PvE timeout fix \u2014 detectPveResult helper",
       "sub_issues_created": [],
       "sub_issues_dispatched": [],
       "lessons_learned": [
-        "AVANT de créer des sub-issues, toujours vérifier si #N est déjà marqué sub-issue + campaign-X (labels) — ne PAS re-décomposer une feuille",
-        "Un parent peut avoir DEUX plans commentés sur la même campagne (#608/#609 EN et #610/#611 FR) → détecter les doublons et traiter le chemin non-encore-fait",
-        "Si un sous-issue Level 0 a déjà sa branche feat/auto-N en vol, ne pas re-dispatching ni re-créer de campagne-nichée",
-        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nichée campaign-N → violation ≤2 fichiers"
+        "AVANT de cr\u00e9er des sub-issues, toujours v\u00e9rifier si #N est d\u00e9j\u00e0 marqu\u00e9 sub-issue + campaign-X (labels) \u2014 ne PAS re-d\u00e9composer une feuille",
+        "Un parent peut avoir DEUX plans comment\u00e9s sur la m\u00eame campagne (#608/#609 EN et #610/#611 FR) \u2192 d\u00e9tecter les doublons et traiter le chemin non-encore-fait",
+        "Si un sous-issue Level 0 a d\u00e9j\u00e0 sa branche feat/auto-N en vol, ne pas re-dispatching ni re-cr\u00e9er de campagne-nich\u00e9e",
+        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nich\u00e9e campaign-N \u2192 violation \u22642 fichiers"
       ],
       "issues_encountered": [
-        "Issue #608 déjà label sub-issue + campagne-605 : inutile de créer campaign-608",
-        "#610/#611 (plan FR) clôturés parce que redondants de #608/#609 (plan EN)"
+        "Issue #608 d\u00e9j\u00e0 label sub-issue + campagne-605 : inutile de cr\u00e9er campaign-608",
+        "#610/#611 (plan FR) cl\u00f4tur\u00e9s parce que redondants de #608/#609 (plan EN)"
       ],
       "lesson": ""
     },
@@ -102,15 +152,15 @@
         482
       ],
       "lessons_learned": [
-        "Ne pas utiliser 'agent' comme paramètre — le workflow opencode.yml utilise 'mode'",
-        "Vérifier les labels existants avant création car des conflits peuvent arriver",
-        "Issue #472 couvre Phase 1 partiellement — créer nos propres sub-issues QA est plus fiable",
-        "L'Option C (Prestige) dépend de #321 et #309 — cross-campaign blocker",
-        "La Phase 2 (#483) nécessite 7 jours de données après merge de #478+#479"
+        "Ne pas utiliser 'agent' comme param\u00e8tre \u2014 le workflow opencode.yml utilise 'mode'",
+        "V\u00e9rifier les labels existants avant cr\u00e9ation car des conflits peuvent arriver",
+        "Issue #472 couvre Phase 1 partiellement \u2014 cr\u00e9er nos propres sub-issues QA est plus fiable",
+        "L'Option C (Prestige) d\u00e9pend de #321 et #309 \u2014 cross-campaign blocker",
+        "La Phase 2 (#483) n\u00e9cessite 7 jours de donn\u00e9es apr\u00e8s merge de #478+#479"
       ],
       "issues_encountered": [
-        "gh label create campaign-476 a dû utiliser --force car label déjà existant dans l'API",
-        "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
+        "gh label create campaign-476 a d\u00fb utiliser --force car label d\u00e9j\u00e0 existant dans l'API",
+        "gh workflow run a rejet\u00e9 'agent' comme input \u2014 a d\u00fb utiliser uniquement issue_number"
       ],
       "lesson": ""
     }
