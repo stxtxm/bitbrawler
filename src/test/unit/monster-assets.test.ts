@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 19 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(19);
+  it('defines exactly 21 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(21);
   });
 
   it('has unique IDs', () => {
@@ -87,6 +87,17 @@ describe('Monster assets', () => {
       expect(m.minLevel!).toBeLessThanOrEqual(m.maxLevel!);
       expect(m.minLevel!).toBeGreaterThanOrEqual(1);
       expect(m.maxLevel!).toBeLessThanOrEqual(50);
+    });
+  });
+
+  it('abyssal tier 60-99 monsters have valid level restrictions', () => {
+    const abyssal = MONSTER_ASSETS.filter(m => ['eclipse_herald', 'abyss_leviathan'].includes(m.id));
+    expect(abyssal.length).toBe(2);
+    abyssal.forEach(m => {
+      expect(m.minLevel).toBeDefined();
+      expect(m.maxLevel).toBeDefined();
+      expect(m.minLevel!).toBeGreaterThanOrEqual(55);
+      expect(m.maxLevel!).toBe(99);
     });
   });
 
@@ -193,5 +204,14 @@ describe('Monster assets', () => {
   it('adds crystal and void variants to their corresponding biome pools', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('crystal_stag');
     expect(getBiomeMonsterPool('abyssal')).toContain('void_mantis');
+  });
+
+  it('adds eclipse herald and abyss leviathan to abyssal and eclipse pools', () => {
+    const abyssal = getBiomeMonsterPool('abyssal');
+    const eclipse = getBiomeMonsterPool('eclipse');
+    expect(abyssal).toContain('eclipse_herald');
+    expect(abyssal).toContain('abyss_leviathan');
+    expect(eclipse).toContain('eclipse_herald');
+    expect(eclipse).toContain('abyss_leviathan');
   });
 });
