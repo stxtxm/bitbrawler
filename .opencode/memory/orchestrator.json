@@ -43,73 +43,6 @@
   },
   "session_notes": [
     {
-      "session": "2026-12-03T20:44:54Z",
-      "parent_issue": 1136,
-      "title": "Hall of Fame Rivalries — suivi de campagne déjà planifiée (5 sous-issues)",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [
-        1555
-      ],
-      "lessons_learned": [
-        "Anti-duplication: campaign-1136 avait déjà 5 sous-issues OPEN + un commentaire plan publié par un run précédent → strictement aucune création, seulement suivi de progression",
-        "En mode 'campagne existante', vérifier l'absence du label `dispatched` sur la Level 0 avant de claimer + dispatcher: #1555 n'était pas claimé → claim posé puis gh workflow run (run 47199184218)",
-        "Un flot de ~40 runs opencode.yml queued peut être en vol pour d'autres campagnes (Golden Wisp, Build Presets…) : ne pas en déduire que la Level 0 est dispatchée — se fier au label `dispatched`, pas au nombre de runs",
-        "Le commentaire de progression sur le parent reprend le DAG + table d'état + prochaines étapes; aucun second plan publié"
-      ],
-      "issues_encountered": [],
-      "lesson": "Campagne 1136 suivie (pas replanifiée): #1555 dispatché (run 47199184218), #1557/#1561/#1562 bloqués par #1555, #1558 bloqué par #1555 + #1557."
-    },
-    {
-      "session": "2026-12-03T20:26:18Z",
-      "parent_issue": 1345,
-      "title": "Comeback Visibility — couche de présentation + instrumentation du moteur déjà livré",
-      "sub_issues_created": [
-        1462,
-        1463
-      ],
-      "sub_issues_dispatched": [
-        1462
-      ],
-      "lessons_learned": [
-        "Anti-duplication: label campaign-1345 existait déjà (créé par un run interrompu) mais 0 sous-issue → campagne légitime à créer; toujours vérifier les ISSUES, pas seulement le label",
-        "Un parent 'validation humaine requise' se planifie normalement: la validation se fait sur la PR majeure (needs-human/human-approved), pas sur l'issue — /oc dans les sous-issues reste correct",
-        "Découpage 2 sous-issues (UI puis QA) avec DAG linéaire respecte la limite 1-2 fichiers: UI = ComebackPanel.tsx + Arena.tsx; QA = qa-bot.mjs + analyze-qa-stats.ts",
-        "gh issue edit --add-assignee github-actions échoue avec GITHUB_TOKEN (App installation token: 'Assigning agents is not supported') → non bloquant, workflow_dispatch suffit"
-      ],
-      "issues_encountered": [],
-      "lesson": "Campagne 1345 planifiée: #1462 Level 0 dispatché (run 47195886861), #1463 en attente de #1462."
-    },
-    {
-      "session": "2026-11-29T13:30:00Z",
-      "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
-      ],
-      "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
-    },
-    {
-      "session": "2026-12-03",
-      "parent_issue": 1150,
-      "title": "Proposition: Golden Wisp — récompense surprise mid-fight",
-      "sub_issues_created": [1552, 1553, 1556, 1559, 1560],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Anti-duplication check must verify existing campaign-1150 sub-issues before creating new ones",
-        "All 5 sub-issues already existed under campaign-1150 - progress report posted instead of creating new issues",
-        "Dependency graph discovered: #1552 (foundation) → #1556 (hook) → #1559/#1560 (scene integrations), with #1553 (component) independent at Level 0"
-      ],
-      "issues_encountered": [
-        "Initial assumption that sub-issues needed creation - avoided duplication by checking existing issues first",
-        "Dependency relationships not immediately apparent from issue titles - needed to read bodies to discover depends-on metadata"
-      ]
-    },
-    {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
       "title": "QA bot PvE timeout fix — detectPveResult helper",
@@ -163,7 +96,11 @@
       "session": "2026-12-03T20:35:00Z",
       "parent_issue": 1163,
       "title": "Proposition: Build Presets — 3 stances sauvegardées qui transforment le mur lvl 30+ en terrain d'expérimentation",
-      "sub_issues_created": [1547, 1549, 1550],
+      "sub_issues_created": [
+        1547,
+        1549,
+        1550
+      ],
       "sub_issues_dispatched": [],
       "lessons_learned": [
         "Vérifier toujours les sub-issues existantes avant de créer une nouvelle campagne (anti-duplication) — campaign-1163 en possédait déjà 3 ouvertes",
