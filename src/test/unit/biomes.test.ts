@@ -146,6 +146,11 @@ describe('biome unlock and selection', () => {
     expect(getUnlockedBiomes(after).map((b) => b.id)).toContain('mountain');
   });
 
+  it('includes abyssal tier 60-99 monsters in abyssal and eclipse pools', () => {
+    expect(getBiomeMonsterPool('abyssal')).toEqual(expect.arrayContaining(['eclipse_herald', 'abyss_leviathan']));
+    expect(getBiomeMonsterPool('eclipse')).toEqual(expect.arrayContaining(['eclipse_herald', 'abyss_leviathan']));
+  });
+
   it('keeps frostpeak biome locked until Frostpeak Monarch (lvl 60 boss) is defeated', () => {
     const character = makeCharacter({
       level: 60,
