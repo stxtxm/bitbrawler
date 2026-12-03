@@ -5134,10 +5134,18 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
       expect(resolveShopCohort(COHORTS, 99)?.name).toBe('QA-END')
     })
 
-    it('QA-COHORT-V2: fleet_member prime sur le niveau quand il est présent', () => {
+    it('QA-COHORT-V2: fleet_member prime sur le niveau quand il est dans sa bande', () => {
       expect(resolveShopCohort(COHORTS, 24, null, 'QA-MID')?.name).toBe('QA-MID')
-      expect(resolveShopCohort(COHORTS, 24, null, 'QA-END')?.name).toBe('QA-END')
-      expect(resolveShopCohort(COHORTS, 8, null, 'QA-FRESH')?.name).toBe('QA-FRESH')
+      expect(resolveShopCohort(COHORTS, 35, null, 'QA-END')?.name).toBe('QA-END')
+      expect(resolveShopCohort(COHORTS, 4, null, 'QA-FRESH')?.name).toBe('QA-FRESH')
+    })
+
+    it('QA-COHORT-V2: fleet_member hors bande retombe sur le fallback level-based', () => {
+      expect(resolveShopCohort(COHORTS, 24, null, 'QA-END')?.name).toBe('QA-MID')
+      expect(resolveShopCohort(COHORTS, 17, null, 'QA-FRESH')?.name).toBe('QA-MID')
+      expect(resolveShopCohort(COHORTS, 4, null, 'QA-MID')?.name).toBe('QA-FRESH')
+      expect(resolveShopCohort(COHORTS, 15, null, 'QA-END')?.name).toBe('QA-MID')
+      expect(resolveShopCohort(COHORTS, 28, null, 'QA-END')).toBeNull()
     })
 
     it('les gaps hors bande restent sans cohorte en fallback level-based', () => {
