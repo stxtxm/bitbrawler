@@ -79,4 +79,6 @@ export default {
     { name: 'QA-MID', minLevel: 15, maxLevel: 25 },
     { name: 'QA-END', minLevel: 30, maxLevel: 99 },
   ],
+  abortOnInfraError: process.env.QA_ABORT_ON_INFRA_ERROR !== 'false',
+  fallbackToFreshCharacterOnBootstrapFailure: process.env.QA_FALLBACK_FRESH_ON_BOOTSTRAP_FAILURE !== 'false',
 }
