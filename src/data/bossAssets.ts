@@ -1,12 +1,12 @@
 import { Element } from '../types/Item';
-import { BackgroundDef, VOLCANIC_BACKGROUND, MOUNTAIN_STRONGHOLD_BACKGROUND, ABYSSAL_RIFT_BACKGROUND } from './backgrounds';
+import { BackgroundDef, VOLCANIC_BACKGROUND, MOUNTAIN_STRONGHOLD_BACKGROUND, ABYSSAL_RIFT_BACKGROUND, VOID_ABYSS_BACKGROUND } from './backgrounds';
 
 // ─── Unique Raid Boss ─────────────────────────────────────────────────────────
 // A single, fully-designed boss ("VOID TITAN"). Its level & stats are scaled off
 // the attacking player at spawn time (see bossUtils), so no baseStats/growthRates
 // are needed — only the cosmetic data (id, name, element, specialty, pixels).
 
-export type BossId = 'void_titan' | 'stone_colossus' | 'abyssal_monarch';
+export type BossId = 'void_titan' | 'stone_colossus' | 'abyssal_monarch' | 'eclipse_warden';
 
 // ============================================================================
 // Boss Combat Background Engine
@@ -32,6 +32,7 @@ export type BossDef = {
 export const BOSS_ID: BossId = 'void_titan';
 export const STONE_BOSS_ID: BossId = 'stone_colossus';
 export const ABYSSAL_BOSS_ID: BossId = 'abyssal_monarch';
+export const ECLIPSE_WARDEN_ID: BossId = 'eclipse_warden';
 
 /** [1387] Design du boss lvl 20 — à développer plus tard.
  *  - Boss lvl 20 : void_titan après la correction de l'unlock 30 → 20
@@ -151,6 +152,43 @@ export const BOSS_ASSETS: BossDef[] = [
       [0,0,1,4,4,1,0,0,0,0,1,4,4,1,0,0],
       [0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: ECLIPSE_WARDEN_ID,
+    name: 'ECLIPSE WARDEN',
+    element: 'dark',
+    specialty: 'Eclipse Sentinel',
+    description:
+      'A sentinel born from the shadow of a dying star. It guards the Eclipse gate, testing every challenger who dares cross into the final frontier.',
+    background: VOID_ABYSS_BACKGROUND,
+    palette: {
+      0: 'transparent',
+      1: '#140b22',
+      2: '#2a1640',
+      3: '#4d2b73',
+      4: '#8450c7',
+      5: '#d6b4ff',
+      6: '#ffbf47',
+      7: '#f6efff',
+    },
+    pixels: [
+      [0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,1,2,3,4,4,4,3,2,1,0,0,0,0],
+      [0,0,1,2,3,4,5,5,5,4,3,2,1,0,0,0],
+      [0,1,2,3,4,6,6,6,6,6,4,3,2,1,0,0],
+      [0,1,2,3,4,6,7,6,6,7,4,3,2,1,0,0],
+      [1,2,3,4,4,4,4,4,4,4,4,4,3,2,1,0],
+      [1,2,3,4,5,4,4,6,6,4,4,5,4,3,2,1],
+      [1,2,3,4,5,5,4,4,4,4,5,5,4,3,2,1],
+      [1,2,3,4,4,4,4,4,4,4,4,4,4,3,2,1],
+      [0,1,2,3,4,4,4,4,4,4,4,4,3,2,1,0],
+      [0,1,2,3,3,4,4,4,4,4,4,3,3,2,1,0],
+      [0,0,1,2,3,3,4,4,4,4,3,3,2,1,0,0],
+      [0,0,1,2,2,3,3,3,3,3,3,2,2,1,0,0],
+      [0,0,1,2,4,2,1,0,0,1,2,4,2,1,0,0],
+      [0,0,0,1,2,1,0,0,0,0,1,2,1,0,0,0],
+      [0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0],
     ],
   },
 ];
