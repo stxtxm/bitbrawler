@@ -52,6 +52,35 @@ export const normalizeCharacter = (character: Character): Character => {
     achievementXpBonus: character.achievementXpBonus ?? 0,
     achievementEssenceBonus: character.achievementEssenceBonus ?? 0,
     achievementCosmetics: character.achievementCosmetics ?? [],
+    companion: (() => {
+      const raw = (character as any).companion;
+      if (!raw || typeof raw !== 'object') return undefined;
+      const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : undefined;
+      const xp = typeof raw.xp === 'number' && Number.isFinite(raw.xp) ? Math.max(0, Math.floor(raw.xp)) : undefined;
+      const level = typeof raw.level === 'number' && Number.isFinite(raw.level)
+        ? Math.max(1, Math.min(50, Math.floor(raw.level)))
+        : undefined;
+      const pity = typeof raw.pity === 'number' && Number.isFinite(raw.pity) ? Math.max(0, Math.floor(raw.pity)) : undefined;
+      const journal = Array.isArray(raw.journal)
+        ? raw.journal
+            .filter((entry: unknown) => Boolean(entry) && typeof entry === 'object')
+            .map((entry: unknown) => {
+              const e = entry as Record<string, unknown>;
+              const day = typeof e.day === 'string' ? e.day : '';
+              const kind = e.kind === 'return' || e.kind === 'bored' || e.kind === 'evolved' ? e.kind : 'return';
+              const text = typeof e.text === 'string' ? e.text : '';
+              return { day, kind, text };
+            })
+            .filter((entry: { day: string; text: string }) => entry.day && entry.text)
+        : undefined;
+      const normalizedCompanion: any = {};
+      if (id) normalizedCompanion.id = id;
+      if (xp !== undefined) normalizedCompanion.xp = xp;
+      if (level !== undefined) normalizedCompanion.level = level;
+      if (pity !== undefined) normalizedCompanion.pity = pity;
+      if (journal && journal.length > 0) normalizedCompanion.journal = journal;
+      return Object.keys(normalizedCompanion).length > 0 ? normalizedCompanion : undefined;
+    })(),
     bossProgress: character.bossProgress ? {
       ...character.bossProgress,
       pityStacks: character.bossProgress.pityStacks ?? 0,

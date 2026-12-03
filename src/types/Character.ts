@@ -207,6 +207,14 @@ export interface Character {
   codex?: string[];
   codexPity?: number;
   shinyCodex?: string[];
+
+  companion?: {
+    id?: string;
+    xp?: number;
+    level?: number;
+    journal?: Array<{ day: string; kind: 'return' | 'bored' | 'evolved'; text: string }>;
+    pity?: number;
+  };
 }
 
 export type CharacterBuild = 'slim' | 'standard' | 'broad';

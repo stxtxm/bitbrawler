@@ -84,6 +84,7 @@ export type CharacterRow = {
   push_subscribed?: boolean | null;
   boss_progress?: BossProgress | null;
   appearance?: CharacterAppearance | null;
+  companion?: any | null;
 }
 
 export type ServerTimeRow = {

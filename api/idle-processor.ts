@@ -5,6 +5,20 @@ import { IncomingMessage, ServerResponse } from 'http'
 // Types
 // ─────────────────────────────────────────────────────────────
 
+interface CompanionJournalEntry {
+  day: string
+  kind: 'return' | 'bored' | 'evolved'
+  text: string
+}
+
+interface CharacterCompanion {
+  id?: string
+  xp?: number
+  level?: number
+  journal?: CompanionJournalEntry[]
+  pity?: number
+}
+
 interface Character {
   id?: string
   name?: string
@@ -30,6 +44,7 @@ interface Character {
   lastIdleCheck?: number
   lastActive?: number
   lastDailyEssenceClaim?: string | null
+  companion?: CharacterCompanion | null
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -295,6 +310,56 @@ export function isMissingDailyEssenceColumn(
 
 const IDLE_WINDOW_MS = IDLE_SWEEP_WINDOW_MS
 
+const COMPANION_MAX_LEVEL = 50
+const COMPANION_XP_PER_LEVEL = 120
+
+function normalizeCompanion(raw: unknown): CharacterCompanion | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const obj = raw as Record<string, unknown>
+  const id = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : undefined
+  const xp = typeof obj.xp === 'number' && Number.isFinite(obj.xp) ? Math.max(0, Math.floor(obj.xp)) : undefined
+  const level = typeof obj.level === 'number' && Number.isFinite(obj.level)
+    ? Math.max(1, Math.min(COMPANION_MAX_LEVEL, Math.floor(obj.level)))
+    : undefined
+  const pity = typeof obj.pity === 'number' && Number.isFinite(obj.pity) ? Math.max(0, Math.floor(obj.pity)) : undefined
+  const journal = Array.isArray(obj.journal)
+    ? obj.journal
+        .filter((entry): entry is CompanionJournalEntry => Boolean(entry) && typeof entry === 'object')
+        .map((entry) => {
+          const e = entry as unknown as Record<string, unknown>
+          const day = typeof e.day === 'string' ? e.day : ''
+          const kind: CompanionJournalEntry['kind'] =
+            e.kind === 'return' || e.kind === 'bored' || e.kind === 'evolved' ? e.kind : 'return'
+          const text = typeof e.text === 'string' ? e.text : ''
+          return { day, kind, text }
+        })
+        .filter((entry): entry is CompanionJournalEntry => Boolean(entry.day && entry.text))
+    : undefined
+  const normalized: CharacterCompanion = {}
+  if (id) normalized.id = id
+  if (xp !== undefined) normalized.xp = xp
+  if (level !== undefined) normalized.level = level
+  if (pity !== undefined) normalized.pity = pity
+  if (journal && journal.length > 0) normalized.journal = journal
+  return Object.keys(normalized).length > 0 ? normalized : undefined
+}
+
+function getCompanionLevel(xp: number): number {
+  return Math.max(1, Math.min(COMPANION_MAX_LEVEL, Math.floor(Math.max(0, xp) / COMPANION_XP_PER_LEVEL) + 1))
+}
+
+function applyCompanionIdleXp(companion: CharacterCompanion | null | undefined, idleXp: number): CharacterCompanion | null | undefined {
+  const normalized = normalizeCompanion(companion)
+  if (!normalized?.id) return companion ?? undefined
+  const gain = Number.isFinite(idleXp) ? Math.max(0, Math.floor(idleXp)) : 0
+  const nextXp = (normalized.xp ?? 0) + gain
+  return {
+    ...normalized,
+    xp: nextXp,
+    level: getCompanionLevel(nextXp),
+  }
+}
+
 const SELECT_COLUMNS = [
   'id', 'name', 'level', 'hp', 'max_hp',
   'strength', 'vitality', 'dexterity', 'luck', 'intelligence', 'focus',
@@ -305,6 +370,7 @@ const SELECT_COLUMNS = [
 ].join(',')
 
 const SELECT_COLUMNS_WITH_DAILY = `${SELECT_COLUMNS},last_daily_essence_claim`
+const SELECT_COLUMNS_WITH_COMPANION = `${SELECT_COLUMNS_WITH_DAILY},companion`
 
 export function calculateIdleEssence(won: boolean, level: number, intelligence?: number, focus?: number): number {
   const baseRate = won ? ESSENCE_BASE_RATE : ESSENCE_BASE_RATE * ESSENCE_LOSS_RATIO
@@ -354,6 +420,7 @@ function simulateIdleGains(char: Character, idleMs: number): { updated: Characte
 
     const updated = {
       ...result.updatedCharacter,
+      companion: applyCompanionIdleXp(current.companion, finalXp),
       idleStreak: streak,
       idleMaxStreak: Math.max(streak, current.idleMaxStreak ?? 0),
       idleTotalKills: kills,
@@ -396,6 +463,7 @@ function toSupabaseUpdates(c: Character, now: string): Record<string, any> {
     ...(c.lastDailyEssenceClaim !== undefined
       ? { last_daily_essence_claim: c.lastDailyEssenceClaim }
       : {}),
+    ...(c.companion !== undefined ? { companion: c.companion } : {}),
   }
 }
 
@@ -419,6 +487,7 @@ function toClientResponse(c: Character, now: string): Record<string, any> {
     idleTotalXp: c.idleTotalXp,
     essence: c.essence,
     lastDailyEssenceClaim: c.lastDailyEssenceClaim,
+    ...(c.companion !== undefined ? { companion: c.companion } : {}),
   }
 }
 
@@ -434,7 +503,7 @@ interface ProcessResult {
 }
 
 async function processCharacter(
-  candidate: { id: string; char: Character; lastCheck: number; dailyTrackingAvailable: boolean },
+  candidate: { id: string; char: Character; lastCheck: number; dailyTrackingAvailable: boolean; companionAvailable: boolean },
   supabase: any,
 ): Promise<ProcessResult> {
   const nowMs = Date.now()
@@ -450,9 +519,12 @@ async function processCharacter(
     if (claimed <= 0) {
       return { updated: null, fights: 0, xp: 0, levels: 0, essence: 0, dailyEssence: 0 }
     }
-    const updates = {
+    const updates: Record<string, unknown> = {
       essence: claimedChar.essence,
       last_daily_essence_claim: claimedChar.lastDailyEssenceClaim,
+    }
+    if (candidate.companionAvailable && claimedChar.companion !== undefined) {
+      updates.companion = claimedChar.companion
     }
     const { error } = await supabase.from('characters').update(updates).eq('id', candidate.id)
     if (error) {
@@ -503,6 +575,7 @@ async function processCharacter(
   const xpDiff = (claimedChar.experience ?? 0) - (candidate.char.experience ?? 0)
   const essenceDiff = (claimedChar.essence ?? 0) - (candidate.char.essence ?? 0)
   const updates = toSupabaseUpdates(claimedChar, now)
+  if (!candidate.companionAvailable) delete updates.companion
   const { error: updErr } = await supabase.from('characters').update(updates).eq('id', candidate.id)
   if (updErr) {
     console.error('[IdleProcessor] Write failed for', candidate.id, updErr.message)
@@ -525,7 +598,8 @@ async function processCharacter(
 function buildCandidate(
   row: Record<string, any>,
   dailyTrackingAvailable: boolean,
-): { id: string; char: Character; lastCheck: number; dailyTrackingAvailable: boolean } {
+  companionAvailable: boolean,
+): { id: string; char: Character; lastCheck: number; dailyTrackingAvailable: boolean; companionAvailable: boolean } {
   const lastCheck = row.last_idle_check ? new Date(row.last_idle_check).getTime() : 0
   return {
     id: row.id as string,
@@ -553,9 +627,11 @@ function buildCandidate(
       essence: row.essence ?? 0,
       lastIdleCheck: lastCheck,
       lastDailyEssenceClaim: dailyTrackingAvailable ? (row.last_daily_essence_claim ?? null) : undefined,
+      companion: companionAvailable ? normalizeCompanion(row.companion) : undefined,
     } as Character,
     lastCheck,
     dailyTrackingAvailable,
+    companionAvailable,
   }
 }
 
@@ -613,11 +689,32 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       .eq('id', body.character_id)
       .single()
 
+    const isMissingCompanionColumnError = (err: { code?: string; message?: string } | null | undefined): boolean =>
+      Boolean(err && (err.code === 'PGRST204' || err.code === '42703') && /companion/.test(err.message ?? ''))
+
     let dailyTrackingAvailable = true
-    let { data, error } = await queryCharacter(SELECT_COLUMNS_WITH_DAILY)
+    let companionAvailable = true
+    let queryResult = await queryCharacter(SELECT_COLUMNS_WITH_COMPANION)
+    let data = queryResult.data
+    let error = queryResult.error
+    if (isMissingCompanionColumnError(error)) {
+      companionAvailable = false
+      queryResult = await queryCharacter(SELECT_COLUMNS_WITH_DAILY)
+      data = queryResult.data
+      error = queryResult.error
+    }
     if (error && isMissingDailyEssenceColumn(error)) {
       dailyTrackingAvailable = false
-      ;({ data, error } = await queryCharacter(SELECT_COLUMNS))
+      const fallbackColumns = companionAvailable ? SELECT_COLUMNS_WITH_DAILY : SELECT_COLUMNS
+      queryResult = await queryCharacter(fallbackColumns)
+      data = queryResult.data
+      error = queryResult.error
+      if (isMissingCompanionColumnError(error)) {
+        companionAvailable = false
+        queryResult = await queryCharacter(SELECT_COLUMNS)
+        data = queryResult.data
+        error = queryResult.error
+      }
     }
 
     if (error || !data) {
@@ -632,7 +729,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return
     }
 
-    const candidate = buildCandidate(data as Record<string, any>, dailyTrackingAvailable)
+    const candidate = buildCandidate(data as Record<string, any>, dailyTrackingAvailable, companionAvailable)
 
     const result = await processCharacter(candidate, supabase)
 
@@ -675,11 +772,32 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     .is('pending_fight', null)
     .limit(cronLimit)
 
+  const isMissingCompanionColumnError = (err: { code?: string; message?: string } | null | undefined): boolean =>
+    Boolean(err && (err.code === 'PGRST204' || err.code === '42703') && /companion/.test(err.message ?? ''))
+
   let dailyTrackingAvailable = true
-  let { data, error } = await queryIdle(SELECT_COLUMNS_WITH_DAILY)
+  let companionAvailable = true
+  let queryResult = await queryIdle(SELECT_COLUMNS_WITH_COMPANION)
+  let data = queryResult.data
+  let error = queryResult.error
+  if (isMissingCompanionColumnError(error)) {
+    companionAvailable = false
+    queryResult = await queryIdle(SELECT_COLUMNS_WITH_DAILY)
+    data = queryResult.data
+    error = queryResult.error
+  }
   if (error && isMissingDailyEssenceColumn(error)) {
     dailyTrackingAvailable = false
-    ;({ data, error } = await queryIdle(SELECT_COLUMNS))
+    const fallbackColumns = companionAvailable ? SELECT_COLUMNS_WITH_DAILY : SELECT_COLUMNS
+    queryResult = await queryIdle(fallbackColumns)
+    data = queryResult.data
+    error = queryResult.error
+    if (isMissingCompanionColumnError(error)) {
+      companionAvailable = false
+      queryResult = await queryIdle(SELECT_COLUMNS)
+      data = queryResult.data
+      error = queryResult.error
+    }
   }
 
   if (error) {
@@ -695,7 +813,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   const candidates = (data as Record<string, any>[]).map((row) =>
-    buildCandidate(row, dailyTrackingAvailable),
+    buildCandidate(row, dailyTrackingAvailable, companionAvailable),
   )
 
   let processed = 0

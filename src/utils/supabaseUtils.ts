@@ -18,6 +18,7 @@ export const LEGACY_SERVER_MERGE_SELECT_COLUMNS =
 
 const MONSTER_COUNTER_COLUMN_PATTERN = /monster_(kills|encounters)/;
 const DAILY_ESSENCE_COLUMN_PATTERN = /last_daily_essence_claim/;
+const COMPANION_COLUMN_PATTERN = /companion/;
 
 export function isMissingMonsterCounterColumn(
   error: { code?: string; message?: string } | null | undefined,
@@ -45,6 +46,20 @@ export function isMissingDailyEssenceClaimColumn(
 export function omitDailyEssenceClaim<T extends Partial<CharacterRow>>(payload: T): T {
   const clone: Record<string, unknown> = { ...payload };
   delete clone.last_daily_essence_claim;
+  return clone as T;
+}
+
+export function isMissingCompanionColumn(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code !== 'PGRST204' && error.code !== '42703') return false;
+  return COMPANION_COLUMN_PATTERN.test(error.message ?? '');
+}
+
+export function omitCompanion<T extends Partial<CharacterRow>>(payload: T): T {
+  const clone: Record<string, unknown> = { ...payload };
+  delete clone.companion;
   return clone as T;
 }
 
@@ -164,6 +179,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     bossProgress,
     bossProgresses,
     abyssalBossProgress,
+    companion: (row as any).companion ?? undefined,
   } as any;
 }
 
@@ -238,6 +254,7 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
       return {};
     })(),
     ...(character.appearance !== undefined ? { appearance: character.appearance as any } : {}),
+    ...(character.companion !== undefined ? { companion: character.companion as any } : {}),
   };
   if (fields) {
     const filtered = Object.fromEntries(

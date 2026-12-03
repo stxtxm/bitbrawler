@@ -40,6 +40,8 @@ export const ABYSSAL_BOSS_ID: BossId = 'abyssal_monarch';
  *    phase 1 du void titan (BOSS_ACCESSIBILITY.void_titan.PHASE_1, MAX_LEVEL 40).
  */
 
+export const BOSS_IDS: BossId[] = [BOSS_ID, STONE_BOSS_ID, ABYSSAL_BOSS_ID];
+
 export const BOSS_ASSETS: BossDef[] = [
   {
     id: BOSS_ID,
