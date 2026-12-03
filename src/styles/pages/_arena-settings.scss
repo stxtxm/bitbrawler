@@ -203,6 +203,18 @@
     }
 }
 
+.settings-view-pane,
+.settings-medals-section {
+    animation: fadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-view-pane,
+    .settings-medals-section {
+        animation: none;
+    }
+}
+
 .settings-body--padded {
     padding-right: 4px;
 }

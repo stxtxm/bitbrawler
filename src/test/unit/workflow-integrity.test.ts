@@ -988,3 +988,300 @@ describe('Workflow contracts: /oc trigger must end its line (tech-lead dispatch)
     expect(matches('Phrase unique. /oc\n')).toBe(true)
   })
 })
+
+describe('Pipeline auto-dev : contrats opencode.yml, watchdog.yml et garde-fou SQL', () => {
+  const opencode = readWorkflow('opencode.yml')
+  const reviewer = readWorkflow('reviewer.yml')
+  const watchdog = readWorkflow('watchdog.yml')
+
+  const extractStepRun = (workflow: string, stepNamePrefix: string): string => {
+    const lines = workflow.split('\n')
+    const stepStart = lines.findIndex(line => line.trim().startsWith('- name:') && line.trim().includes(stepNamePrefix))
+    if (stepStart === -1) throw new Error(`étape « ${stepNamePrefix} » introuvable`)
+    let runStart = -1
+    for (let i = stepStart + 1; i < lines.length; i += 1) {
+      if (/^\s*- name:/.test(lines[i])) break
+      if (/^\s*run:\s*\|\s*$/.test(lines[i])) {
+        runStart = i
+        break
+      }
+    }
+    if (runStart === -1) throw new Error(`étape « ${stepNamePrefix} » sans bloc run: |`)
+    const runIndent = lines[runStart].length - lines[runStart].trimStart().length
+    const body: string[] = []
+    for (let i = runStart + 1; i < lines.length; i += 1) {
+      const line = lines[i]
+      if (line.trim() === '') {
+        body.push('')
+        continue
+      }
+      if (line.length - line.trimStart().length <= runIndent) break
+      body.push(line)
+    }
+    const indents = body.filter(line => line.trim() !== '').map(line => line.length - line.trimStart().length)
+    const dedent = Math.min(...indents)
+    return `${body.map(line => (line.trim() === '' ? '' : line.slice(dedent))).join('\n')}\n`
+  }
+
+  it('opencode.yml sérialise les runs par issue et accepte auto-dev sur labeled/opened/edited', () => {
+    expect(opencode).toMatch(/^concurrency:/m)
+    expect(opencode).toContain('cancel-in-progress: false')
+    expect(opencode).toContain("github.event.label.name == 'auto-dev'")
+    expect(opencode).toContain("',auto-dev,'")
+  })
+
+  it('opencode.yml n’échappe jamais ${{ github.repository }} avec un antislash', () => {
+    // Un `\${{ github.repository }}` est évalué par GitHub en `\owner/repo` avant bash,
+    // cassant l'API GitHub (HTTP 404) lors du dispatch des sous-issues de l'orchestrator.
+    expect(opencode).not.toContain('\\${{')
+  })
+
+  it('opencode.yml vérifie le contexte avant npm ci et coupe si REAL_TRIGGER != true', () => {
+    const resolveIdx = opencode.indexOf('- name: Resolve issue context')
+    const npmCiIdx = opencode.indexOf('- name: Install dependencies')
+    const branchIdx = opencode.indexOf('- name: Create branch')
+    expect(resolveIdx).toBeGreaterThan(-1)
+    expect(npmCiIdx).toBeGreaterThan(resolveIdx)
+    expect(branchIdx).toBeGreaterThan(resolveIdx)
+
+    const branchStep = opencode.slice(branchIdx, opencode.indexOf('- name: Verify rebase integrity'))
+    expect(branchStep).toContain("if: env.REAL_TRIGGER == 'true'")
+  })
+
+  it('le détecteur de migration SQL ignore les fichiers de test et les lignes non ajoutées', () => {
+    for (const wf of [opencode, reviewer]) {
+      expect(wf).toContain('\\/test\\/')
+      expect(wf).toContain('^\\+[^+]')
+    }
+    // Rejoue exactement le filtre awk+grep sur un diff de fichier test contenant ALTER TABLE
+    const testDiff = [
+      'diff --git a/src/test/unit/workflow-integrity.test.ts b/src/test/unit/workflow-integrity.test.ts',
+      '--- a/src/test/unit/workflow-integrity.test.ts',
+      '+++ b/src/test/unit/workflow-integrity.test.ts',
+      '@@ -1,1 +1,2 @@',
+      "+  creation(9020, BOT, '2026-11-18T12:00:00Z', 'ALTER TABLE x', [], 'Migration: x'),",
+    ].join('\n')
+    const prodDiff = [
+      'diff --git a/src/api/sync.ts b/src/api/sync.ts',
+      '--- a/src/api/sync.ts',
+      '+++ b/src/api/sync.ts',
+      '@@ -1,1 +1,2 @@',
+      '+  await db.query("ALTER TABLE characters ADD COLUMN foo INT");',
+    ].join('\n')
+    const filterCmd =
+      "awk '/^diff --git/{f=0} /^diff --git.*\\.(ts|tsx|sql)$/{f=1} /^diff --git.*(\\/test\\/|\\.test\\.|\\.spec\\.)/{f=0} f && /^\\+[^+]/' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)'"
+    expect(spawnSync('bash', ['-c', filterCmd], { input: testDiff }).status).toBe(1)
+    expect(spawnSync('bash', ['-c', filterCmd], { input: prodDiff }).status).toBe(0)
+  })
+
+  const hasShell =
+    spawnSync('bash', ['-c', 'command -v jq >/dev/null 2>&1 && command -v base64 >/dev/null 2>&1 && command -v mktemp >/dev/null 2>&1']).status === 0
+
+  describe.skipIf(!hasShell)('exécution de Resolve issue context (opencode.yml)', () => {
+    const runResolve = (opts: {
+      eventName: string
+      action?: string
+      label?: string
+      mode?: string
+      issue: { state: string; title: string; body: string; labels: string[] }
+    }) => {
+      const dir = mkdtempSync(join(tmpdir(), 'opencode-resolve-'))
+      try {
+        const script = extractStepRun(opencode, 'Resolve issue context')
+        expect(script).not.toContain('${{')
+        const scriptPath = join(dir, 'resolve.sh')
+        writeFileSync(scriptPath, script)
+        const envFile = join(dir, 'github.env')
+        writeFileSync(envFile, '')
+        const callsLog = join(dir, 'gh.log')
+        writeFileSync(callsLog, '')
+        const issueJson = JSON.stringify({
+          state: opts.issue.state,
+          title: opts.issue.title,
+          body: opts.issue.body,
+          labels: opts.issue.labels.map(name => ({ name })),
+        })
+        const fakeGh = join(dir, 'gh')
+        writeFileSync(
+          fakeGh,
+          `#!/usr/bin/env bash
+printf '%s\\n' "\${*//$'\\n'/ }" >> "$GH_LOG"
+if [ "$1" = "issue" ] && [ "$2" = "view" ]; then
+  printf '%s\\n' "$FAKE_ISSUE_JSON"
+fi
+exit 0
+`,
+        )
+        chmodSync(fakeGh, 0o755)
+        const res = spawnSync('bash', ['-eo', 'pipefail', scriptPath], {
+          cwd: dir,
+          encoding: 'utf8',
+          timeout: 15_000,
+          env: {
+            ...process.env,
+            PATH: `${dir}:${process.env.PATH}`,
+            GITHUB_ENV: envFile,
+            GH_LOG: callsLog,
+            FAKE_ISSUE_JSON: issueJson,
+            EVENT_NAME: opts.eventName,
+            EVENT_ACTION: opts.action ?? '',
+            EVENT_LABEL: opts.label ?? '',
+            WORKFLOW_MODE: opts.mode ?? '',
+            ISSUE_NUMBER_INPUT: '1450',
+            ISSUE_NUMBER_EVENT: '1450',
+            PR_NUMBER_REVIEW: '',
+          },
+        })
+        const envOut = readFileSync(envFile, 'utf8')
+        const trigger = /^REAL_TRIGGER=(.+)$/m.exec(envOut)?.[1]
+        const calls = readFileSync(callsLog, 'utf8').split('\n').filter(Boolean)
+        return { status: res.status, out: `${res.stdout}${res.stderr}`, trigger, calls }
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+
+    it('déclenche sur issues:labeled auto-dev et nettoie dev-retry-* / needs-human', () => {
+      const r = runResolve({
+        eventName: 'issues',
+        action: 'labeled',
+        label: 'auto-dev',
+        issue: { state: 'OPEN', title: 'feat: QA', body: 'Sans /oc', labels: ['auto-dev', 'dev-retry-2', 'needs-human'] },
+      })
+      expect(r.status, r.out).toBe(0)
+      expect(r.trigger).toBe('true')
+      expect(r.calls).toContain('issue edit 1450 --remove-label dev-retry-2')
+      expect(r.calls).toContain('issue edit 1450 --remove-label needs-human')
+    })
+
+    it('ignore un autre label même si le corps contient /oc', () => {
+      const r = runResolve({
+        eventName: 'issues',
+        action: 'labeled',
+        label: 'bug',
+        issue: { state: 'OPEN', title: 'fix: bug', body: '/oc', labels: ['bug'] },
+      })
+      expect(r.status, r.out).toBe(0)
+      expect(r.trigger).toBe('false')
+    })
+
+    it('bloque les issues fermées, no-auto ou migration même avec auto-dev', () => {
+      expect(
+        runResolve({
+          eventName: 'issues',
+          action: 'labeled',
+          label: 'auto-dev',
+          issue: { state: 'CLOSED', title: 'feat: x', body: '', labels: ['auto-dev'] },
+        }).trigger,
+      ).toBe('false')
+
+      expect(
+        runResolve({
+          eventName: 'issues',
+          action: 'labeled',
+          label: 'auto-dev',
+          issue: { state: 'OPEN', title: 'feat: x', body: '', labels: ['auto-dev', 'no-auto'] },
+        }).trigger,
+      ).toBe('false')
+
+      expect(
+        runResolve({
+          eventName: 'workflow_dispatch',
+          issue: { state: 'OPEN', title: 'Migration: add col', body: 'ALTER TABLE x', labels: ['auto-dev'] },
+        }).trigger,
+      ).toBe('false')
+    })
+  })
+
+  describe.skipIf(!hasShell)('exécution du filet auto-dev dans watchdog.yml', () => {
+    it('rattrape les issues auto-dev sans claim/PR, respecte opt-out, PR ouverte, DAG et plafond 3 retries', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'watchdog-sweep-'))
+      try {
+        const script = extractStepRun(watchdog, 'Sweep undispatched auto-dev / /oc issues')
+        expect(script).not.toContain('${{')
+        const scriptPath = join(dir, 'sweep.sh')
+        writeFileSync(scriptPath, script)
+        const row = (n: number, title: string, body: string, labels: string[]) =>
+          Buffer.from(
+            JSON.stringify({
+              number: n,
+              title,
+              body,
+              labels: labels.map(name => ({ name })),
+            }),
+          ).toString('base64')
+
+        const rows = [
+          // 101: auto-dev sans dispatched ni PR -> doit être claim + dispatch
+          row(101, 'feat: lost webhook', 'Description sans slash', ['auto-dev']),
+          // 102: déjà dispatched -> skip
+          row(102, 'feat: in flight', 'Body', ['auto-dev', 'dispatched']),
+          // 103: no-auto -> skip
+          row(103, 'feat: opt out', 'Body', ['auto-dev', 'no-auto']),
+          // 104: migration -> skip
+          row(104, 'Migration: add col', 'SQL', ['auto-dev']),
+          // 105: PR déjà ouverte -> restaure dispatched, ne relance pas opencode
+          row(105, 'feat: has pr', 'Body', ['auto-dev']),
+          // 106: dépend de #200 OPEN -> skip
+          row(106, 'feat: blocked dag', 'depends-on: #200', ['auto-dev']),
+          // 107: déjà à 3 retries -> pose needs-human, stoppe les relances
+          row(107, 'feat: stuck', 'Body', ['auto-dev', 'dev-retry-1', 'dev-retry-2', 'dev-retry-3']),
+          // 108: /oc en fin de ligne -> dispatch
+          row(108, 'fix: crash', 'Corrige X\n\n/oc', []),
+          // 109: prose sans /oc -> skip
+          row(109, 'docs: note', 'Pas de `/oc` ici', []),
+        ]
+        writeFileSync(join(dir, 'issues.txt'), `${rows.join('\n')}\n`)
+        const logPath = join(dir, 'gh.log')
+        writeFileSync(logPath, '')
+        const fakeGh = join(dir, 'gh')
+        writeFileSync(
+          fakeGh,
+          `#!/usr/bin/env bash
+printf '%s\\n' "\${*//$'\\n'/ }" >> "$GH_LOG"
+if [ "$1" = "api" ]; then
+  cat "$GH_ISSUES"
+elif [ "$1" = "pr" ] && [ "$2" = "list" ]; then
+  case "$*" in
+    *"feat/auto-105"*) echo "555" ;;
+    *) echo "" ;;
+  esac
+elif [ "$1" = "issue" ] && [ "$2" = "view" ]; then
+  if [ "$3" = "200" ]; then echo "OPEN"; else echo "CLOSED"; fi
+fi
+exit 0
+`,
+        )
+        chmodSync(fakeGh, 0o755)
+        const res = spawnSync('bash', ['-eo', 'pipefail', scriptPath], {
+          cwd: dir,
+          encoding: 'utf8',
+          timeout: 20_000,
+          env: {
+            ...process.env,
+            PATH: `${dir}:${process.env.PATH}`,
+            GITHUB_REPOSITORY: 'stxtxm/bitbrawler',
+            GH_ISSUES: join(dir, 'issues.txt'),
+            GH_LOG: logPath,
+          },
+        })
+        expect(res.status, `${res.stdout}${res.stderr}`).toBe(0)
+        const calls = readFileSync(logPath, 'utf8').split('\n').filter(Boolean)
+        const dispatched = calls
+          .map(c => /^workflow run opencode\.yml -f issue_number=(\d+) --repo stxtxm\/bitbrawler$/.exec(c))
+          .filter((m): m is RegExpExecArray => m !== null)
+          .map(m => m[1])
+        expect(dispatched).toEqual(['101', '108'])
+        expect(calls).toContain('issue edit 101 --add-label dispatched')
+        expect(calls).toContain('issue edit 101 --add-label dev-retry-1')
+        expect(calls.indexOf('issue edit 101 --add-label dispatched')).toBeLessThan(
+          calls.indexOf('workflow run opencode.yml -f issue_number=101 --repo stxtxm/bitbrawler'),
+        )
+        expect(calls).toContain('issue edit 105 --add-label dispatched')
+        expect(calls).toContain('issue edit 107 --add-label needs-human')
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    })
+  })
+})

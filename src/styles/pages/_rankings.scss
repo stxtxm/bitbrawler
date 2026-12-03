@@ -35,9 +35,12 @@
     }
 
     @include mobile {
-        margin: 0 auto;
-        height: calc(100vh - 10px);
-        height: calc(100dvh - 10px);
+        margin: 0;
+        width: 100%;
+        max-width: none;
+        border-radius: 0;
+        height: 100vh;
+        height: 100dvh;
     }
 }
 
