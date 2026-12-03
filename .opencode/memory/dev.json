@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-11-23T01:09:30Z",
+  "last_session": "2026-12-03T21:43:30Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "QA analyzer aggregates: bound all-time families with the existing RECENT_WINDOW_RUNS pattern. Shop price window must be applied on the GLOBAL run timeline (Set of runs.slice(-30)) then filtered per cohort, not per-cohort slice(-30) — otherwise old cohorts (unsegmented) still expose pre-rebalance prices. Boss XP metrics must read only fight_type===\"boss\" (captureBossFight) while boss_fights/win_rate/hp_left keep isBossFight() (VOID TITAN emitted as pve).",
-      "issue": "#1340",
-      "date": "2026-10-29"
-    },
     {
       "lesson": "Issue #1342: xp_by_fight_type.boss doit utiliser bossXpCaptureFights (fight_type===\"boss\") et non bossFights (isBossFight) — les records pve VOID TITAN legacy portent ~574 XP de défaite et faussaient loss_avg. Même périmètre que #1340 pour pve_analysis; boss_fights/win_rate restent sur isBossFight.",
       "issue": "#1342",
@@ -189,6 +184,11 @@
       "lesson": "Issue #1418 qa-bot CTA PvE visible/disabled: helper pur shouldFallbackToPvpAfterPveCta dans src/utils/qa-bot-helpers.js (+ .d.ts). Branchement DANS le bloc !isAttackableArenaStatus AVANT le break, reutilise forcedPvpIndexes comme garde anti-boucle + i--/continue. Un test workflow-integrity pre-existant echoue sur master (tech-lead /oc body) — hors perimetre, ne pas y toucher.",
       "issue": "#1418",
       "date": "2026-11-23"
+    },
+    {
+      "lesson": "Issue #1536: (1) cible TS du projet sans ES2022 → Array.prototype.at() interdit même dans les tests (TS2550 au build) : utiliser calls[calls.length - 1]. (2) useCompanion: normaliser un pity NaN avant de passer le companion à feedCompanion, sinon le NaN se propage dans la progression et l'UI ; miroir de garde aussi dans CompanionPanel. (3) test de hook: mock GameContext via vi.hoisted + renderHook/act, les handlers useCallback restent stables au rerender.",
+      "issue": "#1536",
+      "date": "2026-12-03"
     }
   ]
 }
