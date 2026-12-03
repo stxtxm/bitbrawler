@@ -113,6 +113,13 @@ interface RunRecord {
     boss_hp?: number | null
     boss_max_hp?: number | null
   }
+  ui_feature_checks?: {
+    biome_ui?: {
+      visible?: boolean
+      options?: Array<{ name?: string; locked?: boolean; selected?: boolean; mult?: string }>
+    } | null
+  } | null
+  bossProgresses?: Record<string, { totalKills?: number | null } | null> | null
   shop?: {
     visited?: boolean | null
     offers_count?: number | null
@@ -6900,5 +6907,105 @@ describe('character_build_valid (#1432)', () => {
     const noLuck = { ...makeCompleteRun(cap), initial_stats: {} } as unknown as QARunRecord
     const report = analyze([makeCompleteRun(cap, 'ok'), noLuck])
     expect(report.invalid_build_runs).toBe(0)
+  })
+})
+
+describe('QA Eclipse Gateway (#1467)', () => {
+  const NOW = new Date('2026-12-03T12:00:00Z')
+
+  function makeRun(overrides: Partial<RunRecord> = {}): RunRecord {
+    return {
+      date: '2026-12-03T10:00:00Z',
+      run: 'r1',
+      character: 'QA-PERSIST',
+      initial_level: 60,
+      final_stats: { level: 60, xp: 0, wins: 0, losses: 0 },
+      fights: [],
+      errors: [],
+      ...overrides,
+    }
+  }
+
+  it('fenêtre récente avec kills → compteurs positifs et stale false', () => {
+    const runs: RunRecord[] = [
+      makeRun({
+        date: '2026-12-01T10:00:00Z',
+        run: 'r1',
+        ui_feature_checks: {
+          biome_ui: {
+            visible: true,
+            options: [
+              { name: 'Frostpeak', locked: false, selected: true },
+              { name: 'Eclipse', locked: false, selected: false },
+            ],
+          },
+        },
+        fights: [
+          { result: 'victory', xp: 500, fight_duration_ms: 25000, fight_type: 'boss', monster_name: 'ECLIPSE WARDEN' },
+        ],
+      }),
+      makeRun({
+        date: '2026-12-02T10:00:00Z',
+        run: 'r2',
+        ui_feature_checks: {
+          biome_ui: {
+            visible: true,
+            options: [{ name: 'Eclipse', locked: true, selected: false }],
+          },
+        },
+        fights: [
+          { result: 'defeat', xp: 0, fight_duration_ms: 25000, fight_type: 'boss', monster_name: 'ECLIPSE WARDEN' },
+        ],
+      }),
+    ]
+
+    const report = analyze(runs as unknown as Parameters<typeof analyze>[0], NOW)
+    expect(report.pve_analysis).not.toBeNull()
+    expect(report.pve_analysis?.eclipse_unlocked_runs).toBe(1)
+    expect(report.pve_analysis?.eclipse_warden_kills).toBe(1)
+    expect(report.pve_analysis?.eclipse_last_kill_at).toBe('2026-12-01T10:00:00.000Z')
+    expect(report.pve_analysis?.eclipse_data_stale).toBe(false)
+  })
+
+  it('données anciennes → stale true et aucune conclusion de balance', () => {
+    const runs: RunRecord[] = [
+      makeRun({
+        date: '2026-11-10T10:00:00Z',
+        run: 'r-old',
+        fights: [
+          { result: 'victory', xp: 400, fight_duration_ms: 25000, fight_type: 'boss', monster_name: 'ECLIPSE WARDEN' },
+        ],
+      }),
+    ]
+
+    const report = analyze(runs as unknown as Parameters<typeof analyze>[0], NOW)
+    expect(report.pve_analysis?.eclipse_warden_kills).toBe(1)
+    expect(report.pve_analysis?.eclipse_last_kill_at).toBe('2026-11-10T10:00:00.000Z')
+    expect(report.pve_analysis?.eclipse_data_stale).toBe(true)
+    expect(report.suggestions.join(' ')).not.toMatch(/eclipse/i)
+    expect(report.issues.join(' ')).not.toMatch(/eclipse/i)
+  })
+
+  it('absence de données → compteurs à 0, pas de crash', () => {
+    const report = analyze([
+      makeRun({
+        fights: [{ result: 'defeat', xp: 0, fight_duration_ms: 3000, fight_type: 'boss', monster_name: 'VOID TITAN' }],
+      }),
+    ] as unknown as Parameters<typeof analyze>[0], NOW)
+
+    expect(report.pve_analysis).not.toBeNull()
+    expect(report.pve_analysis?.eclipse_unlocked_runs).toBe(0)
+    expect(report.pve_analysis?.eclipse_warden_kills).toBe(0)
+    expect(report.pve_analysis?.eclipse_last_kill_at).toBeNull()
+    expect(report.pve_analysis?.eclipse_data_stale).toBe(false)
+  })
+
+  it('expose les champs Eclipse et la ligne console dans le rapport', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
+    expect(source).toContain('eclipse_unlocked_runs')
+    expect(source).toContain('eclipse_warden_kills')
+    expect(source).toContain('eclipse_last_kill_at')
+    expect(source).toContain('eclipse_data_stale')
+    expect(source).toContain('Eclipse last:')
   })
 })
