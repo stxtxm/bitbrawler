@@ -1233,13 +1233,17 @@ describe('GameContext burst bonus matchmaking', () => {
     );
   });
 
-  it('refuses matchmaking once the burst bonus is already consumed', async () => {
+  it('refuses matchmaking when no energy at all (base 0, burst used, midday fully used)', async () => {
     setupBurstMocks(burstChar);
 
     const bonusKey = getBurstBonusKey(new Date());
-    (localStorage.getItem as any).mockImplementation((key: string) =>
-      key === bonusKey ? '1' : JSON.stringify(burstChar)
-    );
+    // Mark burst bonus used and mark midday refill fully used (2/2)
+    const middayKey = 'bitbrawler_midday_refill_2026-09-12';
+    (localStorage.getItem as any).mockImplementation((key: string) => {
+      if (key === bonusKey) return '1';
+      if (key === middayKey) return '2';
+      return JSON.stringify(burstChar);
+    });
 
     const opponent: Character = { ...burstChar, name: 'Opp', id: 'opp-burst-2' };
     (findOpponent as any).mockResolvedValue({
