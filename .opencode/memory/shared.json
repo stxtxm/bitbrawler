@@ -1,7 +1,18 @@
 {
   "version": 1,
-  "last_updated": "2026-12-03T20:26:18Z",
+  "last_updated": "2026-12-03T20:47:50Z",
   "active_campaigns": [
+    {
+      "parent_issue": 1124,
+      "title": "Pre-Fight Tactical Intel v1 — archétype + contre suggéré (lecture seule)",
+      "sub_issues": [1586, 1587, 1589, 1590],
+      "level_0_dispatched": true,
+      "level_0_sub_issues": [1586],
+      "level_1_sub_issues": [1587],
+      "level_2_sub_issues": [1589],
+      "level_3_sub_issues": [1590],
+      "created": "2026-12-03T20:47:50Z"
+    },
     {
       "parent_issue": 1345,
       "title": "Comeback Visibility — rendre visible le moteur Lose-Forward livré",
