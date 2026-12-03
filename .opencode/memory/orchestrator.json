@@ -1,96 +1,18 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
-  "recent_failures": [],
-  "active_campaign": {
-    "parent_issue": 605,
-    "title": "QA bot PvE timeout fix",
-    "sub_issues": [
-      608,
-      609
-    ],
-    "level_0_dispatched": true,
-    "level_0_sub_issue": 608,
-    "level_1_sub_issue": 609,
-    "created": "2026-08-03T00:00:00Z"
-  },
-  "known_limitations": [
-    "Ne jamais créer de sub-issue qui modifie .github/workflows/",
-    "Chaque sub-issue doit être 1-2 fichiers max",
-    "Le body de chaque sub-issue DOIT contenir /oc pour être dispatché",
-    "Le body de chaque sub-issue DOIT mentionner depends-on: #N quand pertinent",
-    "Ne pas créer de sub-issue si le parent peut être fait en 1 shot",
-    "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue"
+  "last_session": "2026-12-03T20:45:00Z",
+  "parent_issue": 1333,
+  "sub_issues_created": [1488, 1493, 1494],
+  "campaign_label": "campaign-1333",
+  "dependency_graph": "linear_chain: #1488 → #1493 → #1494",
+  "lessons_learned": [
+    "Vérifier les labels campaign-N existants avant création (anti-duplication)",
+    "Chaque sub-issue = 1-2 fichiers max, body contient /oc + depends-on: #N",
+    "Graphique linéaire: Level 0 indépendant, Level 1 dépend de Level 0, Level 2 dépend de Level 1"
   ],
-  "dag_patterns": {
-    "linear_chain": "Sub-issue 1 (no deps) → Sub-issue 2 (depends-on #1) → Sub-issue 3 (depends-on #2)",
-    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
-  },
-  "session_notes": [
-    {
-      "session": "2026-11-29T13:30:00Z",
-      "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
-      ],
-      "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
-    },
-    {
-      "session": "2026-08-03T20:40:00Z",
-      "parent_issue": 605,
-      "title": "QA bot PvE timeout fix — detectPveResult helper",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "AVANT de créer des sub-issues, toujours vérifier si #N est déjà marqué sub-issue + campaign-X (labels) — ne PAS re-décomposer une feuille",
-        "Un parent peut avoir DEUX plans commentés sur la même campagne (#608/#609 EN et #610/#611 FR) → détecter les doublons et traiter le chemin non-encore-fait",
-        "Si un sous-issue Level 0 a déjà sa branche feat/auto-N en vol, ne pas re-dispatching ni re-créer de campagne-nichée",
-        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nichée campaign-N → violation ≤2 fichiers"
-      ],
-      "issues_encountered": [
-        "Issue #608 déjà label sub-issue + campagne-605 : inutile de créer campaign-608",
-        "#610/#611 (plan FR) clôturés parce que redondants de #608/#609 (plan EN)"
-      ],
-      "lesson": ""
-    },
-    {
-      "session": "2026-07-09T18:30:00Z",
-      "parent_issue": 476,
-      "title": "Essence Economy & Shop Balance",
-      "sub_issues_created": [
-        478,
-        479,
-        480,
-        481,
-        482,
-        483
-      ],
-      "sub_issues_dispatched": [
-        478,
-        479,
-        480,
-        481,
-        482
-      ],
-      "lessons_learned": [
-        "Ne pas utiliser 'agent' comme paramètre — le workflow opencode.yml utilise 'mode'",
-        "Vérifier les labels existants avant création car des conflits peuvent arriver",
-        "Issue #472 couvre Phase 1 partiellement — créer nos propres sub-issues QA est plus fiable",
-        "L'Option C (Prestige) dépend de #321 et #309 — cross-campaign blocker",
-        "La Phase 2 (#483) nécessite 7 jours de données après merge de #478+#479"
-      ],
-      "issues_encountered": [
-        "gh label create campaign-476 a dû utiliser --force car label déjà existant dans l'API",
-        "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
-      ],
-      "lesson": ""
-    }
+  "issues_encountered": [
+    "Aucune résistance détectée — pas de doublons campaign-1333 existants",
+    "Création gh issue réussie pour les 3 sous-issues sans conflit de labels"
   ]
 }
