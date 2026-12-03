@@ -1,21 +1,33 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:26:18Z",
+  "last_session": "2026-12-03T20:44:54Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 1345,
-    "title": "Comeback Visibility — rendre visible le moteur Lose-Forward livré",
+    "parent_issue": 1136,
+    "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
     "sub_issues": [
-      1462,
-      1463
+      1555,
+      1557,
+      1558,
+      1561,
+      1562
     ],
     "level_0_dispatched": true,
-    "level_0_sub_issue": 1462,
-    "level_1_sub_issue": 1463,
-    "dispatch_run": 47195886861,
-    "created": "2026-12-03T20:26:18Z",
-    "note": "#1463 dispatché quand #1462 fermé (depends-on: #1462)"
+    "level_0_sub_issues": [
+      1555
+    ],
+    "level_1_sub_issues": [
+      1557,
+      1561,
+      1562
+    ],
+    "level_2_sub_issues": [
+      1558
+    ],
+    "dispatch_run": 47199184218,
+    "created": "2026-12-03T20:41:53Z",
+    "note": "#1557/#1561/#1562 en attente de #1555; #1558 en attente de #1555 + #1557. Campagne déjà planifiée par un run précédent — aucune sous-issue recréée."
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -30,6 +42,23 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:44:54Z",
+      "parent_issue": 1136,
+      "title": "Hall of Fame Rivalries — suivi de campagne déjà planifiée (5 sous-issues)",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [
+        1555
+      ],
+      "lessons_learned": [
+        "Anti-duplication: campaign-1136 avait déjà 5 sous-issues OPEN + un commentaire plan publié par un run précédent → strictement aucune création, seulement suivi de progression",
+        "En mode 'campagne existante', vérifier l'absence du label `dispatched` sur la Level 0 avant de claimer + dispatcher: #1555 n'était pas claimé → claim posé puis gh workflow run (run 47199184218)",
+        "Un flot de ~40 runs opencode.yml queued peut être en vol pour d'autres campagnes (Golden Wisp, Build Presets…) : ne pas en déduire que la Level 0 est dispatchée — se fier au label `dispatched`, pas au nombre de runs",
+        "Le commentaire de progression sur le parent reprend le DAG + table d'état + prochaines étapes; aucun second plan publié"
+      ],
+      "issues_encountered": [],
+      "lesson": "Campagne 1136 suivie (pas replanifiée): #1555 dispatché (run 47199184218), #1557/#1561/#1562 bloqués par #1555, #1558 bloqué par #1555 + #1557."
+    },
     {
       "session": "2026-12-03T20:26:18Z",
       "parent_issue": 1345,
