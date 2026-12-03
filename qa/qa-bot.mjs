@@ -945,6 +945,136 @@ async function parseLevelUpFx(page) {
   }
 }
 
+async function captureComebackState(page) {
+  const result = {
+    second_wind_essence: null,
+    recovery_quest_active: null,
+    recovery_claimed: null,
+  }
+
+  try {
+    const observed = await page.evaluate(() => {
+      const readJson = (key) => {
+        try {
+          const raw = localStorage.getItem(key)
+          return raw ? JSON.parse(raw) : null
+        } catch {
+          return null
+        }
+      }
+
+      let activeChar = readJson('bitbrawler_active_char')
+      if (!activeChar || typeof activeChar !== 'object') {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i)
+          if (!key || !key.startsWith('bitbrawler_active_char')) continue
+          const value = readJson(key)
+          if (value && typeof value === 'object' && (Array.isArray(value.fightHistory) || value.id || value.seed)) {
+            activeChar = value
+            break
+          }
+        }
+      }
+
+      const charId = activeChar && typeof activeChar === 'object'
+        ? (activeChar.id ?? activeChar.seed ?? null)
+        : null
+
+      let quest = null
+      let atlasRaw = null
+      if (typeof charId === 'string' && charId.length > 0) {
+        quest = readJson(`recovery_quest_${charId}`)
+        atlasRaw = localStorage.getItem(`comeback_atlas_${charId}`)
+      }
+
+      if (!quest || !atlasRaw) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i)
+          if (!key) continue
+          if (!quest && key.startsWith('recovery_quest_')) {
+            quest = readJson(key)
+          }
+          if (atlasRaw === null && key.startsWith('comeback_atlas_')) {
+            atlasRaw = localStorage.getItem(key)
+          }
+        }
+      }
+
+      const fightHistory = Array.isArray(activeChar?.fightHistory) ? activeChar.fightHistory : null
+      const defeatEssence = []
+      if (fightHistory) {
+        for (const entry of fightHistory) {
+          if (!entry || entry.won !== false) continue
+          const value = entry.essenceGained
+          if (typeof value === 'number' && Number.isFinite(value)) {
+            defeatEssence.push(value)
+          }
+        }
+      }
+
+      const badge = document.querySelector('.comeback-second-wind, [data-testid="comeback-second-wind"]')
+      const questCard = document.querySelector('.comeback-recovery-quest, [data-testid="comeback-recovery-quest"]')
+      const claimedBadge = document.querySelector('.comeback-claimed, [data-testid="comeback-claimed"]')
+
+      return {
+        charId: typeof charId === 'string' ? charId : null,
+        quest,
+        atlasRaw: typeof atlasRaw === 'string' ? atlasRaw : null,
+        defeatEssence,
+        hasFightHistory: Array.isArray(fightHistory),
+        domSecondWind: !!badge,
+        domQuestActive: !!questCard,
+        domClaimed: !!claimedBadge,
+      }
+    })
+
+    if (observed.hasFightHistory) {
+      if (observed.defeatEssence.length > 0) {
+        const total = observed.defeatEssence.reduce((sum, v) => sum + v, 0)
+        result.second_wind_essence = Math.round((total / observed.defeatEssence.length) * 100) / 100
+      } else {
+        result.second_wind_essence = null
+      }
+    }
+
+    if (observed.quest && typeof observed.quest === 'object') {
+      if (observed.quest.completed === true) {
+        result.recovery_quest_active = false
+        if (observed.quest.claimed === true) result.recovery_claimed = true
+      } else if (typeof observed.quest.expiresAt === 'number') {
+        result.recovery_quest_active = Date.now() <= observed.quest.expiresAt
+      } else {
+        result.recovery_quest_active = true
+      }
+    } else if (observed.domQuestActive) {
+      result.recovery_quest_active = true
+    }
+
+    if (result.recovery_claimed === null) {
+      if (observed.quest && observed.quest.claimed === true) {
+        result.recovery_claimed = true
+      } else if (observed.domClaimed) {
+        result.recovery_claimed = true
+      } else if (typeof observed.atlasRaw === 'string' && /^\d+$/.test(observed.atlasRaw)) {
+        const atlasCount = parseInt(observed.atlasRaw, 10)
+        if (Number.isFinite(atlasCount) && atlasCount > 0) {
+          result.recovery_claimed = true
+        } else if (atlasCount === 0) {
+          result.recovery_claimed = null
+        }
+      }
+    }
+
+    if (result.recovery_quest_active === null && observed.domQuestActive) {
+      result.recovery_quest_active = true
+    }
+  } catch (err) {
+    console.log(`   ⚠️ Could not capture comeback state: ${err.message}`)
+  }
+
+  return result
+}
+
 /**
  * Verify that legacy overlay elements do NOT exist in the DOM.
  * Returns { level_up_pop_overlay, stat_points_badge, all_clear }.
@@ -3589,6 +3719,11 @@ async function run() {
     skipped_inventory: null,
     skipped_fights: [],
     ui_feature_checks: null,
+    comeback: {
+      second_wind_essence: null,
+      recovery_quest_active: null,
+      recovery_claimed: null,
+    },
     errors: [],
     load_times_ms: {},
   }
@@ -4032,6 +4167,11 @@ async function run() {
     }
 
     await page.screenshot({ path: join(SCREENSHOTS_DIR, `${runKey}-06-final.png`) })
+
+    runRecord.comeback = await captureComebackState(page)
+    if (runRecord.comeback) {
+      console.log(`   🛡️ Comeback: second_wind=${runRecord.comeback.second_wind_essence ?? 'null'}, quest_active=${runRecord.comeback.recovery_quest_active ?? 'null'}, claimed=${runRecord.comeback.recovery_claimed ?? 'null'}`)
+    }
 
     // ── Compute essence flow ──────────────────────────────────────
     const e = runRecord.essence

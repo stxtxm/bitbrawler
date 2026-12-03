@@ -227,6 +227,7 @@ export interface RunRecord {
     budget_limited?: boolean | null
     budget_blocked_price?: number | null
   }
+  comeback?: ComebackRunData | null
   errors: string[]
   load_times_ms?: Record<string, number>
 }
@@ -415,6 +416,21 @@ interface ShopRealAnalysis extends ShopFunnel {
   funnel: ShopFunnel
 }
 
+interface ComebackRunData {
+  second_wind_essence: number | null
+  recovery_quest_active: boolean | null
+  recovery_claimed: boolean | null
+}
+
+interface ComebackAnalysis {
+  runs_with_data: number
+  runs_with_defeats: number
+  avg_second_wind_per_defeat: number | null
+  quest_trigger_rate: number | null
+  quest_claim_rate: number | null
+  avg_essence_gained_per_run: number | null
+}
+
 interface IdleAnalysis {
   runs_with_idle_data: number
   total_idle_fights: number
@@ -552,6 +568,7 @@ export interface AnalysisReport {
     simulated: ShopSimulatedAnalysis | null
     real: ShopRealAnalysis | null
   }
+  comeback_analysis: ComebackAnalysis
   lootbox: {
     runs_with_lootbox: number
     lootboxes_opened: number
@@ -602,6 +619,78 @@ function computeXpTypeBreakdown(fights: FightRecord[]): XpTypeBreakdown {
     ratio: Math.round(ratio * 100) / 100,
     n_win: winXp.length,
     n_loss: lossXp.length,
+  }
+}
+
+function computeComebackAnalysis(runs: RunRecord[]): ComebackAnalysis {
+  const recentRuns = runs.slice(-RECENT_WINDOW_RUNS)
+  const runsWithData = recentRuns.filter(r => {
+    const c = r.comeback
+    if (!c || typeof c !== 'object') return false
+    return (
+      typeof c.second_wind_essence === 'number' ||
+      typeof c.recovery_quest_active === 'boolean' ||
+      typeof c.recovery_claimed === 'boolean'
+    )
+  })
+
+  if (runsWithData.length === 0) {
+    return {
+      runs_with_data: 0,
+      runs_with_defeats: 0,
+      avg_second_wind_per_defeat: null,
+      quest_trigger_rate: null,
+      quest_claim_rate: null,
+      avg_essence_gained_per_run: null,
+    }
+  }
+
+  let secondWindSum = 0
+  let secondWindSamples = 0
+  let questTriggered = 0
+  let questClaimed = 0
+  let questClaimKnown = 0
+  let essenceGainSum = 0
+  let essenceGainSamples = 0
+
+  for (const r of runsWithData) {
+    const c = r.comeback
+    if (c && typeof c.second_wind_essence === 'number' && Number.isFinite(c.second_wind_essence)) {
+      secondWindSum += c.second_wind_essence
+      secondWindSamples++
+    }
+
+    if (c && c.recovery_quest_active === true) questTriggered++
+    if (c && typeof c.recovery_claimed === 'boolean') {
+      questClaimKnown++
+      if (c.recovery_claimed) questClaimed++
+    }
+
+    const initial = typeof r.initial_essence === 'number' ? r.initial_essence : null
+    const final = typeof r.final_essence === 'number' ? r.final_essence : null
+    if (initial !== null && final !== null) {
+      essenceGainSum += final - initial
+      essenceGainSamples++
+    }
+  }
+
+  const enoughData = runsWithData.length >= 3
+
+  return {
+    runs_with_data: runsWithData.length,
+    runs_with_defeats: runsWithData.filter(r => (r.fights ?? []).some(f => f.result === 'defeat')).length,
+    avg_second_wind_per_defeat: enoughData && secondWindSamples > 0
+      ? Math.round((secondWindSum / secondWindSamples) * 100) / 100
+      : null,
+    quest_trigger_rate: enoughData
+      ? Math.round((questTriggered / runsWithData.length) * 1000) / 1000
+      : null,
+    quest_claim_rate: enoughData && questClaimKnown > 0
+      ? Math.round((questClaimed / questClaimKnown) * 1000) / 1000
+      : null,
+    avg_essence_gained_per_run: enoughData && essenceGainSamples > 0
+      ? Math.round((essenceGainSum / essenceGainSamples) * 100) / 100
+      : null,
   }
 }
 
@@ -2209,6 +2298,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
 
   // --- Shop Real Purchases (#1229) ---
   const shopReal = computeShopRealAnalysis(stats)
+  const comebackAnalysis = computeComebackAnalysis(stats)
   const fleet = computeFleetAnalysis(stats)
   const recentFleetRuns = stats
     .slice(-RECENT_WINDOW_RUNS)
@@ -2521,6 +2611,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
       simulated: shopSimulated,
       real: shopReal,
     },
+    comeback_analysis: comebackAnalysis,
     lootbox: {
       runs_with_lootbox: runsWithLootbox.length,
       lootboxes_opened: lootboxOpened.length,
@@ -2757,6 +2848,16 @@ function printReport(report: AnalysisReport): void {
     console.log(`  Funnel:         ${r.funnel.shop_visits} visit(s), ${r.funnel.shop_locked_runs} locked, ${r.funnel.no_offer_runs} no offer, ${r.funnel.unaffordable_runs} unaffordable, ${r.funnel.affordable_runs} affordable`)
     console.log('')
   }
+
+  console.log(`  ── ${bold}Comeback${reset} ──`)
+  const c = report.comeback_analysis
+  console.log(`  Runs with data: ${c.runs_with_data}`)
+  console.log(`  Runs w/ defeats:${c.runs_with_defeats}`)
+  console.log(`  Second wind/def:${c.avg_second_wind_per_defeat !== null ? c.avg_second_wind_per_defeat.toFixed(2) : 'n/a'}`)
+  console.log(`  Quest trigger:  ${c.quest_trigger_rate !== null ? fmtPct(c.quest_trigger_rate) : 'n/a'}`)
+  console.log(`  Quest claim:    ${c.quest_claim_rate !== null ? fmtPct(c.quest_claim_rate) : 'n/a'}`)
+  console.log(`  Avg essence/run:${c.avg_essence_gained_per_run !== null ? formatEssenceDelta(c.avg_essence_gained_per_run) : 'n/a'}`)
+  console.log('')
 
   if (report.idle_analysis) {
     console.log(`  ── ${bold}Idle Combat${reset} ──`)
