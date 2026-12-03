@@ -171,9 +171,10 @@ describe('BossScreen', () => {
     const stone = screen.getByRole('radio', { name: /STONE COLOSSUS/i });
     expect(stone).toHaveAttribute('aria-checked', 'false');
     expect(stone.className).toContain('locked');
+    expect(stone).toBeDisabled();
     expect(screen.getByText(/LOCKED LVL 40/)).toBeInTheDocument();
     fireEvent.click(stone);
-    expect(onSelectBoss).toHaveBeenCalledWith('stone_colossus');
+    expect(onSelectBoss).not.toHaveBeenCalled();
   });
 
   it('allows selecting unlocked Frostpeak boss (lvl 60) after stone boss kill', () => {
@@ -199,5 +200,86 @@ describe('BossScreen', () => {
     expect(frostpeak.className).not.toContain('locked');
     fireEvent.click(screen.getByRole('radio', { name: /VOID TITAN/i }));
     expect(onSelectBoss).toHaveBeenCalledWith('void_titan');
+  });
+
+  it('shows Eclipse Warden card locked under unlock threshold', () => {
+    const onSelectBoss = vi.fn();
+    renderBoss({
+      nextBossVisible: true,
+      stoneBossVisible: true,
+      abyssalBossVisible: true,
+      stoneUnlocked: true,
+      abyssalUnlocked: true,
+      abyssalKills: 1,
+      voidTitanKills: 2,
+      stoneKills: 1,
+      character: { ...character, level: 60 },
+      effectiveCharacter: { ...character, level: 60 },
+      onSelectBoss,
+    });
+
+    const eclipse = screen.getByRole('radio', { name: /ECLIPSE WARDEN/i });
+    expect(eclipse).toBeInTheDocument();
+    expect(eclipse).toBeDisabled();
+    expect(eclipse.className).toContain('locked');
+    expect(screen.getByText('LOCKED LVL 60')).toBeInTheDocument();
+    fireEvent.click(eclipse);
+    expect(onSelectBoss).not.toHaveBeenCalledWith('eclipse_warden');
+  });
+
+  it('unlocks Eclipse Warden with lvl 60 and one abyssal_monarch kill', () => {
+    const onSelectBoss = vi.fn();
+    renderBoss({
+      nextBossVisible: true,
+      stoneBossVisible: true,
+      abyssalBossVisible: true,
+      stoneUnlocked: true,
+      abyssalUnlocked: true,
+      abyssalKills: 1,
+      voidTitanKills: 2,
+      stoneKills: 1,
+      character: {
+        ...character,
+        level: 60,
+        bossProgresses: {
+          abyssal_monarch: { ...progress, bossId: 'abyssal_monarch', totalKills: 1 },
+          eclipse_warden: { ...progress, bossId: 'eclipse_warden', totalKills: 2 },
+        },
+      },
+      effectiveCharacter: { ...character, level: 60 },
+      onSelectBoss,
+    });
+
+    const eclipse = screen.getByRole('radio', { name: /ECLIPSE WARDEN/i });
+    expect(eclipse).not.toBeDisabled();
+    expect(eclipse.className).not.toContain('locked');
+    expect(screen.getByText('GATE RAID')).toBeInTheDocument();
+    expect(screen.getAllByText('☠ 2').length).toBeGreaterThan(0);
+    fireEvent.click(eclipse);
+    expect(onSelectBoss).toHaveBeenCalledWith('eclipse_warden');
+  });
+
+  it('shows GATE RAID rank for eclipse boss', () => {
+    renderBoss({
+      bossId: 'eclipse_warden',
+      bossProgress: { ...progress, bossId: 'eclipse_warden', bossLevel: 64, bossMaxHp: 15000, bossHp: 15000 },
+      nextBossVisible: true,
+      stoneBossVisible: true,
+      abyssalBossVisible: true,
+      stoneUnlocked: true,
+      abyssalUnlocked: true,
+      abyssalKills: 1,
+      character: {
+        ...character,
+        level: 60,
+        bossProgresses: {
+          abyssal_monarch: { ...progress, bossId: 'abyssal_monarch', totalKills: 1 },
+        },
+      },
+      effectiveCharacter: { ...character, level: 60 },
+    });
+
+    expect(screen.getAllByText('GATE RAID').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ECLIPSE WARDEN').length).toBeGreaterThan(0);
   });
 });

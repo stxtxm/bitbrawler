@@ -6,7 +6,7 @@ import { BackgroundDef, VOLCANIC_BACKGROUND, MOUNTAIN_STRONGHOLD_BACKGROUND, ABY
 // the attacking player at spawn time (see bossUtils), so no baseStats/growthRates
 // are needed — only the cosmetic data (id, name, element, specialty, pixels).
 
-export type BossId = 'void_titan' | 'stone_colossus' | 'abyssal_monarch';
+export type BossId = 'void_titan' | 'stone_colossus' | 'abyssal_monarch' | 'eclipse_warden';
 
 // ============================================================================
 // Boss Combat Background Engine
@@ -32,6 +32,7 @@ export type BossDef = {
 export const BOSS_ID: BossId = 'void_titan';
 export const STONE_BOSS_ID: BossId = 'stone_colossus';
 export const ABYSSAL_BOSS_ID: BossId = 'abyssal_monarch';
+export const ECLIPSE_BOSS_ID: BossId = 'eclipse_warden';
 
 /** [1387] Design du boss lvl 20 — à développer plus tard.
  *  - Boss lvl 20 : void_titan après la correction de l'unlock 30 → 20
@@ -151,6 +152,44 @@ export const BOSS_ASSETS: BossDef[] = [
       [0,0,1,4,4,1,0,0,0,0,1,4,4,1,0,0],
       [0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: ECLIPSE_BOSS_ID,
+    name: 'ECLIPSE WARDEN',
+    element: 'dark',
+    specialty: 'Eclipse Sentinel',
+    description:
+      'Sentinel of the eclipse gate. It bars the passage to the final biome, striking with void-forged precision until only the worthy cross the threshold.',
+    background: ABYSSAL_RIFT_BACKGROUND,
+    palette: {
+      0: 'transparent',
+      1: '#0b0814',
+      2: '#1f1433',
+      3: '#3b2360',
+      4: '#6f42c1',
+      5: '#b388ff',
+      6: '#ffe066',
+      7: '#ff5e8a',
+      8: '#f2e9ff',
+    },
+    pixels: [
+      [0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0],
+      [0,0,0,1,1,2,3,3,3,3,2,1,1,0,0,0],
+      [0,0,1,2,3,4,5,6,6,5,4,3,2,1,0,0],
+      [0,1,2,3,4,5,6,8,8,6,5,4,3,2,1,0],
+      [0,1,2,4,5,5,8,8,8,8,5,5,4,2,1,0],
+      [1,2,3,4,5,7,8,6,6,8,7,5,4,3,2,1],
+      [1,2,3,4,4,5,5,5,5,5,5,4,4,3,2,1],
+      [1,2,3,3,4,4,4,4,4,4,4,4,3,3,2,1],
+      [1,2,3,4,4,3,4,4,4,4,3,4,4,3,2,1],
+      [0,1,2,3,4,4,3,4,4,3,4,4,3,2,1,0],
+      [0,1,2,2,3,4,4,4,4,4,4,3,2,2,1,0],
+      [0,0,1,2,3,3,4,4,4,4,3,3,2,1,0,0],
+      [0,0,1,2,2,3,3,3,3,3,3,2,2,1,0,0],
+      [0,0,1,2,3,2,1,0,0,1,2,3,2,1,0,0],
+      [0,0,0,1,2,1,0,0,0,0,1,2,1,0,0,0],
+      [0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0],
     ],
   },
 ];
