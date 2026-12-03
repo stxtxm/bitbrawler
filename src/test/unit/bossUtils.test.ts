@@ -5,6 +5,9 @@ import { Character } from '../../types/Character';
 import {
   BossProgress,
   isBossUnlocked,
+  isBossUnlockedForCharacter,
+  getBossTier,
+  getBossPityReduction,
   buildBossCharacter,
   createBossProgress,
   ensureBossDailyReset,
@@ -388,6 +391,61 @@ describe('simulateBossAttack', () => {
     if (!outcome.won) {
       expect(outcome.bossHpLeft).toBeLessThan(progress.bossHp);
     }
+  });
+});
+
+describe('eclipse_warden tier', () => {
+  const eclipseWardenId = 'eclipse_warden' as const;
+
+  it('getBossTier returns the configured tier', () => {
+    expect(getBossTier(eclipseWardenId)).toEqual(GAME_RULES.BOSS_TIERS.eclipse_warden);
+  });
+
+  it('isBossUnlocked respects the unlock level', () => {
+    expect(isBossUnlocked(59, eclipseWardenId)).toBe(false);
+    expect(isBossUnlocked(60, eclipseWardenId)).toBe(true);
+  });
+
+  it('isBossUnlockedForCharacter requires level and one abyssal_monarch kill', () => {
+    const base = makePlayer({ level: 60 });
+    expect(isBossUnlockedForCharacter(base, eclipseWardenId)).toBe(false);
+
+    const withKill = {
+      ...base,
+      bossProgresses: {
+        abyssal_monarch: {
+          bossId: 'abyssal_monarch',
+          attacksLeft: 5,
+          lastAttackReset: Date.now(),
+          bossHp: 1,
+          bossMaxHp: 1,
+          bossLevel: 63,
+          totalKills: 1,
+          firstEncounterAt: Date.now(),
+        },
+      },
+    } as Character;
+
+    expect(isBossUnlockedForCharacter({ ...withKill, level: 59 }, eclipseWardenId)).toBe(false);
+    expect(isBossUnlockedForCharacter(withKill, eclipseWardenId)).toBe(true);
+  });
+
+  it('pity and kill rewards are coherent with the tier', () => {
+    const player = makePlayer({ level: 60 });
+    const tier = GAME_RULES.BOSS_TIERS.eclipse_warden;
+
+    expect(getBossPityReduction(0, eclipseWardenId)).toBe(0);
+    expect(getBossPityReduction(tier.PITY_STEP_DEFEATS, eclipseWardenId)).toBe(tier.PITY_STEP_REDUCTION);
+    expect(getBossPityReduction(99, eclipseWardenId)).toBe(tier.PITY_CAP);
+
+    expect(getBossRewards(player, true, eclipseWardenId)).toEqual({
+      xpGained: getBossKillXp(player, eclipseWardenId),
+      essenceGained: tier.ESSENCE_REWARD,
+    });
+
+    expect(getBossKillXp(player, eclipseWardenId)).toBe(
+      Math.round(GAME_RULES.COMBAT.XP_WIN * (1 + (player.level - 1) * 0.06) * tier.XP_MODIFIER),
+    );
   });
 });
 

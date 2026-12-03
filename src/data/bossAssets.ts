@@ -6,7 +6,7 @@ import { BackgroundDef, VOLCANIC_BACKGROUND, MOUNTAIN_STRONGHOLD_BACKGROUND, ABY
 // the attacking player at spawn time (see bossUtils), so no baseStats/growthRates
 // are needed — only the cosmetic data (id, name, element, specialty, pixels).
 
-export type BossId = 'void_titan' | 'stone_colossus' | 'abyssal_monarch';
+export type BossId = 'void_titan' | 'stone_colossus' | 'abyssal_monarch' | 'eclipse_warden';
 
 // ============================================================================
 // Boss Combat Background Engine
