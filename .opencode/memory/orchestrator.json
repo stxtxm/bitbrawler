@@ -43,43 +43,6 @@
   },
   "session_notes": [
     {
-      "session": "2026-12-03T20:44:54Z",
-      "parent_issue": 1136,
-      "title": "Hall of Fame Rivalries — suivi de campagne déjà planifiée (5 sous-issues)",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [
-        1555
-      ],
-      "lessons_learned": [
-        "Anti-duplication: campaign-1136 avait déjà 5 sous-issues OPEN + un commentaire plan publié par un run précédent → strictement aucune création, seulement suivi de progression",
-        "En mode 'campagne existante', vérifier l'absence du label `dispatched` sur la Level 0 avant de claimer + dispatcher: #1555 n'était pas claimé → claim posé puis gh workflow run (run 47199184218)",
-        "Un flot de ~40 runs opencode.yml queued peut être en vol pour d'autres campagnes (Golden Wisp, Build Presets…) : ne pas en déduire que la Level 0 est dispatchée — se fier au label `dispatched`, pas au nombre de runs",
-        "Le commentaire de progression sur le parent reprend le DAG + table d'état + prochaines étapes; aucun second plan publié"
-      ],
-      "issues_encountered": [],
-      "lesson": "Campagne 1136 suivie (pas replanifiée): #1555 dispatché (run 47199184218), #1557/#1561/#1562 bloqués par #1555, #1558 bloqué par #1555 + #1557."
-    },
-    {
-      "session": "2026-12-03T20:26:18Z",
-      "parent_issue": 1345,
-      "title": "Comeback Visibility — couche de présentation + instrumentation du moteur déjà livré",
-      "sub_issues_created": [
-        1462,
-        1463
-      ],
-      "sub_issues_dispatched": [
-        1462
-      ],
-      "lessons_learned": [
-        "Anti-duplication: label campaign-1345 existait déjà (créé par un run interrompu) mais 0 sous-issue → campagne légitime à créer; toujours vérifier les ISSUES, pas seulement le label",
-        "Un parent 'validation humaine requise' se planifie normalement: la validation se fait sur la PR majeure (needs-human/human-approved), pas sur l'issue — /oc dans les sous-issues reste correct",
-        "Découpage 2 sous-issues (UI puis QA) avec DAG linéaire respecte la limite 1-2 fichiers: UI = ComebackPanel.tsx + Arena.tsx; QA = qa-bot.mjs + analyze-qa-stats.ts",
-        "gh issue edit --add-assignee github-actions échoue avec GITHUB_TOKEN (App installation token: 'Assigning agents is not supported') → non bloquant, workflow_dispatch suffit"
-      ],
-      "issues_encountered": [],
-      "lesson": "Campagne 1345 planifiée: #1462 Level 0 dispatché (run 47195886861), #1463 en attente de #1462."
-    },
-    {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
       "title": "QA data contract — character_build_valid et exclusion des builds invalides",
