@@ -264,10 +264,14 @@ export declare interface QaCohort {
   essenceBudget: number
 }
 
+export declare const QA_COHORT_CONTRACT_VERSION: 'QA-COHORT-V2'
+export declare const QA_COHORT_CONTRACT_DATE: '2026-12-03'
+
 export declare function resolveShopCohort(
   cohorts: QaCohort[] | null | undefined,
   level: number | null | undefined,
   explicitName?: string | null,
+  fleetMember?: string | null,
 ): QaCohort | null
 
 export declare function isPurchaseWithinBudget(price: number | null | undefined, budget: number | null | undefined): boolean

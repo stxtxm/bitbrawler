@@ -36,6 +36,10 @@ import {
   selectFleetMember,
   resolvePersistentCharacter,
   shouldForcePersistentReset,
+  resolveShopCohort,
+  isPurchaseWithinBudget,
+  QA_COHORT_CONTRACT_VERSION,
+  QA_COHORT_CONTRACT_DATE,
 } from '../../utils/qa-bot-helpers'
 
 describe('qa-bot-helpers combat speed', () => {
@@ -740,5 +744,49 @@ describe('qa-bot-helpers shouldForcePersistentReset fleet band cap (#1448)', () 
 
   it('does not reset an END member far below its band max level', () => {
     expect(shouldForcePersistentReset(14, 99, 0)).toBe(false)
+  })
+})
+
+describe('qa-bot-helpers QA-COHORT-V2 (#1450)', () => {
+  const cohorts = [
+    { name: 'QA-FRESH', minLevel: 1, maxLevel: 5, essenceBudget: 50 },
+    { name: 'QA-MID', minLevel: 15, maxLevel: 25, essenceBudget: 40 },
+    { name: 'QA-END', minLevel: 30, essenceBudget: 60 },
+  ]
+
+  it('expose le contrat versionné', () => {
+    expect(QA_COHORT_CONTRACT_VERSION).toBe('QA-COHORT-V2')
+    expect(QA_COHORT_CONTRACT_DATE).toBe('2026-12-03')
+  })
+
+  it('dérive la cohorte depuis fleet_member en priorité', () => {
+    expect(resolveShopCohort(cohorts, 22, null, 'QA-MID')?.name).toBe('QA-MID')
+    expect(resolveShopCohort(cohorts, 22, null, 'QA-END')?.name).toBe('QA-END')
+    expect(resolveShopCohort(cohorts, 8, null, 'QA-FRESH')?.name).toBe('QA-FRESH')
+  })
+
+  it('utilise le fallback level-based pour les runs historiques sans fleet_member', () => {
+    expect(resolveShopCohort(cohorts, 3)?.name).toBe('QA-FRESH')
+    expect(resolveShopCohort(cohorts, 20)?.name).toBe('QA-MID')
+    expect(resolveShopCohort(cohorts, 35)?.name).toBe('QA-END')
+  })
+
+  it('laisse les gaps hors bande unsegmented en fallback level-based', () => {
+    expect(resolveShopCohort(cohorts, 10)).toBeNull()
+    expect(resolveShopCohort(cohorts, 28)).toBeNull()
+  })
+
+  it('QA_COHORT explicite prime sur fleet_member et niveau', () => {
+    expect(resolveShopCohort(cohorts, 35, 'QA-FRESH', 'QA-END')?.name).toBe('QA-FRESH')
+  })
+
+  it('un fleet_member inconnu retombe sur le fallback niveau', () => {
+    expect(resolveShopCohort(cohorts, 20, null, 'QA-UNKNOWN')?.name).toBe('QA-MID')
+    expect(resolveShopCohort(cohorts, 10, null, 'QA-UNKNOWN')).toBeNull()
+  })
+
+  it('isPurchaseWithinBudget reste inchangé', () => {
+    expect(isPurchaseWithinBudget(40, 40)).toBe(true)
+    expect(isPurchaseWithinBudget(41, 40)).toBe(false)
   })
 })

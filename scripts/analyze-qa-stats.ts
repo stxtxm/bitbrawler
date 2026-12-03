@@ -17,6 +17,8 @@ import {
   computeBossDataFreshness,
   buildBossDataStaleIssue,
   isRunDataComplete,
+  QA_COHORT_CONTRACT_VERSION,
+  QA_COHORT_CONTRACT_DATE,
 } from '../src/utils/qa-bot-helpers.js'
 import { IDLE_CONFIG } from '../src/config/idleConfig'
 import { getLuckAllocationCap } from '../src/utils/statUtils'
@@ -503,6 +505,10 @@ interface BalanceDashboard {
 
 export interface AnalysisReport {
   generated_at: string
+  cohort_contract: {
+    version: string
+    effective_date: string
+  }
   total_runs: number
   total_fights: number
   successful_runs: number
@@ -2466,6 +2472,10 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
 
   return {
     generated_at: now,
+    cohort_contract: {
+      version: QA_COHORT_CONTRACT_VERSION,
+      effective_date: QA_COHORT_CONTRACT_DATE,
+    },
     total_runs: stats.length,
     total_fights: allFights.length,
     successful_runs: successfulRuns.length,
@@ -2546,6 +2556,7 @@ function printReport(report: AnalysisReport): void {
   console.log('═══════════════════════════════════════════════════════')
   console.log(`  ${bold}QA Stats Analysis Report${reset}`)
   console.log(`  ${cyan}${report.generated_at}${reset}`)
+  console.log(`  ${bold}Cohort contract:${reset} ${report.cohort_contract.version} (effective ${report.cohort_contract.effective_date})`)
   console.log('═══════════════════════════════════════════════════════')
   console.log('')
   console.log(`  ${bold}Runs:${reset} ${report.total_runs} total`)
