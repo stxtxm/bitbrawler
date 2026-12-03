@@ -1,19 +1,18 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-11-29T13:30:00Z",
+  "last_session": "2026-12-03T20:20:00Z",
+  "parent_issue": 1326,
+  "sub_issues_created": [1475, 1477, 1481, 1483],
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 605,
-    "title": "QA bot PvE timeout fix",
-    "sub_issues": [
-      608,
-      609
-    ],
+    "parent_issue": 1326,
+    "title": "QA Data Contract — fiabiliser la base QA avant tout tuning",
+    "sub_issues": [1475, 1477, 1481, 1483],
     "level_0_dispatched": true,
-    "level_0_sub_issue": 608,
-    "level_1_sub_issue": 609,
-    "created": "2026-08-03T00:00:00Z"
+    "level_0_sub_issues": [1475, 1477],
+    "level_1_sub_issues": [1481, 1483],
+    "created": "2026-12-03T20:20:00Z"
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -28,6 +27,23 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-03T20:20:00Z",
+      "parent_issue": 1326,
+      "title": "QA Data Contract — fiabiliser la base QA avant tout nouveau tuning de balance",
+      "sub_issues_created": [1475, 1477, 1481, 1483],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Anti-duplication: vérifier campaign-N (campaign-1326), MAIS aussi les campagnes voisines déjà livrées — ici #1387/#1431-1433 + #1322/#1323 sont CLOSED et fournissent error_patterns_distribution, data_freshness, win_rate_ci95 : les sous-issues doivent étendre, pas dupliquer",
+        "Le générateur scripts/analyze-qa-stats.ts produit qa/analysis-latest.json (artifact dérivé) : cibler le générateur + son test, jamais le JSON à la main",
+        "opencode.yml auto-dispatche les sous-issues campaign-N,sub-issue après l'étape orchestrator en claimant dispatched AVANT l'envoi — ne pas dispatcher manuellement (fan-out N²)",
+        "gh issue create n'accepte pas --json : capturer le numéro depuis l'URL retournée (${URL##*/})"
+      ],
+      "issues_encountered": [
+        "Premier gh issue create avec --json a échoué (unknown flag) avant toute création — aucun doublon créé, relancé sans le flag"
+      ],
+      "lesson": "Campagne #1326 : 4 sous-issues (2 L0 + 2 L1), plan commenté. Dispatch laissé au workflow."
+    },
     {
       "session": "2026-11-29T13:30:00Z",
       "parent_issue": 1432,
@@ -64,21 +80,8 @@
       "session": "2026-07-09T18:30:00Z",
       "parent_issue": 476,
       "title": "Essence Economy & Shop Balance",
-      "sub_issues_created": [
-        478,
-        479,
-        480,
-        481,
-        482,
-        483
-      ],
-      "sub_issues_dispatched": [
-        478,
-        479,
-        480,
-        481,
-        482
-      ],
+      "sub_issues_created": [478, 479, 480, 481, 482, 483],
+      "sub_issues_dispatched": [478, 479, 480, 481, 482],
       "lessons_learned": [
         "Ne pas utiliser 'agent' comme paramètre — le workflow opencode.yml utilise 'mode'",
         "Vérifier les labels existants avant création car des conflits peuvent arriver",
