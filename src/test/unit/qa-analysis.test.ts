@@ -5089,8 +5089,8 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
   // un run « budget limited » (abordable mais hors budget) est le signal prix.
   const COHORTS = [
     { name: 'QA-FRESH', minLevel: 1, maxLevel: 5, essenceBudget: 50 },
-    { name: 'QA-MID', minLevel: 6, maxLevel: 21, essenceBudget: 150 },
-    { name: 'QA-END', minLevel: 22, essenceBudget: 400 },
+    { name: 'QA-MID', minLevel: 15, maxLevel: 25, essenceBudget: 40 },
+    { name: 'QA-END', minLevel: 30, essenceBudget: 60 },
   ]
 
   function shopRun(opts: {
@@ -5125,13 +5125,26 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
   }
 
   describe('resolveShopCohort', () => {
-    it('résout le profil depuis le niveau du personnage au début du run', () => {
+    it('résout le profil depuis le niveau du personnage au début du run (fallback sans fleet_member)', () => {
       expect(resolveShopCohort(COHORTS, 3)?.name).toBe('QA-FRESH')
       expect(resolveShopCohort(COHORTS, 5)?.name).toBe('QA-FRESH')
-      expect(resolveShopCohort(COHORTS, 6)?.name).toBe('QA-MID')
-      expect(resolveShopCohort(COHORTS, 21)?.name).toBe('QA-MID')
-      expect(resolveShopCohort(COHORTS, 22)?.name).toBe('QA-END')
+      expect(resolveShopCohort(COHORTS, 15)?.name).toBe('QA-MID')
+      expect(resolveShopCohort(COHORTS, 25)?.name).toBe('QA-MID')
       expect(resolveShopCohort(COHORTS, 30)?.name).toBe('QA-END')
+      expect(resolveShopCohort(COHORTS, 99)?.name).toBe('QA-END')
+    })
+
+    it('QA-COHORT-V2: fleet_member prime sur le niveau quand il est présent', () => {
+      expect(resolveShopCohort(COHORTS, 24, null, 'QA-MID')?.name).toBe('QA-MID')
+      expect(resolveShopCohort(COHORTS, 24, null, 'QA-END')?.name).toBe('QA-END')
+      expect(resolveShopCohort(COHORTS, 8, null, 'QA-FRESH')?.name).toBe('QA-FRESH')
+    })
+
+    it('les gaps hors bande restent sans cohorte en fallback level-based', () => {
+      expect(resolveShopCohort(COHORTS, 6)).toBeNull()
+      expect(resolveShopCohort(COHORTS, 14)).toBeNull()
+      expect(resolveShopCohort(COHORTS, 26)).toBeNull()
+      expect(resolveShopCohort(COHORTS, 29)).toBeNull()
     })
 
     it('QA_COHORT force un profil, un nom inconnu rend le run legacy', () => {
@@ -5139,11 +5152,12 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
       expect(resolveShopCohort(COHORTS, 3, 'NOPE')).toBeNull()
     })
 
-    it('reste silencieux sans niveau lisible ou sans cohortes configurées', () => {
+    it('reste silencieux sans niveau lisible, sans fleet_member ou sans cohortes configurées', () => {
       expect(resolveShopCohort(COHORTS, null)).toBeNull()
       expect(resolveShopCohort(COHORTS, NaN)).toBeNull()
       expect(resolveShopCohort([], 10)).toBeNull()
       expect(resolveShopCohort(undefined, 10)).toBeNull()
+      expect(resolveShopCohort(COHORTS, null, null, null)).toBeNull()
     })
   })
 
@@ -5259,7 +5273,7 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
   })
 })
 
-describe('QA Bot Cohort v2 Contract (#1230)', () => {
+describe('QA Bot Cohort v2 Contract (#1230, #1450)', () => {
   // Le miroir ci-dessus couvre la logique d'analyse ; ce contrat verrouille le
   // câblage réel dans le bot : profil résolu une fois au début du run, budget
   // appliqué à la décision d'achat, cohorte transmise au test shop et
@@ -5267,8 +5281,8 @@ describe('QA Bot Cohort v2 Contract (#1230)', () => {
   // resterait vide et le taux shop retomberait sur la thésaurisation).
   const qaBotSource = readFileSync(join(process.cwd(), 'qa', 'qa-bot.mjs'), 'utf-8')
 
-  it('résout le profil au début du run et l\'enregistre dans le run record', () => {
-    expect(qaBotSource).toContain('resolveShopCohort(config.cohorts, runRecord.initial_level, config.cohort)')
+  it('résout le profil au début du run avec priorité fleet_member (QA-COHORT-V2)', () => {
+    expect(qaBotSource).toContain('resolveShopCohort(config.cohorts, runRecord.initial_level, config.cohort, runRecord.fleet_member)')
     expect(qaBotSource).toContain('runRecord.cohort = { name: cohort.name, essence_budget: cohort.essenceBudget }')
   })
 

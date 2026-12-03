@@ -490,26 +490,30 @@ export function formatSkipSummary(summary) {
   return `skipped: ${entries.map(([reason, count]) => `${count} ${reason}`).join(', ')}`
 }
 
+export const QA_COHORT_CONTRACT_VERSION = 'QA-COHORT-V2'
+export const QA_COHORT_CONTRACT_DATE = '2026-12-03'
+
 /**
- * Cohortes QA v2 (#1230).
+ * Cohortes QA v2 (#1230, #1450).
  *
- * Un seul profil QA persistait : il thésaurisait (435 💎 de moyenne pour une
- * offre minimale à 24 💎) et achetait donc mécaniquement — real_purchase_rate
- * saturé à 100 % sur les 20 derniers runs, cinq cycles de hausse des prix +10 %
- * (#1033→#1182) sans aucun effet mesurable. Chaque cohorte cappe la dépense
- * d'une offre à son budget : la métrique redevient sensible au prix.
+ * Contrat QA-COHORT-V2 : le profil de dépense est dérivé du membre de flotte
+ * (`fleet_member`) quand il est présent, car les bandes de flotte sont la
+ * source de vérité des brackets de niveau. Le fallback level-based ne sert
+ * qu'aux runs historiques sans `fleet_member` (antérieurs au 19/10, ou runs
+ * hors flotte). Les runs sans cohorte résolue restent `unsegmented` en analyse.
  *
- * Le profil est résolu depuis le niveau du personnage au début du run (les
- * générations du persistant traversent naturellement 1→30, et le run
- * « fresh character » hebdomadaire couvre la première session), ou forcé via
- * QA_COHORT pour un run ciblé.
+ * `QA_COHORT` force un profil pour un run ciblé.
  */
-export function resolveShopCohort(cohorts, level, explicitName = null) {
+export function resolveShopCohort(cohorts, level, explicitName = null, fleetMember = null) {
   if (!Array.isArray(cohorts) || cohorts.length === 0) return null
   if (explicitName) {
     const forced = cohorts.find((cohort) => cohort && cohort.name === explicitName)
     if (forced) return forced
     return null
+  }
+  if (typeof fleetMember === 'string' && fleetMember.length > 0) {
+    const byMember = cohorts.find((cohort) => cohort && cohort.name === fleetMember)
+    if (byMember) return byMember
   }
   if (typeof level !== 'number' || !Number.isFinite(level)) return null
   const band = cohorts.find((cohort) => {

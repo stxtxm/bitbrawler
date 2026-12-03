@@ -3692,15 +3692,16 @@ async function run() {
 
     await disableAutoModeAtRunStart(page, runRecord)
 
-    // ── Cohorte QA (#1230) ────────────────────────────────────────
-    // Résolue UNE seule fois, au début du run, depuis le niveau du personnage :
-    // le profil plafonne la dépense d'une offre shop, il ne change pas en cours
-    // de session. Sans cohorte (config vide, niveau illisible), le run garde le
-    // comportement historique — seule l'affordabilité décide.
-    const cohort = resolveShopCohort(config.cohorts, runRecord.initial_level, config.cohort)
+    // ── Cohorte QA (QA-COHORT-V2, #1230, #1450) ───────────────────
+    // Résolue UNE seule fois, au début du run. Priorité au membre de flotte
+    // (contrat v2) pour éviter de confondre profil de dépense et bande de
+    // niveau ; fallback level-based pour les runs sans fleet_member. Sans
+    // cohorte résolue, le run garde le comportement historique.
+    const cohort = resolveShopCohort(config.cohorts, runRecord.initial_level, config.cohort, runRecord.fleet_member)
     if (cohort) {
       runRecord.cohort = { name: cohort.name, essence_budget: cohort.essenceBudget }
-      console.log(`🧪 QA cohort: ${cohort.name} (niveau ${runRecord.initial_level ?? '?'}, budget ${cohort.essenceBudget} 💎/offre)`)
+      const cohortSource = runRecord.fleet_member ? `fleet=${runRecord.fleet_member}` : `level=${runRecord.initial_level ?? '?'}`
+      console.log(`🧪 QA cohort: ${cohort.name} (${cohortSource}, budget ${cohort.essenceBudget} 💎/offre)`)
     } else if (config.cohort) {
       console.log(`   ⚠️ QA_COHORT=${config.cohort} absent de config.cohorts — run sans budget de cohorte`)
     }
