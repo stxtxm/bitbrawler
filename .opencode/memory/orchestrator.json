@@ -113,6 +113,25 @@
         "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:55:00Z",
+      "parent_issue": 1122,
+      "title": "Pixel Rebirth — campagne déjà planifiée, progression report",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Anti-duplication: 10 sous-issues existent déjà sous campaign-1122 → aucune création nouvelle,
+          rapport de progression posté sur issue parente à la place",
+        "DAG déjà construit entre les sous-issues existantes (niveau 0 à niveau 4 avec dépendances croisées)",
+        "Migration #1611 marquée comme issue humaine (SQL Supabase), non dispatchable via workflow",
+        "Toutes les sous-issues contiennent /oc sauf #1611 (migration humaine explicite)"
+      ],
+      "issues_encountered": [
+        "Vérifier que tous les depends-on sont corrects avant de dispatcher Level 0",
+        "Attention au label 'migration' sur #1611 — ne contient pas /oc, pas dispatchable"
+      ],
+      "lesson": "Lorsque des sous-issues existent déjà sous une campagne parent, l'orchestrateur doit poster un rapport de progression sur le parent et mettre à jour la mémoire — jamais recréer de sous-issues (règle anti-duplication)."
     }
   ]
 }
