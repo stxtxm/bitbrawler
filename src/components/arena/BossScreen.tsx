@@ -9,6 +9,12 @@ import {
   type BossProgress,
 } from '../../utils/bossUtils';
 import { getBossHpPhase, getBossHpSegments, type BossHpPhase, type BossPhaseChange } from './bossCombat';
+import {
+  getBossPhaseBannerText,
+  getBossPhaseTellKey,
+  getBossPhaseTellTone,
+  shouldShowBossPhaseTell,
+} from './bossPhaseTells';
 import { calculateCombatStats } from '../../utils/combatUtils';
 import { estimateBossOutcome } from '../../utils/bossPreview';
 import { GAME_RULES } from '../../config/gameRules';
@@ -179,6 +185,10 @@ export const BossScreen = memo(function BossScreen({
   const pityStacks = progress.pityStacks ?? 0;
   const bossPhase = bossPhaseProp ?? getBossHpPhase(bossHp, bossMaxHp);
   const bossHpSegments = useMemo(() => getBossHpSegments(bossHp, bossMaxHp), [bossHp, bossMaxHp]);
+  const phaseTellActive = shouldShowBossPhaseTell(lastBossPhaseChange);
+  const phaseTellTone = phaseTellActive ? getBossPhaseTellTone(lastBossPhaseChange.toPhase) : null;
+  const phaseTellBanner = phaseTellActive ? getBossPhaseBannerText(lastBossPhaseChange.toPhase) : '';
+  const phaseTellKey = phaseTellActive ? getBossPhaseTellKey(lastBossPhaseChange) : 'none';
 
   const playerStats = useMemo(() => calculateCombatStats(character), [character]);
   const bossStats = useMemo(() => calculateCombatStats(boss), [boss]);
@@ -284,7 +294,16 @@ export const BossScreen = memo(function BossScreen({
       )}
 
       <div className="boss-hp-strip">
-        <div className="boss-hp-bar segmented" role="img" aria-label={`Boss HP phase ${bossPhase} of 3`}>
+        <div
+          className={`boss-hp-bar segmented${phaseTellTone ? ` phase-tell-${phaseTellTone}` : ''}`}
+          role="img"
+          aria-label={`Boss HP phase ${bossPhase} of 3`}
+        >
+          {phaseTellActive && phaseTellBanner && (
+            <div key={phaseTellKey} className={`boss-phase-banner ${phaseTellTone ?? ''}`} role="status" aria-live="polite" aria-label={phaseTellBanner}>
+              <span className="boss-phase-banner-label">{phaseTellBanner}</span>
+            </div>
+          )}
           {bossHpSegments.map((segmentFill, index) => (
             <div
               key={`boss-hp-segment-${index}`}
@@ -308,13 +327,16 @@ export const BossScreen = memo(function BossScreen({
         </div>
       </div>
 
-      <div className="boss-stage">
+      <div className={`boss-stage${phaseTellTone ? ` phase-tell-${phaseTellTone}` : ''}`}>
         <div className="boss-stage-sky" aria-hidden="true" />
         <div className="boss-rune-ring" aria-hidden="true" />
         <div className="boss-rune-ring inner" aria-hidden="true" />
         <div className="boss-stage-shards" aria-hidden="true">
           <span /><span /><span /><span /><span /><span />
         </div>
+        {phaseTellActive && phaseTellBanner && (
+          <div key={`stage-${phaseTellKey}`} className={`boss-phase-overlay ${phaseTellTone ?? ''}`} aria-hidden="true" />
+        )}
 
         <div className="boss-duelist player">
           <span className="boss-duelist-tag">YOU</span>
@@ -341,7 +363,7 @@ export const BossScreen = memo(function BossScreen({
 
         <div className="boss-duelist enemy">
           <span className="boss-duelist-tag boss">{isSummitBoss ? "SUMMIT BOSS" : isMountainBoss ? "MOUNTAIN BOSS" : "WORLD BOSS"}</span>
-          <div className="boss-sprite-wrap boss">
+          <div className={`boss-sprite-wrap boss${phaseTellActive ? ` phase-tell-bump phase-tell-${phaseTellTone ?? 'warn'}` : ''}`} key={`boss-sprite-${phaseTellKey}`}>
             <div className="boss-aura" aria-hidden="true" />
             <PixelMonster monsterId={bossId} scale={bossScale} aura={bossDef?.element ?? null} />
             <div className="scene-ground-shadow boss" aria-hidden="true" />
