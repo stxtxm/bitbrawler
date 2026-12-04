@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.12',
+    date: '2026-12-04',
+    title: 'Proposition: Idle Cap Ping — boucle de retour offline qui ramène le joueur quand ses gains plafonnent (win-back sans spam) (PR #1563)',
+    changes: [
+      '✅ Proposition: Idle Cap Ping — boucle de retour offline qui ramène le joueur quand ses gains plafonnent (win-back sans spam) — livré automatiquement apres le merge de la PR #1563.',
+    ],
+  },
+  {
     version: '5.22.11',
     date: '2026-12-04',
     title: 'Proposition: Pixel Companion — un familier qui grandit avec le joueur (2e pilier de rétention sans nouveau mode de combat) (PR #1551)',
