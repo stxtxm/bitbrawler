@@ -267,6 +267,11 @@ export declare interface QaCohort {
 export declare const QA_COHORT_CONTRACT_VERSION: 'QA-COHORT-V2'
 export declare const QA_COHORT_CONTRACT_DATE: '2026-12-03'
 
+/**
+ * Résout la cohorte shop QA.
+ * Priorité: `explicitName` (QA_COHORT) > `fleetMember` seulement si `level` est dans sa bande > fallback level-based.
+ * Un `fleetMember` hors bande est ignoré pour éviter de forcer un profil de dépense incohérent.
+ */
 export declare function resolveShopCohort(
   cohorts: QaCohort[] | null | undefined,
   level: number | null | undefined,
