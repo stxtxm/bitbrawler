@@ -206,4 +206,25 @@ describe('SceneBox v2 — ombre portée + éclairage biome', () => {
     expect(lighting).toHaveAttribute('data-low-perf', 'true');
     expect(reducedBox.style.getPropertyValue('--scene-shadow-color')).not.toBe(richShadow);
   });
+
+  it('préserve l’instance DOM IdleRunnerScene lors des bascules PVE → PVP → PVE', () => {
+    const ui = render(
+      <SceneBox character={baseCharacter} effectiveCharacter={baseCharacter} pveMode idle={idle} />,
+    );
+    const pveNodeBefore = screen.getByTestId('idle-runner-scene');
+
+    ui.rerender(
+      <SceneBox character={baseCharacter} effectiveCharacter={baseCharacter} pveMode={false} idle={idle} />,
+    );
+    expect(ui.container.querySelector('.scene-ground-shadow')).not.toBeNull();
+    expect(ui.container.querySelector('.scene-layer-pve')?.classList.contains('is-hidden')).toBe(true);
+
+    ui.rerender(
+      <SceneBox character={baseCharacter} effectiveCharacter={baseCharacter} pveMode idle={idle} />,
+    );
+    const pveNodeAfter = screen.getByTestId('idle-runner-scene');
+    expect(pveNodeAfter).toBe(pveNodeBefore);
+    expect(ui.container.querySelector('.scene-ground-shadow')).toBeNull();
+    expect(ui.container.querySelector('.scene-layer-pve')?.classList.contains('is-active')).toBe(true);
+  });
 });
