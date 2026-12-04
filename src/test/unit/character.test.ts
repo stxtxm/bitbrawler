@@ -44,6 +44,11 @@ describe('Character Generation', () => {
         expect(char.essence!).toBeGreaterThanOrEqual(20);
     });
 
+    it('should start with ascensionLevel at 0 by default', () => {
+        const char = generateInitialStats('Test', 'male');
+        expect(char.ascensionLevel).toBe(0);
+    });
+
     it('should initialize basic levels and wins', () => {
         const char = generateInitialStats('Test', 'male');
         expect(char.level).toBe(1);

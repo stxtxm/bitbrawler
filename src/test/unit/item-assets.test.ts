@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 161 items', () => {
-    expect(ITEM_ASSETS.length).toBe(161);
+  it('defines 166 items', () => {
+    expect(ITEM_ASSETS.length).toBe(166);
   });
 
   it('assigns unlock levels up to 99', () => {
@@ -117,6 +117,11 @@ describe('Item assets', () => {
     expect(tier10.length).toBeGreaterThanOrEqual(3);
   });
 
+  it('tier 60 has at least 9 items', () => {
+    const tier60 = ITEM_ASSETS.filter((i) => i.requiredLevel === 60);
+    expect(tier60.length).toBeGreaterThanOrEqual(9);
+  });
+
   it('tier 99 has at least 4 items', () => {
     const tier99 = ITEM_ASSETS.filter((i) => i.requiredLevel === 99);
     expect(tier99.length).toBeGreaterThanOrEqual(4);
@@ -131,5 +136,14 @@ describe('Item assets', () => {
     expect(ITEM_ASSETS.find((item) => item.id === 'glacier_rapier')?.requiredLevel).toBe(25);
     expect(ITEM_ASSETS.find((item) => item.id === 'astral_plate')?.requiredLevel).toBe(50);
     expect(ITEM_ASSETS.find((item) => item.id === 'voidheart_talisman')?.requiredLevel).toBe(99);
+  });
+
+  it('includes the tier 60 abyssal expansion items', () => {
+    const expected = ['emberglass_fang', 'tidebound_crest', 'galewoven_cloak', 'moonshard_sigil', 'nightfall_crown'];
+    expected.forEach((id) => {
+      const item = ITEM_ASSETS.find((entry) => entry.id === id);
+      expect(item).toBeDefined();
+      expect(item?.requiredLevel).toBe(60);
+    });
   });
 });
