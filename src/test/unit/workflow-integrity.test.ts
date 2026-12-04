@@ -97,6 +97,25 @@ describe('Workflow contracts: auto bot-merge reliability ([skip ci] head)', () =
   })
 })
 
+describe('Workflow contract: concurrent patch-note deployments', () => {
+  const patchNotes = readWorkflow('patch-notes.yml')
+
+  it('keeps the merged PR context available when creating the patch-note commit', () => {
+    expect(patchNotes).toContain('PR_NUMBER: ${{ github.event.pull_request.number }}')
+    expect(patchNotes).toContain('PR_TITLE: ${{ github.event.pull_request.title }}')
+    expect(patchNotes).toContain('docs(patch-notes): PR #$PR_NUMBER')
+  })
+
+  it('reapplies the idempotent patch-note update on current master after a push race', () => {
+    expect(patchNotes).toContain('for attempt in {1..10}')
+    expect(patchNotes).toContain('git push origin HEAD:master')
+    expect(patchNotes).toContain('git fetch origin master')
+    expect(patchNotes).toContain('git switch --detach origin/master')
+    expect(patchNotes).toContain('npx tsx scripts/update-patch-notes.ts')
+    expect(patchNotes).not.toContain('git pull --rebase origin master || true')
+  })
+})
+
 describe('Workflow files declare unique job names', () => {
   // Regression: inserting the `preflight` job ahead of `review` left the
   // `review:` key declared twice at the job level. Every local check passed —
