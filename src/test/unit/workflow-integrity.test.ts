@@ -95,6 +95,29 @@ describe('Workflow contracts: auto bot-merge reliability ([skip ci] head)', () =
     expect(reviewer).toContain('npm run build')
     expect(reviewer).toContain('request-changes')
   })
+
+  it('reviewer CI gates ignore their own preflight status when runs cancel each other', () => {
+    expect(reviewer.match(/\.name \/\/ ""\) != "preflight"/g)).toHaveLength(2)
+  })
+})
+
+describe('Workflow contract: concurrent patch-note deployments', () => {
+  const patchNotes = readWorkflow('patch-notes.yml')
+
+  it('keeps the merged PR context available when creating the patch-note commit', () => {
+    expect(patchNotes).toContain('PR_NUMBER: ${{ github.event.pull_request.number }}')
+    expect(patchNotes).toContain('PR_TITLE: ${{ github.event.pull_request.title }}')
+    expect(patchNotes).toContain('docs(patch-notes): PR #$PR_NUMBER')
+  })
+
+  it('reapplies the idempotent patch-note update on current master after a push race', () => {
+    expect(patchNotes).toContain('for attempt in {1..10}')
+    expect(patchNotes).toContain('git push origin HEAD:master')
+    expect(patchNotes).toContain('git fetch origin master')
+    expect(patchNotes).toContain('git switch --detach origin/master')
+    expect(patchNotes).toContain('npx tsx scripts/update-patch-notes.ts')
+    expect(patchNotes).not.toContain('git pull --rebase origin master || true')
+  })
 })
 
 describe('Workflow files declare unique job names', () => {
@@ -642,18 +665,13 @@ describe('Prompts des workflows : sûrs pour le shell (tech-lead mort 2026-11-08
 })
 
 describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutant', () => {
-  // Le 19/11/2026, le filtre a été corrigé à la main : fenêtre glissante de 48 h au
-  // lieu de « depuis le début du run », parce que GitHub n'émet jamais
-  // `issues:opened` pour une issue créée par GITHUB_TOKEN. Une simulation à 8 cas
-  // avait validé le correctif… une seule fois, hors du dépôt. Réimplémenter le
-  // filtre en TypeScript ne testerait que la copie : le script bash de
-  // tech-lead.yml pourrait dériver sans qu'aucun test ne s'en aperçoive.
+  // Le vrai script bash est exécuté avec un faux `gh` pour vérifier les règles de
+  // claim, de DAG et de débit, pas une réimplémentation.
   //
   // Ces tests extraient donc le vrai bloc `run:` de l'étape de dispatch, le font
   // tourner sous bash avec un faux `gh` sur le PATH, et lisent ce qu'il a réclamé
-  // et dispatché. Le faux `gh api` sert les lignes qu'on lui donne : la requête
-  // elle-même (since, tri, exclusion des PRs) est vérifiée par assertions de source
-  // plus bas, puisque le bouchon la court-circuite.
+  // et dispatché. Le faux `gh api` sert les lignes qu'on lui donne : le tri,
+  // l'exclusion des PRs et le plafond sont vérifiés par assertions de source.
   const source = readWorkflow('tech-lead.yml')
 
   /** Bloc `run:` d'une étape nommée, désindenté (GitHub le passe tel quel à bash). */
@@ -695,21 +713,12 @@ describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutan
       encoding: 'utf8',
     }).status === 0
 
-  const hasGnuDate = (): boolean =>
-    spawnSync('bash', ['-c', "date -u -d '1 hour ago' +%s"], { encoding: 'utf8' }).status === 0
-
   it('extrait bien le script de dispatch (garde du helper)', () => {
     const script = stepRunScript(source, 'Dispatch OpenCode for /oc issues')
     expect(script).toContain('gh api')
   })
 
   describe.skipIf(!hasShellTools())('exécution du filtre réel avec un faux gh', () => {
-    // Bornes fixes : `TECH_LEAD_SCAN_START` est le DÉBUT de la fenêtre, soit 48 h
-    // avant le passage du 2026-11-19T00:00:00Z. Les dates des cas sont exprimées
-    // par rapport à ce passage, donc les bornes 47 h 30 (dedans) et 48 h 30
-    // (dehors) sont exactes, pas approximatives.
-    const SCAN_START = '2026-11-17T00:00:00Z'
-
     // GitHub Actions crée les issues avec `github-actions[bot]`, mais l'API renvoie
     // aussi `app/github-actions` et `opencode-agent` selon la voie de création.
     const BOT = 'github-actions[bot]'
@@ -775,7 +784,11 @@ describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutan
       // migration SQL (titre ou label) → jamais en dev auto
       creation(9020, BOT, '2026-11-18T12:00:00Z', 'ALTER TABLE x\n\n/oc', [], 'Migration: colonne essence'),
       creation(9021, BOT, '2026-11-18T11:00:00Z', '/oc', ['migration']),
+      // sous-issue avec /oc → l'orchestrateur reste seul maître du DAG
+      creation(9022, BOT, '2026-11-18T10:00:00Z', '/oc', ['sub-issue', 'campaign-42']),
     ]
+    const onlyIssues = (...numbers: number[]) =>
+      rows.filter(row => numbers.includes(JSON.parse(Buffer.from(row, 'base64').toString()).number))
 
     type DispatchRun = {
       status: number | null
@@ -789,12 +802,12 @@ describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutan
     // faux `gh`, liste d'issues, journal d'appels) et le supprime en sortant : rien
     // n'est partagé entre deux tests, donc chacun passe seul (`-t`, `.only`, ordre
     // aléatoire) sans dépendre d'un fichier /tmp écrit par un autre.
-    const runFilterOnce = (): DispatchRun => {
+    const runFilterOnce = (issueRows = rows, failClaimIssue?: number): DispatchRun => {
       const workdir = mkdtempSync(join(tmpdir(), 'tech-lead-dispatch-'))
       try {
         const scriptPath = join(workdir, 'dispatch.sh')
         writeFileSync(scriptPath, stepRunScript(source, 'Dispatch OpenCode for /oc issues'))
-        writeFileSync(join(workdir, 'issues.txt'), `${rows.join('\n')}\n`)
+        writeFileSync(join(workdir, 'issues.txt'), `${issueRows.join('\n')}\n`)
         const logPath = join(workdir, 'gh-calls.log')
         writeFileSync(logPath, '')
 
@@ -806,6 +819,7 @@ describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutan
           `#!/usr/bin/env bash
 printf '%s\\n' "\${*//$'\\n'/ }" >> "$GH_STUB_LOG"
 if [ "$1" = "api" ]; then cat "$GH_STUB_ISSUES"; fi
+if [ "$1" = "issue" ] && [ "$2" = "edit" ] && [ "$3" = "$GH_STUB_FAIL_CLAIM" ] && [ "$4" = "--add-label" ]; then exit 1; fi
 exit 0
 `
         )
@@ -819,9 +833,9 @@ exit 0
             ...process.env,
             PATH: `${workdir}:${process.env.PATH}`,
             GITHUB_REPOSITORY: 'stxtxm/bitbrawler',
-            TECH_LEAD_SCAN_START: SCAN_START,
             GH_STUB_ISSUES: join(workdir, 'issues.txt'),
             GH_STUB_LOG: logPath,
+            GH_STUB_FAIL_CLAIM: failClaimIssue === undefined ? '' : String(failClaimIssue),
           },
         })
 
@@ -846,14 +860,14 @@ exit 0
         .filter((match): match is RegExpExecArray => match !== null)
         .map(match => match[1])
 
-      // Toute issue sans `dispatched` et avec un /oc dans son corps : humain ou
-      // bot, vieille ou récente (no window anymore), '/OC' ou '/opencode' → dispatch.
-      expect(dispatched).toEqual(['9001', '9003', '9004', '9006', '9007', '9010', '9011', '9013', '9014', '9015', '9016', '9017', '9018'])
+      // Les anciennes issues restent éligibles, mais un run ne lance que trois racines.
+      expect(dispatched).toEqual(['9001', '9003', '9004'])
       expect(run.stdout).toContain('Dispatching OpenCode workflow for issue #9001...')
+      expect(run.stdout).toContain('Dispatch cap reached (3 root issues).')
     })
 
     it('ajoute /oc au corps des propositions legères et des issues auto-dev avant de les dispatcher', () => {
-      const run = runFilterOnce()
+      const run = runFilterOnce(onlyIssues(9014, 9017, 9018))
       expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
       const bodyCalls = run.calls.filter(call => /^issue edit 90(14|17|18) --body /.test(call))
       expect(bodyCalls.length).toBe(3)
@@ -861,7 +875,7 @@ exit 0
     })
 
     it('route les propositions majeures vers l’orchestrator (/proposal), jamais bloquées', () => {
-      const run = runFilterOnce()
+      const run = runFilterOnce(onlyIssues(9015, 9016))
       expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
       const bodyCalls = run.calls.filter(call => /^issue edit 90(15|16) --body /.test(call))
       expect(bodyCalls.length).toBe(2)
@@ -869,8 +883,14 @@ exit 0
     })
 
     it('ne touche jamais aux issues no-auto ni aux migrations SQL', () => {
-      const run = runFilterOnce()
+      const run = runFilterOnce(onlyIssues(9019, 9020, 9021))
       expect(run.calls.some(call => /90(19|20|21)/.test(call))).toBe(false)
+    })
+
+    it('ne dispatch jamais les sous-issues hors du gate de dépendances', () => {
+      const run = runFilterOnce(onlyIssues(9022))
+      expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
+      expect(run.calls.some(call => /issue_number=9022/.test(call))).toBe(false)
     })
 
     it('réclame chaque issue (label dispatched) AVANT de la dispatcher', () => {
@@ -880,13 +900,21 @@ exit 0
       const run = runFilterOnce()
       expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
       const calls = run.calls
-      for (const number of ['9001', '9003', '9004', '9006', '9007', '9010', '9011', '9013', '9014', '9017']) {
+      for (const number of ['9001', '9003', '9004']) {
         const claim = calls.indexOf(`issue edit ${number} --add-label dispatched`)
         const dispatch = calls.indexOf(`workflow run opencode.yml -f issue_number=${number}`)
         expect(claim, `#${number} jamais réclamée`).toBeGreaterThan(-1)
         expect(dispatch).toBeGreaterThan(claim)
       }
-      expect(calls.some(call => /issue edit (9002|9005|9008|9009|9012) /.test(call))).toBe(false)
+      expect(calls.some(call => /issue edit (9002|9005|9008|9009|9012|9022) /.test(call))).toBe(false)
+    })
+
+    it('n’expédie pas une issue si le claim dispatched échoue', () => {
+      const run = runFilterOnce(onlyIssues(9001), 9001)
+      expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
+      expect(run.stdout).toContain('Could not claim issue #9001; skipping dispatch.')
+      expect(run.calls).toContain('issue edit 9001 --add-label dispatched')
+      expect(run.calls.some(call => call === 'workflow run opencode.yml -f issue_number=9001')).toBe(false)
     })
 
     it('la liste d’issues passe par un fichier temporaire unique, pas un /tmp partagé', () => {
@@ -898,45 +926,15 @@ exit 0
       expect(script).toContain('mktemp')
     })
 
-    it('la requête API ne borne plus l’âge et exclut les PRs', () => {
+    it('la requête API exclut les PRs et le débit des dispatchs est borné', () => {
       // Le bouchon sert des lignes déjà filtrées : ce que le script DEMANDE à
       // GitHub doit donc être vérifié sur la source.
       const script = stepRunScript(source, 'Dispatch OpenCode for /oc issues')
+      expect(script).toContain('gh api --paginate')
       expect(script).toContain('issues?state=open&sort=created&direction=desc&per_page=100')
-      expect(script).not.toContain('since=${TECH_LEAD_SCAN_START}')
       expect(script).toContain('select(.pull_request | not)')
-    })
-  })
-
-  describe.skipIf(!hasShellTools() || !hasGnuDate())('fenêtre glissante de 48 h', () => {
-    // `date -d '48 hours ago'` est une extension GNU : le workflow ne tourne que sur
-    // ubuntu, mais un poste de dev macOS saute ce test au lieu d'échouer à tort.
-    it('calcule la borne 48 h avant l’exécution, pas au début du run ni par défaut', () => {
-      const workdir = mkdtempSync(join(tmpdir(), 'tech-lead-window-'))
-      try {
-        const envFile = join(workdir, 'github-env')
-        writeFileSync(envFile, '')
-        const scriptPath = join(workdir, 'scan-start.sh')
-        writeFileSync(scriptPath, stepRunScript(source, 'Mark issue scan start'))
-
-        const result = spawnSync('bash', ['-eo', 'pipefail', scriptPath], {
-          encoding: 'utf8',
-          timeout: 30_000,
-          env: { ...process.env, GITHUB_ENV: envFile },
-        })
-        expect(result.status, result.stderr).toBe(0)
-
-        const match = /^TECH_LEAD_SCAN_START=(.+)$/m.exec(readFileSync(envFile, 'utf8'))
-        expect(match, 'TECH_LEAD_SCAN_START absent de $GITHUB_ENV').not.toBeNull()
-        const bound = Date.parse(match![1])
-
-        // Tolérance de 5 min : largement au-dessus de la dérive d'horloge, très
-        // en dessous des 24 h d'un « début de run » ou d'une fenêtre d'un jour.
-        const expected = Date.now() - 48 * 3600_000
-        expect(Math.abs(bound - expected)).toBeLessThan(5 * 60_000)
-      } finally {
-        rmSync(workdir, { recursive: true, force: true })
-      }
+      expect(script).toContain('MAX_DISPATCHES=3')
+      expect(script).toContain("grep -qiE '(^|,)sub-issue(,|$)'")
     })
   })
 })
