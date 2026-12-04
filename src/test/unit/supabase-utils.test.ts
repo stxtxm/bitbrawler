@@ -574,3 +574,29 @@ describe('daily claim conversion', () => {
     expect(payload.last_daily_essence_claim).toBe('2026-11-20')
   })
 })
+
+describe('ascension level conversion', () => {
+  const baseRow = { id: 'x', name: 'Hero', gender: 'male', seed: 's' } as unknown as CharacterRow
+
+  it('defaults ascensionLevel to 0 when column is missing', () => {
+    expect(convertFromSupabase(baseRow).ascensionLevel).toBe(0)
+  })
+
+  it('maps ascension_level from row to character', () => {
+    expect(convertFromSupabase({ ...baseRow, ascension_level: 3 }).ascensionLevel).toBe(3)
+  })
+
+  it('defaults ascensionLevel to 0 when row value is null', () => {
+    expect(convertFromSupabase({ ...baseRow, ascension_level: null }).ascensionLevel).toBe(0)
+  })
+
+  it('omits ascension_level when character field is undefined', () => {
+    const payload = convertToSupabase({ ascensionLevel: undefined } as Character)
+    expect(payload).not.toHaveProperty('ascension_level')
+  })
+
+  it('persists ascension_level when character field is defined', () => {
+    const payload = convertToSupabase({ ascensionLevel: 7 } as Character)
+    expect(payload.ascension_level).toBe(7)
+  })
+})
