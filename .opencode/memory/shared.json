@@ -1,25 +1,31 @@
 {
   "version": 1,
-  "last_updated": "2026-12-03T20:50:00Z",
+  "last_updated": "2026-12-03T20:44:54Z",
   "active_campaigns": [
     {
-      "parent_issue": 1137,
-      "title": "Crew Raids — boss de clan 100% async",
+      "parent_issue": 1136,
+      "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
       "sub_issues": [
-        1567,
-        1568,
-        1569,
-        1570,
-        1571,
-        1575
+        1555,
+        1557,
+        1558,
+        1561,
+        1562
       ],
-      "migration_issue": 1566,
       "level_0_dispatched": true,
       "level_0_sub_issues": [
-        1567,
-        1568
+        1555
       ],
-      "created": "2026-12-03T20:50:00Z"
+      "level_1_sub_issues": [
+        1557,
+        1561,
+        1562
+      ],
+      "level_2_sub_issues": [
+        1558
+      ],
+      "dispatch_run": 47199184218,
+      "created": "2026-12-03T20:41:53Z"
     },
     {
       "parent_issue": 1345,
@@ -150,8 +156,7 @@
     "Shop epic-replacement lvl>=10: toujours utiliser offer.index, pas la position tableau",
     "Après await syncIdleBeforeAction(): relire charRef.current ?? activeCharacter",
     "Flushes (debounce/logout): max par champ de progression vs serveur (jamais régresser le cron)",
-    "convertToSupabase: boss_progress omis si undefined — jamais null",
-    "BOSS/Crew Raids: resolveBossAttack remplit bossHp a fond apres une attaque non-kill — la persistance solo vient de la pitie, pas du pool HP (BOSS_PVE.md obsolète la dessus)"
+    "convertToSupabase: boss_progress omis si undefined — jamais null"
   ],
   "patterns": {
     "error_recovery": "Quand un workflow échoue, vérifier d'abord shared.json pour les problèmes connus",
