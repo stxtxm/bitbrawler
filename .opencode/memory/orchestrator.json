@@ -1,21 +1,33 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:26:18Z",
+  "last_session": "2026-12-03T20:44:54Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 1345,
-    "title": "Comeback Visibility — rendre visible le moteur Lose-Forward livré",
+    "parent_issue": 1136,
+    "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
     "sub_issues": [
-      1462,
-      1463
+      1555,
+      1557,
+      1558,
+      1561,
+      1562
     ],
     "level_0_dispatched": true,
-    "level_0_sub_issue": 1462,
-    "level_1_sub_issue": 1463,
-    "dispatch_run": 47195886861,
-    "created": "2026-12-03T20:26:18Z",
-    "note": "#1463 dispatché quand #1462 fermé (depends-on: #1462)"
+    "level_0_sub_issues": [
+      1555
+    ],
+    "level_1_sub_issues": [
+      1557,
+      1561,
+      1562
+    ],
+    "level_2_sub_issues": [
+      1558
+    ],
+    "dispatch_run": 47199184218,
+    "created": "2026-12-03T20:41:53Z",
+    "note": "#1557/#1561/#1562 en attente de #1555; #1558 en attente de #1555 + #1557. Campagne déjà planifiée par un run précédent — aucune sous-issue recréée."
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -30,40 +42,6 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
-    {
-      "session": "2026-12-03T20:26:18Z",
-      "parent_issue": 1345,
-      "title": "Comeback Visibility — couche de présentation + instrumentation du moteur déjà livré",
-      "sub_issues_created": [
-        1462,
-        1463
-      ],
-      "sub_issues_dispatched": [
-        1462
-      ],
-      "lessons_learned": [
-        "Anti-duplication: label campaign-1345 existait déjà (créé par un run interrompu) mais 0 sous-issue → campagne légitime à créer; toujours vérifier les ISSUES, pas seulement le label",
-        "Un parent 'validation humaine requise' se planifie normalement: la validation se fait sur la PR majeure (needs-human/human-approved), pas sur l'issue — /oc dans les sous-issues reste correct",
-        "Découpage 2 sous-issues (UI puis QA) avec DAG linéaire respecte la limite 1-2 fichiers: UI = ComebackPanel.tsx + Arena.tsx; QA = qa-bot.mjs + analyze-qa-stats.ts",
-        "gh issue edit --add-assignee github-actions échoue avec GITHUB_TOKEN (App installation token: 'Assigning agents is not supported') → non bloquant, workflow_dispatch suffit"
-      ],
-      "issues_encountered": [],
-      "lesson": "Campagne 1345 planifiée: #1462 Level 0 dispatché (run 47195886861), #1463 en attente de #1462."
-    },
-    {
-      "session": "2026-11-29T13:30:00Z",
-      "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
-      ],
-      "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
-    },
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
@@ -115,23 +93,27 @@
       "lesson": ""
     },
     {
-      "session": "2026-12-03T20:55:00Z",
-      "parent_issue": 1122,
-      "title": "Pixel Rebirth — campagne déjà planifiée, progression report",
-      "sub_issues_created": [],
+      "session": "2026-12-03T20:35:00Z",
+      "parent_issue": 1163,
+      "title": "Proposition: Build Presets — 3 stances sauvegardées qui transforment le mur lvl 30+ en terrain d'expérimentation",
+      "sub_issues_created": [
+        1547,
+        1549,
+        1550
+      ],
       "sub_issues_dispatched": [],
       "lessons_learned": [
-        "Anti-duplication: 10 sous-issues existent déjà sous campaign-1122 → aucune création nouvelle,
-          rapport de progression posté sur issue parente à la place",
-        "DAG déjà construit entre les sous-issues existantes (niveau 0 à niveau 4 avec dépendances croisées)",
-        "Migration #1611 marquée comme issue humaine (SQL Supabase), non dispatchable via workflow",
-        "Toutes les sous-issues contiennent /oc sauf #1611 (migration humaine explicite)"
+        "Vérifier toujours les sub-issues existantes avant de créer une nouvelle campagne (anti-duplication) — campaign-1163 en possédait déjà 3 ouvertes",
+        "Ne pas recréer de sub-issues lorsque le parent en a déjà (label campaign-N + label sub-issue) : la politique 'ne jamais créer' s'applique",
+        "Les 3 sub-issues existantes (#1547, #1549, #1550) couvrent totalement le scope : types, persistance, utilities",
+        "Le graphe de dépendances est valide : #1547 (aucun dep) → #1549 + #1550 (tous deux dépendent de #1547)",
+        "Poster un rapport de progression sur le parent plutôt que de créer duplication est la bonne procédure"
       ],
       "issues_encountered": [
-        "Vérifier que tous les depends-on sont corrects avant de dispatcher Level 0",
-        "Attention au label 'migration' sur #1611 — ne contient pas /oc, pas dispatchable"
+        "3 sub-issues already existed under campaign-1163 — aucune création nouvelle nécessaire",
+        "Le label 'dispatched' était déjà présent sur le parent issue #1163"
       ],
-      "lesson": "Lorsque des sous-issues existent déjà sous une campagne parent, l'orchestrateur doit poster un rapport de progression sur le parent et mettre à jour la mémoire — jamais recréer de sous-issues (règle anti-duplication)."
+      "lesson": "Lors d'une campagne qui possède déjà des sub-issues (ouvertes ou fermées), l'orchestrator doit poster un rapport de progression sur le parent et s'abstenir de créer de nouvelles sous-issues, sauf si le label force-replan est présent."
     }
   ]
 }
