@@ -1,17 +1,33 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:32:00Z",
+  "last_session": "2026-12-03T20:44:54Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 1278,
-    "title": "First Session Guarantee — training bot, niveau 2, lootbox uncommon, carte DEMAIN",
+    "parent_issue": 1136,
+    "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
     "sub_issues": [
-      1503
+      1555,
+      1557,
+      1558,
+      1561,
+      1562
     ],
     "level_0_dispatched": true,
-    "level_0_sub_issue": 1503,
-    "created": "2026-12-03T20:30:19Z"
+    "level_0_sub_issues": [
+      1555
+    ],
+    "level_1_sub_issues": [
+      1557,
+      1561,
+      1562
+    ],
+    "level_2_sub_issues": [
+      1558
+    ],
+    "dispatch_run": 47199184218,
+    "created": "2026-12-03T20:41:53Z",
+    "note": "#1557/#1561/#1562 en attente de #1555; #1558 en attente de #1555 + #1557. Campagne déjà planifiée par un run précédent — aucune sous-issue recréée."
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -26,40 +42,6 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
-    {
-      "session": "2026-12-03T20:32:00Z",
-      "parent_issue": 1278,
-      "title": "First Session Guarantee — campagne déjà existante, suivi et dispatch",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [
-        1503
-      ],
-      "lessons_learned": [
-        "campaign-1278 possédait déjà #1503 (open, /oc, depends-on parent) : anti-duplication → aucune création, seulement progression + dispatch",
-        "Le label `dispatched` doit être posé AVANT gh workflow run : une file de runs workflow_dispatch en file d'attente peut sinon re-dispatch la même sous-issue",
-        "depends-on: #PARENT est informationnel au Level 0 (convention #608/#605) : ce n'est pas un bloqueur de dispatch, seulement de merge",
-        "Quand une campagne partielle existe (1 sous-issue sur 4 beats), ne pas compléter le DAG : force-replan est nécessaire pour une replanification"
-      ],
-      "issues_encountered": [
-        "gh issue edit --add-assignee github-actions échoue avec un token GitHub App (Assigning agents is not supported with GitHub App installation tokens) — non bloquant",
-        "~20 runs opencode.yml en file d'attente au moment du dispatch (fan-out historique) : le claim dispatched est la seule protection fiable"
-      ],
-      "lesson": "Aucune sous-issue créée ; #1503 claimée dispatched puis dispatchée une seule fois (run 47196952237) ; rapport de progression posté sur #1278."
-    },
-    {
-      "session": "2026-11-29T13:30:00Z",
-      "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
-      ],
-      "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
-    },
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
@@ -109,6 +91,29 @@
         "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:35:00Z",
+      "parent_issue": 1163,
+      "title": "Proposition: Build Presets — 3 stances sauvegardées qui transforment le mur lvl 30+ en terrain d'expérimentation",
+      "sub_issues_created": [
+        1547,
+        1549,
+        1550
+      ],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Vérifier toujours les sub-issues existantes avant de créer une nouvelle campagne (anti-duplication) — campaign-1163 en possédait déjà 3 ouvertes",
+        "Ne pas recréer de sub-issues lorsque le parent en a déjà (label campaign-N + label sub-issue) : la politique 'ne jamais créer' s'applique",
+        "Les 3 sub-issues existantes (#1547, #1549, #1550) couvrent totalement le scope : types, persistance, utilities",
+        "Le graphe de dépendances est valide : #1547 (aucun dep) → #1549 + #1550 (tous deux dépendent de #1547)",
+        "Poster un rapport de progression sur le parent plutôt que de créer duplication est la bonne procédure"
+      ],
+      "issues_encountered": [
+        "3 sub-issues already existed under campaign-1163 — aucune création nouvelle nécessaire",
+        "Le label 'dispatched' était déjà présent sur le parent issue #1163"
+      ],
+      "lesson": "Lors d'une campagne qui possède déjà des sub-issues (ouvertes ou fermées), l'orchestrator doit poster un rapport de progression sur le parent et s'abstenir de créer de nouvelles sous-issues, sauf si le label force-replan est présent."
     }
   ]
 }
