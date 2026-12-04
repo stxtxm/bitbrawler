@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.0',
+    date: '2026-12-04',
+    title: 'feat: Comeback Visibility — badge SECOND WIND + carte QUÊTE DE RETOUR + badge profil (PR #1625)',
+    changes: [
+      '✅ feat: Comeback Visibility — badge SECOND WIND + carte QUÊTE DE RETOUR + badge profil — livré automatiquement apres le merge de la PR #1625.',
+    ],
+  },
+  {
     version: '5.21.0',
     date: '2026-12-04',
     title: 'feat: Pixel Companion — panneau props-only (sprite, niveau, badge, journal, sélection) (PR #1652)',
