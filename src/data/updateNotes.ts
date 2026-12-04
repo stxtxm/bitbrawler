@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.7',
+    date: '2026-12-04',
+    title: 'Proposition: Codex Field Ops — réactiver le PvE monstre lvl 5-29 comme source vivante du bestiaire (sans nouveau mode) (PR #1513)',
+    changes: [
+      '✅ Proposition: Codex Field Ops — réactiver le PvE monstre lvl 5-29 comme source vivante du bestiaire (sans nouveau mode) — livré automatiquement apres le merge de la PR #1513.',
+    ],
+  },
+  {
     version: '5.22.6',
     date: '2026-12-04',
     title: 'Proposition: Combat Essence Faucet — une seule source pour les deux symptômes (shop injoignable #1301, idle sans économie #1264) (PR #1512)',
