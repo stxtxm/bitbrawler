@@ -135,11 +135,11 @@ jobs:
           # saute, le watchdog la compte comme "déjà traitée", et seul un dispatch manuel
           # peut la libérer.
           #
-          # On ne relâche que ce qui est prouvablement mort : claim posé il y a > 2h
-          # (donc tous les runs de 30 min sont terminés) ET aucune PR ouverte ET aucun
+          # On ne relâche que ce qui est prouvablement mort : claim posé il y a > 3h
+          # (opencode.yml a timeout-minutes: 150) ET aucune PR ouverte ET aucun
           # workflow opencode en cours sur cette issue.
-          echo "♻️ Reclaim des claims 'dispatched' périmés (>2h, sans PR, sans run actif)"
-          STALE_HOURS=2
+          echo "♻️ Reclaim des claims 'dispatched' périmés (>3h, sans PR, sans run actif)"
+          STALE_HOURS=3
           NOW=$(date -u +%s)
           RECLAIMED=0
           MAX_RECLAIM=10
@@ -149,7 +149,7 @@ jobs:
           CLAIMED=$(jq 'length' /tmp/claimed.json 2>/dev/null || echo 0)
           echo "📋 $CLAIMED issues portent le claim 'dispatched'"
 
-          # `seq 0 -1` it'dérerait sur des index invalides quand la liste est vide.
+          # `seq 0 -1` itérerait sur des index invalides quand la liste est vide.
           if [ "$CLAIMED" -eq 0 ]; then
             echo "🏁 Reclaim: aucun claim à traiter"
             exit 0
@@ -165,7 +165,7 @@ jobs:
               continue
             fi
             # Une PR ouverte = travail réellement en vol → ne PAS relâcher.
-            if gh pr list --state open --search "$ISSUE_NUMBER in:body" --json number --limit 1 --jq 'length' 2>/dev/null | grep -qv '^0$'; then
+            if gh pr list --state open --head "feat/auto-$ISSUE_NUMBER" --json number --limit 1 --jq 'length' 2>/dev/null | grep -qv '^0$'; then
               echo "⏭ #$ISSUE_NUMBER (${AGE_MIN}min) a une PR ouverte — claim légitime, skip"
               continue
             fi
@@ -181,6 +181,92 @@ jobs:
             sleep 1
           done
           echo "🏁 Reclaim: $RECLAIMED claim(s) relâché(s) sur $CLAIMED"
+
+      - name: Sweep undispatched auto-dev / /oc issues
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Filet de sécurité contre les webhooks `issues: labeled`/`opened` perdus
+          # (incident GitHub) et après un reclaim de `dispatched` : rattrape sous 1 h
+          # au lieu d'attendre le run quotidien de 21 h du tech-lead.
+          ISSUES_FILE="$(mktemp "${RUNNER_TEMP:-/tmp}/watchdog-issues.XXXXXX")"
+          trap 'rm -f "$ISSUES_FILE"' EXIT
+
+          gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&sort=updated&direction=desc&per_page=100" \
+            --jq '.[] | select(.pull_request | not) | @base64' > "$ISSUES_FILE" 2>/dev/null || true
+
+          DISPATCHED=0
+          MAX_ISSUE_DISPATCH=3
+          while IFS= read -r row; do
+            [ -z "$row" ] && continue
+            [ "$DISPATCHED" -ge "$MAX_ISSUE_DISPATCH" ] && { echo "⏭ Max $MAX_ISSUE_DISPATCH dispatches d'issues atteint, arrêt"; break; }
+
+            json=$(printf '%s' "$row" | base64 --decode)
+            number=$(echo "$json" | jq -r '.number')
+            title=$(echo "$json" | jq -r '.title // ""')
+            body=$(echo "$json" | jq -r '.body // ""')
+            labels=$(echo "$json" | jq -r '[.labels[].name] | join(",")')
+
+            if echo "$labels" | grep -qiE '(^|,)dispatched(,|$)'; then
+              continue
+            fi
+
+            if echo "$labels" | grep -qiE '(^|,)(no-auto|migration|needs-human|ci-needs-human)(,|$)' \
+              || printf '%s' "$title" | grep -qiE '^[[:space:]]*migration[[:space:]]*:'; then
+              continue
+            fi
+
+            if ! echo "$labels" | grep -qiE '(^|,)(auto-dev|proposition)(,|$)' \
+              && ! printf '%s' "$body" | grep -qiE '(^|[[:space:]])/(oc|opencode|proposal)[[:space:]]*$'; then
+              continue
+            fi
+
+            OPEN_PR=$(gh pr list --state open --head "feat/auto-$number" --json number --limit 1 --jq '.[0].number // empty' 2>/dev/null || echo "")
+            if [ -n "$OPEN_PR" ]; then
+              echo "⏭ #$number a déjà une PR ouverte (#$OPEN_PR) — claim restauré, pas de dev"
+              gh issue edit "$number" --add-label dispatched 2>/dev/null || true
+              continue
+            fi
+
+            DEPS=$(printf '%s' "$body" | grep -oiE 'depends-on:[[:space:]]*#+[0-9]+([,[:space:]]*#+[0-9]+)*' | grep -oE '#+[0-9]+' | tr -d '#' | sort -u -n || echo "")
+            BLOCKED_DEP=""
+            for DEP in $DEPS; do
+              DEP_STATE=$(gh issue view "$DEP" --json state --jq '.state // "OPEN"' 2>/dev/null || echo "OPEN")
+              if [ "$DEP_STATE" != "CLOSED" ]; then
+                BLOCKED_DEP="$DEP"
+                break
+              fi
+            done
+            if [ -n "$BLOCKED_DEP" ]; then
+              echo "⏳ #$number attend la dépendance #$BLOCKED_DEP — skip"
+              continue
+            fi
+
+            RETRY_COUNT=$(printf '%s' "$labels" | tr ',' '\n' | grep -cE '^dev-retry-[0-9]+$' || true)
+            if [ "${RETRY_COUNT:-0}" -ge 3 ]; then
+              echo "⛔ #$number déjà à $RETRY_COUNT tentatives auto — passage à needs-human"
+              gh label create "needs-human" --color "b60205" --description "Intervention humaine requise" 2>/dev/null || true
+              gh issue edit "$number" --add-label "needs-human" 2>/dev/null || true
+              gh issue comment "$number" --body "⛔ Relance automatique arrêtée après $RETRY_COUNT tentatives sans PR — intervention humaine requise." 2>/dev/null || true
+              continue
+            fi
+
+            NEXT_RETRY=$((RETRY_COUNT + 1))
+            echo "🚀 Issue #$number sans PR ni claim (webhook perdu ou claim relâché) — relance #$NEXT_RETRY/3"
+            gh label create "dev-retry-$NEXT_RETRY" --color "fbca04" --description "Relance automatique dev #$NEXT_RETRY" 2>/dev/null || true
+            gh issue edit "$number" --add-label dispatched 2>/dev/null || true
+            gh issue edit "$number" --add-label "dev-retry-$NEXT_RETRY" 2>/dev/null || true
+            if gh workflow run opencode.yml -f issue_number="$number" --repo "$GITHUB_REPOSITORY" 2>&1; then
+              echo "✓ OpenCode dispatché pour #$number"
+              DISPATCHED=$((DISPATCHED + 1))
+            else
+              echo "❌ Échec dispatch opencode.yml pour #$number — relâche du claim"
+              gh issue edit "$number" --remove-label dispatched 2>/dev/null || true
+            fi
+            sleep 2
+          done < "$ISSUES_FILE"
+          echo "🏁 Sweep issues terminé: $DISPATCHED dispatch(s)"
 
       - name: Watchdog — campagne terminée mais parent ouvert (filet supervisor)
         if: always()
