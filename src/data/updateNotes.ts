@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.11',
+    date: '2026-12-04',
+    title: 'Proposition: Pixel Companion — un familier qui grandit avec le joueur (2e pilier de rétention sans nouveau mode de combat) (PR #1551)',
+    changes: [
+      '✅ Proposition: Pixel Companion — un familier qui grandit avec le joueur (2e pilier de rétention sans nouveau mode de combat) — livré automatiquement apres le merge de la PR #1551.',
+    ],
+  },
+  {
     version: '5.22.10',
     date: '2026-12-04',
     title: 'Proposition: Telegram Mini App — packager Bitbrawler en TMA (funnel acquisition, auth réel = D1/D7 fiables, zéro P2W) (PR #1526)',
