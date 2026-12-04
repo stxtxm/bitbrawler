@@ -274149,7 +274149,7 @@
     "error_patterns": []
   },
   {
-    "date": "2026-12-04T20:01:56.416Z",
+    "date": "2026-12-04T20:06:02.933Z",
     "run": "2026-12-04",
     "character": "QA-MID",
     "character_action": "reused",
@@ -274161,7 +274161,7 @@
       {
         "result": "defeat",
         "xp": null,
-        "fight_duration_ms": 1063,
+        "fight_duration_ms": 1070,
         "max_hp": null,
         "fight_type": "boss",
         "monster_name": "VOID TITAN LVL 22",
@@ -274250,19 +274250,19 @@
     },
     "level_up_events": [],
     "idle_runner": {
-      "observation_duration_ms": 33109,
+      "observation_duration_ms": 33140,
       "cycles_observed": 0,
       "monsters_faced": [
-        "skeleton"
+        "goblin"
       ],
       "victories": 0,
       "defeats": 1,
-      "xp_total": 44,
+      "xp_total": 33,
       "xp_events": [
         {
-          "time_ms": 33109,
-          "xp": 44,
-          "monster": "skeleton",
+          "time_ms": 33140,
+          "xp": 33,
+          "monster": "goblin",
           "result": "unknown"
         }
       ],
@@ -274270,34 +274270,34 @@
       "level_up_fx_detected": false,
       "level_up_events": [],
       "phase_transition_times_ms": [
-        525,
-        1561,
-        33109
+        515,
+        1558,
+        33140
       ]
     },
     "idle_fights": [
       {
         "result": "defeat",
-        "xp": 44,
-        "essence": 0.58,
-        "monster": "skeleton"
+        "xp": 33,
+        "essence": 0.55,
+        "monster": "goblin"
       }
     ],
     "efficiency_panel": {
       "visible": true,
       "essence_per_min": 3.26,
-      "next_level_eta": "⬆ 17m 32s",
+      "next_level_eta": "⬆ 16m 46s",
       "power_ratio": "⚔ 0.59x",
       "speed_ratio": "⚡ 0.50x",
       "magic_mult": "🧠 1.07x",
       "interval": "8.9s",
       "streak_bonus": null
     },
-    "initial_essence": 1122.47,
-    "final_essence": 1123.05,
+    "initial_essence": 1124.62,
+    "final_essence": 1125.17,
     "essence": {
-      "before_idle": 1122.47,
-      "after_idle": 1123.05,
+      "before_idle": 1124.62,
+      "after_idle": 1125.17,
       "per_fight": [],
       "forge_before": null,
       "forge_after_salvage": null,
@@ -274306,16 +274306,16 @@
       "forge_after": null,
       "shop_before": null,
       "shop_after": null,
-      "final": 1123.05,
+      "final": 1125.17,
       "flow": {
-        "idle_gained": 0.58,
+        "idle_gained": 0.55,
         "fights_change": null,
         "salvage_gained": null,
         "fusion_cost": null,
         "upgrade_cost": null,
         "forge_net": null,
         "shop_cost": null,
-        "net_change": 0.58
+        "net_change": 0.55
       }
     },
     "level_up_fx": {
@@ -274433,13 +274433,13 @@
       },
       "idle_rates": {
         "essence_per_min": "💎 ~3.26",
-        "xp_per_min": "⚡ ~640"
+        "xp_per_min": "⚡ ~662"
       }
     },
     "errors": [],
     "load_times_ms": {
-      "home": 1526,
-      "arena": 1074
+      "home": 1491,
+      "arena": 876
     },
     "aborted": false,
     "abort_reason": null,
