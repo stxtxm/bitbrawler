@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.23.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Boutique — garde-fou rewarded ads (opt-in, cap 3/jour) (PR #1662)',
+    changes: [
+      '✅ feat: Pixel Boutique — garde-fou rewarded ads (opt-in, cap 3/jour) — livré automatiquement apres le merge de la PR #1662.',
+    ],
+  },
+  {
     version: '5.22.17',
     date: '2026-12-04',
     title: 'Proposition: Pixel Rebirth — prestige reset qui convertit le mur lvl 30+ en nouveau départ accéléré (2e pendule long-terme) (PR #1624)',
