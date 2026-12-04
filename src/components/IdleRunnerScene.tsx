@@ -6,6 +6,7 @@ import { SpriteCanvas, SPRITE_ATTACK_IMPACT_MS } from './sprite/SpriteCanvas'
 import { PixelMonster } from './PixelMonster'
 import { ParticleSystem } from '../utils/particleSystem'
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode'
+import { useViewportSize } from '../hooks/useViewportSize'
 import { monsterScaleFor } from '../utils/monsterVisualScale'
 import type { Element } from '../types/Item'
 
@@ -31,6 +32,7 @@ interface IdleRunnerSceneProps {
   streakMilestone?: number | null
   eliteName?: string | null
   eliteElement?: Element | null
+  paused?: boolean
 }
 
 function formatTimeAway(ms: number): string {
@@ -64,6 +66,7 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   streakMilestone = null,
   eliteName = null,
   eliteElement = null,
+  paused = false,
 }: IdleRunnerSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const particlesRef = useRef<ParticleSystem | null>(null)
@@ -135,13 +138,13 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     }
   }, [])
 
+  const { width: viewportWidth } = useViewportSize()
   const charScale = useMemo(() => {
-    const w = typeof window !== 'undefined' ? window.innerWidth : 768
-    if (w < 480) return 5
-    if (w < 640) return 6
-    if (w < 768) return 7
+    if (viewportWidth < 480) return 5
+    if (viewportWidth < 640) return 6
+    if (viewportWidth < 768) return 7
     return 8
-  }, [])
+  }, [viewportWidth])
 
   // ── Combat animation timing ──────────────────────────────────────────
   // The .attacking / .victory classes override runCycle via a more specific
@@ -161,7 +164,7 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     prevPhaseRef2.current = scenePhase
     if (prevPhase !== 'combat' && scenePhase === 'combat') {
       setIsAttacking(true)
-      const t = setTimeout(() => setIsAttacking(false), 350)
+      const t = setTimeout(() => setIsAttacking(false), 620)
       return () => clearTimeout(t)
     }
     if (prevPhase !== 'result' && scenePhase === 'result' && lastCombatResult === 'win') {
@@ -171,13 +174,8 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     }
   }, [scenePhase, lastCombatResult])
 
-  // Force clean remount of the character slot each cycle transition
-  // to result→running, giving the CSS animations a clean slate.
   const prevPhaseForRemount = useRef<ScenePhase>('running')
   useEffect(() => {
-    if (prevPhaseForRemount.current === 'result' && scenePhase === 'running') {
-      setAnimKey(prev => prev + 1)
-    }
     prevPhaseForRemount.current = scenePhase
   }, [scenePhase])
 
@@ -199,8 +197,15 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   oneShotRef.current = isAttacking || isVictory || showLevelUpFx
   const lastRemountRef = useRef(Date.now())
   const deadSamplesRef = useRef(0)
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
+  const recoveryCountRef = useRef(0)
+  useEffect(() => {
+    recoveryCountRef.current = 0
+  }, [scenePhase, paused])
   useEffect(() => {
     const iv = setInterval(() => {
+      if (pausedRef.current) return
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
       if (scenePhaseRef.current !== 'running') return
       if (oneShotRef.current) return
@@ -214,9 +219,17 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
       } else {
         const el = characterSlotRef.current
         if (!el || typeof el.getAnimations !== 'function') return
+        // `.anim-frames` drives its run cadence in JS via SpriteCanvas frames
+        // and intentionally sets CSS `animation: none`; only inspect CSS
+        // animations when CSS keyframes are actually active on the slot.
+        const animName = typeof window !== 'undefined'
+          ? window.getComputedStyle(el).animationName
+          : 'none'
+        if (animName === 'none' || el.classList.contains('anim-frames')) {
+          deadSamplesRef.current = 0
+          return
+        }
         const anims = el.getAnimations({ subtree: true })
-        // Case B: no animations at all (Android discards keyframes after long
-        // suspensions) OR they exist but all frozen/paused/finished.
         if (anims.length === 0 || !anims.some(a => a.playState === 'running')) {
           deadSamplesRef.current += 1
           looksDead = deadSamplesRef.current >= 2
@@ -225,10 +238,11 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
         }
       }
 
-      // Cap consecutive auto-restarts: if the sprite still cannot animate
-      // (e.g. reduced-motion), stop churning until the phase changes.
-      if (looksDead && deadSamplesRef.current <= 3) {
+      // Cap consecutive auto-restarts across cycles: never churn endlessly
+      // (e.g. under prefers-reduced-motion).
+      if (looksDead && recoveryCountRef.current < 3) {
         deadSamplesRef.current = 0
+        recoveryCountRef.current += 1
         lastRemountRef.current = Date.now()
         setAnimRun(false)
         requestAnimationFrame(() => {
@@ -418,7 +432,7 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     <div className={`idle-runner-box${screenShake ? ' shake-screen' : ''}${levelUpFlash ? ' level-up-flash' : ''}`} ref={containerRef} onClick={dismissLevelUpFx}>
       {levelUpShockwave && <div className={`level-up-shockwave${isMilestoneCeremony ? ' milestone' : ''}`} style={{ pointerEvents: 'none' }} />}
 
-      <div key={animKey} ref={characterSlotRef} className={`idle-character-slot anim-frames${animRun ? '' : ' anim-paused'} ${isAttacking ? 'attacking' : ''} ${isVictory ? 'victory' : ''} ${isMilestoneCeremony ? 'ceremony-milestone' : ''}`}>
+      <div key={animKey} ref={characterSlotRef} className={`idle-character-slot anim-frames${animRun && !paused ? '' : ' anim-paused'} ${isAttacking ? 'attacking' : ''} ${isVictory ? 'victory' : ''} ${isMilestoneCeremony ? 'ceremony-milestone' : ''}`}>
         {showLevelUpFx && (
           <div data-testid="level-up-overlay" className="levelup-overlay-wrapper" style={{ pointerEvents: 'none' }}>
             <div className="idle-levelup-glow" style={{ pointerEvents: 'none' }} />
@@ -434,7 +448,7 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
           appearance={appearance ?? character.appearance}
           equippedItems={character.equippedItems}
           scale={charScale}
-          animate={scenePhase === 'combat' ? 'attack' : (scenePhase === 'result' && lastCombatResult === 'win' ? 'victory' : 'run')}
+          animate={paused ? 'idle' : (scenePhase === 'combat' ? 'attack' : (scenePhase === 'result' && lastCombatResult === 'win' ? 'victory' : 'run'))}
         />
       </div>
 
