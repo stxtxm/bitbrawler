@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.1',
+    date: '2026-12-04',
+    title: 'Proposition: Epic Offer Ladder — 391 offres épiques affichées, 0 achetées (l\'offre-phare du shop est structurellement hors de portée) (PR #1461)',
+    changes: [
+      '✅ Proposition: Epic Offer Ladder — 391 offres épiques affichées, 0 achetées (l\'offre-phare du shop est structurellement hors de portée) — livré automatiquement apres le merge de la PR #1461.',
+    ],
+  },
+  {
     version: '5.22.0',
     date: '2026-12-04',
     title: 'feat: Comeback Visibility — badge SECOND WIND + carte QUÊTE DE RETOUR + badge profil (PR #1625)',
