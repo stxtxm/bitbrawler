@@ -2,6 +2,7 @@ import { ITEM_ASSETS } from '../data/itemAssets';
 import { Character } from '../types/Character';
 import { ItemSlot, ItemStats, PixelItemAsset } from '../types/Item';
 import { getHpForVitality } from './statUtils';
+import { applySetBonusesToCharacter } from './setBonusUtils';
 
 export const getItemById = (
   id: string | null | undefined,
@@ -154,7 +155,7 @@ export const applyEquipmentToCharacter = (character: Character): Character => {
   const maxHp = baseMaxHp + bonusHp;
   const hp = Math.min(character.hp + bonusHp, maxHp || character.hp + bonusHp);
 
-  return {
+  const withEquipment = {
     ...character,
     strength: (character.strength || 0) + (bonus.strength || 0),
     vitality: (character.vitality || 0) + (bonus.vitality || 0),
@@ -165,4 +166,6 @@ export const applyEquipmentToCharacter = (character: Character): Character => {
     hp,
     maxHp: maxHp || character.maxHp,
   };
+
+  return applySetBonusesToCharacter(withEquipment);
 };
