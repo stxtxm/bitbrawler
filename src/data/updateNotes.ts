@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.17',
+    date: '2026-12-04',
+    title: 'Proposition: Pixel Rebirth — prestige reset qui convertit le mur lvl 30+ en nouveau départ accéléré (2e pendule long-terme) (PR #1624)',
+    changes: [
+      '✅ Proposition: Pixel Rebirth — prestige reset qui convertit le mur lvl 30+ en nouveau départ accéléré (2e pendule long-terme) — livré automatiquement apres le merge de la PR #1624.',
+    ],
+  },
+  {
     version: '5.22.16',
     date: '2026-12-04',
     title: 'Proposition: Weekend Surge — événement hebdo qui réutilise la boucle arène (pendule core/event) (PR #1623)',
