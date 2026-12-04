@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.19.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Companion — feed/évolution avec pity et sink essence (utils) (PR #1650)',
+    changes: [
+      '✅ feat: Pixel Companion — feed/évolution avec pity et sink essence (utils) — livré automatiquement apres le merge de la PR #1650.',
+    ],
+  },
+  {
     version: '5.18.0',
     date: '2026-12-02',
     title: 'feat(ui): PWA bord à bord, bottom-sheets, finition sprites, overlay d\'équipement (PR #1452)',
