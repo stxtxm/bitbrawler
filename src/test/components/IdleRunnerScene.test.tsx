@@ -337,4 +337,40 @@ describe('IdleRunnerScene', () => {
     expect(slot).not.toBeNull()
     expect(slot?.classList.contains('anim-frames')).toBe(true)
   })
+
+  it('does not remount or pause JS-driven .anim-frames character slot across watchdog ticks', () => {
+    const { container } = render(<IdleRunnerScene {...defaultProps} />)
+    const initialSlot = container.querySelector('.idle-character-slot')
+    expect(initialSlot).not.toBeNull()
+
+    act(() => {
+      vi.advanceTimersByTime(6500)
+    })
+
+    const currentSlot = container.querySelector('.idle-character-slot')
+    expect(currentSlot).toBe(initialSlot)
+    expect(currentSlot?.classList.contains('anim-paused')).toBe(false)
+  })
+
+  it('keeps attacking lunge active past sprite impact (620ms) without remounting on cycle end', () => {
+    const ui = render(<IdleRunnerScene {...defaultProps} />)
+    const initialSlot = ui.container.querySelector('.idle-character-slot')
+
+    ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="combat" />)
+    expect(ui.container.querySelector('.idle-character-slot')?.classList.contains('attacking')).toBe(true)
+
+    act(() => {
+      vi.advanceTimersByTime(SPRITE_ATTACK_IMPACT_MS + 10)
+    })
+    expect(ui.container.querySelector('.idle-character-slot')?.classList.contains('attacking')).toBe(true)
+
+    act(() => {
+      vi.advanceTimersByTime(250)
+    })
+    expect(ui.container.querySelector('.idle-character-slot')?.classList.contains('attacking')).toBe(false)
+
+    ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="result" lastCombatResult="win" />)
+    ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="running" lastCombatResult={null} />)
+    expect(ui.container.querySelector('.idle-character-slot')).toBe(initialSlot)
+  })
 })
