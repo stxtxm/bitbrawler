@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-04T06:20:10Z",
+  "last_session": "2026-12-04T06:29:38Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Le compte GitHub du reviewer est aussi auteur des PR auto-generees : gh pr review --request-changes echoue (Review Can not request changes on your own pull request). Contournement : poster le feedback via gh pr comment et ecrire CHANGES dans /tmp/review-verdict.txt pour declencher le dev agent.",
-      "issue": "#1664"
+      "lesson": "Le dev agent peut ajouter un hook generique non utilise (useBossPhaseTracking) en plus de l implementation inline de la meme logique dans useArenaCombat : verifier les imports reels avant d approuver et refuser le code mort duplique.",
+      "issue": "#1488"
     }
   ]
 }
