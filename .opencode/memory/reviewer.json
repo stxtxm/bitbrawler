@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-04T15:38:30Z",
+  "last_session": "2026-12-04T15:40:33Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR vide (arbre identique a master) produite par le dev agent lance sur un parent de campagne /proposal : ne jamais approuver. La revue formelle --request-changes est impossible (PR creee par github-actions[bot], meme identite que le reviewer). Laisser la PR ouverte avec CHANGES cree une boucle infinie reviewer vers opencode (PR existante + CI verte = skip dev puis reviewer, ROUNDS n incremente jamais) : fermer la PR avec gh pr close puis ecrire CHANGES dans le verdict. Verifier git diff master...branche et le body Closes #N avant tout verdict.",
-      "issue": "#1527"
+      "lesson": "Sur les PR auto-générées par github-actions[bot], gh pr review --request-changes échoue (Review Can not request changes on your own pull request) : poster la demande de changements via gh pr comment et écrire CHANGES dans /tmp/review-verdict.txt. Vérifier changed_files via gh api pulls/N (le diff --name-only peut être vide et trompeur) avant d approuver.",
+      "issue": "#1607"
     }
   ]
 }
