@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-04T06:29:38Z",
+  "last_session": "2026-12-04T15:29:16Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Le dev agent peut ajouter un hook generique non utilise (useBossPhaseTracking) en plus de l implementation inline de la meme logique dans useArenaCombat : verifier les imports reels avant d approuver et refuser le code mort duplique.",
-      "issue": "#1488"
+      "lesson": "Vérifier l'arbre Git (git diff origin/master...HEAD) avant d'approuver une PR auto-générée: un merge de master peut écraser l'unique commit de dev (conflit mémoire résolu en faveur de master) et laisser une PR vide avec 'Closes #N' qui fermerait prématurément une campagne majeure encore ouverte.",
+      "issue": "#1185"
     }
   ]
 }
