@@ -242,7 +242,7 @@ jobs:
           ISSUES_FILE="$(mktemp "${RUNNER_TEMP:-/tmp}/tech-lead-issues.XXXXXX")"
           trap 'rm -f "$ISSUES_FILE"' EXIT
 
-          gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&sort=created&direction=desc&per_page=100" \
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/issues?state=open&sort=created&direction=desc&per_page=100" \
             --jq '.[] | select(.pull_request | not) | @base64' > "$ISSUES_FILE"
 
           FOUND=0
@@ -313,7 +313,10 @@ jobs:
             # Pretend-dispatcher : le watchdog redispache si un dev agent meurt
             # ou si la PR ne part jamais (runbook watchdog.yml).
             echo "Dispatching OpenCode workflow for issue #$number..."
-            gh issue edit "$number" --add-label dispatched 2>/dev/null || true
+            if ! gh issue edit "$number" --add-label dispatched 2>/dev/null; then
+              echo "::warning::Could not claim issue #$number; skipping dispatch."
+              continue
+            fi
             gh workflow run opencode.yml -f issue_number="$number"
             FOUND=1
             DISPATCHED=$((DISPATCHED + 1))

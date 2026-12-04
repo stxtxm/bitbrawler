@@ -779,7 +779,7 @@ describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutan
     // faux `gh`, liste d'issues, journal d'appels) et le supprime en sortant : rien
     // n'est partagé entre deux tests, donc chacun passe seul (`-t`, `.only`, ordre
     // aléatoire) sans dépendre d'un fichier /tmp écrit par un autre.
-    const runFilterOnce = (issueRows = rows): DispatchRun => {
+    const runFilterOnce = (issueRows = rows, failClaimIssue?: number): DispatchRun => {
       const workdir = mkdtempSync(join(tmpdir(), 'tech-lead-dispatch-'))
       try {
         const scriptPath = join(workdir, 'dispatch.sh')
@@ -796,6 +796,7 @@ describe('Tech-lead — le filtre de dispatch /oc est vérifié en l’exécutan
           `#!/usr/bin/env bash
 printf '%s\\n' "\${*//$'\\n'/ }" >> "$GH_STUB_LOG"
 if [ "$1" = "api" ]; then cat "$GH_STUB_ISSUES"; fi
+if [ "$1" = "issue" ] && [ "$2" = "edit" ] && [ "$3" = "$GH_STUB_FAIL_CLAIM" ] && [ "$4" = "--add-label" ]; then exit 1; fi
 exit 0
 `
         )
@@ -811,6 +812,7 @@ exit 0
             GITHUB_REPOSITORY: 'stxtxm/bitbrawler',
             GH_STUB_ISSUES: join(workdir, 'issues.txt'),
             GH_STUB_LOG: logPath,
+            GH_STUB_FAIL_CLAIM: failClaimIssue === undefined ? '' : String(failClaimIssue),
           },
         })
 
@@ -884,6 +886,14 @@ exit 0
       expect(calls.some(call => /issue edit (9002|9005|9008|9009|9012|9022) /.test(call))).toBe(false)
     })
 
+    it('n’expédie pas une issue si le claim dispatched échoue', () => {
+      const run = runFilterOnce(onlyIssues(9001), 9001)
+      expect(run.status, `sortie : ${run.stdout}${run.stderr}`).toBe(0)
+      expect(run.stdout).toContain('Could not claim issue #9001; skipping dispatch.')
+      expect(run.calls).toContain('issue edit 9001 --add-label dispatched')
+      expect(run.calls.some(call => call === 'workflow run opencode.yml -f issue_number=9001')).toBe(false)
+    })
+
     it('la liste d’issues passe par un fichier temporaire unique, pas un /tmp partagé', () => {
       // Deux exécutions simultanées (tests en parallèle, rerun local) écriraient
       // dans le même /tmp/tech-lead-issues.txt : l'une lirait les lignes de
@@ -897,6 +907,7 @@ exit 0
       // Le bouchon sert des lignes déjà filtrées : ce que le script DEMANDE à
       // GitHub doit donc être vérifié sur la source.
       const script = stepRunScript(source, 'Dispatch OpenCode for /oc issues')
+      expect(script).toContain('gh api --paginate')
       expect(script).toContain('issues?state=open&sort=created&direction=desc&per_page=100')
       expect(script).toContain('select(.pull_request | not)')
       expect(script).toContain('MAX_DISPATCHES=3')
