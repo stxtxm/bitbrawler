@@ -9,6 +9,7 @@ import { useGame } from '../context/GameContext'
 import { useConnectionGate } from '../hooks/useConnectionGate'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useSound } from '../hooks/useSound'
+import { useViewportSize } from '../hooks/useViewportSize'
 import ConnectionModal from '../components/ConnectionModal'
 import { useModalScrollLock } from '../hooks/useModalScrollLock'
 import { generateInitialStats, generateCharacterName } from '../utils/characterUtils'
@@ -22,6 +23,10 @@ const CharacterCreation = () => {
   const { setCharacter } = useGame()
   const { ensureConnection, openModal, closeModal, connectionModal } = useConnectionGate()
   const { play } = useSound()
+  const { width: viewportWidth, height: viewportHeight } = useViewportSize()
+  const previewScale = viewportWidth > 768
+    ? (viewportHeight < 860 ? 15 : 22)
+    : (viewportWidth < 380 || viewportHeight < 700 ? 10 : 12)
   const [name, setName] = useState('')
   const [gender, setGender] = useState<'male' | 'female'>('male')
   const [generatedCharacter, setGeneratedCharacter] = useState<Character | null>(null)
@@ -258,7 +263,7 @@ const CharacterCreation = () => {
                   seed={generatedCharacter.seed}
                   gender={gender}
                   appearance={generatedCharacter.appearance}
-                  scale={window.innerWidth > 768 ? 25 : 12}
+                  scale={previewScale}
                   animate="idle"
                 />
               )}

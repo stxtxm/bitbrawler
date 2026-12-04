@@ -145,6 +145,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     lastActive: toFiniteTimestamp(row.last_active),
     lastDailyEssenceClaim:
       'last_daily_essence_claim' in row ? (row.last_daily_essence_claim ?? null) : undefined,
+    ascensionLevel: (row as Partial<CharacterRow>).ascension_level ?? 0,
     monsterKills: row.monster_kills ?? undefined,
     monsterEncounters: row.monster_encounters ?? undefined,
     idleStreak: row.idle_streak ?? 0,
@@ -203,6 +204,7 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     ...(character.lastDailyEssenceClaim !== undefined
       ? { last_daily_essence_claim: character.lastDailyEssenceClaim }
       : {}),
+    ...(character.ascensionLevel !== undefined ? { ascension_level: character.ascensionLevel } : {}),
     idle_streak: character.idleStreak ?? 0,
     idle_max_streak: character.idleMaxStreak ?? 0,
     idle_total_kills: character.idleTotalKills ?? 0,

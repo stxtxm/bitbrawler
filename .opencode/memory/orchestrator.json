@@ -1,19 +1,33 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:20:00Z",
+  "last_session": "2026-12-03T20:44:54Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 605,
-    "title": "QA bot PvE timeout fix",
+    "parent_issue": 1136,
+    "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
     "sub_issues": [
-      608,
-      609
+      1555,
+      1557,
+      1558,
+      1561,
+      1562
     ],
     "level_0_dispatched": true,
-    "level_0_sub_issue": 608,
-    "level_1_sub_issue": 609,
-    "created": "2026-08-03T00:00:00Z"
+    "level_0_sub_issues": [
+      1555
+    ],
+    "level_1_sub_issues": [
+      1557,
+      1561,
+      1562
+    ],
+    "level_2_sub_issues": [
+      1558
+    ],
+    "dispatch_run": 47199184218,
+    "created": "2026-12-03T20:41:53Z",
+    "note": "#1557/#1561/#1562 en attente de #1555; #1558 en attente de #1555 + #1557. Campagne déjà planifiée par un run précédent — aucune sous-issue recréée."
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -28,37 +42,6 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
-    {
-      "session": "2026-12-03T20:20:00Z",
-      "parent_issue": 1330,
-      "title": "QA Combat Fleet — 3 combattants FRESH/MID/END (proposition majeure)",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Vérifier l'état RÉEL du dépôt avant de décomposer: #1330 (fleet 3 persos) était déjà livré comme Phase 1 de #1387 (commit 2fec5a8e/a2be1f6, campagne #1387 CLOSED) —Recréer campaign-1330 aurait doublonné du code mergé",
-        "Anti-doublon dépasse le label campaign-N: une proposition peut être un doublon fonctionnel d'une AUTRE campagne fermée (#1387) même si campaign-1330 n'existe pas encore",
-        "Mapper chaque point technique de la proposition au code existant (config, state, bot, analyzer, tests) avant de créer quoi que ce soit",
-        "Les suites de la flotte sont déjà tracées: #1457 OPEN/auto-dev (cohorte forcée), #1448/#1449 + #1454 MERGED (reset ladder/cohortes), dérive de bandes suivie en continu dans les commentaires de #1330"
-      ],
-      "issues_encountered": [
-        "Piège: 0 sous-issue campaign-1330 ≠ proposition non implémentée — le garde-fou doit aussi détecter les doublons inter-campagnes"
-      ],
-      "lesson": "Aucune sous-issue créée: proposition déjà implémentée sous #1387 Phase 1; commentaire de progression posté sur #1330 avec recommandation de clôture comme doublon."
-    },
-    {
-      "session": "2026-11-29T13:30:00Z",
-      "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
-      ],
-      "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
-    },
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
@@ -108,6 +91,29 @@
         "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:35:00Z",
+      "parent_issue": 1163,
+      "title": "Proposition: Build Presets — 3 stances sauvegardées qui transforment le mur lvl 30+ en terrain d'expérimentation",
+      "sub_issues_created": [
+        1547,
+        1549,
+        1550
+      ],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Vérifier toujours les sub-issues existantes avant de créer une nouvelle campagne (anti-duplication) — campaign-1163 en possédait déjà 3 ouvertes",
+        "Ne pas recréer de sub-issues lorsque le parent en a déjà (label campaign-N + label sub-issue) : la politique 'ne jamais créer' s'applique",
+        "Les 3 sub-issues existantes (#1547, #1549, #1550) couvrent totalement le scope : types, persistance, utilities",
+        "Le graphe de dépendances est valide : #1547 (aucun dep) → #1549 + #1550 (tous deux dépendent de #1547)",
+        "Poster un rapport de progression sur le parent plutôt que de créer duplication est la bonne procédure"
+      ],
+      "issues_encountered": [
+        "3 sub-issues already existed under campaign-1163 — aucune création nouvelle nécessaire",
+        "Le label 'dispatched' était déjà présent sur le parent issue #1163"
+      ],
+      "lesson": "Lors d'une campagne qui possède déjà des sub-issues (ouvertes ou fermées), l'orchestrator doit poster un rapport de progression sur le parent et s'abstenir de créer de nouvelles sous-issues, sauf si le label force-replan est présent."
     }
   ]
 }

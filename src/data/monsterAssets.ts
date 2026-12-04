@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'eclipse_herald' | 'abyss_leviathan';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -195,6 +195,26 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
     5: '#8b4513',
     6: '#d4a547',
     7: '#c0c0c0',
+  },
+  eclipse_herald: {
+    0: 'transparent',
+    1: '#1B1035',
+    2: '#4A2A8A',
+    3: '#8B5CF6',
+    4: '#E8D26A',
+    5: '#F5F0FF',
+    6: '#8B5CF6',
+    7: '#ffffff',
+  },
+  abyss_leviathan: {
+    0: 'transparent',
+    1: '#0B1F3A',
+    2: '#1E6E8C',
+    3: '#4FD1C5',
+    4: '#BFF7E9',
+    5: '#7A4FD1',
+    6: '#4FD1C5',
+    7: '#ffffff',
   },
 };
 
@@ -740,6 +760,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,1,2,2,3,3,3,3,2,2,1,0,0,0],
       [0,0,0,0,1,1,2,2,2,2,1,1,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'eclipse_herald',
+    name: 'Eclipse Herald',
+    element: 'light',
+    specialty: 'Dawn Verdict',
+    baseStats: { strength: 12, vitality: 8, dexterity: 10, luck: 6, intelligence: 13, focus: 11, hp: 95 },
+    growthRates: { strength: 1.6, vitality: 1.0, dexterity: 1.3, luck: 0.8, intelligence: 1.9, focus: 1.6 },
+    palette: MONSTER_PALETTES.eclipse_herald,
+    minLevel: 55,
+    maxLevel: 99,
+    pixels: [
+      [0,0,0,0,0,0,4,4,4,4,0,0,0,0,0,0],
+      [0,0,0,0,0,4,4,5,5,4,4,0,0,0,0,0],
+      [0,0,3,0,0,0,4,4,4,4,0,0,0,3,0,0],
+      [0,3,3,3,0,0,1,2,2,1,0,0,3,3,3,0],
+      [3,3,2,3,3,1,2,2,2,2,1,3,3,2,3,3],
+      [0,3,3,3,1,2,2,3,3,2,2,1,3,3,3,0],
+      [0,0,3,1,2,2,3,3,3,3,2,2,1,3,0,0],
+      [0,0,0,1,2,3,3,4,4,3,3,2,1,0,0,0],
+      [0,0,0,1,2,2,3,3,3,3,2,2,1,0,0,0],
+      [0,0,0,0,1,2,2,2,2,2,2,1,0,0,0,0],
+      [0,0,0,0,1,2,1,2,2,1,2,1,0,0,0,0],
+      [0,0,0,0,1,2,1,0,0,1,2,1,0,0,0,0],
+      [0,0,0,1,2,2,1,0,0,1,2,2,1,0,0,0],
+      [0,0,0,1,3,3,1,0,0,1,3,3,1,0,0,0],
+      [0,0,0,0,1,1,0,0,0,0,1,1,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'abyss_leviathan',
+    name: 'Abyss Leviathan',
+    element: 'water',
+    specialty: 'Tidal Maw',
+    baseStats: { strength: 11, vitality: 16, dexterity: 5, luck: 4, intelligence: 7, focus: 9, hp: 150 },
+    growthRates: { strength: 1.4, vitality: 2.8, dexterity: 0.4, luck: 0.5, intelligence: 0.8, focus: 1.1 },
+    palette: MONSTER_PALETTES.abyss_leviathan,
+    minLevel: 60,
+    maxLevel: 99,
+    pixels: [
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,3,3,2,1,0,0,0,0,0],
+      [0,0,0,0,1,2,2,3,3,2,2,1,0,0,0,0],
+      [0,0,0,1,2,2,3,4,4,3,2,2,1,0,0,0],
+      [0,0,1,2,2,3,3,5,5,3,3,2,2,1,0,0],
+      [0,1,2,2,3,3,1,1,1,1,3,3,2,2,1,0],
+      [0,1,2,3,3,2,1,5,5,1,2,3,3,2,1,0],
+      [1,2,3,3,2,2,2,3,3,2,2,2,3,3,2,1],
+      [1,2,3,2,2,3,3,3,3,3,3,2,2,3,2,1],
+      [0,1,2,2,3,3,2,2,2,2,3,3,2,2,1,0],
+      [0,0,1,2,2,3,3,2,2,3,3,2,2,1,0,0],
+      [0,0,0,1,2,2,3,3,3,3,2,2,1,0,0,0],
+      [0,0,0,0,1,2,2,3,3,2,2,1,0,0,0,0],
+      [0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
     ],
   },
 ];

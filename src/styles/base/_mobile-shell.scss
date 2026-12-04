@@ -52,11 +52,116 @@
     // Pages verrouillées (pas de scroll global) : exactement la hauteur écran.
     .App > .container.arena-container,
     .App > .container.rankings-page,
-    body.pwa .App > .container {
+    .App > .container.achievements-page {
         height: 100dvh;
         max-height: 100dvh;
         min-height: 0;
         overflow: hidden;
+    }
+
+    // Pages défilables en PWA/mobile : ne jamais tronquer si le clavier s'ouvre ou petit écran.
+    .App > .container:not(.arena-container):not(.rankings-page):not(.achievements-page) {
+        height: auto;
+        min-height: 100dvh;
+        max-height: 100dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    // Arène full-bleed : le header et la barre d'onglets absorbent les safe-areas
+    // (évite le double inset bas et colle visuellement aux bords du Pixel 9a).
+    .App > .container.arena-container {
+        padding:
+            0
+            var(--safe-right)
+            0
+            var(--safe-left);
+
+        .arena-header {
+            padding-top: max(6px, var(--safe-top));
+            padding-left: max(8px, var(--safe-left));
+            padding-right: max(8px, var(--safe-right));
+        }
+
+        .arena-content {
+            padding-left: 6px;
+            padding-right: 6px;
+        }
+
+        .action-panel {
+            padding-bottom: 0;
+        }
+
+        .arena-bottom-tabs {
+            padding: 6px max(8px, var(--safe-right)) max(6px, var(--safe-bottom)) max(8px, var(--safe-left));
+            border-left: 0;
+            border-right: 0;
+            border-bottom: 0;
+            margin: 0 -14px;
+        }
+
+        .arena-content[data-mode='boss'] {
+            padding-left: 6px;
+            padding-right: 6px;
+        }
+
+        .arena-content[data-mode='boss'] .arena-bottom-tabs {
+            margin-left: -6px;
+            margin-right: -6px;
+        }
+    }
+}
+
+// Paysage mobile / fenêtre très basse (ex. Pixel 9a pivoté 915×412) :
+// plein écran sans marges noires et zones internes défilables sans rognage.
+@media (max-height: 540px) {
+    .App {
+        padding: 0;
+    }
+
+    .App > .container.retro-container,
+    .App > .container,
+    body.pwa .App > .container {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        height: 100dvh;
+        max-height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        padding:
+            max(4px, var(--safe-top))
+            max(10px, var(--safe-right))
+            max(4px, var(--safe-bottom))
+            max(10px, var(--safe-left));
+    }
+
+    .arena-container {
+        .arena-header {
+            padding: 4px 10px;
+            margin-bottom: 4px;
+        }
+
+        .arena-content {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .character-display,
+        .action-panel,
+        .boss-screen {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .scene-box {
+            min-height: 112px;
+            flex: 0 0 auto;
+        }
     }
 }
 
@@ -73,7 +178,8 @@
 
     .inventory-overlay,
     .settings-overlay,
-    .home-notes-overlay {
+    .home-notes-overlay,
+    .companion-overlay {
         align-items: flex-end;
 
         > .retro-modal {
@@ -83,6 +189,8 @@
             border-bottom: 0;
             border-left-width: 0;
             border-right-width: 0;
+            border-top-left-radius: 14px;
+            border-top-right-radius: 14px;
             box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
             padding-bottom: max(12px, var(--safe-bottom));
         }
