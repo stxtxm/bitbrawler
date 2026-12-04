@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-04T15:29:16Z",
+  "last_session": "2026-12-04T15:38:30Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Vérifier l'arbre Git (git diff origin/master...HEAD) avant d'approuver une PR auto-générée: un merge de master peut écraser l'unique commit de dev (conflit mémoire résolu en faveur de master) et laisser une PR vide avec 'Closes #N' qui fermerait prématurément une campagne majeure encore ouverte.",
-      "issue": "#1185"
+      "lesson": "PR vide (arbre identique a master) produite par le dev agent lance sur un parent de campagne /proposal : ne jamais approuver. La revue formelle --request-changes est impossible (PR creee par github-actions[bot], meme identite que le reviewer). Laisser la PR ouverte avec CHANGES cree une boucle infinie reviewer vers opencode (PR existante + CI verte = skip dev puis reviewer, ROUNDS n incremente jamais) : fermer la PR avec gh pr close puis ecrire CHANGES dans le verdict. Verifier git diff master...branche et le body Closes #N avant tout verdict.",
+      "issue": "#1527"
     }
   ]
 }
