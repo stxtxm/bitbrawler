@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.10',
+    date: '2026-12-04',
+    title: 'Proposition: Telegram Mini App — packager Bitbrawler en TMA (funnel acquisition, auth réel = D1/D7 fiables, zéro P2W) (PR #1526)',
+    changes: [
+      '✅ Proposition: Telegram Mini App — packager Bitbrawler en TMA (funnel acquisition, auth réel = D1/D7 fiables, zéro P2W) — livré automatiquement apres le merge de la PR #1526.',
+    ],
+  },
+  {
     version: '5.22.9',
     date: '2026-12-04',
     title: 'Proposition: Junkyard Ascension — paliers de difficulté opt-in (1-10) pour l\'endgame lvl 30+ (statut cosmétique capé, zéro P2W) (PR #1525)',
