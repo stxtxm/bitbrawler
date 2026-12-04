@@ -20,6 +20,8 @@ import { ShopPanel } from '../forge/ShopPanel';
 import { PROGRESSION_GATES } from '../../config/progressionConfig';
 import { LOOTBOX_PITY, PITY_THRESHOLD, getEpicBoostBonus, getEpicPityRemaining } from '../../utils/lootboxUtils';
 import { EQUIPMENT_SLOTS, getRarityFrameClass } from '../../utils/equipmentPresentation';
+import { getSetForItem } from '../../data/equipmentSets';
+import { calculateSetBonuses } from '../../utils/setBonusUtils';
 import type {
   InventoryStatEntry,
   InventoryStatMetaMap,
@@ -232,6 +234,16 @@ export const InventoryPanel = memo(function InventoryPanel({
   const epicRemaining = getEpicPityRemaining(epicPityCount);
   const epicBoost = getEpicBoostBonus(commonStreak);
   const epicBoostPct = (epicBoost * 100).toFixed(1);
+  const activeSetBonus = useMemo(
+    () =>
+      calculateSetBonuses({
+        weapon: equippedItems.find((item) => item.slot === 'weapon')?.id ?? null,
+        armor: equippedItems.find((item) => item.slot === 'armor')?.id ?? null,
+        accessory: equippedItems.find((item) => item.slot === 'accessory')?.id ?? null,
+      }),
+    [equippedItems],
+  );
+  const previewSet = useMemo(() => (previewItem ? getSetForItem(previewItem.id) : undefined), [previewItem]);
 
   return (
     <ModalShell
@@ -326,6 +338,18 @@ export const InventoryPanel = memo(function InventoryPanel({
             </div>
             <div className="inv-loadout">
               <div className="inv-loadout-label">EQUIPPED</div>
+              {activeSetBonus.activeSet && (
+                <div className={`inv-set-banner ${activeSetBonus.activeTier > 0 ? 'active' : 'partial'}`} data-testid="active-set-banner">
+                  <span className="inv-set-banner-icon">{activeSetBonus.activeSet.icon}</span>
+                  <span className="inv-set-banner-name">{activeSetBonus.activeSet.name}</span>
+                  <span className="inv-set-banner-count">{activeSetBonus.pieceCount}/3</span>
+                  {activeSetBonus.activeBonus ? (
+                    <span className="inv-set-banner-effect">{activeSetBonus.activeBonus.description}</span>
+                  ) : (
+                    <span className="inv-set-banner-effect">Équipe 2 pièces pour activer le bonus</span>
+                  )}
+                </div>
+              )}
               <div className="inv-loadout-slots">
                 {EQUIPMENT_SLOTS.map((slot) => {
                   const item = equippedItems.find((equipped) => equipped.slot === slot);
@@ -390,6 +414,7 @@ export const InventoryPanel = memo(function InventoryPanel({
                         {slotItems.map((item) => {
                           const isSelected = previewItemId === item.id;
                           const isFilterMatch = inventoryFilterElement && item.element === inventoryFilterElement;
+                          const itemSet = getSetForItem(item.id);
                           return (
                             <button
                               key={item.id}
@@ -401,11 +426,12 @@ export const InventoryPanel = memo(function InventoryPanel({
                               onFocus={() => onHoverItem(item.id)}
                               onBlur={() => onHoverItem(null)}
                               onTouchStart={() => onSelectItem(item.id)}
-                              title={`View ${item.name}${(itemUpgradeLevels[item.id] ?? 0) > 0 ? ` (+${itemUpgradeLevels[item.id]})` : ''}`}
+                              title={`View ${item.name}${(itemUpgradeLevels[item.id] ?? 0) > 0 ? ` (+${itemUpgradeLevels[item.id]})` : ''}${itemSet ? ` • ${itemSet.name} set` : ''}`}
                               aria-label={`View ${item.name}`}
                             >
                               <PixelItemIcon pixels={item.pixels} size={32} />
                               {item.element && <AffinityBadge element={item.element} size={8} />}
+                              {itemSet && <span className="inv-set-pip" title={itemSet.name}>{itemSet.icon}</span>}
                               {(itemUpgradeLevels[item.id] ?? 0) > 0 && (
                                 <span className="inv-upgrade-badge">+{itemUpgradeLevels[item.id]}</span>
                               )}
@@ -438,6 +464,37 @@ export const InventoryPanel = memo(function InventoryPanel({
                       </div>
                     </div>
                     <span className="inventory-selected-chip">SÉLECTIONNÉ</span>
+                    {previewSet && (
+                      <div className={`inventory-set-info ${activeSetBonus.activeSet?.id === previewSet.id && activeSetBonus.activeTier > 0 ? 'active' : ''}`} data-testid="preview-set-info">
+                        <div className="inventory-set-info-head">
+                          <span className="inventory-set-info-icon">{previewSet.icon}</span>
+                          <span className="inventory-set-info-name">{previewSet.name}</span>
+                          <span className="inventory-set-info-count">
+                            {activeSetBonus.activeSet?.id === previewSet.id ? activeSetBonus.pieceCount : 0}/3
+                          </span>
+                        </div>
+                        <div className="inventory-set-pieces">
+                          {(Object.keys(previewSet.pieces) as ItemSlot[]).map((slot) => {
+                            const pieceId = previewSet.pieces[slot];
+                            const owned = equippedItems.some((item) => item.id === pieceId);
+                            const pieceLabel = pieceId.replace(/_/g, ' ');
+                            return (
+                              <span key={slot} className={`inventory-set-piece ${owned ? 'owned' : ''}`}>
+                                {owned ? '■' : '□'} {pieceLabel}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <div className={`inventory-set-bonus ${(activeSetBonus.activeSet?.id === previewSet.id && activeSetBonus.pieceCount >= 2) ? 'unlocked' : ''}`}>
+                          <span className="inventory-set-bonus-tier">2p</span>
+                          <span className="inventory-set-bonus-text">{previewSet.bonuses[2].description}</span>
+                        </div>
+                        <div className={`inventory-set-bonus ${(activeSetBonus.activeSet?.id === previewSet.id && activeSetBonus.pieceCount >= 3) ? 'unlocked' : ''}`}>
+                          <span className="inventory-set-bonus-tier">3p</span>
+                          <span className="inventory-set-bonus-text">{previewSet.bonuses[3].description}</span>
+                        </div>
+                      </div>
+                    )}
                     <div className="inventory-item-stats">
                       {previewStats.map(({ key, value }) => {
                         const meta = itemStatMeta[key];
