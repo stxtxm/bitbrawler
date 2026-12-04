@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.2',
+    date: '2026-12-04',
+    title: 'Proposition: QA Combat Fleet — 3 combattants persistants (FRESH/MID/END) pour tripler les combats réels sans toucher au quota joueur (PR #1487)',
+    changes: [
+      '✅ Proposition: QA Combat Fleet — 3 combattants persistants (FRESH/MID/END) pour tripler les combats réels sans toucher au quota joueur — livré automatiquement apres le merge de la PR #1487.',
+    ],
+  },
+  {
     version: '5.22.1',
     date: '2026-12-04',
     title: 'Proposition: Epic Offer Ladder — 391 offres épiques affichées, 0 achetées (l\'offre-phare du shop est structurellement hors de portée) (PR #1461)',
