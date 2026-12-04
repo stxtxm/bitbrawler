@@ -144,7 +144,7 @@ export const PixelGridCanvas = memo(function PixelGridCanvas({
   const deviceWidth = Math.max(1, width * pixelScale);
   const deviceHeight = Math.max(1, height * pixelScale);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas || width === 0 || height === 0) return;
     let ctx: CanvasRenderingContext2D | null = null;
