@@ -1,35 +1,33 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:47:50Z",
-  "parent_issue": 1124,
-  "sub_issues_created": [1586, 1587, 1589, 1590],
-  "lessons_learned": [
-    "Une campagne 'validation humaine requise' se planifie normalement: la validation porte sur la PR majeure (needs-human/human-approved), pas sur l'issue — /oc dans les sous-issues reste correct",
-    "Avant de planifier, inspecter le code existant: le Tactical Lens élémentaire de #848 est la Phase 2 du parent #1124 — la v1 doit coexister sans le remplacer ni importer Element",
-    "Le câblage PvP passe par useArenaCombat.actionPanelProps → ActionPanel: aucune modification de Arena.tsx nécessaire, ce qui économise un fichier dans le découpage",
-    "Découpage 4 niveaux (utils+tests → UI+SCSS → hook+ActionPanel → tests composant+intégration) respecte 1-2 fichiers par sous-issue et isole les garde-fous 'lecture seule, pas d'équipement automatique'",
-    "gh label create campaign-1124 --force: sans --force la commande peut échouer si le label existe déjà (même pattern que campaign-476)"
-  ],
-  "issues_encountered": [],
+  "last_session": "2026-12-03T20:44:54Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 1124,
-    "title": "Pre-Fight Tactical Intel v1 — archétype + contre suggéré (lecture seule)",
+    "parent_issue": 1136,
+    "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
     "sub_issues": [
-      1586,
-      1587,
-      1589,
-      1590
+      1555,
+      1557,
+      1558,
+      1561,
+      1562
     ],
     "level_0_dispatched": true,
-    "level_0_sub_issue": 1586,
-    "level_1_sub_issue": 1587,
-    "level_2_sub_issue": 1589,
-    "level_3_sub_issue": 1590,
-    "dispatch_run": 47199737415,
-    "created": "2026-12-03T20:47:50Z",
-    "note": "Chaîne: #1587 ← #1586 ; #1589 ← #1586,#1587 ; #1590 ← #1589. Plan commenté sur #1124 (comment 7391806619)."
+    "level_0_sub_issues": [
+      1555
+    ],
+    "level_1_sub_issues": [
+      1557,
+      1561,
+      1562
+    ],
+    "level_2_sub_issues": [
+      1558
+    ],
+    "dispatch_run": 47199184218,
+    "created": "2026-12-03T20:41:53Z",
+    "note": "#1557/#1561/#1562 en attente de #1555; #1558 en attente de #1555 + #1557. Campagne déjà planifiée par un run précédent — aucune sous-issue recréée."
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -44,55 +42,6 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
-    {
-      "session": "2026-12-03T20:47:50Z",
-      "parent_issue": 1124,
-      "title": "Pre-Fight Tactical Intel v1 — couche statique archétype + contre suggéré",
-      "sub_issues_created": [1586, 1587, 1589, 1590],
-      "sub_issues_dispatched": [1586],
-      "lessons_learned": [
-        "Anti-duplication: campaign-1124 avait 0 sous-issue (ouverte ou fermée) → campagne légitime créée",
-        "Tactical Lens élémentaire existant (#848) = Phase 2 du parent: la v1 statique ne doit ni le remplacer ni importer Element/affinityUtils",
-        "useArenaCombat.actionPanelProps alimente déjà ActionPanel → pas de modification de Arena.tsx; découpage 4 sous-issues de 2 fichiers chacune",
-        "Claim 'dispatched' posé sur #1586 AVANT gh workflow run (run 47199737415) — anti fan-out N²"
-      ],
-      "issues_encountered": [],
-      "lesson": "Campagne 1124 planifiée: #1586 Level 0 dispatché (run 47199737415), #1587/#1589/#1590 en attente de leurs dépendances."
-    },
-    {
-      "session": "2026-12-03T20:26:18Z",
-      "parent_issue": 1345,
-      "title": "Comeback Visibility — couche de présentation + instrumentation du moteur déjà livré",
-      "sub_issues_created": [
-        1462,
-        1463
-      ],
-      "sub_issues_dispatched": [
-        1462
-      ],
-      "lessons_learned": [
-        "Anti-duplication: label campaign-1345 existait déjà (créé par un run interrompu) mais 0 sous-issue → campagne légitime à créer; toujours vérifier les ISSUES, pas seulement le label",
-        "Un parent 'validation humaine requise' se planifie normalement: la validation se fait sur la PR majeure (needs-human/human-approved), pas sur l'issue — /oc dans les sous-issues reste correct",
-        "Découpage 2 sous-issues (UI puis QA) avec DAG linéaire respecte la limite 1-2 fichiers: UI = ComebackPanel.tsx + Arena.tsx; QA = qa-bot.mjs + analyze-qa-stats.ts",
-        "gh issue edit --add-assignee github-actions échoue avec GITHUB_TOKEN (App installation token: 'Assigning agents is not supported') → non bloquant, workflow_dispatch suffit"
-      ],
-      "issues_encountered": [],
-      "lesson": "Campagne 1345 planifiée: #1462 Level 0 dispatché (run 47195886861), #1463 en attente de #1462."
-    },
-    {
-      "session": "2026-11-29T13:30:00Z",
-      "parent_issue": 1432,
-      "title": "QA data contract — character_build_valid et exclusion des builds invalides",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Avant toute décomposition, vérifier campaign-N existant (anti-duplication) ET confirmer que le scope n'est pas déjà atomique (1-2 fichiers, 1 responsabilité)",
-        "Une issue déjà sub-issue d'une campagne parente (#1387) ne doit pas recevoir une campagne-nichée campaign-1432 sauf besoin réel de sous-tâches",
-        "Vérifier l'état réel des dépendances déclarées: #1431 était CLOSED, pas un bloqueur actif"
-      ],
-      "issues_encountered": [],
-      "lesson": "Pas de sous-issue créée: scope atomique + 0 label campaign-1432 existant."
-    },
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
@@ -142,6 +91,29 @@
         "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
+    },
+    {
+      "session": "2026-12-03T20:35:00Z",
+      "parent_issue": 1163,
+      "title": "Proposition: Build Presets — 3 stances sauvegardées qui transforment le mur lvl 30+ en terrain d'expérimentation",
+      "sub_issues_created": [
+        1547,
+        1549,
+        1550
+      ],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Vérifier toujours les sub-issues existantes avant de créer une nouvelle campagne (anti-duplication) — campaign-1163 en possédait déjà 3 ouvertes",
+        "Ne pas recréer de sub-issues lorsque le parent en a déjà (label campaign-N + label sub-issue) : la politique 'ne jamais créer' s'applique",
+        "Les 3 sub-issues existantes (#1547, #1549, #1550) couvrent totalement le scope : types, persistance, utilities",
+        "Le graphe de dépendances est valide : #1547 (aucun dep) → #1549 + #1550 (tous deux dépendent de #1547)",
+        "Poster un rapport de progression sur le parent plutôt que de créer duplication est la bonne procédure"
+      ],
+      "issues_encountered": [
+        "3 sub-issues already existed under campaign-1163 — aucune création nouvelle nécessaire",
+        "Le label 'dispatched' était déjà présent sur le parent issue #1163"
+      ],
+      "lesson": "Lors d'une campagne qui possède déjà des sub-issues (ouvertes ou fermées), l'orchestrator doit poster un rapport de progression sur le parent et s'abstenir de créer de nouvelles sous-issues, sauf si le label force-replan est présent."
     }
   ]
 }

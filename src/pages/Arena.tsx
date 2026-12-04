@@ -4,6 +4,7 @@ import { ActionPanel } from '../components/arena/ActionPanel';
 import { ArenaHeader } from '../components/arena/ArenaHeader';
 import { BossScreen } from '../components/arena/BossScreen';
 import { CharacterDisplay } from '../components/arena/CharacterDisplay';
+import { ComebackPanel } from '../components/arena/ComebackPanel';
 import { InventoryPanel } from '../components/arena/InventoryPanel';
 import { SettingsPanel } from '../components/arena/SettingsPanel';
 import ConnectionModal from '../components/ConnectionModal';
@@ -20,6 +21,13 @@ import { useSettings } from '../hooks/useSettings';
 import { useSound } from '../hooks/useSound';
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils';
 import { getSurgeBiome } from '../data/liveOps';
+import {
+  getConsecutiveLosses,
+  getSecondWindEssence,
+  getRecoveryQuest,
+  loadRecoveries,
+  getComebackBadge,
+} from '../utils/comebackUtils';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
@@ -200,6 +208,27 @@ const Arena = () => {
   }, [enabled, setEnabled]);
 
   const surgeBiome = useMemo(() => getSurgeBiome(new Date()), []);
+  const comebackCharacterId = activeCharacter?.id ?? activeCharacter?.seed ?? '';
+  const consecutiveLosses = useMemo(
+    () => getConsecutiveLosses(activeCharacter?.fightHistory),
+    [activeCharacter?.fightHistory],
+  );
+  const secondWindEssence = useMemo(
+    () => getSecondWindEssence(consecutiveLosses, false),
+    [consecutiveLosses],
+  );
+  const recoveryQuest = useMemo(
+    () => (comebackCharacterId ? getRecoveryQuest(comebackCharacterId) : null),
+    [comebackCharacterId, activeCharacter?.fightHistory],
+  );
+  const comebackBadge = useMemo(() => {
+    if (!comebackCharacterId) return null;
+    const badge = getComebackBadge(loadRecoveries(comebackCharacterId));
+    if (badge === 'comeback_rookie' || badge === 'comeback_regular' || badge === 'comeback_hero') {
+      return badge;
+    }
+    return null;
+  }, [comebackCharacterId, activeCharacter?.fightHistory]);
 
   if (!activeCharacter || !effectiveCharacter) {
     return <Navigate to="/" replace />;
@@ -235,6 +264,14 @@ const Arena = () => {
               lastXpGain={lastXpGain}
               statOptions={statOptions}
               idle={idleView}
+            />
+            <ComebackPanel
+              secondWindEssence={secondWindEssence}
+              quest={recoveryQuest}
+              comebackBadge={comebackBadge}
+              onFight={combat.actionPanelProps.onFight}
+              canFight={combat.actionPanelProps.canFight}
+              matchmaking={combat.actionPanelProps.matchmaking}
             />
             <ActionPanel
               {...combat.actionPanelProps}
