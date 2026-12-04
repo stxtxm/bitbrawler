@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.9',
+    date: '2026-12-04',
+    title: 'Proposition: Junkyard Ascension — paliers de difficulté opt-in (1-10) pour l\'endgame lvl 30+ (statut cosmétique capé, zéro P2W) (PR #1525)',
+    changes: [
+      '✅ Proposition: Junkyard Ascension — paliers de difficulté opt-in (1-10) pour l\'endgame lvl 30+ (statut cosmétique capé, zéro P2W) — livré automatiquement apres le merge de la PR #1525.',
+    ],
+  },
+  {
     version: '5.22.8',
     date: '2026-12-04',
     title: 'Proposition: First Session Guarantee — training bot, niveau 2 garanti, premier lootbox uncommon et carte « DEMAIN » (D1, sans nouveau système) (PR #1521)',
