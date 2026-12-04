@@ -219,4 +219,9 @@ describe('Anti-tearing scroll lock', () => {
       expect(Number.isInteger(bushPhase)).toBe(true);
     });
   });
+
+  it('uses continuous float terrainShared helpers without Math.round modulo tile jumps', () => {
+    const source = ProceduralTerrain.toString();
+    expect(source).not.toMatch(/Math\.round\([^)]*%[^)]*\)/);
+  });
 });

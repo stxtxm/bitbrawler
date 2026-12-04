@@ -8,6 +8,38 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.0',
+    date: '2026-12-04',
+    title: 'feat: Comeback Visibility — badge SECOND WIND + carte QUÊTE DE RETOUR + badge profil (PR #1625)',
+    changes: [
+      '✅ feat: Comeback Visibility — badge SECOND WIND + carte QUÊTE DE RETOUR + badge profil — livré automatiquement apres le merge de la PR #1625.',
+    ],
+  },
+  {
+    version: '5.21.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Companion — panneau props-only (sprite, niveau, badge, journal, sélection) (PR #1652)',
+    changes: [
+      '✅ feat: Pixel Companion — panneau props-only (sprite, niveau, badge, journal, sélection) — livré automatiquement apres le merge de la PR #1652.',
+    ],
+  },
+  {
+    version: '5.20.0',
+    date: '2026-12-04',
+    title: 'feat: Combat Essence Faucet — constantes et helpers purs de calcul (#1318) (PR #1637)',
+    changes: [
+      '✅ feat: Combat Essence Faucet — constantes et helpers purs de calcul (#1318) — livré automatiquement apres le merge de la PR #1637.',
+    ],
+  },
+  {
+    version: '5.19.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Companion — feed/évolution avec pity et sink essence (utils) (PR #1650)',
+    changes: [
+      '✅ feat: Pixel Companion — feed/évolution avec pity et sink essence (utils) — livré automatiquement apres le merge de la PR #1650.',
+    ],
+  },
+  {
     version: '5.18.0',
     date: '2026-12-02',
     title: 'feat(ui): PWA bord à bord, bottom-sheets, finition sprites, overlay d\'équipement (PR #1452)',

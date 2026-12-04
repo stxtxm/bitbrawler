@@ -936,23 +936,25 @@
     animation: fadeIn 0.18s ease both;
 }
 
-.inventory-shop-tab {
+.inventory-shop-tab,
+.inventory-fusion-tab {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
 
-    .shop-panel {
+    .forge-panel {
         padding: 10px 0;
         max-height: none;
         overflow: visible;
     }
 
-    .shop-panel .forge-panel-title {
+    .forge-panel .forge-close-btn {
         display: none;
     }
 
-    .shop-panel .forge-close-btn {
+    .shop-panel .forge-panel-title,
+    .forge-panel > div:first-child .forge-panel-title {
         display: none;
     }
 
