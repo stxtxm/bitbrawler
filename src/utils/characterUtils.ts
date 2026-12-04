@@ -380,6 +380,7 @@ export const generateInitialStats = (name: string, gender: 'male' | 'female'): C
         inventory: [],
         essence: GAME_RULES.ECONOMY.WELCOME_ESSENCE,
         lastLootRoll: 0,
-        lootboxStreak: 0
+        lootboxStreak: 0,
+        ascensionLevel: 0
     };
 };

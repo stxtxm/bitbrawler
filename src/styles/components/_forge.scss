@@ -1382,31 +1382,19 @@
   background: linear-gradient(180deg, #2a1a0e 0%, #1a0f08 100%);
   box-shadow: 0 4px 0 #3a2010, inset 0 2px 4px rgba(212, 165, 90, 0.1);
 
-  // Hanging chains (left & right)
+  // Hanging pixel chains (left & right)
   &::before,
-  &::after {
-    content: '⛓';
-    position: absolute;
-    top: -18px;
-    font-size: 0.7rem;
-    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
-  }
-  &::before { left: 20px; }
-  &::after { right: 20px; }
-
-  // Pointy bottom tail
   &::after {
     content: '';
     position: absolute;
-    bottom: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0;
-    height: 0;
-    border-left: 10px solid transparent;
-    border-right: 10px solid transparent;
-    border-top: 10px solid #5a3a1a;
+    top: -15px;
+    width: 3px;
+    height: 12px;
+    background: repeating-linear-gradient(180deg, #c28e4c 0 3px, #2b180b 3px 6px);
+    box-shadow: 0 2px 2px rgba(0, 0, 0, 0.5);
   }
+  &::before { left: 22px; }
+  &::after { right: 22px; }
 }
 
 .shop-sign-text {
