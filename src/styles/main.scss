@@ -19,6 +19,7 @@
 @use 'components/notifications';
 @use 'components/forge';
 @use 'components/pass';
+@use 'components/companion';
 
 // Pages
 @use 'pages/home';
@@ -30,6 +31,7 @@
 @use 'pages/login';
 @use 'pages/rankings';
 @use 'pages/character-creation';
+@use 'pages/achievements';
 @use 'pages/not-found';
 
 // Toujours en dernier : coque mobile bord à bord (docs/MOBILE_UI.md)

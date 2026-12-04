@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GAME_RULES } from '../../config/gameRules';
+import { GAME_RULES, getActiveWinEssence, getIdleWinEssence } from '../../config/gameRules';
 import { COMBAT_BALANCE } from '../../config/combatBalance';
 
 describe('Game rules', () => {
@@ -56,5 +56,53 @@ describe('Game rules', () => {
     expect(GAME_RULES.BOTS.ACTIVITY_RATE).toBe(0.25);
     expect(GAME_RULES.BOTS.MIN_POPULATION).toBe(5);
     expect(GAME_RULES.BOTS.MAX_FIGHTS_PER_RUN).toBe(1);
+  });
+});
+
+describe('Essence faucet helpers', () => {
+  it('getActiveWinEssence returns 0 on defeat', () => {
+    expect(getActiveWinEssence(false, 1)).toBe(0);
+    expect(getActiveWinEssence(false, 50)).toBe(0);
+  });
+
+  it('getActiveWinEssence follows the expected curve and cap', () => {
+    expect(getActiveWinEssence(true, 1)).toBe(1);
+    expect(getActiveWinEssence(true, 5)).toBe(3);
+    expect(getActiveWinEssence(true, 10)).toBe(5);
+    expect(getActiveWinEssence(true, 20)).toBe(8);
+    expect(getActiveWinEssence(true, 30)).toBe(12);
+    expect(getActiveWinEssence(true, 50)).toBe(19);
+    expect(getActiveWinEssence(true, 60)).toBe(20);
+    expect(getActiveWinEssence(true, 99)).toBe(20);
+  });
+
+  it('getIdleWinEssence returns 0 on defeat', () => {
+    expect(getIdleWinEssence(false, 1)).toBe(0);
+    expect(getIdleWinEssence(false, 50)).toBe(0);
+  });
+
+  it('getIdleWinEssence follows the expected curve and cap', () => {
+    expect(getIdleWinEssence(true, 1)).toBe(0.52);
+    expect(getIdleWinEssence(true, 20)).toBe(0.9);
+    expect(getIdleWinEssence(true, 50)).toBe(1.5);
+    expect(getIdleWinEssence(true, 60)).toBe(1.5);
+    expect(getIdleWinEssence(true, 99)).toBe(1.5);
+  });
+
+  it('defines essence faucet parameters in GAME_RULES', () => {
+    expect(GAME_RULES.ESSENCE_FAUCET.ACTIVE.BASE).toBe(1);
+    expect(GAME_RULES.ESSENCE_FAUCET.ACTIVE.PER_LEVEL).toBe(0.35);
+    expect(GAME_RULES.ESSENCE_FAUCET.ACTIVE.CAP).toBe(20);
+    expect(GAME_RULES.ESSENCE_FAUCET.IDLE.BASE).toBe(0.5);
+    expect(GAME_RULES.ESSENCE_FAUCET.IDLE.PER_LEVEL).toBe(0.02);
+    expect(GAME_RULES.ESSENCE_FAUCET.IDLE.CAP).toBe(1.5);
+  });
+
+  it('keeps existing combat and economy constants unchanged', () => {
+    expect(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS).toBe(5);
+    expect(GAME_RULES.BOSS.MAX_DAILY_ATTACKS).toBe(5);
+    expect(GAME_RULES.ECONOMY.DAILY_LOGIN_ESSENCE).toBe(5);
+    expect(GAME_RULES.ECONOMY.WELCOME_ESSENCE).toBe(20);
+    expect(GAME_RULES.PVP_DEFENSE.WIN_ESSENCE_BASE).toBe(5);
   });
 });

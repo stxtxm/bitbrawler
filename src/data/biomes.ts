@@ -16,8 +16,8 @@ export type BiomeDef = {
 };
 
 const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper'];
-const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis'];
-const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis'];
+const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis', 'eclipse_herald', 'abyss_leviathan'];
+const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis', 'eclipse_herald', 'abyss_leviathan'];
 const PLAINS_MONSTER_POOL: MonsterId[] = MONSTER_ASSETS
   .filter((monster) => !VOLCANIC_MONSTER_POOL.includes(monster.id))
   .map((monster) => monster.id);
@@ -43,6 +43,11 @@ function getFrostpeakKills(character: Character): number {
     anyChar.abyssalBossProgress?.totalKills ??
     0
   );
+}
+
+function getEclipseWardenKills(character: Character): number {
+  const anyChar = character as any;
+  return anyChar.bossProgresses?.eclipse_warden?.totalKills ?? 0;
 }
 
 export const BIOMES: BiomeDef[] = [
@@ -78,8 +83,7 @@ export const BIOMES: BiomeDef[] = [
   {
     id: 'eclipse',
     label: 'Eclipse',
-    // Préparé : débloqué par le prochain boss endgame. Inaccessible pour l'instant.
-    unlockAt: () => false,
+    unlockAt: (character) => getEclipseWardenKills(character) > 0,
     monsterPool: ECLIPSE_MONSTER_POOL,
     rewardMultiplier: 1.7,
   },
