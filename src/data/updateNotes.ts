@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.21.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Companion — panneau props-only (sprite, niveau, badge, journal, sélection) (PR #1652)',
+    changes: [
+      '✅ feat: Pixel Companion — panneau props-only (sprite, niveau, badge, journal, sélection) — livré automatiquement apres le merge de la PR #1652.',
+    ],
+  },
+  {
     version: '5.20.0',
     date: '2026-12-04',
     title: 'feat: Combat Essence Faucet — constantes et helpers purs de calcul (#1318) (PR #1637)',
