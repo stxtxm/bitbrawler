@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.15',
+    date: '2026-12-04',
+    title: 'Proposition: Daily Contracts — 3 quêtes quotidiennes cross-systèmes qui donnent une raison d’ouvrir aujourd’hui (sans punir l’absence) (PR #1607)',
+    changes: [
+      '✅ Proposition: Daily Contracts — 3 quêtes quotidiennes cross-systèmes qui donnent une raison d’ouvrir aujourd’hui (sans punir l’absence) — livré automatiquement apres le merge de la PR #1607.',
+    ],
+  },
+  {
     version: '5.22.14',
     date: '2026-12-04',
     title: 'Proposition: Crew Raids — boss de clan 100% async qui rend le mur lvl 30+ tombable ensemble (hook social sans chat) (PR #1604)',
