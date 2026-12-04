@@ -109,6 +109,8 @@ jamais été développée). Désormais :
    `reviewer-merge.test.ts`) : CI re-vérifiée verte ∧ pas de changements demandés
    sur le commit de tête ∧ (`minor` ∨ `human-approved` ∨ review APPROVED humaine)
    → `gh pr merge --squash --delete-branch --match-head-commit <sha>`.
+   - Les statuts `preflight` et `reviewer` de ses propres runs sont exclus du
+     gate CI : un dispatch annulé ne doit pas bloquer la revue suivante.
    - Sujet = `squashSubject()` : conventionnel (`Proposition: X` → `feat: X`),
      suffixé `(#PR)`, **sans** `[skip ci]`/`[CF-Pages-Skip]` (sinon pas de
      déploiement prod). Corps = `Closes #issue`, impact, statut revue IA.

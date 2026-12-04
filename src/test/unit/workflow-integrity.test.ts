@@ -95,6 +95,10 @@ describe('Workflow contracts: auto bot-merge reliability ([skip ci] head)', () =
     expect(reviewer).toContain('npm run build')
     expect(reviewer).toContain('request-changes')
   })
+
+  it('reviewer CI gates ignore their own preflight status when runs cancel each other', () => {
+    expect(reviewer.match(/\.name \/\/ ""\) != "preflight"/g)).toHaveLength(2)
+  })
 })
 
 describe('Workflow contract: concurrent patch-note deployments', () => {
