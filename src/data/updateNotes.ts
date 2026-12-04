@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.5',
+    date: '2026-12-04',
+    title: 'Proposition: Session Wrap — clôturer les 5 combats par un écran de fin utile (reset visible + prochain objectif), sans récompense ni nouveau système (PR #1511)',
+    changes: [
+      '✅ Proposition: Session Wrap — clôturer les 5 combats par un écran de fin utile (reset visible + prochain objectif), sans récompense ni nouveau système — livré automatiquement apres le merge de la PR #1511.',
+    ],
+  },
+  {
     version: '5.22.4',
     date: '2026-12-04',
     title: 'Proposition: Eclipse Gateway — débloquer le 5e biome au lvl 60 via un boss sentinelle (le biome est codé mais unlockAt: () => false) (PR #1509)',
