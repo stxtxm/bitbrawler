@@ -8,6 +8,7 @@ import {
   getBossRewards,
   type BossProgress,
 } from '../../utils/bossUtils';
+import { getBossHpPhase, getBossHpSegments, type BossHpPhase, type BossPhaseChange } from './bossCombat';
 import { calculateCombatStats } from '../../utils/combatUtils';
 import { estimateBossOutcome } from '../../utils/bossPreview';
 import { GAME_RULES } from '../../config/gameRules';
@@ -112,6 +113,8 @@ export interface BossScreenProps {
   abyssalKills?: number;
   selectedBossId?: BossId;
   onSelectBoss?: (bossId: BossId) => void;
+  bossPhase?: BossHpPhase;
+  lastBossPhaseChange?: BossPhaseChange | null;
 }
 
 /**
@@ -145,6 +148,8 @@ export const BossScreen = memo(function BossScreen({
   abyssalKills = 0,
   selectedBossId,
   onSelectBoss,
+  bossPhase: bossPhaseProp,
+  lastBossPhaseChange,
 }: BossScreenProps) {
   const bossDef = getBossDef(bossId);
   const isSummitBoss = bossId === ABYSSAL_BOSS_ID;
@@ -167,12 +172,13 @@ export const BossScreen = memo(function BossScreen({
 
   const bossMaxHp = progress.bossMaxHp > 0 ? progress.bossMaxHp : boss.maxHp;
   const bossHp = Math.max(0, Math.min(progress.bossHp, bossMaxHp));
-  const bossHpPct = bossMaxHp > 0 ? (bossHp / bossMaxHp) * 100 : 0;
   const bossLevel = progress.bossLevel || boss.level;
   const damagePct = bossMaxHp > 0
     ? Math.round(((bossMaxHp - bossHp) / bossMaxHp) * 100)
     : 0;
   const pityStacks = progress.pityStacks ?? 0;
+  const bossPhase = bossPhaseProp ?? getBossHpPhase(bossHp, bossMaxHp);
+  const bossHpSegments = useMemo(() => getBossHpSegments(bossHp, bossMaxHp), [bossHp, bossMaxHp]);
 
   const playerStats = useMemo(() => calculateCombatStats(character), [character]);
   const bossStats = useMemo(() => calculateCombatStats(boss), [boss]);
@@ -278,16 +284,27 @@ export const BossScreen = memo(function BossScreen({
       )}
 
       <div className="boss-hp-strip">
-        <div className="boss-hp-bar">
-          <div className="boss-hp-fill" style={{ width: `${bossHpPct}%` }} />
+        <div className="boss-hp-bar segmented" role="img" aria-label={`Boss HP phase ${bossPhase} of 3`}>
+          {bossHpSegments.map((segmentFill, index) => (
+            <div
+              key={`boss-hp-segment-${index}`}
+              className={`boss-hp-segment${index + 1 === bossPhase ? ' active' : ''}${segmentFill >= 1 ? ' full' : ''}`}
+            >
+              <div className="boss-hp-fill" style={{ width: `${segmentFill * 100}%` }} />
+            </div>
+          ))}
         </div>
         <div className="boss-hp-values">
           <span className="boss-hp-name">{bossDef?.name ?? 'RAID BOSS'} LVL {bossLevel}</span>
           <span className="boss-hp-num">{Math.round(bossHp)} / {Math.round(bossMaxHp)}</span>
         </div>
         <div className="boss-hp-meta">
+          <span>PHASE {bossPhase}/3</span>
           <span>{damagePct}% DAMAGE DEALT</span>
           {pityStacks > 0 && <span className="boss-pity-inline">WEAKENED · {pityStacks} DEFEATS</span>}
+          {lastBossPhaseChange && (
+            <span className="boss-phase-inline">PHASE SHIFT {lastBossPhaseChange.fromPhase}→{lastBossPhaseChange.toPhase}</span>
+          )}
         </div>
       </div>
 
