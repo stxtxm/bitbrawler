@@ -1,34 +1,31 @@
 {
   "version": 1,
-  "last_updated": "2026-12-03T20:54:00Z",
+  "last_updated": "2026-12-03T20:44:54Z",
   "active_campaigns": [
     {
-      "parent_issue": 1113,
-      "title": "Weekend Surge — événement hebdo qui réutilise la boucle arène",
+      "parent_issue": 1136,
+      "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
       "sub_issues": [
-        1608,
-        1612,
-        1613,
-        1615,
-        1617,
-        1618
+        1555,
+        1557,
+        1558,
+        1561,
+        1562
       ],
       "level_0_dispatched": true,
       "level_0_sub_issues": [
-        1608
+        1555
       ],
       "level_1_sub_issues": [
-        1612,
-        1613
+        1557,
+        1561,
+        1562
       ],
       "level_2_sub_issues": [
-        1615,
-        1617
+        1558
       ],
-      "level_3_sub_issues": [
-        1618
-      ],
-      "created": "2026-12-03T20:54:00Z"
+      "dispatch_run": 47199184218,
+      "created": "2026-12-03T20:41:53Z"
     },
     {
       "parent_issue": 1345,
