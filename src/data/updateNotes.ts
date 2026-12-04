@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.4',
+    date: '2026-12-04',
+    title: 'Proposition: Eclipse Gateway — débloquer le 5e biome au lvl 60 via un boss sentinelle (le biome est codé mais unlockAt: () => false) (PR #1509)',
+    changes: [
+      '✅ Proposition: Eclipse Gateway — débloquer le 5e biome au lvl 60 via un boss sentinelle (le biome est codé mais unlockAt: () => false) — livré automatiquement apres le merge de la PR #1509.',
+    ],
+  },
+  {
     version: '5.22.3',
     date: '2026-12-04',
     title: 'Proposition: Boss Phasing — quotient le raid boss en segments lisibles avec tells visuels (profondeur tactique, pas nerfs) (PR #1505)',
