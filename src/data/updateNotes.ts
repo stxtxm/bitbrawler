@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.3',
+    date: '2026-12-04',
+    title: 'Proposition: Boss Phasing — quotient le raid boss en segments lisibles avec tells visuels (profondeur tactique, pas nerfs) (PR #1505)',
+    changes: [
+      '✅ Proposition: Boss Phasing — quotient le raid boss en segments lisibles avec tells visuels (profondeur tactique, pas nerfs) — livré automatiquement apres le merge de la PR #1505.',
+    ],
+  },
+  {
     version: '5.22.2',
     date: '2026-12-04',
     title: 'Proposition: QA Combat Fleet — 3 combattants persistants (FRESH/MID/END) pour tripler les combats réels sans toucher au quota joueur (PR #1487)',
