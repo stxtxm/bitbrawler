@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.8',
+    date: '2026-12-04',
+    title: 'Proposition: First Session Guarantee — training bot, niveau 2 garanti, premier lootbox uncommon et carte « DEMAIN » (D1, sans nouveau système) (PR #1521)',
+    changes: [
+      '✅ Proposition: First Session Guarantee — training bot, niveau 2 garanti, premier lootbox uncommon et carte « DEMAIN » (D1, sans nouveau système) — livré automatiquement apres le merge de la PR #1521.',
+    ],
+  },
+  {
     version: '5.22.7',
     date: '2026-12-04',
     title: 'Proposition: Codex Field Ops — réactiver le PvE monstre lvl 5-29 comme source vivante du bestiaire (sans nouveau mode) (PR #1513)',
