@@ -102,6 +102,20 @@ export interface ForgeRecipe {
   lucky: boolean;
 }
 
+export interface CharacterCompanionJournalEntry {
+  day: string;
+  kind: 'return' | 'bored' | 'evolved';
+  text: string;
+}
+
+export interface CharacterCompanion {
+  id?: string;
+  xp?: number;
+  level?: number;
+  journal?: CharacterCompanionJournalEntry[];
+  pity?: number;
+}
+
 export interface Character {
   id?: string;
   seed: string;
@@ -209,6 +223,8 @@ export interface Character {
   codex?: string[];
   codexPity?: number;
   shinyCodex?: string[];
+
+  companion?: CharacterCompanion;
 }
 
 export type CharacterBuild = 'slim' | 'standard' | 'broad';
