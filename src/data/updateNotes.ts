@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.16',
+    date: '2026-12-04',
+    title: 'Proposition: Weekend Surge — événement hebdo qui réutilise la boucle arène (pendule core/event) (PR #1623)',
+    changes: [
+      '✅ Proposition: Weekend Surge — événement hebdo qui réutilise la boucle arène (pendule core/event) — livré automatiquement apres le merge de la PR #1623.',
+    ],
+  },
+  {
     version: '5.22.15',
     date: '2026-12-04',
     title: 'Proposition: Daily Contracts — 3 quêtes quotidiennes cross-systèmes qui donnent une raison d’ouvrir aujourd’hui (sans punir l’absence) (PR #1607)',
