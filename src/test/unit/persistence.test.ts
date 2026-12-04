@@ -72,4 +72,71 @@ describe('normalizeCharacter', () => {
         expect(result.autoMode).toBe(false);
         expect(result.statPoints).toBe(0);
     });
+
+    it('defaults companion to undefined when absent', () => {
+        const result = normalizeCharacter({} as Character);
+        expect(result.companion).toBeUndefined();
+    });
+
+    it('normalizes null or empty companion to undefined', () => {
+        const nullResult = normalizeCharacter({ companion: null } as unknown as Character);
+        const emptyResult = normalizeCharacter({ companion: {} } as Character);
+        expect(nullResult.companion).toBeUndefined();
+        expect(emptyResult.companion).toBeUndefined();
+    });
+
+    it('normalizes partial companion with defaults', () => {
+        const result = normalizeCharacter({
+            companion: { id: 'slime', xp: 12 }
+        } as Character);
+        expect(result.companion).toEqual({
+            id: 'slime',
+            xp: 12,
+            level: 1,
+            journal: [],
+            pity: 0
+        });
+    });
+
+    it('normalizes legacy companion fields and filters invalid journal entries', () => {
+        const result = normalizeCharacter({
+            companion: {
+                id: 123,
+                xp: undefined,
+                level: 0,
+                pity: undefined,
+                journal: [
+                    { day: '2026-12-03', kind: 'return', text: 'Back' },
+                    { day: 1, kind: 'unknown', text: 'bad' },
+                    null
+                ]
+            }
+        } as unknown as Character);
+        expect(result.companion).toEqual({
+            xp: 0,
+            level: 1,
+            journal: [{ day: '2026-12-03', kind: 'return', text: 'Back' }],
+            pity: 0
+        });
+    });
+
+    it('does not regress other fields when normalizing companion', () => {
+        const result = normalizeCharacter({
+            essence: 42,
+            monsterKills: { slime: 3 },
+            idleTotalKills: 10,
+            idleTotalXp: 99,
+            idleStreak: 2,
+            idleMaxStreak: 5,
+            companion: { id: 'wolf', level: 2 }
+        } as unknown as Character);
+        expect(result.essence).toBe(42);
+        expect(result.monsterKills).toEqual({ slime: 3 });
+        expect(result.idleTotalKills).toBe(10);
+        expect(result.idleTotalXp).toBe(99);
+        expect(result.idleStreak).toBe(2);
+        expect(result.idleMaxStreak).toBe(5);
+        expect(result.companion?.id).toBe('wolf');
+        expect(result.companion?.level).toBe(2);
+    });
 });

@@ -200,4 +200,49 @@ describe('BossScreen', () => {
     fireEvent.click(screen.getByRole('radio', { name: /VOID TITAN/i }));
     expect(onSelectBoss).toHaveBeenCalledWith('void_titan');
   });
+
+  it('shows phase banner and flash/bump tells when phase changes', () => {
+    renderBoss({
+      bossPhase: 2,
+      lastBossPhaseChange: {
+        fromPhase: 1,
+        toPhase: 2,
+        previousHp: 680,
+        currentHp: 660,
+        maxHp: 1000,
+      },
+    });
+
+    expect(screen.getByRole('status', { name: 'PHASE 2' })).toBeInTheDocument();
+    expect(document.querySelector('.boss-hp-bar')?.className).toContain('phase-tell-warn');
+    expect(document.querySelector('.boss-stage')?.className).toContain('phase-tell-warn');
+    expect(document.querySelector('.boss-sprite-wrap.boss')?.className).toContain('phase-tell-bump');
+  });
+
+  it('shows danger tell for phase 3', () => {
+    renderBoss({
+      bossPhase: 3,
+      lastBossPhaseChange: {
+        fromPhase: 2,
+        toPhase: 3,
+        previousHp: 340,
+        currentHp: 320,
+        maxHp: 1000,
+      },
+    });
+
+    expect(screen.getByRole('status', { name: 'PHASE 3' })).toBeInTheDocument();
+    expect(document.querySelector('.boss-hp-bar')?.className).toContain('phase-tell-danger');
+    expect(document.querySelector('.boss-stage')?.className).toContain('phase-tell-danger');
+  });
+
+  it('does not show phase banner when there is no phase change', () => {
+    renderBoss({
+      bossPhase: 1,
+      lastBossPhaseChange: null,
+    });
+
+    expect(screen.queryByRole('status', { name: /PHASE/ })).not.toBeInTheDocument();
+    expect(document.querySelector('.boss-hp-bar')?.className).not.toContain('phase-tell-');
+  });
 });
