@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.13',
+    date: '2026-12-04',
+    title: 'Proposition: Balance Remote Config — tuner l\'équilibrage depuis Supabase sans redéployer (vélocité LiveOps) (PR #1600)',
+    changes: [
+      '✅ Proposition: Balance Remote Config — tuner l\'équilibrage depuis Supabase sans redéployer (vélocité LiveOps) — livré automatiquement apres le merge de la PR #1600.',
+    ],
+  },
+  {
     version: '5.22.12',
     date: '2026-12-04',
     title: 'Proposition: Idle Cap Ping — boucle de retour offline qui ramène le joueur quand ses gains plafonnent (win-back sans spam) (PR #1563)',
