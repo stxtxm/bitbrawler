@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { beforeEach } from 'vitest';
+import { GAME_RULES } from '../../config/gameRules';
 import {
   ACTIVE_SURGE,
   BURST_ACTIVE,
@@ -11,6 +13,17 @@ import {
   getSeasonWindow,
   getSurgeBiomeId,
   getBurstState,
+  getMaxDailyFights,
+  getEffectiveFightsLeft,
+  getMiddayRefillBonus,
+  getMiddayRefillKey,
+  getMiddayRefillUsedCount,
+  getMiddayRefillRemaining,
+  isMiddayRefillFullyUsed,
+  markMiddayRefillUsed,
+  clearMiddayRefillUsed,
+  markBurstBonusUsed,
+  clearBurstBonusUsed,
 } from '../../data/liveOps';
 
 function parisToUtc(year: number, month: number, day: number, hour: number, minute: number): Date {
@@ -249,6 +262,76 @@ describe('liveOps foundation', () => {
       expect(w.start instanceof Date).toBe(true);
       expect(w.end instanceof Date).toBe(true);
       expect(w.start.getTime()).toBeLessThan(w.end.getTime());
+    });
+  });
+
+  describe('midday refill', () => {
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    it('returns 0 bonus before 12:00 Paris and 2 at/after 12:00 Paris', () => {
+      expect(getMiddayRefillBonus(parisToUtc(2026, 9, 14, 11, 59))).toBe(0);
+      expect(getMiddayRefillBonus(parisToUtc(2026, 9, 14, 12, 0))).toBe(2);
+      expect(getMiddayRefillBonus(parisToUtc(2026, 9, 14, 19, 0))).toBe(2);
+    });
+
+    it('uses a daily reset key and tracks consumption once per day across reloads', () => {
+      const dayA = parisToUtc(2026, 9, 14, 15, 0);
+      const dayB = parisToUtc(2026, 9, 15, 15, 0);
+      expect(getMiddayRefillKey(dayA)).not.toBe(getMiddayRefillKey(dayB));
+      expect(getMiddayRefillUsedCount(dayA)).toBe(0);
+      expect(getMiddayRefillRemaining(dayA)).toBe(2);
+      markMiddayRefillUsed(dayA);
+      expect(getMiddayRefillUsedCount(dayA)).toBe(1);
+      expect(getMiddayRefillRemaining(dayA)).toBe(1);
+      expect(isMiddayRefillFullyUsed(dayA)).toBe(false);
+      markMiddayRefillUsed(dayA);
+      expect(getMiddayRefillUsedCount(dayA)).toBe(2);
+      expect(getMiddayRefillRemaining(dayA)).toBe(0);
+      expect(isMiddayRefillFullyUsed(dayA)).toBe(true);
+      markMiddayRefillUsed(dayA);
+      expect(getMiddayRefillUsedCount(dayA)).toBe(2);
+      expect(localStorage.getItem(getMiddayRefillKey(dayA))).toBe('2');
+      expect(getMiddayRefillUsedCount(dayB)).toBe(0);
+      clearMiddayRefillUsed(dayA);
+      expect(getMiddayRefillUsedCount(dayA)).toBe(0);
+    });
+
+    it('composes burst and midday bonuses in max daily fights', () => {
+      const burstBeforeNoon = parisToUtc(2026, 9, 12, 11, 0);
+      const burstAfterNoon = parisToUtc(2026, 9, 12, 14, 0);
+      const normalBeforeNoon = parisToUtc(2026, 9, 14, 11, 0);
+      const normalAfterNoon = parisToUtc(2026, 9, 14, 14, 0);
+      expect(getMaxDailyFights(normalBeforeNoon)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS);
+      expect(getMaxDailyFights(normalAfterNoon)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + 2);
+      expect(getMaxDailyFights(burstBeforeNoon)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + 1);
+      expect(getMaxDailyFights(burstAfterNoon)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + 3);
+    });
+
+    it('adds remaining midday refill to effective fights left', () => {
+      const afterNoon = parisToUtc(2026, 9, 14, 14, 0);
+      const beforeNoon = parisToUtc(2026, 9, 14, 11, 0);
+      expect(getEffectiveFightsLeft(0, afterNoon)).toBe(2);
+      expect(getEffectiveFightsLeft(1, afterNoon)).toBe(3);
+      markMiddayRefillUsed(afterNoon);
+      expect(getEffectiveFightsLeft(0, afterNoon)).toBe(1);
+      markMiddayRefillUsed(afterNoon);
+      expect(getEffectiveFightsLeft(0, afterNoon)).toBe(0);
+      expect(getEffectiveFightsLeft(0, beforeNoon)).toBe(0);
+    });
+
+    it('composes burst and midday refill in effective fights left', () => {
+      const burstAfterNoon = parisToUtc(2026, 9, 12, 14, 0);
+      clearBurstBonusUsed(burstAfterNoon);
+      clearMiddayRefillUsed(burstAfterNoon);
+      expect(getEffectiveFightsLeft(0, burstAfterNoon)).toBe(3);
+      markBurstBonusUsed(burstAfterNoon);
+      expect(getEffectiveFightsLeft(0, burstAfterNoon)).toBe(2);
+      markMiddayRefillUsed(burstAfterNoon);
+      expect(getEffectiveFightsLeft(0, burstAfterNoon)).toBe(1);
+      markMiddayRefillUsed(burstAfterNoon);
+      expect(getEffectiveFightsLeft(0, burstAfterNoon)).toBe(0);
     });
   });
 

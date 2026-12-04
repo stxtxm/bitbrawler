@@ -66,12 +66,13 @@
     font-size: 1.1rem;
     margin-bottom: 5px;
     letter-spacing: 2px;
-    background: linear-gradient(180deg, #ffe97a 0%, $accent-gold 55%, #b8860b 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-    filter: drop-shadow(0 0 10px rgba(255, 204, 0, 0.35)) drop-shadow(2px 2px 0 #000);
+    color: #ffe066;
+    text-shadow:
+        2px 2px 0 #000,
+        -1px -1px 0 #000,
+        1px -1px 0 #000,
+        -1px 1px 0 #000,
+        0 0 12px rgba(255, 204, 0, 0.35);
 
     @include tablet {
         font-size: 0.9rem;
@@ -150,8 +151,14 @@
         }
 
         .feature-icon {
-            height: 25px;
-            margin-bottom: 4px;
+            height: 40px;
+            margin-bottom: 5px;
+            overflow: hidden;
+
+            svg {
+                width: 26px;
+                height: 26px;
+            }
         }
     }
 }
@@ -177,17 +184,24 @@
     }
 
     .feature-icon {
-        margin-bottom: 5px;
+        margin-bottom: 6px;
         @include flex-center;
-        height: 30px;
+        height: 48px;
+        overflow: hidden;
         background: #0a0a0a;
         border: 1px solid #222;
+
+        svg {
+            width: 34px;
+            height: 34px;
+        }
     }
 
     h3 {
         color: $accent-gold;
         margin-bottom: 2px;
         font-size: 0.6rem;
+        text-shadow: 1px 1px 0 #000;
     }
 
     p {
@@ -211,7 +225,7 @@
     }
 }
 
-main {
+.home-page main {
     flex: 1;
     display: flex;
     flex-direction: column;
