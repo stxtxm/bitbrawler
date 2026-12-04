@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.14',
+    date: '2026-12-04',
+    title: 'Proposition: Crew Raids — boss de clan 100% async qui rend le mur lvl 30+ tombable ensemble (hook social sans chat) (PR #1604)',
+    changes: [
+      '✅ Proposition: Crew Raids — boss de clan 100% async qui rend le mur lvl 30+ tombable ensemble (hook social sans chat) — livré automatiquement apres le merge de la PR #1604.',
+    ],
+  },
+  {
     version: '5.22.13',
     date: '2026-12-04',
     title: 'Proposition: Balance Remote Config — tuner l\'équilibrage depuis Supabase sans redéployer (vélocité LiveOps) (PR #1600)',
