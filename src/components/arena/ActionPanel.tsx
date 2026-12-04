@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { PixelIcon } from '../PixelIcon';
 import { GAME_RULES } from '../../config/gameRules';
 import { TacticalLens } from './TacticalLens';
+import { TacticalIntelCard } from './TacticalIntelCard';
 import type { Character } from '../../types/Character';
 import type { TacticalHint } from '../../utils/tacticalLens';
 import { ArenaModeTabs } from './ArenaModeTabs';
@@ -25,6 +26,9 @@ interface ActionPanelProps {
   onFight?: () => void;
   tacticalOpponent?: Character | null;
   tacticalHint?: TacticalHint | null;
+  tacticalIntel?: { archetype: string; advice: string } | null;
+  suggestedCounter?: { itemName: string; reason: string } | null;
+  onSuggestCounter?: () => void;
   onOpenInventory?: (element?: string) => void;
   pvpHistory?: SettingsLogEntry[];
   /** Ouvre le Hall of Fame (classement global) depuis l'onglet PVP. */
@@ -51,12 +55,17 @@ export const ActionPanel = memo(function ActionPanel({
   onFight,
   tacticalOpponent,
   tacticalHint,
+  tacticalIntel,
+  suggestedCounter,
+  onSuggestCounter,
   onOpenInventory,
   pvpHistory = [],
   onViewHallOfFame,
 }: ActionPanelProps) {
   const isPve = pveMode ?? mode !== 'pvp';
   const showTacticalLens = !isPve && tacticalOpponent && tacticalHint && onOpenInventory
+    && !hasPendingFight && !autoMode;
+  const showTacticalIntel = !isPve && tacticalOpponent && tacticalIntel && onSuggestCounter && onOpenInventory
     && !hasPendingFight && !autoMode;
   const visibleHistory = pvpHistory.slice(0, 8);
   const pveSubModesLocked = characterLevel < 5;
@@ -131,6 +140,15 @@ export const ActionPanel = memo(function ActionPanel({
               opponent={tacticalOpponent}
               hint={tacticalHint}
               onOpenInventory={onOpenInventory}
+            />
+          )}
+          {showTacticalIntel && (
+            <TacticalIntelCard
+              archetype={tacticalIntel.archetype}
+              advice={tacticalIntel.advice}
+              suggestion={suggestedCounter ?? null}
+              onSuggestCounter={onSuggestCounter}
+              onOpenInventory={() => onOpenInventory()}
             />
           )}
 
