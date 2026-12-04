@@ -108,7 +108,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
     const hasFreeReroll = freeRerolls > 0;
     if (!hasFreeReroll && (activeCharacter?.essence ?? 0) < REROLL_COST) {
       play('error');
-      notify(`Not enough essence to reroll (${REROLL_COST} 🜁).`, 'error', 3000);
+      notify(`Not enough essence to reroll (${REROLL_COST} 💎).`, 'error', 3000);
       return;
     }
     setShowRerollConfirm(true);
@@ -125,7 +125,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
         const charId = activeCharacter?.id ?? activeCharacter?.seed;
         if (charId) setFreeRerolls(getFreeRerolls(charId));
         play('reroll');
-        notify(freeRerolls > 0 ? 'Shop offers rerolled! (free reroll)' : `Shop offers rerolled! (-${REROLL_COST} 🜁)`, 'success', 3000);
+        notify(freeRerolls > 0 ? 'Shop offers rerolled! (free reroll)' : `Shop offers rerolled! (-${REROLL_COST} 💎)`, 'success', 3000);
       } else {
         play('error');
         notify('Reroll failed — not enough essence or already used today.', 'error', 3000);
@@ -290,10 +290,10 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
           className={`shop-reroll-btn ${rerollUsed ? 'shop-reroll-used' : ''}`}
           onClick={handleRerollClick}
           disabled={!canReroll}
-          title={rerollUsed ? 'Already rerolled today' : !canReroll ? `Need ${REROLL_COST} 🜁` : `Reroll offers for ${REROLL_COST} 🜁`}
+          title={rerollUsed ? 'Already rerolled today' : !canReroll ? `Need ${REROLL_COST} 💎` : `Reroll offers for ${REROLL_COST} 💎`}
           aria-label="Reroll shop offers"
         >
-          {rerollUsed ? 'REROLLED' : rerolling ? 'REROLLING...' : freeRerolls > 0 ? `RELANCE (FREE x${freeRerolls})` : `RELANCE (${REROLL_COST} 🜁)`}
+          {rerollUsed ? 'REROLLED' : rerolling ? 'REROLLING...' : freeRerolls > 0 ? `RELANCE (FREE x${freeRerolls})` : `RELANCE (${REROLL_COST} 💎)`}
         </button>
       </div>
 
@@ -304,7 +304,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
             <div className="forge-confirm-title">Confirm Reroll</div>
             <div className="forge-confirm-item">
               <span className="forge-confirm-item-name">Refresh all offers</span>
-              <span className="forge-confirm-yield">{freeRerolls > 0 ? 'FREE' : `${REROLL_COST} 🜁`}</span>
+              <span className="forge-confirm-yield">{freeRerolls > 0 ? 'FREE' : `${REROLL_COST} 💎`}</span>
             </div>
             <div className="forge-confirm-warning">This will replace all 3 offers with new ones.</div>
             <div className="forge-confirm-actions">

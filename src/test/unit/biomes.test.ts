@@ -146,6 +146,11 @@ describe('biome unlock and selection', () => {
     expect(getUnlockedBiomes(after).map((b) => b.id)).toContain('mountain');
   });
 
+  it('includes abyssal tier 60-99 monsters in abyssal and eclipse pools', () => {
+    expect(getBiomeMonsterPool('abyssal')).toEqual(expect.arrayContaining(['eclipse_herald', 'abyss_leviathan']));
+    expect(getBiomeMonsterPool('eclipse')).toEqual(expect.arrayContaining(['eclipse_herald', 'abyss_leviathan']));
+  });
+
   it('keeps frostpeak biome locked until Frostpeak Monarch (lvl 60 boss) is defeated', () => {
     const character = makeCharacter({
       level: 60,
@@ -164,8 +169,23 @@ describe('biome unlock and selection', () => {
     expect(getUnlockedBiomes(withKill).map((b) => b.id)).toContain('abyssal');
   });
 
-  it('keeps eclipse prepared but locked (future endgame boss)', () => {
+  it('unlocks eclipse after eclipse_warden is defeated', () => {
     const character = makeCharacter({
+      level: 99,
+      bossProgress: makeBossProgress(5),
+      bossProgresses: {
+        stone_colossus: { ...makeBossProgress(1), bossId: 'stone_colossus' },
+        abyssal_monarch: { ...makeBossProgress(3), bossId: 'abyssal_monarch' },
+        eclipse_warden: { ...makeBossProgress(1), bossId: 'eclipse_warden' },
+      } as any,
+    } as any);
+    expect(getUnlockedBiomes(character).map((b) => b.id)).toContain('eclipse');
+    expect(getBiomeForCharacter(character).id).toBe('eclipse');
+  });
+
+  it('keeps eclipse locked without eclipse_warden kill even at max progression', () => {
+    const character = makeCharacter({
+      id: 'char-eclipse-locked',
       level: 99,
       bossProgress: makeBossProgress(5),
       bossProgresses: {
@@ -174,6 +194,9 @@ describe('biome unlock and selection', () => {
       } as any,
     } as any);
     expect(getUnlockedBiomes(character).map((b) => b.id)).not.toContain('eclipse');
+    expect(getBiomeForCharacter(character).id).toBe('abyssal');
+    setSelectedBiomeId(character, 'eclipse');
+    expect(getBiomeForCharacter(character).id).toBe('abyssal');
   });
 
   it('defaults to highest unlocked biome but allows selecting an unlocked one', () => {
