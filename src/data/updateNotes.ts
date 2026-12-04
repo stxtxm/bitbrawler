@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.22.6',
+    date: '2026-12-04',
+    title: 'Proposition: Combat Essence Faucet — une seule source pour les deux symptômes (shop injoignable #1301, idle sans économie #1264) (PR #1512)',
+    changes: [
+      '✅ Proposition: Combat Essence Faucet — une seule source pour les deux symptômes (shop injoignable #1301, idle sans économie #1264) — livré automatiquement apres le merge de la PR #1512.',
+    ],
+  },
+  {
     version: '5.22.5',
     date: '2026-12-04',
     title: 'Proposition: Session Wrap — clôturer les 5 combats par un écran de fin utile (reset visible + prochain objectif), sans récompense ni nouveau système (PR #1511)',
