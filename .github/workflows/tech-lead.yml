@@ -67,15 +67,6 @@ jobs:
           gh label create no-auto --color 5319e7 --description "Opt-out : jamais de dev automatique" 2>/dev/null || true
           gh label create migration --color b60205 --description "Migration SQL à exécuter par un humain (Supabase)" 2>/dev/null || true
 
-      - name: Mark issue scan start
-        run: |
-          # Fenêtre glissante (48 h) pour ramasser les issues /oc créées hors
-          # du créneau quotidien : GitHub n'émet aucun événement
-          # `issues:opened` pour une issue créée par GITHUB_TOKEN. La clé de
-          # dédup reste le label `dispatched` (posé avant le dispatch,
-          # anti-fan-out : voir watchdog.yml).
-          echo "TECH_LEAD_SCAN_START=$(date -u -d '48 hours ago' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-
       - name: Analyze QA Stats
         run: |
           if [ -f qa/stats.json ]; then
@@ -243,12 +234,11 @@ jobs:
             exit 1
           fi
 
-      - name: Dispatch OpenCode for /oc issues (any author, any age, label auto-dev)
+      - name: Dispatch OpenCode for /oc issues (root issues, max 3 per run)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Fichier propre à ce run : deux scans simultanés (rerun, test local)
-          # ne doivent jamais se partager la même liste d'issues.
+          # Fichier propre à ce run : deux scans simultanés ne partagent pas leur liste.
           ISSUES_FILE="$(mktemp "${RUNNER_TEMP:-/tmp}/tech-lead-issues.XXXXXX")"
           trap 'rm -f "$ISSUES_FILE"' EXIT
 
@@ -256,8 +246,15 @@ jobs:
             --jq '.[] | select(.pull_request | not) | @base64' > "$ISSUES_FILE"
 
           FOUND=0
+          DISPATCHED=0
+          MAX_DISPATCHES=3
           while IFS= read -r row; do
             [ -z "$row" ] && continue
+
+            if [ "$DISPATCHED" -ge "$MAX_DISPATCHES" ]; then
+              echo "Dispatch cap reached ($MAX_DISPATCHES root issues)."
+              break
+            fi
 
             json=$(printf '%s' "$row" | base64 --decode)
             number=$(echo "$json" | jq -r '.number')
@@ -267,6 +264,11 @@ jobs:
 
             # Skip déjà dispatchées (anti fan-out avec les scans opencode concurrents)
             if echo "$labels" | grep -qiE '(^|,)dispatched(,|$)'; then
+              continue
+            fi
+
+            # L'orchestrateur seul dispatche les sous-issues pour respecter le DAG.
+            if echo "$labels" | grep -qiE '(^|,)sub-issue(,|$)'; then
               continue
             fi
 
@@ -314,6 +316,7 @@ jobs:
             gh issue edit "$number" --add-label dispatched 2>/dev/null || true
             gh workflow run opencode.yml -f issue_number="$number"
             FOUND=1
+            DISPATCHED=$((DISPATCHED + 1))
           done < "$ISSUES_FILE"
 
           if [ "$FOUND" -eq 0 ]; then

@@ -80,6 +80,11 @@
 (anti-récursion GitHub) : les agents dispatchent explicitement
 (`gh workflow run …`). Les labels sont le levier **humain**.
 
+Le rattrapage quotidien du tech-lead traite au plus **3 issues racines** par run.
+Il ignore les sous-issues `sub-issue` : seul l'orchestrateur les lance, après
+validation de leurs dépendances. Cela évite de transformer un backlog en fan-out
+massif et de contourner le DAG d'une campagne.
+
 ## Impact & merge (déterministe)
 
 Avant 2026-12, le LLM reviewer décidait seul de l'impact et lançait
@@ -87,8 +92,9 @@ Avant 2026-12, le LLM reviewer décidait seul de l'impact et lançait
 tech-lead bloquait en plus les « propositions majeures » dès l'issue (#1450 n'a
 jamais été développée). Désormais :
 
-1. **Issue** : plus aucune validation humaine. Le tech-lead dispatche tout
-   (sauf `no-auto` / `migration`) ; une proposition majeure (effort ≥ 4,
+1. **Issue** : plus aucune validation humaine. Le tech-lead dispatche les issues
+   éligibles (sauf `no-auto` / `migration`) ; le rattrapage est plafonné à 3
+   issues racines par run. Une proposition majeure (effort ≥ 4,
    « majeure ») reçoit `/proposal` → l'orchestrator la découpe en petites
    sous-issues.
 2. **Impact de la PR** : `scripts/pr-impact.mjs` (testé par `pr-impact.test.ts`),
