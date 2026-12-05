@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.24.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — progression XP, passifs et journal (utils purs) (PR #1658)',
+    changes: [
+      '✅ feat: Pixel Companion — progression XP, passifs et journal (utils purs) — livré automatiquement apres le merge de la PR #1658.',
+    ],
+  },
+  {
     version: '5.23.0',
     date: '2026-12-04',
     title: 'feat: Pixel Boutique — garde-fou rewarded ads (opt-in, cap 3/jour) (PR #1662)',
