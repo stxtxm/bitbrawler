@@ -197,7 +197,9 @@ jobs:
             --jq '.[] | select(.pull_request | not) | @base64' > "$ISSUES_FILE" 2>/dev/null || true
 
           DISPATCHED=0
-          MAX_ISSUE_DISPATCH=3
+          # 3 était atteint à chaque passage et les issues en attente pouvaient
+          # attendre des heures (crons GitHub retardés) : marge à 5.
+          MAX_ISSUE_DISPATCH=5
           while IFS= read -r row; do
             [ -z "$row" ] && continue
             [ "$DISPATCHED" -ge "$MAX_ISSUE_DISPATCH" ] && { echo "⏭ Max $MAX_ISSUE_DISPATCH dispatches d'issues atteint, arrêt"; break; }

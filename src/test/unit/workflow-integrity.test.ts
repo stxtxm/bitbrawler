@@ -1301,3 +1301,26 @@ exit 0
     })
   })
 })
+
+describe('Workflow contracts: résilience du tech-lead', () => {
+  const techLead = readWorkflow('tech-lead.yml')
+  const watchdog = readWorkflow('watchdog.yml')
+
+  it('dispatche les issues créées même si l’agent échoue (incident #1676/#1677)', () => {
+    const from = techLead.indexOf('- name: Dispatch OpenCode for /oc issues')
+    const to = techLead.indexOf('- name: Persist tech-lead memory')
+    expect(from).toBeGreaterThan(-1)
+    expect(to).toBeGreaterThan(from)
+    expect(techLead.slice(from, to)).toMatch(/if: always\(\) && !cancelled\(\)/)
+  })
+
+  it('persiste la mémoire tech-lead sur la branche memory', () => {
+    expect(techLead).toContain('- name: Persist tech-lead memory')
+    expect(techLead).toContain('git push origin HEAD:memory')
+    expect(techLead).toContain('[skip ci] [CF-Pages-Skip]')
+  })
+
+  it('le sweep watchdog peut traiter plus de 3 issues par passage', () => {
+    expect(watchdog).toMatch(/MAX_ISSUE_DISPATCH=([4-9]|[1-9][0-9])/)
+  })
+})

@@ -244,7 +244,13 @@ jobs:
           fi
 
           echo "🔍 Checking out PR branch: $HEAD_REF"
-          git fetch origin "$HEAD_REF"
+          # La branche peut disparaître entre le preflight et ici (PR mergée ou
+          # fermée, branche supprimée) : `git fetch` sortait en 128 sous bash -e
+          # et postait un check `review` en échec sans rien à reviewer.
+          if ! git fetch origin "$HEAD_REF" 2>/dev/null; then
+            echo "⚠ Branche $HEAD_REF absente sur origin (PR fermée/mergée ?) — revue annulée proprement"
+            exit 0
+          fi
           # Force checkout: the memory-compaction step may have modified
           # .opencode/memory/*.json in the working tree (master version);
           # a plain checkout aborts when the PR branch also touches them.

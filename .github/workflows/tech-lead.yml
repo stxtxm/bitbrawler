@@ -44,6 +44,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # La mémoire vit sur la branche `memory` (comme pour le dev agent) : la
+      # copie de master est un vestige. Sans ce chargement, chaque run repartait
+      # d'une mémoire d'août (constaté le 2026-12-05).
+      - name: Load tech-lead memory from memory branch
+        run: |
+          git fetch origin memory 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/memory 2>/dev/null; then
+            git show origin/memory:.opencode/memory/tech-lead.json > .opencode/memory/tech-lead.json 2>/dev/null \
+              && echo "✓ Mémoire tech-lead chargée depuis origin/memory" \
+              || echo "ℹ Pas de mémoire tech-lead sur origin/memory"
+          else
+            echo "ℹ Branche memory absente"
+          fi
+
       - name: Configure git
         run: |
           git config user.name "opencode-agent"
@@ -211,9 +225,12 @@ jobs:
 
           # Les slugs *-free tombent en ~3 s sur le quota partage ; Z.AI doit
           # avoir le temps de lire les stats et créer les issues (budget primaire).
-          # 2-3 issues par run dont 1 de contenu (lecture des fichiers data) :
-          # budget relevé (primaire 12m, Z.AI 15m) — total < timeout-minutes: 60.
-          MODEL_BUDGETS=("12m" "5m" "4m" "15m")
+          # 2-3 issues par run dont 1 de contenu (lecture des fichiers data).
+          # Relevé le 2026-12-05 (run 47461364111) : les 4 modèles ont épuisé
+          # leur budget en pleine production (12+5+4+15 = 36 min). Un modèle
+          # coupé par budget n'est PAS mort : ne pas changer de slug ne sert à
+          # rien, il faut plus de temps. Total 49 min < timeout-minutes: 60.
+          MODEL_BUDGETS=("18m" "6m" "5m" "20m")
           SUCCESS=0
           MODEL_IDX=0
           for MODEL in "${MODELS[@]}"; do
@@ -234,7 +251,11 @@ jobs:
             exit 1
           fi
 
+      # Même si l'agent meurt (modèles épuisés, budget), les issues qu'il a DÉJÀ
+      # créées doivent partir en dev : sans `always()`, un run rouge les laissait
+      # orphelines avec le label auto-dev (incident #1676/#1677, 2026-12-05).
       - name: Dispatch OpenCode for /oc issues (root issues, max 3 per run)
+        if: always() && !cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -310,6 +331,16 @@ jobs:
               gh issue edit "$number" --body "$(printf '%s\n\n%s' "$CURRENT_BODY" "$TRIGGER")" 2>/dev/null || true
             fi
 
+            # Une PR ouverte existe déjà : re-dispatcher relançait le dev agent,
+            # qui tentait un rebase de la branche et échouait sur conflit
+            # ("human rebase required", run 47506881394). Le reviewer gère la PR.
+            OPEN_PR=$(gh pr list --state open --head "feat/auto-$number" --json number --limit 1 --jq '.[0].number // empty' 2>/dev/null || echo "")
+            if [ -n "$OPEN_PR" ]; then
+              echo "#$number a déjà une PR ouverte (#$OPEN_PR) — claim restauré, pas de dev"
+              gh issue edit "$number" --add-label dispatched 2>/dev/null || true
+              continue
+            fi
+
             # Pretend-dispatcher : le watchdog redispache si un dev agent meurt
             # ou si la PR ne part jamais (runbook watchdog.yml).
             echo "Dispatching OpenCode workflow for issue #$number..."
@@ -324,4 +355,39 @@ jobs:
 
           if [ "$FOUND" -eq 0 ]; then
             echo "No /oc issue left to dispatch."
+          fi
+
+      # La mémoire tech-lead n'était JAMAIS persistée (aucune étape git ne la
+      # poussait) : chaque run repartait de la dernière version d'août. On la
+      # pousse sur la branche `memory` même si l'agent a échoué en cours de run.
+      - name: Persist tech-lead memory
+        if: always() && !cancelled()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MEM_FILE=".opencode/memory/tech-lead.json"
+          if ! git diff --quiet -- "$MEM_FILE" 2>/dev/null; then
+            ORIG_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo master)
+            cp "$MEM_FILE" /tmp/tech-lead-memory.json
+            git checkout -- "$MEM_FILE" 2>/dev/null || true
+            git stash push -m "tech-lead memory stash" 2>/dev/null || true
+            git fetch origin memory 2>/dev/null || true
+            if git ls-remote --exit-code origin refs/heads/memory >/dev/null 2>&1; then
+              git checkout memory 2>/dev/null || git checkout -B memory origin/memory
+              git pull origin memory --ff-only 2>/dev/null || true
+            else
+              git checkout --orphan memory 2>/dev/null || git checkout -B memory
+              git rm -rf . 2>/dev/null || true
+            fi
+            mkdir -p .opencode/memory
+            cp /tmp/tech-lead-memory.json "$MEM_FILE"
+            git add "$MEM_FILE"
+            git commit -m "chore: update tech-lead memory [skip ci] [CF-Pages-Skip]" 2>/dev/null || true
+            git push origin HEAD:memory 2>&1 | head -5 || echo "::warning::push mémoire tech-lead échoué"
+            git checkout "$ORIG_BRANCH" 2>/dev/null || git checkout -B "$ORIG_BRANCH" || true
+            git stash pop 2>/dev/null || true
+            echo "✅ Mémoire tech-lead poussée sur origin/memory"
+          else
+            echo "ℹ Mémoire tech-lead inchangée"
           fi
