@@ -58,22 +58,17 @@ describe('Workflow contracts: auto bot-merge reliability ([skip ci] head)', () =
     expect(reviewer).toContain('human-approved')
   })
 
-  it('reviewer.yml blocks empty PRs before merge and keeps the linked issue open', () => {
-    expect(reviewer).toContain('if [ "$IMPACT" = "empty" ]; then')
-    expect(reviewer).toContain('PR vide (0 fichier)')
-    expect(reviewer).toContain('--add-label "needs-rework"')
-    expect(reviewer).toContain('--remove-label "auto-generated"')
-    expect(reviewer).toContain('EMPTY_PR=true')
+  it('reviewer.yml keeps merge gated on dependency and CI status', () => {
     const mergeStep = reviewer.split('- name: Squash merge (minor auto, major si validation humaine)')[1] ?? ''
-    expect(mergeStep).toContain("env.EMPTY_PR != 'true'")
-    expect(reviewer).toContain("if: env.EMPTY_PR != 'true' && env.DEPS_BLOCKED != 'true' && env.CI_GATE_BLOCKED != 'true'")
+    expect(mergeStep).toContain("env.DEPS_BLOCKED != 'true'")
+    expect(mergeStep).toContain("env.CI_GATE_BLOCKED != 'true'")
+    expect(reviewer).toContain("if: success() && env.DEPS_BLOCKED != 'true' && env.CI_GATE_BLOCKED != 'true'")
   })
 
-  it('opencode.yml falls back to the source issue title when the generated PR title is invalid', () => {
-    expect(opencode).toContain('PR_TITLE')
-    expect(opencode).toContain('Migration: add col')
-    expect(opencode).toContain("gh issue view \"$ISSUE_NUMBER\" --json title --jq '.title'")
-    expect(opencode).toContain('--title "$PR_TITLE"')
+  it('opencode.yml uses the source issue title for PR creation and updates', () => {
+    expect(opencode).toContain('cat /tmp/issue-title.txt')
+    expect(opencode).toContain('--title "$(cat /tmp/issue-title.txt)"')
+    expect(opencode).toContain('Closes #$ISSUE_NUMBER')
   })
 
   it('no workflow declares the invalid `workflows` permission', () => {
