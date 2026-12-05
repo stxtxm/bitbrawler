@@ -12,12 +12,15 @@ export const MATCHMAKING_SELECT_COLUMNS =
   'id,name,gender,seed,appearance,level,hp,max_hp,is_bot,strength,vitality,dexterity,luck,intelligence,focus,equipped_items,item_upgrades';
 
 export const SERVER_MERGE_SELECT_COLUMNS =
+  'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points,monster_kills,monster_encounters,last_daily_essence_claim,last_loot_roll,lootbox_streak';
+export const SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX =
   'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points,monster_kills,monster_encounters,last_daily_essence_claim';
 export const LEGACY_SERVER_MERGE_SELECT_COLUMNS =
   'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points';
 
 const MONSTER_COUNTER_COLUMN_PATTERN = /monster_(kills|encounters)/;
 const DAILY_ESSENCE_COLUMN_PATTERN = /last_daily_essence_claim/;
+const LOOTBOX_COLUMN_PATTERN = /last_loot_roll|lootbox_streak/;
 
 export function isMissingMonsterCounterColumn(
   error: { code?: string; message?: string } | null | undefined,
@@ -40,6 +43,14 @@ export function isMissingDailyEssenceClaimColumn(
   if (!error) return false;
   if (error.code !== 'PGRST204' && error.code !== '42703') return false;
   return DAILY_ESSENCE_COLUMN_PATTERN.test(error.message ?? '');
+}
+
+export function isMissingLootboxColumn(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code !== 'PGRST204' && error.code !== '42703') return false;
+  return LOOTBOX_COLUMN_PATTERN.test(error.message ?? '');
 }
 
 export function omitDailyEssenceClaim<T extends Partial<CharacterRow>>(payload: T): T {
