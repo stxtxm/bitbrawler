@@ -8,12 +8,15 @@
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │ 1. DÉCLENCHEMENT                                                  │
-│    Issue body contient /oc (ou /Oc, /OC, /oC)                    │
-│    → issues:opened/edited → opencode.yml                         │
-│    ⚠️ Issue CRÉÉE PAR UN AGENT (GITHUB_TOKEN) = event ignoré     │
-│       par GitHub (anti-récursion) → fix manuel : éditer          │
-│       l'issue (+espace) OU gh workflow run opencode.yml          │
-│       -f issue_number=N                                          │
+│    • Label `auto-dev` (ou `proposition`) sur l'issue             │
+│      → issues:labeled/opened/edited → opencode.yml               │
+│    • OU body contient /oc (ou /Oc, /OC, /oC) en fin de ligne     │
+│    • Filet de secours : si un webhook est perdu/retardé,         │
+│      `watchdog.yml` (1×/h) rattrape les issues `auto-dev` / `/oc`│
+│      sans `dispatched` ni PR ouverte (3 relances max)            │
+│    ⚠️ Issue/label POSÉ PAR UN AGENT (GITHUB_TOKEN) = event ignoré│
+│       par GitHub (anti-récursion) → les agents dispatchent via   │
+│       `gh workflow run opencode.yml -f issue_number=N`           │
 └──────────────────────────────┬───────────────────────────────────┘
                                ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -65,9 +68,9 @@
 
 | Où | Label | Effet |
 |---|---|---|
-| Issue | `auto-dev` | lance le dev agent (`opencode.yml`, événement `issues: labeled`). Équivaut à une ligne `/oc` |
-| Issue | `no-auto` | opt-out : aucun scan (tech-lead, opencode) ne la dispatche jamais |
-| Issue | `migration` | SQL à exécuter par un humain dans Supabase — jamais de dev auto |
+| Issue | `auto-dev` | lance le dev agent (`opencode.yml`, événement `issues: labeled` et `opened`/`edited`). Équivaut à une ligne `/oc`. Si un webhook est perdu ou un claim `dispatched` relâché, `watchdog.yml` rattrape toutes les heures (3 relances `dev-retry-*` max puis `needs-human`) |
+| Issue | `no-auto` | opt-out : aucun scan (`tech-lead`, `opencode`, `watchdog`) ni `opencode.yml` ne la dispatche jamais |
+| Issue | `migration` | SQL à exécuter par un humain dans Supabase — jamais de dev auto (même si `auto-dev` est posé) |
 | PR | `auto-review` | (re)lance la revue IA + merge si minor (`reviewer.yml`, `pull_request: labeled`) |
 | PR | `human-approved` | **validation humaine** d'une PR majeure → le reviewer la squash-merge |
 | PR | `impact:minor` / `impact:major` | posés par le reviewer (`scripts/pr-impact.mjs`), informatifs |
@@ -77,6 +80,11 @@
 (anti-récursion GitHub) : les agents dispatchent explicitement
 (`gh workflow run …`). Les labels sont le levier **humain**.
 
+Le rattrapage quotidien du tech-lead traite au plus **3 issues racines** par run.
+Il ignore les sous-issues `sub-issue` : seul l'orchestrateur les lance, après
+validation de leurs dépendances. Cela évite de transformer un backlog en fan-out
+massif et de contourner le DAG d'une campagne.
+
 ## Impact & merge (déterministe)
 
 Avant 2026-12, le LLM reviewer décidait seul de l'impact et lançait
@@ -84,8 +92,9 @@ Avant 2026-12, le LLM reviewer décidait seul de l'impact et lançait
 tech-lead bloquait en plus les « propositions majeures » dès l'issue (#1450 n'a
 jamais été développée). Désormais :
 
-1. **Issue** : plus aucune validation humaine. Le tech-lead dispatche tout
-   (sauf `no-auto` / `migration`) ; une proposition majeure (effort ≥ 4,
+1. **Issue** : plus aucune validation humaine. Le tech-lead dispatche les issues
+   éligibles (sauf `no-auto` / `migration`) ; le rattrapage est plafonné à 3
+   issues racines par run. Une proposition majeure (effort ≥ 4,
    « majeure ») reçoit `/proposal` → l'orchestrator la découpe en petites
    sous-issues.
 2. **Impact de la PR** : `scripts/pr-impact.mjs` (testé par `pr-impact.test.ts`),
@@ -93,13 +102,18 @@ jamais été développée). Désormais :
    `major` si : `.github/workflows/`, `supabase/`, migrations/SQL, `api/`,
    `functions/`, `wrangler.toml`, `package(-lock).json`, `public/sw.js`, plus de
    15 fichiers ou 800 lignes (hors tests, `qa/*.json`, mémoires), ou label
-   `impact:major`/`needs-human`/`force-major`. Sinon `minor`.
+   `impact:major`/`needs-human`/`force-major`. `empty` si la PR ne modifie
+   **aucun fichier** (diff vide) : le reviewer commente, ajoute `needs-rework`,
+   retire `auto-generated` et ne merge pas (l'issue liée reste ouverte). Sinon
+   `minor`.
 3. **Revue IA** : rend un **verdict** (commentaire « ✅ Revue IA OK » ou
    `request-changes`), ne merge jamais.
 4. **Merge** (étape shell « Squash merge », testée en l'exécutant par
    `reviewer-merge.test.ts`) : CI re-vérifiée verte ∧ pas de changements demandés
    sur le commit de tête ∧ (`minor` ∨ `human-approved` ∨ review APPROVED humaine)
    → `gh pr merge --squash --delete-branch --match-head-commit <sha>`.
+   - Les statuts `preflight` et `reviewer` de ses propres runs sont exclus du
+     gate CI : un dispatch annulé ne doit pas bloquer la revue suivante.
    - Sujet = `squashSubject()` : conventionnel (`Proposition: X` → `feat: X`),
      suffixé `(#PR)`, **sans** `[skip ci]`/`[CF-Pages-Skip]` (sinon pas de
      déploiement prod). Corps = `Closes #issue`, impact, statut revue IA.

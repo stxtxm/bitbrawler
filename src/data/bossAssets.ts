@@ -41,6 +41,8 @@ export const ECLIPSE_BOSS_ID: BossId = 'eclipse_warden';
  *    phase 1 du void titan (BOSS_ACCESSIBILITY.void_titan.PHASE_1, MAX_LEVEL 40).
  */
 
+export const BOSS_IDS: BossId[] = [BOSS_ID, STONE_BOSS_ID, ABYSSAL_BOSS_ID];
+
 export const BOSS_ASSETS: BossDef[] = [
   {
     id: BOSS_ID,
@@ -160,36 +162,36 @@ export const BOSS_ASSETS: BossDef[] = [
     element: 'dark',
     specialty: 'Eclipse Sentinel',
     description:
-      'Sentinel of the eclipse gate. It bars the passage to the final biome, striking with void-forged precision until only the worthy cross the threshold.',
+      'Sentinel of the eclipse gate. It stands between raiders and the sunless frontier, striking with crushing void pressure until its ward finally breaks.',
     background: ABYSSAL_RIFT_BACKGROUND,
     palette: {
       0: 'transparent',
-      1: '#0b0814',
-      2: '#1f1433',
-      3: '#3b2360',
-      4: '#6f42c1',
-      5: '#b388ff',
-      6: '#ffe066',
-      7: '#ff5e8a',
-      8: '#f2e9ff',
+      1: '#0d0818',
+      2: '#24113f',
+      3: '#4d2480',
+      4: '#8d4bff',
+      5: '#f4c84b',
+      6: '#ffefad',
+      7: '#2de2ff',
+      8: '#f2ecff',
     },
     pixels: [
       [0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0],
-      [0,0,0,1,1,2,3,3,3,3,2,1,1,0,0,0],
+      [0,0,0,0,1,2,3,4,4,3,2,1,0,0,0,0],
+      [0,0,0,1,2,3,4,5,5,4,3,2,1,0,0,0],
       [0,0,1,2,3,4,5,6,6,5,4,3,2,1,0,0],
-      [0,1,2,3,4,5,6,8,8,6,5,4,3,2,1,0],
-      [0,1,2,4,5,5,8,8,8,8,5,5,4,2,1,0],
-      [1,2,3,4,5,7,8,6,6,8,7,5,4,3,2,1],
-      [1,2,3,4,4,5,5,5,5,5,5,4,4,3,2,1],
+      [0,1,2,3,4,4,5,6,6,5,4,4,3,2,1,0],
+      [0,1,2,3,4,7,4,5,5,4,7,4,3,2,1,0],
+      [1,2,3,4,4,4,4,4,4,4,4,4,4,3,2,1],
+      [1,2,3,4,4,8,4,4,4,4,8,4,4,3,2,1],
       [1,2,3,3,4,4,4,4,4,4,4,4,3,3,2,1],
-      [1,2,3,4,4,3,4,4,4,4,3,4,4,3,2,1],
-      [0,1,2,3,4,4,3,4,4,3,4,4,3,2,1,0],
-      [0,1,2,2,3,4,4,4,4,4,4,3,2,2,1,0],
-      [0,0,1,2,3,3,4,4,4,4,3,3,2,1,0,0],
+      [0,1,2,3,3,4,4,4,4,4,4,3,3,2,1,0],
+      [0,1,2,2,3,3,4,4,4,4,3,3,2,2,1,0],
       [0,0,1,2,2,3,3,3,3,3,3,2,2,1,0,0],
       [0,0,1,2,3,2,1,0,0,1,2,3,2,1,0,0],
-      [0,0,0,1,2,1,0,0,0,0,1,2,1,0,0,0],
-      [0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0],
+      [0,0,1,3,3,1,0,0,0,0,1,3,3,1,0,0],
+      [0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },
 ];
