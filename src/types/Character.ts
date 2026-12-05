@@ -181,6 +181,9 @@ export interface Character {
   // Ascension opt-in level (0-10), unlocked at level 30+
   ascensionLevel?: number;
 
+  activeIdleBoostId?: string | null;
+  idleBoostEndsAt?: number | null;
+
   // Medal / Achievement system
   medalProgress?: Record<string, { completed: boolean; progress: number; unlockedAt?: number }>;
   medalInventoryBonus?: number; // Extra inventory slots from medal rewards
