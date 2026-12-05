@@ -7,7 +7,7 @@ import { getTacticalHint } from '../utils/tacticalLens';
 import { getIntelAdvice, getIntelArchetype, suggestCounterItem } from '../utils/tacticalIntel';
 import type { IntelCounterSuggestion } from '../utils/tacticalIntel';
 import { getEquippedItems, getInventoryItems } from '../utils/equipmentUtils';
-import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft, getMiddayRefillRemaining, markMiddayRefillUsed } from '../data/liveOps';
+import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft, getMiddayRefillRemaining, getMiddayRefillBonus, markMiddayRefillUsed } from '../data/liveOps';
 import { BURST_MUTATORS, getStoredBurstMutator, setStoredBurstMutator } from '../utils/burstMutator';
 import type { BurstMutatorId } from '../utils/burstMutator';
 import type { ArenaMode } from '../components/arena/arenaTypes';
@@ -101,6 +101,8 @@ export const useArenaCombat = ({
   const burstActive = isBurstActive();
   const maxDailyFights = getMaxDailyFights();
   const baseFightsLeft = character?.fightsLeft ?? 0;
+  const middayRefillRemaining = getMiddayRefillRemaining();
+  const middayRefillActive = getMiddayRefillBonus() > 0;
   const effectiveFightsLeft = getEffectiveFightsLeft(baseFightsLeft);
   const fightsLeft = effectiveFightsLeft;
   const [burstMutator, setBurstMutator] = useState<BurstMutatorId | null>(() => getStoredBurstMutator());
@@ -285,7 +287,11 @@ export const useArenaCombat = ({
   ) => {
     try {
       const wasBurstBonusFight = burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
-      const wasMiddayBonusFight = !wasBurstBonusFight && baseFightsLeft === 0 && getMiddayRefillRemaining() > 0;
+      const wasMiddayBonusFight = !wasBurstBonusFight
+        && combatData?.matchType !== 'boss'
+        && baseFightsLeft === 0
+        && getMiddayRefillRemaining() > 0
+        && character?.pendingFight?.bonusFight !== 'midday';
       const opponentName = combatData?.opponent.name ?? 'UNKNOWN';
       const bossIdForFight = (pveMonster?.monsterId as BossId) ?? effectiveBossId;
       const resolvedBossHpLeft = bossHpLeft ?? combatData?.opponent.hp;
@@ -316,7 +322,7 @@ export const useArenaCombat = ({
       console.error('Fight result save failed:', error);
       openModal(getErrorMessage(error, connectionMessage));
     }
-  }, [burstActive, baseFightsLeft, combatData, connectionMessage, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
+  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
 
   const onCloseCombat = useCallback(() => {
     setCombatData(null);
@@ -412,6 +418,9 @@ export const useArenaCombat = ({
     autoMode,
     isOfflineMode,
     fightsLeft,
+    maxDailyFights,
+    middayRefillActive,
+    middayRefillRemaining,
     onFight,
     onModeChange,
     tacticalOpponent: previewOpponent,
@@ -426,6 +435,9 @@ export const useArenaCombat = ({
     hasPendingFight,
     isOfflineMode,
     matchmaking,
+    maxDailyFights,
+    middayRefillActive,
+    middayRefillRemaining,
     mode,
     onFight,
     onModeChange,
