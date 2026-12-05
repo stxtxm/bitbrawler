@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.29.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — hook feed et câblage UI (Phase 2) (PR #1661)',
+    changes: [
+      '✅ feat: Pixel Companion — hook feed et câblage UI (Phase 2) — livré automatiquement apres le merge de la PR #1661.',
+    ],
+  },
+  {
     version: '5.28.0',
     date: '2026-12-05',
     title: 'feat: Pixel Companion — montage du panneau dans les SETTINGS (PR #1651)',
