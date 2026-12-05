@@ -101,7 +101,7 @@ describe('CompanionPanel', () => {
         pity={3}
       />,
     );
-    expect(screen.getByTestId('companion-pity')).toHaveTextContent('Pity: 3 / 5');
+    expect(screen.getByTestId('companion-pity')).toHaveTextContent('Pity: 3 / 10');
   });
 
   it('shows the evolution badge at max level', () => {
@@ -132,7 +132,7 @@ describe('CompanionPanel', () => {
         canFeed={true}
       />,
     );
-    expect(screen.getByTestId('companion-pity')).toHaveTextContent('Pity: 0 / 5');
+    expect(screen.getByTestId('companion-pity')).toHaveTextContent('Pity: 0 / 10');
   });
 
   it('allows selecting an unlocked companion', () => {

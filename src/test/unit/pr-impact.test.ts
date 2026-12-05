@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
  * (major) dans reviewer.yml — docs/AGENT_PIPELINE.md § « Impact & merge ».
  */
 type File = { path: string; additions: number; deletions: number };
-type Verdict = { impact: 'minor' | 'major'; reasons: string[]; files: number; lines: number };
+type Verdict = { impact: 'minor' | 'major' | 'empty'; reasons: string[]; files: number; lines: number };
 type Mod = {
   classifyPrImpact: (i: { files: File[]; labels?: string[] }) => Verdict;
   squashSubject: (title: string, pr: number | string) => string;
@@ -29,6 +29,19 @@ describe('classifyPrImpact', () => {
     });
     expect(v.impact).toBe('minor');
     expect(v.reasons).toEqual([]);
+  });
+
+  it('PR vide = empty (pas de merge auto)', () => {
+    expect(mod.classifyPrImpact({ files: [] })).toEqual({
+      impact: 'empty',
+      reasons: ['PR sans aucun fichier modifié'],
+      files: 0,
+      lines: 0,
+    });
+  });
+
+  it('absence de diff prime sur le label impact:major', () => {
+    expect(mod.classifyPrImpact({ files: [], labels: ['impact:major'] }).impact).toBe('empty');
   });
 
   it.each([

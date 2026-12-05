@@ -1,4 +1,5 @@
-import { MONSTER_PALETTES, type MonsterId } from './monsterAssets';
+import { BOSS_ASSETS, BossId } from './bossAssets';
+import { MONSTER_ASSETS, MONSTER_PALETTES, MonsterId } from './monsterAssets';
 
 export type CompanionPassiveType = 'xpPercent' | 'dodgeFirstHit' | 'postCombatHeal';
 
@@ -9,80 +10,84 @@ export interface CompanionPassive {
 
 export interface CompanionTier {
   level: number;
-  passive: CompanionPassive;
+  passive?: CompanionPassive;
 }
 
 export interface CompanionDef {
-  id: MonsterId;
+  id: CompanionId;
   name: string;
+  source: 'monster' | 'boss';
   palette: Record<number, string>;
+  unlockLevel: number;
+  passive: CompanionPassive;
   tiers: CompanionTier[];
-  baseXpPerLevel: number;
-  xpGrowth: number;
 }
 
-const TIERS_1_50 = (passive: CompanionPassive): CompanionTier[] =>
-  Array.from({ length: 50 }, (_, i) => ({ level: i + 1, passive }));
+export type CompanionId = MonsterId | BossId;
+
+export const COMPANION_MAX_LEVEL = 50;
+
+const XP_BASE = 70;
+const XP_GROWTH = 1.38;
+
+const MONSTER_BY_ID = Object.fromEntries(MONSTER_ASSETS.map((monster) => [monster.id, monster])) as Record<MonsterId, (typeof MONSTER_ASSETS)[number]>;
+const BOSS_BY_ID = Object.fromEntries(BOSS_ASSETS.map((boss) => [boss.id, boss])) as Record<BossId, (typeof BOSS_ASSETS)[number]>;
+
+function buildTiers(passive: CompanionPassive): CompanionTier[] {
+  const tiers: CompanionTier[] = [];
+  for (let level = 1; level <= COMPANION_MAX_LEVEL; level += 1) {
+    tiers.push(level === 1 ? { level, passive } : { level });
+  }
+  return tiers;
+}
+
+function createMonsterCompanion(id: MonsterId, passive: CompanionPassive): CompanionDef {
+  const monster = MONSTER_BY_ID[id];
+  return {
+    id,
+    name: monster.name,
+    source: 'monster',
+    palette: MONSTER_PALETTES[id],
+    unlockLevel: 1,
+    passive,
+    tiers: buildTiers(passive),
+  };
+}
+
+function createBossCompanion(id: BossId, passive: CompanionPassive): CompanionDef {
+  const boss = BOSS_BY_ID[id];
+  return {
+    id,
+    name: boss.name,
+    source: 'boss',
+    palette: boss.palette,
+    unlockLevel: 1,
+    passive,
+    tiers: buildTiers(passive),
+  };
+}
 
 export const COMPANION_DEFS: CompanionDef[] = [
-  {
-    id: 'goblin',
-    name: 'Goblin Scout',
-    palette: MONSTER_PALETTES.goblin,
-    tiers: TIERS_1_50({ type: 'xpPercent', value: 0.05 }),
-    baseXpPerLevel: 60,
-    xpGrowth: 1.08,
-  },
-  {
-    id: 'wolf',
-    name: 'Shadow Wolf',
-    palette: MONSTER_PALETTES.wolf,
-    tiers: TIERS_1_50({ type: 'dodgeFirstHit', value: 1 }),
-    baseXpPerLevel: 65,
-    xpGrowth: 1.08,
-  },
-  {
-    id: 'skeleton',
-    name: 'Bone Guard',
-    palette: MONSTER_PALETTES.skeleton,
-    tiers: TIERS_1_50({ type: 'postCombatHeal', value: 0.08 }),
-    baseXpPerLevel: 70,
-    xpGrowth: 1.08,
-  },
-  {
-    id: 'slime',
-    name: 'Aqua Slime',
-    palette: MONSTER_PALETTES.slime,
-    tiers: TIERS_1_50({ type: 'xpPercent', value: 0.08 }),
-    baseXpPerLevel: 55,
-    xpGrowth: 1.07,
-  },
-  {
-    id: 'ogre',
-    name: 'Ogre Brute',
-    palette: MONSTER_PALETTES.ogre,
-    tiers: TIERS_1_50({ type: 'postCombatHeal', value: 0.12 }),
-    baseXpPerLevel: 75,
-    xpGrowth: 1.09,
-  },
-  {
-    id: 'wraith',
-    name: 'Void Wraith',
-    palette: MONSTER_PALETTES.wraith,
-    tiers: TIERS_1_50({ type: 'xpPercent', value: 0.15 }),
-    baseXpPerLevel: 80,
-    xpGrowth: 1.1,
-  },
+  createMonsterCompanion('goblin', { type: 'xpPercent', value: 5 }),
+  createMonsterCompanion('slime', { type: 'postCombatHeal', value: 6 }),
+  createMonsterCompanion('wolf', { type: 'dodgeFirstHit', value: 8 }),
+  createMonsterCompanion('wraith', { type: 'xpPercent', value: 10 }),
+  createMonsterCompanion('crystal_stag', { type: 'postCombatHeal', value: 12 }),
+  createBossCompanion('void_titan', { type: 'xpPercent', value: 15 }),
 ];
 
+export const COMPANION_IDS: CompanionId[] = COMPANION_DEFS.map((def) => def.id);
+
 export const COMPANION_BY_ID: Record<string, CompanionDef> = Object.fromEntries(
-  COMPANION_DEFS.map((d) => [d.id, d]),
+  COMPANION_DEFS.map((def) => [def.id, def]),
 );
 
 export function getCompanionDef(id: string): CompanionDef | undefined {
   return COMPANION_BY_ID[id];
 }
 
-export type CompanionId = (typeof COMPANION_DEFS)[number]['id'];
-
-export const COMPANION_MAX_LEVEL = 50;
+export function getCompanionXpForLevel(level: number): number {
+  if (level >= COMPANION_MAX_LEVEL) return Infinity;
+  if (level < 1) return Math.floor(XP_BASE);
+  return Math.floor(XP_BASE * Math.pow(level, XP_GROWTH));
+}

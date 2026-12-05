@@ -303,4 +303,14 @@ describe('Arena settings modal', () => {
 
     expect(screen.getByRole('radio', { name: 'Combat speed x4' })).toHaveAttribute('aria-checked', 'true')
   })
+
+  it('opens companion view from settings', () => {
+    const { getByLabelText } = renderWithRouter(<Arena />)
+
+    fireEvent.click(getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'Companion' }))
+
+    expect(screen.getByText('COMPANION')).toBeInTheDocument()
+    expect(screen.getByTestId('companion-panel')).toBeInTheDocument()
+  })
 })

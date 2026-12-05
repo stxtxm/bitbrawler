@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GAME_RULES } from '../../config/gameRules';
-import { BOSS_ID, getBossDef } from '../../data/bossAssets';
+import { BOSS_ID, ECLIPSE_BOSS_ID, getBossDef } from '../../data/bossAssets';
 import { Character } from '../../types/Character';
 import {
   BossProgress,
@@ -9,6 +9,8 @@ import {
   createBossProgress,
   ensureBossDailyReset,
   getBossAttacksLeft,
+  getBossPityReduction,
+  isBossUnlockedForCharacter,
   resolveBossAttack,
   getBossConsolationXp,
   getBossKillXp,
@@ -287,6 +289,7 @@ describe('getBossKillXp / getBossRewards', () => {
   it('exposes the consolation XP payout per tier', () => {
     expect(getBossConsolationXp()).toBe(GAME_RULES.BOSS_TIERS.void_titan.CONSOLATION_XP);
     expect(getBossConsolationXp('abyssal_monarch')).toBeGreaterThan(0);
+    expect(getBossConsolationXp('eclipse_warden')).toBe(GAME_RULES.BOSS_TIERS.eclipse_warden.CONSOLATION_XP);
   });
 });
 
@@ -442,5 +445,61 @@ describe('getBossProgressEstimate', () => {
     expect(estimate.damagePct).toBe(50);
     expect(estimate.averageDamage).toBe(5000);
     expect(estimate.estimatedDays).toBe(1);
+  });
+});
+
+describe('eclipse_warden boss tier', () => {
+  it('exposes the tier config above abyssal_monarch', () => {
+    const tier = (GAME_RULES.BOSS_TIERS as any).eclipse_warden;
+    const abyssal = (GAME_RULES.BOSS_TIERS as any).abyssal_monarch;
+    expect(tier.UNLOCK_LEVEL).toBe(60);
+    expect(tier.MAX_DAILY_ATTACKS).toBe(5);
+    expect(tier.REQUIRES_KILLS).toBe(1);
+    expect(tier.REQUIRES_BOSS_ID).toBe('abyssal_monarch');
+    expect(tier.PITY_STEP_DEFEATS).toBe(3);
+    expect(tier.PITY_STEP_REDUCTION).toBe(0.2);
+    expect(tier.PITY_CAP).toBe(0.6);
+    expect(tier.ESSENCE_REWARD).toBeGreaterThan(abyssal.ESSENCE_REWARD);
+    expect(tier.XP_MODIFIER).toBeGreaterThan(abyssal.XP_MODIFIER);
+    expect(tier.CONSOLATION_ESSENCE).toBeGreaterThan(abyssal.CONSOLATION_ESSENCE);
+    expect(tier.CONSOLATION_XP).toBeGreaterThan(abyssal.CONSOLATION_XP);
+  });
+
+  it('unlocks only after an abyssal_monarch kill at level 60+', () => {
+    const locked = makePlayer({ level: 60 });
+    expect(isBossUnlockedForCharacter(locked, ECLIPSE_BOSS_ID)).toBe(false);
+    const unlocked = {
+      ...makePlayer({ level: 60 }),
+      bossProgresses: {
+        abyssal_monarch: {
+          bossId: 'abyssal_monarch',
+          attacksLeft: 5,
+          lastAttackReset: Date.now(),
+          bossHp: 1,
+          bossMaxHp: 1,
+          bossLevel: 60,
+          totalKills: 1,
+          firstEncounterAt: 1,
+        },
+      },
+    } as any as Character;
+    expect(isBossUnlockedForCharacter(unlocked, ECLIPSE_BOSS_ID)).toBe(true);
+    expect(isBossUnlockedForCharacter({ ...unlocked, level: 59 }, ECLIPSE_BOSS_ID)).toBe(false);
+  });
+
+  it('computes pity, rewards and boss character from the eclipse tier', () => {
+    expect(getBossPityReduction(3, ECLIPSE_BOSS_ID)).toBe(0.2);
+    expect(getBossPityReduction(9, ECLIPSE_BOSS_ID)).toBe(0.6);
+    const player = makePlayer({ level: 60, maxHp: 1000, hp: 1000 });
+    const boss = buildBossCharacter(player, undefined, ECLIPSE_BOSS_ID, 0);
+    const tier = (GAME_RULES.BOSS_TIERS as any).eclipse_warden;
+    expect(boss.name).toBe('ECLIPSE WARDEN');
+    expect(boss.maxHp).toBe(Math.round(player.maxHp * tier.HP_MULTIPLIER));
+    const kill = getBossRewards(player, true, ECLIPSE_BOSS_ID);
+    expect(kill.essenceGained).toBe(tier.ESSENCE_REWARD);
+    expect(kill.xpGained).toBe(getBossKillXp(player, ECLIPSE_BOSS_ID));
+    const defeat = getBossRewards(player, false, ECLIPSE_BOSS_ID);
+    expect(defeat.essenceGained).toBe(tier.CONSOLATION_ESSENCE);
+    expect(defeat.xpGained).toBe(tier.CONSOLATION_XP);
   });
 });

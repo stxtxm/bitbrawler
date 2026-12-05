@@ -1,4 +1,4 @@
-import { Character, PendingFightOpponent } from '../types/Character';
+import { Character, CharacterCompanion, PendingFightOpponent } from '../types/Character';
 import { GAME_RULES } from '../config/gameRules';
 import { getTotalXpForLevel } from './xpUtils';
 import { getHpForVitality } from './statUtils';
@@ -14,6 +14,32 @@ export const COMBAT_LOG_HISTORY_CAP = 20;
 
 const MIGRATION_STAT_POINTS_KEY = 'bitbrawler_migration_statpoints_1';
 const BASE = GAME_RULES.STATS.BASE_VALUE;
+
+const isCompanionJournalKind = (value: unknown): value is 'return' | 'bored' | 'evolved' =>
+  value === 'return' || value === 'bored' || value === 'evolved';
+
+const normalizeCompanion = (raw: unknown): CharacterCompanion | undefined => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const value = raw as Record<string, unknown>;
+  const id = typeof value.id === 'string' ? value.id : undefined;
+  const xp = typeof value.xp === 'number' && Number.isFinite(value.xp) ? Math.max(0, Math.floor(value.xp)) : 0;
+  const level = typeof value.level === 'number' && Number.isFinite(value.level) ? Math.max(1, Math.floor(value.level)) : 1;
+  const pity = typeof value.pity === 'number' && Number.isFinite(value.pity) ? Math.max(0, Math.floor(value.pity)) : 0;
+  const journal = Array.isArray(value.journal)
+    ? value.journal
+        .filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object' && !Array.isArray(entry))
+        .filter((entry) => typeof entry.day === 'string' && typeof entry.text === 'string' && isCompanionJournalKind(entry.kind))
+        .map((entry) => ({
+          day: entry.day as string,
+          kind: entry.kind as 'return' | 'bored' | 'evolved',
+          text: entry.text as string,
+        }))
+    : [];
+  const normalized: CharacterCompanion = { xp, level, journal, pity };
+  if (id !== undefined) normalized.id = id;
+  const hasMeaningfulData = id !== undefined || xp !== 0 || level !== 1 || pity !== 0 || journal.length > 0;
+  return hasMeaningfulData ? normalized : undefined;
+};
 
 export const normalizeCharacter = (character: Character): Character => {
   const normalized = {
@@ -39,22 +65,6 @@ export const normalizeCharacter = (character: Character): Character => {
     essence: character.essence ?? 0,
     itemUpgrades: character.itemUpgrades ?? {},
     passProgress: character.passProgress ?? undefined,
-    companion: (() => {
-      const raw = (character as any).companion;
-      if (!raw || typeof raw !== 'object') return undefined;
-      const id = typeof raw.id === 'string' && raw.id ? raw.id : undefined;
-      const xp = typeof raw.xp === 'number' && Number.isFinite(raw.xp) ? Math.max(0, Math.floor(raw.xp)) : 0;
-      const level = typeof raw.level === 'number' && Number.isFinite(raw.level) ? Math.max(1, Math.floor(raw.level)) : undefined;
-      const pity = typeof raw.pity === 'number' && Number.isFinite(raw.pity) ? Math.max(0, Math.floor(raw.pity)) : 0;
-      const journal = Array.isArray(raw.journal)
-        ? raw.journal
-            .filter((e: any) => e && typeof e === 'object' && typeof e.day === 'string' && (e.kind === 'return' || e.kind === 'bored' || e.kind === 'evolved') && typeof e.text === 'string')
-            .slice(-20)
-            .map((e: any) => ({ day: e.day, kind: e.kind, text: e.text }))
-        : [];
-      if (!id && xp === 0 && !level && pity === 0 && journal.length === 0) return undefined;
-      return { ...(id ? { id } : {}), xp, ...(level ? { level } : {}), pity, ...(journal.length ? { journal } : {}) };
-    })(),
     burstMutator: (character as any).burstMutator ?? null,
     medalProgress: character.medalProgress ?? {},
     medalInventoryBonus: character.medalInventoryBonus ?? 0,
@@ -68,6 +78,7 @@ export const normalizeCharacter = (character: Character): Character => {
     achievementXpBonus: character.achievementXpBonus ?? 0,
     achievementEssenceBonus: character.achievementEssenceBonus ?? 0,
     achievementCosmetics: character.achievementCosmetics ?? [],
+    companion: normalizeCompanion(character.companion),
     bossProgress: character.bossProgress ? {
       ...character.bossProgress,
       pityStacks: character.bossProgress.pityStacks ?? 0,

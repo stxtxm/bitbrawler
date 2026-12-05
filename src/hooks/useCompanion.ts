@@ -1,16 +1,16 @@
 import { useCallback, useMemo } from 'react';
 import { useGame } from '../context/GameContext';
 import { COMPANION_DEFS, getCompanionDef } from '../data/companions';
-import { feedCompanion, getFeedCost, COMPANION_PITY_THRESHOLD } from '../utils/companionFeedUtils';
+import { feedCompanion, getFeedCost, FEED_PITY_THRESHOLD } from '../utils/companionFeedUtils';
 import {
   getCompanionLevel,
   getCompanionXpMultiplier,
   isCompanionUnlocked,
-  type CompanionState,
 } from '../utils/companionUtils';
+import type { CharacterCompanion } from '../types/Character';
 
 export interface UseCompanionResult {
-  companion: CompanionState | undefined;
+  companion: CharacterCompanion | undefined;
   defs: typeof COMPANION_DEFS;
   unlockedIds: string[];
   canFeed: boolean;
@@ -26,7 +26,7 @@ export interface UseCompanionResult {
 export function useCompanion(): UseCompanionResult {
   const { activeCharacter, spendEssence, setCharacter, syncCharacterToBackend } = useGame();
 
-  const companion = activeCharacter?.companion as CompanionState | undefined;
+  const companion = activeCharacter?.companion as CharacterCompanion | undefined;
   const essence = activeCharacter?.essence ?? 0;
 
   const unlockedIds = useMemo(() => {
@@ -41,7 +41,7 @@ export function useCompanion(): UseCompanionResult {
       companion?.id &&
       getCompanionDef(companion.id) &&
       essence >= feedCost &&
-      (companion.level ?? getCompanionLevel(companion.xp ?? 0, getCompanionDef(companion.id))) < 50,
+      (companion.level ?? getCompanionLevel(companion.xp ?? 0)) < 50,
   );
 
   const xpMultiplier = useMemo(() => getCompanionXpMultiplier(companion), [companion]);
@@ -52,8 +52,8 @@ export function useCompanion(): UseCompanionResult {
       if (!isCompanionUnlocked(id, activeCharacter)) return false;
       const def = getCompanionDef(id);
       if (!def) return false;
-      const prev = activeCharacter.companion as CompanionState | undefined;
-      const nextCompanion: CompanionState =
+      const prev = activeCharacter.companion as CharacterCompanion | undefined;
+      const nextCompanion: CharacterCompanion =
         prev?.id === id
           ? prev
           : { id, xp: 0, level: 1, pity: 0, journal: [] };
@@ -70,7 +70,7 @@ export function useCompanion(): UseCompanionResult {
     const def = getCompanionDef(companion.id);
     if (!def) return false;
     const currentEssence = activeCharacter.essence ?? 0;
-    const level = companion.level ?? getCompanionLevel(companion.xp ?? 0, def);
+    const level = companion.level ?? getCompanionLevel(companion.xp ?? 0);
     if (level >= 50) return false;
 
     const result = feedCompanion({ ...companion, pity }, currentEssence);
@@ -92,7 +92,7 @@ export function useCompanion(): UseCompanionResult {
     canFeed,
     feedCost,
     pity,
-    pityThreshold: COMPANION_PITY_THRESHOLD,
+    pityThreshold: FEED_PITY_THRESHOLD,
     feed,
     select,
     xpMultiplier,

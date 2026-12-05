@@ -71,7 +71,7 @@ describe('useCompanion', () => {
     expect(result.current.canFeed).toBe(true);
     expect(result.current.feedCost).toBe(22);
     expect(result.current.pity).toBe(2);
-    expect(result.current.pityThreshold).toBe(5);
+    expect(result.current.pityThreshold).toBe(10);
   });
 
   it('feeds through the essence flow and persists companion progress', async () => {
@@ -93,7 +93,7 @@ describe('useCompanion', () => {
     const calls = setCharacter.mock.calls;
     const persisted = calls[calls.length - 1][0] as Character;
     expect(persisted.essence).toBe(80);
-    expect(persisted.companion?.xp).toBe(60);
+    expect(persisted.companion?.xp).toBe(45);
     expect(persisted.companion?.pity).toBe(1);
     expect(syncCharacterToBackend).toHaveBeenCalledWith(persisted);
   });

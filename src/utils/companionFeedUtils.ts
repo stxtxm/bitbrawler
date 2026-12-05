@@ -1,93 +1,138 @@
-import { getCompanionDef, COMPANION_MAX_LEVEL, type CompanionDef } from '../data/companions';
-import { getCompanionLevel, type CompanionState } from './companionUtils';
+export const COMPANION_MIN_LEVEL = 1;
+export const COMPANION_MAX_LEVEL = 50;
+export const FEED_PITY_THRESHOLD = 10;
+export const FEED_XP_GAIN = 25;
+export const FEED_BASE_COST = 20;
+export const FEED_COST_PER_LEVEL = 2;
+export const FEED_MAX_COST = 120;
 
-export const COMPANION_FEED_COST_BASE = 20;
-export const COMPANION_FEED_COST_PER_LEVEL = 2;
-export const COMPANION_FEED_XP = 40;
-export const COMPANION_PITY_THRESHOLD = 5;
+export interface CompanionFeedState {
+  id?: string;
+  xp?: number;
+  level?: number;
+  pity?: number;
+  activePassiveId?: string | null;
+}
 
-export interface FeedResult {
-  companion: CompanionState;
+export interface FeedCompanionResult {
+  companion: CompanionFeedState | undefined;
   essenceSpent: number;
-  evolved: boolean;
 }
 
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
+function toInt(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.floor(value);
 }
 
-export function getFeedCost(companion: CompanionState | undefined | null): number {
-  if (!companion?.id) return COMPANION_FEED_COST_BASE;
-  const def = getCompanionDef(companion.id);
-  const level = clamp(Math.floor(companion.level ?? getCompanionLevel(companion.xp ?? 0, def)), 1, COMPANION_MAX_LEVEL);
-  return COMPANION_FEED_COST_BASE + (level - 1) * COMPANION_FEED_COST_PER_LEVEL;
+function clampLevel(level: unknown): number {
+  const value = toInt(level, COMPANION_MIN_LEVEL);
+  if (value < COMPANION_MIN_LEVEL) return COMPANION_MIN_LEVEL;
+  if (value > COMPANION_MAX_LEVEL) return COMPANION_MAX_LEVEL;
+  return value;
 }
 
-function maxXpForDef(def: CompanionDef): number {
-  let total = 0;
-  for (let l = 1; l < COMPANION_MAX_LEVEL; l++) {
-    total += Math.floor(def.baseXpPerLevel * Math.pow(def.xpGrowth, l - 1));
-  }
-  return total;
+function clampXp(xp: unknown): number {
+  const value = toInt(xp, 0);
+  return value < 0 ? 0 : value;
+}
+
+function clampPity(pity: unknown): number {
+  const value = toInt(pity, 0);
+  if (value < 0) return 0;
+  if (value > FEED_PITY_THRESHOLD) return FEED_PITY_THRESHOLD;
+  return value;
+}
+
+function getXpForNextLevel(level: number): number {
+  const safeLevel = clampLevel(level);
+  return 100 + safeLevel * 20;
+}
+
+function normalizeCompanion(companion: CompanionFeedState | undefined | null): CompanionFeedState | undefined {
+  if (!companion || typeof companion !== 'object') return undefined;
+  const level = clampLevel(companion.level);
+  return {
+    ...companion,
+    id: typeof companion.id === 'string' && companion.id.length > 0 ? companion.id : 'unknown',
+    xp: clampXp(companion.xp),
+    level,
+    pity: clampPity(companion.pity),
+    activePassiveId:
+      typeof companion.activePassiveId === 'string' && companion.activePassiveId.length > 0
+        ? companion.activePassiveId
+        : null,
+  };
+}
+
+function resolvePassiveId(companion: CompanionFeedState, level: number): string | null {
+  const baseId = typeof companion.id === 'string' && companion.id.length > 0 ? companion.id : 'unknown';
+  if (level >= 30) return `${baseId}_passive_3`;
+  if (level >= 15) return `${baseId}_passive_2`;
+  if (level >= 2) return `${baseId}_passive_1`;
+  return companion.activePassiveId ?? null;
+}
+
+export function getFeedCost(companion?: CompanionFeedState | null): number {
+  const normalized = normalizeCompanion(companion ?? undefined);
+  const level = normalized?.level ?? COMPANION_MIN_LEVEL;
+  const raw = FEED_BASE_COST + (level - 1) * FEED_COST_PER_LEVEL;
+  if (raw < FEED_BASE_COST) return FEED_BASE_COST;
+  if (raw > FEED_MAX_COST) return FEED_MAX_COST;
+  return raw;
 }
 
 export function feedCompanion(
-  companion: CompanionState | undefined | null,
-  essence: number,
-): FeedResult {
-  const current: CompanionState = companion ? { ...companion, journal: companion.journal ? [...companion.journal] : undefined } : {};
-  if (!current.id) {
-    return { companion: current, essenceSpent: 0, evolved: false };
-  }
-  const def = getCompanionDef(current.id);
-  if (!def) {
-    return { companion: current, essenceSpent: 0, evolved: false };
+  companion: CompanionFeedState | undefined | null,
+  essence: number
+): FeedCompanionResult {
+  const normalized = normalizeCompanion(companion ?? undefined);
+  if (!normalized) {
+    return { companion: undefined, essenceSpent: 0 };
   }
 
-  const level = clamp(Math.floor(current.level ?? getCompanionLevel(current.xp ?? 0, def)), 1, COMPANION_MAX_LEVEL);
-  const xp = Math.max(0, Math.floor(current.xp ?? 0));
-  const pity = Math.max(0, Math.floor(current.pity ?? 0));
-  const cost = getFeedCost({ ...current, level });
-  const essenceAvailable = Number.isFinite(essence) ? Math.max(0, Math.floor(essence)) : 0;
-
-  if (essenceAvailable < cost) {
-    return { companion: current, essenceSpent: 0, evolved: false };
-  }
-  if (level >= COMPANION_MAX_LEVEL) {
-    return { companion: { ...current, level: COMPANION_MAX_LEVEL, xp }, essenceSpent: 0, evolved: false };
+  const safeEssence = typeof essence === 'number' && Number.isFinite(essence) ? Math.floor(essence) : 0;
+  const cost = getFeedCost(normalized);
+  if (safeEssence < cost) {
+    return { companion: { ...normalized }, essenceSpent: 0 };
   }
 
-  const nextPity = pity + 1;
-  const shouldEvolve = nextPity >= COMPANION_PITY_THRESHOLD;
-  let nextXp = xp + COMPANION_FEED_XP;
-  let nextLevel = getCompanionLevel(nextXp, def);
-  let evolved = false;
-  let finalPity = nextPity;
-
-  if (shouldEvolve && level < COMPANION_MAX_LEVEL) {
-    nextLevel = Math.min(COMPANION_MAX_LEVEL, level + 1);
-    let total = 0;
-    for (let l = 1; l < nextLevel; l++) {
-      total += Math.floor(def.baseXpPerLevel * Math.pow(def.xpGrowth, l - 1));
-    }
-    nextXp = Math.max(nextXp, total);
-    evolved = nextLevel > level;
-    finalPity = 0;
-  }
-
-  if (nextLevel >= COMPANION_MAX_LEVEL) {
-    nextLevel = COMPANION_MAX_LEVEL;
-    nextXp = Math.max(nextXp, maxXpForDef(def));
-  }
-
-  return {
-    companion: {
-      ...current,
-      xp: nextXp,
-      level: nextLevel,
-      pity: finalPity,
-    },
-    essenceSpent: cost,
-    evolved,
+  const next: CompanionFeedState = {
+    ...normalized,
+    xp: clampXp(normalized.xp),
+    level: clampLevel(normalized.level),
+    pity: clampPity(normalized.pity),
   };
+
+  let pity = (next.pity ?? 0) + 1;
+  let level = next.level ?? COMPANION_MIN_LEVEL;
+  let xp = next.xp ?? 0;
+
+  const triggerEvolution = pity >= FEED_PITY_THRESHOLD;
+  if (triggerEvolution && level < COMPANION_MAX_LEVEL) {
+    level += 1;
+    pity = 0;
+    xp = 0;
+  } else {
+    xp += FEED_XP_GAIN;
+    while (level < COMPANION_MAX_LEVEL && xp >= getXpForNextLevel(level)) {
+      xp -= getXpForNextLevel(level);
+      level += 1;
+      pity = 0;
+    }
+    if (level >= COMPANION_MAX_LEVEL) {
+      xp = Math.min(xp, getXpForNextLevel(COMPANION_MAX_LEVEL));
+      pity = Math.min(pity, FEED_PITY_THRESHOLD);
+    }
+  }
+
+  next.level = clampLevel(level);
+  next.xp = clampXp(xp);
+  next.pity = level >= COMPANION_MAX_LEVEL ? 0 : clampPity(pity);
+  next.activePassiveId = resolvePassiveId(next, next.level);
+
+  if (next.level >= COMPANION_MAX_LEVEL) {
+    next.pity = 0;
+  }
+
+  return { companion: next, essenceSpent: cost };
 }

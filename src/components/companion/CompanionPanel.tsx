@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { PixelMonster } from '../PixelMonster';
 import { getCompanionDef, COMPANION_MAX_LEVEL, type CompanionDef } from '../../data/companions';
-import { COMPANION_PITY_THRESHOLD, getFeedCost } from '../../utils/companionFeedUtils';
-import { getCompanionLevel } from '../../utils/companionUtils';
+import { FEED_PITY_THRESHOLD as COMPANION_PITY_THRESHOLD, getFeedCost } from '../../utils/companionFeedUtils';
+import { getCompanionLevel, getCompanionPassiveAtLevel, getCompanionXpForLevel } from '../../utils/companionUtils';
 import type { CharacterCompanion } from '../../types/Character';
 import type { MonsterId } from '../../data/monsterAssets';
 
@@ -19,23 +19,21 @@ export interface CompanionPanelProps {
 }
 
 function getPassiveLabel(def: CompanionDef | undefined, level: number): string {
-  if (!def) return 'Aucun passif';
-  const tier = def.tiers.find((t) => t.level === level) ?? def.tiers[def.tiers.length - 1];
-  const passive = tier?.passive;
+  const passive = def ? getCompanionPassiveAtLevel(def, level) : null;
   if (!passive) return 'Aucun passif';
-  if (passive.type === 'xpPercent') return `+${Math.round(passive.value * 100)}% XP`;
+  if (passive.type === 'xpPercent') return `+${Math.round(passive.value)}% XP`;
   if (passive.type === 'dodgeFirstHit') return 'Esquive le 1er coup';
-  if (passive.type === 'postCombatHeal') return `Soin post-combat ${Math.round(passive.value * 100)}%`;
+  if (passive.type === 'postCombatHeal') return `Soin post-combat ${Math.round(passive.value)}%`;
   return 'Passif actif';
 }
 
-function getXpProgress(xp: number, def: CompanionDef | undefined, level: number): { current: number; needed: number; pct: number } {
-  if (!def) return { current: 0, needed: 1, pct: 0 };
-  let total = 0;
-  for (let l = 1; l < level; l++) total += Math.floor(def.baseXpPerLevel * Math.pow(def.xpGrowth, l - 1));
-  const current = Math.max(0, Math.floor(xp) - total);
-  const needed = level >= COMPANION_MAX_LEVEL ? 0 : Math.floor(def.baseXpPerLevel * Math.pow(def.xpGrowth, level - 1));
-  const pct = needed > 0 ? Math.max(0, Math.min(100, (current / needed) * 100)) : 100;
+function getXpProgress(xp: number, level: number): { current: number; needed: number; pct: number } {
+  if (level >= COMPANION_MAX_LEVEL) return { current: 0, needed: 0, pct: 100 };
+  const levelStart = level <= 1 ? 0 : getCompanionXpForLevel(level);
+  const levelEnd = getCompanionXpForLevel(level + 1);
+  const current = Math.max(0, Math.floor(xp) - levelStart);
+  const needed = Math.max(1, levelEnd - levelStart);
+  const pct = Math.max(0, Math.min(100, (current / needed) * 100));
   return { current, needed, pct };
 }
 
@@ -52,17 +50,17 @@ export const CompanionPanel = memo(function CompanionPanel({
 }: CompanionPanelProps) {
   const activeDef = companion?.id ? getCompanionDef(companion.id) : undefined;
   const level = companion?.id
-    ? Math.max(1, Math.min(COMPANION_MAX_LEVEL, Math.floor(companion.level ?? getCompanionLevel(companion.xp ?? 0, activeDef))))
+    ? Math.max(1, Math.min(COMPANION_MAX_LEVEL, Math.floor(companion.level ?? getCompanionLevel(companion.xp ?? 0))))
     : 1;
   const xp = Math.max(0, Math.floor(companion?.xp ?? 0));
-  const progress = getXpProgress(xp, activeDef, level);
+  const progress = getXpProgress(xp, level);
   const resolvedFeedCost = feedCost ?? getFeedCost(companion);
   const rawPity = pity ?? companion?.pity ?? 0;
   const resolvedPity = Number.isFinite(rawPity) ? Math.max(0, Math.floor(rawPity)) : 0;
   const journal = companion?.journal?.[companion.journal.length - 1];
 
   return (
-    <div className="companion-panel">
+    <div className="companion-panel" data-testid="companion-panel">
       <div className="companion-header">
         <div className="companion-title">PIXEL COMPANION</div>
         <div className="companion-essence">{Math.floor(essence)} Essence</div>
