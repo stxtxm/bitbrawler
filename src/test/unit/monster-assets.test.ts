@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 21 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(21);
+  it('defines exactly 23 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(23);
   });
 
   it('has unique IDs', () => {
@@ -88,6 +88,17 @@ describe('Monster assets', () => {
       expect(m.minLevel!).toBeGreaterThanOrEqual(1);
       expect(m.maxLevel!).toBeLessThanOrEqual(50);
     });
+  });
+
+  it('mid-late plains monsters have valid level restrictions', () => {
+    const midLate = MONSTER_ASSETS.filter(m => ['gale_harpy', 'runic_golem'].includes(m.id));
+    expect(midLate.length).toBe(2);
+    const gale = midLate.find(m => m.id === 'gale_harpy')!;
+    const golem = midLate.find(m => m.id === 'runic_golem')!;
+    expect(gale.minLevel).toBe(44);
+    expect(gale.maxLevel).toBe(56);
+    expect(golem.minLevel).toBe(48);
+    expect(golem.maxLevel).toBe(60);
   });
 
   it('abyssal tier 60-99 monsters have valid level restrictions', () => {
@@ -213,5 +224,35 @@ describe('Monster assets', () => {
     expect(abyssal).toContain('abyss_leviathan');
     expect(eclipse).toContain('eclipse_herald');
     expect(eclipse).toContain('abyss_leviathan');
+  });
+
+  it('adds gale harpy and runic golem to plains default pool only', () => {
+    const plains = getBiomeMonsterPool('plains');
+    expect(plains).toContain('gale_harpy');
+    expect(plains).toContain('runic_golem');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('gale_harpy');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('runic_golem');
+    expect(getBiomeMonsterPool('mountain')).not.toContain('gale_harpy');
+    expect(getBiomeMonsterPool('mountain')).not.toContain('runic_golem');
+    expect(getBiomeMonsterPool('abyssal')).not.toContain('gale_harpy');
+    expect(getBiomeMonsterPool('abyssal')).not.toContain('runic_golem');
+    expect(getBiomeMonsterPool('eclipse')).not.toContain('gale_harpy');
+    expect(getBiomeMonsterPool('eclipse')).not.toContain('runic_golem');
+  });
+
+  it('gale harpy and runic golem match their archetypes', () => {
+    const gale = MONSTER_ASSETS.find(m => m.id === 'gale_harpy')!;
+    const golem = MONSTER_ASSETS.find(m => m.id === 'runic_golem')!;
+    expect(gale).toBeDefined();
+    expect(golem).toBeDefined();
+    expect(gale.element).toBe('wind');
+    expect(gale.specialty).toBe('Razor Gust');
+    expect(gale.baseStats.dexterity).toBeGreaterThan(gale.baseStats.vitality);
+    expect(gale.growthRates.dexterity).toBeGreaterThan(gale.growthRates.vitality);
+    expect(golem.element).toBe('earth');
+    expect(golem.specialty).toBe('Rune Slam');
+    expect(golem.baseStats.vitality).toBeGreaterThan(golem.baseStats.dexterity);
+    expect(golem.baseStats.hp).toBeGreaterThan(gale.baseStats.hp);
+    expect(golem.growthRates.vitality).toBeGreaterThan(golem.growthRates.dexterity);
   });
 });
