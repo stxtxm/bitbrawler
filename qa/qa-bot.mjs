@@ -107,6 +107,54 @@ function createSkippedShopResult(reason) {
   }
 }
 
+const ABORT_REASON = {
+  SITE_DOWN: 'site_down',
+  CHARACTER_BOOTSTRAP: 'character_bootstrap',
+}
+
+function normalizeAbortReason(err) {
+  const message = String(err?.message ?? err ?? '')
+  if (message.includes(SITE_DOWN_ERROR_PREFIX)) return ABORT_REASON.SITE_DOWN
+  if (/could not be created or reused|Character creation did not reach arena|random name button not found|App-generated random name was empty|Could not create a QA fighter from app-generated names/i.test(message)) {
+    return ABORT_REASON.CHARACTER_BOOTSTRAP
+  }
+  return null
+}
+
+function persistAbortedRun(runKey, runRecord, reason) {
+  const state = loadState()
+  const nextState = {
+    ...state,
+    run: runKey,
+    last_abort_at: new Date().toISOString(),
+    last_abort_reason: reason,
+    last_abort_character: runRecord.character ?? state.character ?? null,
+    exhausted: state.run === runKey ? state.exhausted === true : false,
+  }
+
+  if (reason === ABORT_REASON.CHARACTER_BOOTSTRAP) {
+    nextState.character = null
+    nextState.character_type = null
+    nextState.exhausted = false
+    nextState.persistent_reset_ready = true
+    if (activeFleetMember?.name && nextState.fleet && nextState.fleet[activeFleetMember.name]) {
+      nextState.fleet = {
+        ...nextState.fleet,
+        [activeFleetMember.name]: {
+          ...nextState.fleet[activeFleetMember.name],
+          character: null,
+          exhausted: false,
+          last_run_failed: true,
+          last_abort_reason: reason,
+          last_abort_at: nextState.last_abort_at,
+        },
+      }
+    }
+  }
+
+  saveState(nextState)
+}
+
 async function isTabLocked(tabLocator) {
   const tab = tabLocator.first()
   if (await tab.isDisabled().catch(() => false)) return true
@@ -471,6 +519,11 @@ async function createCharacterWithName(page, charName) {
     }
   }
 
+  console.log(`   Persistent fighter ${charName} could not be created or reused — falling back to a fresh app-generated QA name`)
+  const fallback = await createCharacterFromAppGenerator(page)
+  if (fallback.outcome === 'created') {
+    return fallback
+  }
   throw new Error(`Persistent fighter ${charName} could not be created or reused`)
 }
 
@@ -1977,27 +2030,6 @@ async function parseEquippedItemsFromBody(page) {
  */
 async function parseStreak(page) {
   try {
-    // ── Strategy 1: Read from DOM elements ──
-
-    // 1a. Try to read streak directly from the page (compact variant on arena)
-    const directSelector = '.streak-indicator.compact, .idle-streak-indicator, .streak-indicator:not(.compact)'
-    const directEl = page.locator(directSelector).first()
-    if (await directEl.isVisible({ timeout: 500 }).catch(() => false)) {
-      const text = await directEl.textContent().catch(() => '')
-      if (text) {
-        const match = text.match(/(\d+)/)
-        if (match) {
-          const streak = parseInt(match[1], 10)
-          console.log(`   Streak from DOM element: ${streak}`)
-          return streak
-        }
-      }
-    }
-
-    // 1b. The full streak indicator is inside the inventory panel – open it
-    // Suppress the .inventory-overlay locator handler so it does not close the
-    // panel mid-read (same deadlock as parseEquippedItems, #710), and re-arm the
-    // flag on every exit path.
     suppressInventoryHandler = true
     const alreadyOpen = await page.locator('.inventory-overlay').first().isVisible({ timeout: 1000 }).catch(() => false)
 
@@ -2005,7 +2037,7 @@ async function parseStreak(page) {
       const invBtn = page.locator('button[aria-label="Inventory"], button[title="Inventory"], button.icon-btn.inventory-btn').first()
       if (!(await invBtn.isVisible({ timeout: 1000 }).catch(() => false))) {
         suppressInventoryHandler = false
-        return await parseStreakFromBody(page)
+        return null
       }
       await invBtn.click()
       await page.waitForTimeout(800)
@@ -2013,17 +2045,14 @@ async function parseStreak(page) {
       console.log('   Inventory overlay already open, skipping button click')
     }
 
-    // Wait for inventory panel to open
     try {
       await page.locator('.inv-loadout-slots').waitFor({ state: 'visible', timeout: 3000 })
     } catch {
-      // Inventory didn't open
       suppressInventoryHandler = false
-      return await parseStreakFromBody(page)
+      return null
     }
 
-    // Read streak from the now-visible full indicator
-    const streakEl = page.locator('.streak-indicator .streak-count').first()
+    const streakEl = page.locator('.inventory-overlay .streak-indicator .streak-count').first()
     let streak = null
     if (await streakEl.isVisible({ timeout: 2000 }).catch(() => false)) {
       const text = await streakEl.textContent().catch(() => '')
@@ -2033,7 +2062,6 @@ async function parseStreak(page) {
       }
     }
 
-    // Close inventory
     const closeBtn = page.locator('button[aria-label="Close inventory"], .inventory-close').first()
     if (await closeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await closeBtn.click()
@@ -2041,60 +2069,25 @@ async function parseStreak(page) {
     }
 
     if (streak !== null) {
+      if (streak > 365) {
+        console.log(`   Streak value ${streak} rejected (>365)`)
+        suppressInventoryHandler = false
+        return null
+      }
       console.log(`   Streak from inventory panel: ${streak}`)
       suppressInventoryHandler = false
       return streak
     }
-
-    // ── Strategy 2: Body text fallback ──
     suppressInventoryHandler = false
-    return await parseStreakFromBody(page)
+    return null
   } catch (err) {
     console.log(`   ⚠️ Could not parse streak via DOM: ${err.message}`)
     suppressInventoryHandler = false
-    return await parseStreakFromBody(page)
-  }
-}
-
-/**
- * Fallback: Parse streak value from body text patterns.
- */
-async function parseStreakFromBody(page) {
-  try {
-    const bodyText = await page.locator('body').innerText().catch(() => '')
-
-    // Pattern 1: "STREAK X DAYS" (full indicator)
-    let match = bodyText.match(/STREAK\s+(\d+)\s+DAYS/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (STREAK X DAYS): ${streak}`)
-      return streak
-    }
-
-    // Pattern 2: "STREAK" label followed by a number on the same or next line
-    match = bodyText.match(/STREAK[^]*?(\d+)/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (STREAK + number): ${streak}`)
-      return streak
-    }
-
-    // Pattern 3: Look for a small number next to a trophy icon (compact indicator)
-    // In the arena, the compact streak shows just the number next to a trophy.
-    // Use the trophy PixelIcon pattern: "🏆5" or similar
-    match = bodyText.match(/(?:🏆|trophy)\s*(\d+)/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (trophy + number): ${streak}`)
-      return streak
-    }
-
-    return null
-  } catch (err) {
-    console.log(`   ⚠️ Could not parse streak from body text: ${err.message}`)
     return null
   }
 }
+
+
 
 /**
  * Handle the level-up pop-overlay that appears after a fight where the
@@ -3150,6 +3143,8 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
       essence_budget: essenceBudget,
       budget_limited: false,
       budget_blocked_price: null,
+      attempted_index: null,
+      blocked_at_price: null,
     },
   }
 
@@ -3238,27 +3233,57 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   shopResult.essence_before = await parseEssence(page)
   console.log(`   Essence before: ${shopResult.essence_before ?? '?'}`)
 
-  // Try to buy the first available (cheapest) offer the cohort budget can absorb.
-  // Cohortes QA (#1230) : sans ce plafond, le persistant thésauriseur (435 💎
-  // pour une offre min à 24 💎) achetait mécaniquement — real_purchase_rate
-  // saturé et hausses de prix invisibles. Un run « budget limited » est le
-  // signal prix : l'offre est abordable mais la cohorte ne la paie pas.
+  const cohortIndex = cohort?.name ? config.cohorts.findIndex(c => c.name === cohort.name) : -1
+  const dayOfRun = Math.floor(Date.parse(`${runKey}T00:00:00Z`) / 86400000)
+  const affordableWithinBudget = []
+  for (let i = 0; i < shopResult.offers_count; i++) {
+    const price = offersArr[i]?.price ?? null
+    const withinBudget = isPurchaseWithinBudget(price, essenceBudget)
+    const btn = offerCards.nth(i).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)')
+    const affordable = await btn.count().catch(() => 0) > 0
+    offersArr[i] = {
+      ...offersArr[i],
+      affordable,
+      within_budget: withinBudget,
+      attempted: false,
+      purchased: false,
+    }
+    if (affordable && withinBudget) {
+      affordableWithinBudget.push({ index: i, price })
+    }
+  }
+  shopResult.shop_data.offers = offersArr
+
+  const blockedAtPrice = affordableWithinBudget.length > 0
+    ? affordableWithinBudget.reduce((max, offer) => offer.price !== null && (max === null || offer.price > max) ? offer.price : max, null)
+    : null
+  shopResult.shop_data.blocked_at_price = blockedAtPrice
+
   let purchasedIndex = null
   let purchaseBtn = null
+  let attemptedIndex = null
   let budgetBlockedPrice = null
-  for (let i = 0; i < shopResult.offers_count; i++) {
-    const btn = offerCards.nth(i).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)')
-    if (await btn.count().catch(() => 0) > 0) {
-      const price = offersArr[i]?.price ?? null
-      if (!isPurchaseWithinBudget(price, essenceBudget)) {
-        if (price !== null && (budgetBlockedPrice === null || price < budgetBlockedPrice)) {
-          budgetBlockedPrice = price
+
+  if (affordableWithinBudget.length > 0) {
+    const rotationIndex = ((dayOfRun + Math.max(0, cohortIndex)) % affordableWithinBudget.length + affordableWithinBudget.length) % affordableWithinBudget.length
+    const target = affordableWithinBudget[rotationIndex]
+    attemptedIndex = target.index
+    offersArr[attemptedIndex].attempted = true
+    shopResult.shop_data.attempted_index = attemptedIndex
+    purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
+    purchasedIndex = attemptedIndex
+    console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=${affordableWithinBudget.length} -> offer #${attemptedIndex + 1}`)
+  } else {
+    for (let i = 0; i < shopResult.offers_count; i++) {
+      const btn = offerCards.nth(i).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)')
+      if (await btn.count().catch(() => 0) > 0) {
+        const price = offersArr[i]?.price ?? null
+        if (!isPurchaseWithinBudget(price, essenceBudget)) {
+          if (price !== null && (budgetBlockedPrice === null || price < budgetBlockedPrice)) {
+            budgetBlockedPrice = price
+          }
         }
-        continue
       }
-      purchasedIndex = i
-      purchaseBtn = btn.first()
-      break
     }
   }
 
@@ -3267,7 +3292,6 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
       await purchaseBtn.click()
       await page.waitForTimeout(500)
 
-      // Confirm purchase dialog
       const confirmBtn = page.locator('button[aria-label="Confirm purchase"], .forge-confirm-ok')
       if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
         await confirmBtn.click()
@@ -3275,13 +3299,13 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
 
         shopResult.purchased = true
         shopResult.shop_data.purchased_offer = purchasedIndex
+        offersArr[purchasedIndex].purchased = true
         shopResult.cost = shopResult.essence_before !== null
           ? shopResult.essence_before - (await parseEssence(page) ?? shopResult.essence_before)
           : null
 
         console.log(`   ✅ Shop purchase completed (cost: ${shopResult.cost ?? '?'} essence)`)
 
-        // Try to read item rarity from the purchased offer (now sold)
         const soldLabel = page.locator('.shop-offer-card.shop-sold .shop-offer-rarity')
         if (await soldLabel.isVisible({ timeout: 1000 }).catch(() => false)) {
           shopResult.item_rarity = await soldLabel.textContent().catch(() => null)
@@ -3726,6 +3750,8 @@ async function run() {
     },
     errors: [],
     load_times_ms: {},
+    aborted: false,
+    abort_reason: null,
   }
 
   try {
@@ -4242,6 +4268,9 @@ async function run() {
     console.error(`   Stack: ${err.stack}`)
     runRecord.errors.push(err.message)
     runRecord.error_patterns = classifyQaRunErrors(runRecord)
+    const abortReason = config.abortOnInfraError ? normalizeAbortReason(err) : null
+    runRecord.aborted = abortReason !== null
+    runRecord.abort_reason = abortReason
 
     if (typeof page !== 'undefined' && page) {
       const errorScreenshot = join(SCREENSHOTS_DIR, `${runKey}-error.png`)
@@ -4249,13 +4278,22 @@ async function run() {
       console.log(`   Screenshot saved: ${errorScreenshot}`)
     }
 
-    try {
-      const stats = loadStats()
-      stats.push(runRecord)
-      saveStats(stats)
-      console.log(`✅ Error stats saved (run #${stats.length})`)
-    } catch (saveErr) {
-      console.error(`❌ Could not save error stats: ${saveErr.message}`)
+    if (runRecord.aborted) {
+      try {
+        persistAbortedRun(runKey, runRecord, abortReason)
+        console.log(`⚠️ Aborted run not persisted to stats (${abortReason})`)
+      } catch (persistErr) {
+        console.error(`❌ Could not persist aborted run state: ${persistErr.message}`)
+      }
+    } else {
+      try {
+        const stats = loadStats()
+        stats.push(runRecord)
+        saveStats(stats)
+        console.log(`✅ Error stats saved (run #${stats.length})`)
+      } catch (saveErr) {
+        console.error(`❌ Could not save error stats: ${saveErr.message}`)
+      }
     }
   } finally {
     await browser.close()

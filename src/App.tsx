@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useGame } from './context/GameContext'
+import { useAppHeight } from './hooks/useAppHeight'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { useStreakLadderSubmission } from './hooks/useStreakLadderSubmission'
 import { initClickSound } from './hooks/useSound'
@@ -15,6 +16,8 @@ import { initTelemetry, setTelemetryLevel } from './utils/telemetry'
 
 function App() {
   useEffect(() => { initClickSound() }, [])
+  // Publie --app-h (visualViewport) : coque stable malgré barre d'URL / clavier.
+  useAppHeight()
   const { activeCharacter, loading, dbAvailable, lastUnlockedMedal, clearMedalNotification, updatePushSubscription } = useGame()
   useStreakLadderSubmission()
   const isOnline = useOnlineStatus()

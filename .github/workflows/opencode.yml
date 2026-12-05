@@ -28,6 +28,10 @@ on:
         default: 'false'
         type: string
 
+concurrency:
+  group: opencode-${{ github.event.inputs.mode || 'dev' }}-${{ github.event.inputs.issue_number || github.event.issue.number || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   implement:
     if: |
@@ -35,12 +39,17 @@ jobs:
       (
         github.event_name == 'issues' &&
         github.event.action == 'labeled' &&
-        github.event.label.name == 'auto-dev'
+        (
+          github.event.label.name == 'auto-dev' ||
+          github.event.label.name == 'proposition'
+        )
       ) ||
       (
         github.event_name == 'issues' &&
         github.event.action != 'labeled' &&
         (
+          contains(format(',{0},', join(github.event.issue.labels.*.name, ',')), ',auto-dev,') ||
+          contains(format(',{0},', join(github.event.issue.labels.*.name, ',')), ',proposition,') ||
           contains(github.event.issue.body, '/oc') ||
           contains(github.event.issue.body, '/Oc') ||
           contains(github.event.issue.body, '/OC') ||
@@ -78,17 +87,136 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Resolve issue context
+        id: resolve_context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          EVENT_LABEL: ${{ github.event.label.name }}
+          WORKFLOW_MODE: ${{ github.event.inputs.mode }}
+          ISSUE_NUMBER_INPUT: ${{ github.event.inputs.issue_number }}
+          ISSUE_NUMBER_EVENT: ${{ github.event.issue.number }}
+          PR_NUMBER_REVIEW: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request_review" ]; then
+            PR_NUMBER="$PR_NUMBER_REVIEW"
+            PR_BODY=$(gh pr view "$PR_NUMBER" --json body --jq '.body // ""')
+            LINKED_ISSUE=$(echo "$PR_BODY" | grep -oE '#[0-9]+' | head -1 | tr -d '#')
+            if [ -n "$LINKED_ISSUE" ]; then
+              ISSUE_NUMBER="$LINKED_ISSUE"
+              gh issue view "$ISSUE_NUMBER" --json body --jq '.body // ""' > /tmp/prompt.txt 2>/dev/null || echo "" > /tmp/prompt.txt
+              gh issue view "$ISSUE_NUMBER" --json title --jq '.title // ""' > /tmp/issue-title.txt 2>/dev/null || echo "Fix PR #$PR_NUMBER" > /tmp/issue-title.txt
+            else
+              ISSUE_NUMBER="$PR_NUMBER"
+              echo "" > /tmp/prompt.txt
+              echo "Fix PR #$PR_NUMBER" > /tmp/issue-title.txt
+            fi
+            echo "ISSUE_NUMBER=$ISSUE_NUMBER" >> "$GITHUB_ENV"
+            echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
+            echo "Triggered by review on PR #$PR_NUMBER (linked issue: #$LINKED_ISSUE)"
+            exit 0
+          fi
+
+          ISSUE_NUMBER="$ISSUE_NUMBER_EVENT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ISSUE_NUMBER="$ISSUE_NUMBER_INPUT"
+          fi
+
+          if [ -z "$ISSUE_NUMBER" ]; then
+            echo "Issue number is required."
+            exit 1
+          fi
+
+          # Retry API reads (thundering-herd fan-out can hit GitHub rate limits)
+          ISSUE_OK=false
+          for i in 1 2 3; do
+            if gh issue view "$ISSUE_NUMBER" --json state,title,body,labels > /tmp/issue.json 2>/dev/null && jq -e '.title != null' /tmp/issue.json >/dev/null 2>&1; then
+              ISSUE_OK=true
+              break
+            fi
+            echo "⚠ gh issue view failed (attempt $i/3) — retrying..."
+            sleep $((i * 10))
+          done
+          if [ "$ISSUE_OK" != "true" ]; then
+            echo "❌ Impossible de lire l'issue #$ISSUE_NUMBER après 3 tentatives (rate limit ?) — abandon sans effet de bord"
+            echo "REAL_TRIGGER=false" >> "$GITHUB_ENV"
+            echo "ISSUE_NUMBER=$ISSUE_NUMBER" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          jq -r '.body // ""' /tmp/issue.json > /tmp/prompt.txt
+          jq -r '.title // ""' /tmp/issue.json > /tmp/issue-title.txt
+          ISSUE_STATE=$(jq -r '.state // ""' /tmp/issue.json)
+          ISSUE_LABELS_EV=$(jq -r '[.labels[].name] | join(",")' /tmp/issue.json)
+          ISSUE_TITLE_EV=$(cat /tmp/issue-title.txt 2>/dev/null || echo "")
+          echo "ISSUE_NUMBER=$ISSUE_NUMBER" >> "$GITHUB_ENV"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$WORKFLOW_MODE" = "supervisor" ]; then
+            echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          if [ "$ISSUE_STATE" != "OPEN" ]; then
+            echo "REAL_TRIGGER=false" >> "$GITHUB_ENV"
+            echo "ℹ Issue #$ISSUE_NUMBER est $ISSUE_STATE (non OPEN) — aucun travail d'agent"
+            exit 0
+          fi
+
+          if echo "$ISSUE_LABELS_EV" | grep -qiE '(^|,)(no-auto|migration)(,|$)' \
+            || printf '%s' "$ISSUE_TITLE_EV" | grep -qiE '^[[:space:]]*migration[[:space:]]*:'; then
+            echo "REAL_TRIGGER=false" >> "$GITHUB_ENV"
+            echo "⛔ Issue #$ISSUE_NUMBER exclue par opt-out (no-auto / migration) — aucun travail d'agent"
+            exit 0
+          fi
+
+          # Boundary-aware trigger check (anti faux-positif type "pas de /oc").
+          # Le job-level `contains(body,'/oc')` est un substring match : on re-valide ici
+          # avec les mêmes règles que les étapes de dispatch (délimiteurs obligatoires).
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
+          elif [ "$EVENT_NAME" = "issues" ] && [ "$EVENT_ACTION" = "labeled" ]; then
+            if echo "$EVENT_LABEL" | grep -qiE '^(auto-dev|proposition)$' \
+              && echo "$ISSUE_LABELS_EV" | grep -qiE "(^|,)${EVENT_LABEL}(,|$)"; then
+              if echo "$EVENT_LABEL" | grep -qiE '^auto-dev$'; then
+                for OLD_LBL in dev-retry-1 dev-retry-2 dev-retry-3 needs-human; do
+                  if echo "$ISSUE_LABELS_EV" | grep -qiE "(^|,)${OLD_LBL}(,|$)"; then
+                    gh issue edit "$ISSUE_NUMBER" --remove-label "$OLD_LBL" 2>/dev/null || true
+                  fi
+                done
+              fi
+              echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
+            else
+              echo "REAL_TRIGGER=false" >> "$GITHUB_ENV"
+              echo "ℹ Label '$EVENT_LABEL' absent ou non déclencheur sur #$ISSUE_NUMBER — aucun travail d'agent"
+            fi
+          else
+            if grep -qiE '(^|[[:space:]])/(oc|opencode|proposal)[[:space:]]*$' /tmp/prompt.txt \
+              || echo "$ISSUE_LABELS_EV" | grep -qiE '(^|,)(proposition|auto-dev)(,|$)' \
+              || echo "$ISSUE_TITLE_EV $(cat /tmp/prompt.txt)" | grep -qiE '(Phase|Effort:\s*[4-9]|Effort:\s*[1-9][0-9])'; then
+              echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
+            else
+              echo "REAL_TRIGGER=false" >> "$GITHUB_ENV"
+              echo "ℹ Issue #$ISSUE_NUMBER sans trigger réel (pas de /oc|/opencode|/proposal délimité, ni label auto-dev/proposition, ni Phase/Effort) — aucun travail d'agent"
+            fi
+          fi
+
       - uses: actions/setup-node@v4
+        if: env.REAL_TRIGGER == 'true'
         with:
           node-version: 20
 
       - name: Install opencode
+        if: env.REAL_TRIGGER == 'true'
         run: npm install -g opencode-ai
 
       - name: Install dependencies
+        if: env.REAL_TRIGGER == 'true'
         run: npm ci
 
       - name: Load agent memory context
+        if: env.REAL_TRIGGER == 'true'
         run: |
           echo "📖 Compacting memories (ARG_MAX guard)…"
           node scripts/compact-memories.mjs || true
@@ -111,96 +239,26 @@ jobs:
           echo "✅ Memory loaded (tronquée pour contexte prompt)"
 
       - name: Configure git
+        if: env.REAL_TRIGGER == 'true'
         run: |
           git config user.name "opencode-agent"
           git config user.email "agent@opencode.ai"
 
       - name: Ensure labels exist
+        if: env.REAL_TRIGGER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           for LABEL in auto-generated dispatched sub-issue auto-dev; do
             COLOR="grey"
             [ "$LABEL" = "sub-issue" ] && COLOR="1d76db"
+            [ "$LABEL" = "auto-dev" ] && COLOR="1d76db"
             gh label get "$LABEL" 2>/dev/null || \
               gh label create "$LABEL" --color "$COLOR" --description "Auto-managed by OpenCode agent" 2>/dev/null || true
           done
 
-      - name: Resolve issue context
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ISSUE_NUMBER_INPUT: ${{ github.event.inputs.issue_number }}
-          ISSUE_NUMBER_EVENT: ${{ github.event.issue.number }}
-          PR_NUMBER_REVIEW: ${{ github.event.pull_request.number }}
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request_review" ]; then
-            # Triggered by a review requesting changes on a feat/auto- PR
-            PR_NUMBER="$PR_NUMBER_REVIEW"
-            PR_BODY=$(gh pr view "$PR_NUMBER" --json body --jq '.body // ""')
-            LINKED_ISSUE=$(echo "$PR_BODY" | grep -oE '#[0-9]+' | head -1 | tr -d '#')
-            if [ -n "$LINKED_ISSUE" ]; then
-              ISSUE_NUMBER="$LINKED_ISSUE"
-              gh issue view "$ISSUE_NUMBER" --json body --jq '.body' > /tmp/prompt.txt 2>/dev/null || echo "" > /tmp/prompt.txt
-              gh issue view "$ISSUE_NUMBER" --json title --jq '.title' > /tmp/issue-title.txt 2>/dev/null || echo "Fix PR #$PR_NUMBER" > /tmp/issue-title.txt
-            else
-              ISSUE_NUMBER="$PR_NUMBER"
-              echo "" > /tmp/prompt.txt
-              echo "Fix PR #$PR_NUMBER" > /tmp/issue-title.txt
-            fi
-            echo "ISSUE_NUMBER=$ISSUE_NUMBER" >> "$GITHUB_ENV"
-            echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
-            echo "Triggered by review on PR #$PR_NUMBER (linked issue: #$LINKED_ISSUE)"
-            exit 0
-          fi
-
-          ISSUE_NUMBER="$ISSUE_NUMBER_EVENT"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            ISSUE_NUMBER="$ISSUE_NUMBER_INPUT"
-          fi
-
-          if [ -z "$ISSUE_NUMBER" ]; then
-            echo "Issue number is required."
-            exit 1
-          fi
-
-          # Retry API reads (thundering-herd fan-out can hit GitHub rate limits)
-          for i in 1 2 3; do
-            gh issue view "$ISSUE_NUMBER" --json body --jq '.body' > /tmp/prompt.txt 2>/dev/null && break
-            echo "⚠ gh issue view body failed (attempt $i/3) — retrying..."
-            sleep $((i * 10))
-          done
-          for i in 1 2 3; do
-            gh issue view "$ISSUE_NUMBER" --json title --jq '.title' > /tmp/issue-title.txt 2>/dev/null && break
-            echo "⚠ gh issue view title failed (attempt $i/3) — retrying..."
-            sleep $((i * 10))
-          done
-          if [ ! -s /tmp/prompt.txt ] && [ ! -s /tmp/issue-title.txt ]; then
-            echo "❌ Impossible de lire l'issue #$ISSUE_NUMBER après 3 tentatives (rate limit ?) — abandon sans effet de bord"
-            echo "REAL_TRIGGER=false" >> "$GITHUB_ENV"
-            echo "ISSUE_NUMBER=$ISSUE_NUMBER" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          echo "ISSUE_NUMBER=$ISSUE_NUMBER" >> "$GITHUB_ENV"
-
-          # Boundary-aware trigger check (anti faux-positif type "pas de /oc").
-          # Le job-level `contains(body,'/oc')` est un substring match : on re-valide ici
-          # avec les mêmes règles que les étapes de dispatch (délimiteurs obligatoires).
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
-          else
-            ISSUE_LABELS_EV=$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | join(",")' 2>/dev/null || echo "")
-            ISSUE_TITLE_EV=$(cat /tmp/issue-title.txt 2>/dev/null || echo "")
-            if grep -qiE '(^|[[:space:]])/(oc|opencode|proposal)[[:space:]]*$' /tmp/prompt.txt \
-              || echo "$ISSUE_LABELS_EV" | grep -qiE '(^|,)(proposition|auto-dev)(,|$)' \
-              || echo "$ISSUE_TITLE_EV $(cat /tmp/prompt.txt)" | grep -qiE '(Phase|Effort:\s*[4-9]|Effort:\s*[1-9][0-9])'; then
-              echo "REAL_TRIGGER=true" >> "$GITHUB_ENV"
-            else
-              echo "REAL_TRIGGER=false" >> "$GITHUB_ENV"
-              echo "ℹ Issue #$ISSUE_NUMBER sans trigger réel (pas de /oc|/opencode|/proposal délimité, ni label proposition, ni Phase/Effort) — aucun travail d'agent"
-            fi
-          fi
-
       - name: Create branch
+        if: env.REAL_TRIGGER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -242,6 +300,7 @@ jobs:
           echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
 
       - name: Verify rebase integrity
+        if: env.REAL_TRIGGER == 'true'
         run: |
           echo "🔍 Checking for merge conflict markers..."
           if grep -rnP '^<<<<<<< |^=======$|^>>>>>>> ' --include='*.ts' --include='*.tsx' --include='*.json' src/; then
@@ -259,6 +318,7 @@ jobs:
 
       - name: Check for existing PR
         id: check_pr
+        if: env.REAL_TRIGGER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -268,16 +328,16 @@ jobs:
 
       - name: Check if existing PR already has clean CI
         id: check_pr_ci
-        if: steps.check_pr.outputs.existing_pr != ''
+        if: env.REAL_TRIGGER == 'true' && steps.check_pr.outputs.existing_pr != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           PR_NUMBER="${{ steps.check_pr.outputs.existing_pr }}"
           CHECKS=$(gh pr view "$PR_NUMBER" --json statusCheckRollup --jq '
-            [.statusCheckRollup[]? | select(.status? == "COMPLETED") | select(.conclusion? == "SUCCESS" or .conclusion? == "NEUTRAL")] | length
+            [.statusCheckRollup[]? | select(((.name // "") | test("review";"i") | not)) | select((.status == null and .conclusion == null) | not) | select(.status? == "COMPLETED") | select(.conclusion? == "SUCCESS" or .conclusion? == "NEUTRAL" or .conclusion? == "SKIPPED")] | length
           ' 2>/dev/null || echo "0")
           TOTAL=$(gh pr view "$PR_NUMBER" --json statusCheckRollup --jq '
-            [.statusCheckRollup[]? | select(.status? == "COMPLETED")] | length
+            [.statusCheckRollup[]? | select(((.name // "") | test("review";"i") | not)) | select((.status == null and .conclusion == null) | not)] | length
           ' 2>/dev/null || echo "0")
           echo "PR #$PR_NUMBER: $CHECKS/$TOTAL checks passing"
 
@@ -290,6 +350,7 @@ jobs:
           fi
 
       - name: Create campaign label for this issue
+        if: env.REAL_TRIGGER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -303,10 +364,11 @@ jobs:
           fi
 
       - name: Mark issue scan start
+        if: env.REAL_TRIGGER == 'true'
         run: echo "SCAN_START=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
       - name: Run Supervisor agent
-        if: github.event.inputs.mode == 'supervisor'
+        if: github.event.inputs.mode == 'supervisor' && env.REAL_TRIGGER == 'true'
         env:
           # Les modeles opencode/*-free ne demandent AUCUN credential : `opencode auth list`
           # ne liste aucun provider `opencode`, et un run anonyme aboutit. Exporter une cle
@@ -483,7 +545,7 @@ jobs:
               --label \"campaign-${ISSUE_NUMBER}\" \\
               --label \"sub-issue\" \\
               --body 'Description... /oc\ndepends-on: #N' \\
-              --repo \"\${{ github.repository }}\"
+              --repo \"${{ github.repository }}\"
             "
 
             MODELS=(
@@ -532,7 +594,7 @@ jobs:
 
             # Dispatch each new sub-issue with /oc (claim `dispatched` BEFORE dispatch
             # so concurrent runs' generic scan skips it — anti fan-out N²)
-            gh api "repos/\${{ github.repository }}/issues?state=open&labels=campaign-${ISSUE_NUMBER},sub-issue&sort=created&direction=desc" \
+            gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=campaign-${ISSUE_NUMBER},sub-issue&sort=created&direction=desc" \
               --jq '.[] | select(.pull_request | not) | .number' 2>/dev/null | while read -r SUB; do
                 ALREADY=$(gh issue view "$SUB" --json labels --jq '[.labels[].name | select(. == "dispatched")] | length' 2>/dev/null || echo 0)
                 if [ "$ALREADY" -gt 0 ]; then
@@ -540,7 +602,7 @@ jobs:
                   continue
                 fi
                 gh issue edit "$SUB" --add-label dispatched 2>/dev/null || true
-                gh workflow run opencode.yml -f issue_number="$SUB" --repo "\${{ github.repository }}"
+                gh workflow run opencode.yml -f issue_number="$SUB" --repo "$GITHUB_REPOSITORY"
                 echo "✓ Dispatched sub-issue #$SUB"
                 sleep 5
               done
@@ -691,10 +753,10 @@ jobs:
 
           # --- Check CI status ---
           CHECKS=$(gh pr view "$PR_NUMBER" --json statusCheckRollup --jq '
-            [.statusCheckRollup[]? | select(.status? == "COMPLETED") | select(.conclusion? == "SUCCESS" or .conclusion? == "NEUTRAL")] | length
+            [.statusCheckRollup[]? | select(((.name // "") | test("review";"i") | not)) | select((.status == null and .conclusion == null) | not) | select(.status? == "COMPLETED") | select(.conclusion? == "SUCCESS" or .conclusion? == "NEUTRAL" or .conclusion? == "SKIPPED")] | length
           ' 2>/dev/null || echo "0")
           TOTAL=$(gh pr view "$PR_NUMBER" --json statusCheckRollup --jq '
-            [.statusCheckRollup[]? | select(.status? == "COMPLETED")] | length
+            [.statusCheckRollup[]? | select(((.name // "") | test("review";"i") | not)) | select((.status == null and .conclusion == null) | not)] | length
           ' 2>/dev/null || echo "0")
 
           if [ "$TOTAL" -gt 0 ] && [ "$CHECKS" -ne "$TOTAL" ]; then
@@ -702,9 +764,9 @@ jobs:
             exit 0
           fi
 
-          # --- SQL migration check (exclude workflow/config files) ---
+          # --- SQL migration check (exclude workflow/config/test files & only added lines) ---
           PR_DIFF=$(gh pr diff "$PR_NUMBER" 2>/dev/null || echo "")
-          SQL_CONTENT=$(echo "$PR_DIFF" | awk '/^diff --git/{f=0} /^diff --git.*\.(ts|tsx|sql)$/{f=1} f' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)' && echo "yes" || echo "")
+          SQL_CONTENT=$(echo "$PR_DIFF" | awk '/^diff --git/{f=0} /^diff --git.*\.(ts|tsx|sql)$/{f=1} /^diff --git.*(\/test\/|\.test\.|\.spec\.)/{f=0} f && /^\+[^+]/' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)' && echo "yes" || echo "")
           if [ -n "$SQL_CONTENT" ]; then
             echo "⛔ SQL migration detected — not merging"
             gh pr comment "$PR_NUMBER" --body "⛔ Migration SQL détectée — merge bloqué. Crée une issue de migration."
@@ -735,10 +797,13 @@ jobs:
           PR_NUMBER="${{ steps.check_pr.outputs.existing_pr }}"
           echo "Existing PR #$PR_NUMBER — fetching CI/review feedback..."
 
-          # Get PR diff, comments, reviews, and CI check results
+          # Get PR diff, comments, reviews, and CI check results (ARG_MAX guard)
           PR_DIFF=$(gh pr diff "$PR_NUMBER" 2>/dev/null || echo "")
-          PR_COMMENTS=$(gh api "/repos/${{ github.repository }}/issues/$PR_NUMBER/comments" --jq '.[].body' 2>/dev/null || echo "")
-          PR_REVIEWS=$(gh api "/repos/${{ github.repository }}/pulls/$PR_NUMBER/reviews" --jq '.[].body' 2>/dev/null || echo "")
+          if [ ${#PR_DIFF} -gt 40000 ]; then
+            PR_DIFF=$(printf '%s\n\n… [diff truncated at 40k chars]' "$(printf '%s' "$PR_DIFF" | head -c 40000)")
+          fi
+          PR_COMMENTS=$(gh api "/repos/${{ github.repository }}/issues/$PR_NUMBER/comments" --jq '.[].body' 2>/dev/null | head -c 15000 || echo "")
+          PR_REVIEWS=$(gh api "/repos/${{ github.repository }}/pulls/$PR_NUMBER/reviews" --jq '.[].body' 2>/dev/null | head -c 15000 || echo "")
           CI_CHECKS=$(gh pr view "$PR_NUMBER" --json statusCheckRollup --jq '
             [.statusCheckRollup[]? | select(.conclusion? == "FAILURE" or .conclusion? == "ACTION_REQUIRED") |
               {name: .name, conclusion: .conclusion}
@@ -755,43 +820,46 @@ jobs:
             CI_CONTEXT="Correction demandée par le reviewer ou CI en échec détectée."
           fi
 
-          PROMPT="
-          Tu dois CORRIGER la PR #$PR_NUMBER. $CI_CONTEXT
-          Tu parles et corriges EN FRANÇAIS. Tu DOIS relire ta mémoire AVANT de coder.
-
-          ## Mémoire OBLIGATOIRE à consulter en premier (tronquée)
-          Mémoire DEV : $(jq -c '{version, last_session, known_limitations, recent_notes: (.session_notes // [])[-5:]}' .opencode/memory/dev.json 2>/dev/null || echo "{}")
-          Mémoire commune : $(jq -c '{version, known_issues: (.known_issues // [])[-3:], cross_agent_constraints}' .opencode/memory/shared.json 2>/dev/null || echo "{}")
-          → Respecte les contraintes connues (ex: jamais toucher .github/workflows, champs Supabase optionnels, etc.)
-
-          ## Issue originale #$ISSUE_NUMBER
-          Titre: $ISSUE_TITLE
-          Description: $ISSUE_BODY
-
-          ## État actuel de la PR
-          \`\`\`diff
-          $PR_DIFF
-          \`\`\`
-
-          ## Commentaires sur la PR
-          $PR_COMMENTS
-
-          ## Reviews demandant des changements
-          $PR_REVIEWS
-
-          ## Checks CI en échec (à corriger en priorité)
-          $CI_CHECKS
-          Si un check est en FAILURE/ACTION_REQUIRED, c'est LA cause à corriger. Ne l'ignore pas.
-
-          ## Instructions STRICTES (en français)
-          1. Analyse D'ABORD la mémoire (shared.json + dev.json) puis les retours CI et commentaires
-          2. Corrige les problèmes identifiés — fait le minimum nécessaire pour rendre la CI verte
-          3. Les tests doivent passer (npm test) — exécute-les localement
-          4. Le build doit passer (npm run build)
-          5. N'ajoute PAS de commentaires dans le code, pas de 'any', imports propres
-          6. Ne touche JAMAIS à .github/workflows/*.yml
-          7. À la fin, si tu as appris une leçon, écris-la dans /tmp/agent-session-notes.json
-          "
+          DEV_MEM=$(jq -c '{version, last_session, known_limitations, recent_notes: (.session_notes // [])[-5:]}' .opencode/memory/dev.json 2>/dev/null || echo "{}")
+          SHARED_MEM=$(jq -c '{version, known_issues: (.known_issues // [])[-3:], cross_agent_constraints}' .opencode/memory/shared.json 2>/dev/null || echo "{}")
+          {
+            printf 'Tu dois CORRIGER la PR #%s. %s\n' "$PR_NUMBER" "$CI_CONTEXT"
+            printf '%s\n' "Tu parles et corriges EN FRANÇAIS. Tu DOIS relire ta mémoire AVANT de coder."
+            printf '%s\n' ""
+            printf '%s\n' "## Mémoire OBLIGATOIRE à consulter en premier (tronquée)"
+            printf 'Mémoire DEV : %s\n' "$DEV_MEM"
+            printf 'Mémoire commune : %s\n' "$SHARED_MEM"
+            printf '%s\n' "→ Respecte les contraintes connues (ex: jamais toucher .github/workflows, champs Supabase optionnels, etc.)"
+            printf '%s\n' ""
+            printf '## Issue originale #%s\n' "$ISSUE_NUMBER"
+            printf 'Titre: %s\n' "$ISSUE_TITLE"
+            printf 'Description: %s\n' "$ISSUE_BODY"
+            printf '%s\n' ""
+            printf '%s\n' "## État actuel de la PR"
+            printf '%s\n' "\`\`\`diff"
+            printf '%s\n' "$PR_DIFF"
+            printf '%s\n' "\`\`\`"
+            printf '%s\n' ""
+            printf '%s\n' "## Commentaires sur la PR"
+            printf '%s\n' "$PR_COMMENTS"
+            printf '%s\n' ""
+            printf '%s\n' "## Reviews demandant des changements"
+            printf '%s\n' "$PR_REVIEWS"
+            printf '%s\n' ""
+            printf '%s\n' "## Checks CI en échec (à corriger en priorité)"
+            printf '%s\n' "$CI_CHECKS"
+            printf '%s\n' "Si un check est en FAILURE/ACTION_REQUIRED, c'est LA cause à corriger. Ne l'ignore pas."
+            printf '%s\n' ""
+            printf '%s\n' "## Instructions STRICTES (en français)"
+            printf '%s\n' "1. Analyse D'ABORD la mémoire (shared.json + dev.json) puis les retours CI et commentaires"
+            printf '%s\n' "2. Corrige les problèmes identifiés — fait le minimum nécessaire pour rendre la CI verte"
+            printf '%s\n' "3. Les tests doivent passer (npm test) — exécute-les localement"
+            printf '%s\n' "4. Le build doit passer (npm run build)"
+            printf '%s\n' "5. N'ajoute PAS de commentaires dans le code, pas de 'any', imports propres"
+            printf '%s\n' "6. Ne touche JAMAIS à .github/workflows/*.yml"
+            printf '%s\n' "7. À la fin, si tu as appris une leçon, écris-la dans /tmp/agent-session-notes.json"
+          } > /tmp/fix_existing_prompt.txt
+          PROMPT=$(cat /tmp/fix_existing_prompt.txt)
 
           MODELS=(
             "$AGENT_MODEL_PRIMARY"
@@ -907,22 +975,22 @@ jobs:
 
             if [ "$LINT_OK" != true ]; then
               echo "### ❌ Lint errors" >> /tmp/fix_prompt.txt
-              cat /tmp/lint_out.txt >> /tmp/fix_prompt.txt
+              tail -c 8000 /tmp/lint_out.txt >> /tmp/fix_prompt.txt
               echo "" >> /tmp/fix_prompt.txt
             fi
             if [ "$TSC_OK" != true ]; then
               echo "### ❌ TypeScript errors" >> /tmp/fix_prompt.txt
-              cat /tmp/tsc_out.txt >> /tmp/fix_prompt.txt
+              tail -c 8000 /tmp/tsc_out.txt >> /tmp/fix_prompt.txt
               echo "" >> /tmp/fix_prompt.txt
             fi
             if [ "$TEST_OK" != true ]; then
               echo "### ❌ Test failures" >> /tmp/fix_prompt.txt
-              cat /tmp/test_out.txt >> /tmp/fix_prompt.txt
+              tail -c 8000 /tmp/test_out.txt >> /tmp/fix_prompt.txt
               echo "" >> /tmp/fix_prompt.txt
             fi
             if [ "$BUILD_OK" != true ]; then
               echo "### ❌ Build errors" >> /tmp/fix_prompt.txt
-              cat /tmp/build_out.txt >> /tmp/fix_prompt.txt
+              tail -c 8000 /tmp/build_out.txt >> /tmp/fix_prompt.txt
               echo "" >> /tmp/fix_prompt.txt
             fi
 
@@ -997,7 +1065,7 @@ jobs:
           done
 
       - name: Save agent session memory
-        if: success() && github.event.inputs.mode != 'supervisor'
+        if: success() && github.event.inputs.mode != 'supervisor' && env.REAL_TRIGGER == 'true'
         # La mémoire est de la télémétrie : elle ne doit JAMAIS bloquer le push de
         # la PR. Un JSON invalide faisait sortir jq en 2, l'étape échouait, et comme
         # « Push and manage PR » est gardé par success(), tout le travail de l'agent
@@ -1111,17 +1179,21 @@ jobs:
           gh label get auto-generated 2>/dev/null && LABEL_FLAG="--label auto-generated" || LABEL_FLAG=""
 
           PR_NUMBER="${{ steps.check_pr.outputs.existing_pr }}"
+          PR_TITLE=$(cat /tmp/issue-title.txt 2>/dev/null || true)
+          if [ -z "$PR_TITLE" ] || [ "$PR_TITLE" = "Migration: add col" ]; then
+            PR_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' 2>/dev/null || echo "feat: auto-implement #$ISSUE_NUMBER")
+          fi
           if [ -n "$PR_NUMBER" ]; then
             echo "Updating existing PR #$PR_NUMBER — new changes pushed"
             gh pr edit "$PR_NUMBER" \
-              --title "$(cat /tmp/issue-title.txt)" \
+              --title "$PR_TITLE" \
               --body "Closes #$ISSUE_NUMBER" \
               $LABEL_FLAG
             gh pr merge --disable-auto "$PR_NUMBER" 2>/dev/null || true
             PR_URL="https://github.com/${{ github.repository }}/pull/$PR_NUMBER"
           else
             PR_URL=$(gh pr create \
-              --title "$(cat /tmp/issue-title.txt)" \
+              --title "$PR_TITLE" \
               --body "Closes #$ISSUE_NUMBER" \
               --base master \
               $LABEL_FLAG)
@@ -1196,6 +1268,7 @@ jobs:
 
             json=$(printf '%s' "$row" | base64 --decode)
             number=$(echo "$json" | jq -r '.number')
+            title=$(echo "$json" | jq -r '.title // ""')
             body=$(echo "$json" | jq -r '.body // ""')
             labels=$(echo "$json" | jq -r '[.labels[].name] | join(",")')
 
@@ -1207,8 +1280,9 @@ jobs:
               continue
             fi
 
-            # Opt-out humain : no-auto / migration ne partent jamais en dev auto.
-            if echo "$labels" | grep -qiE '(^|,)(no-auto|migration)(,|$)'; then
+            # Opt-out humain : no-auto / migration / needs-human ne partent jamais en dev auto.
+            if echo "$labels" | grep -qiE '(^|,)(no-auto|migration|needs-human|ci-needs-human)(,|$)' \
+              || printf '%s' "$title" | grep -qiE '^[[:space:]]*migration[[:space:]]*:'; then
               continue
             fi
 
@@ -1233,7 +1307,7 @@ jobs:
           fi
 
       - name: Signal pending docs PRs (merge manuel)
-        if: success()
+        if: success() && env.REAL_TRIGGER == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1269,7 +1343,7 @@ jobs:
             echo "ℹ No ISSUE_NUMBER resolved — nothing to release"
             exit 0
           fi
-          HAS_PR=$(gh pr list --state open --search "$ISSUE_NUMBER in:body" \
+          HAS_PR=$(gh pr list --state open --head "feat/auto-$ISSUE_NUMBER" \
             --json number --limit 1 --jq 'length' 2>/dev/null || echo 0)
           if [ "$HAS_PR" -gt 0 ]; then
             echo "✅ Issue #$ISSUE_NUMBER has an open PR — keeping claim (work in flight)"

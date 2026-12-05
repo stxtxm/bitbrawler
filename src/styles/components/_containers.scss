@@ -201,16 +201,22 @@
     }
 }
 
-// PWA: lock container height to prevent global scrolling
+// PWA: fill edge-to-edge without artificial outer trims; only lock scroll on single-screen views.
 body.pwa .container {
     margin: 0 auto;
-    height: calc(100vh - 30px);
-    height: calc(100dvh - 30px);
-    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
+    min-height: var(--app-h, 100dvh);
 
-    @include mobile {
-        height: calc(100vh - 16px);
-        height: calc(100dvh - 16px);
+    &.arena-container,
+    &.rankings-page {
+        height: 100vh;
+        height: 100dvh;
+        height: var(--app-h, 100dvh);
+        max-height: 100vh;
+        max-height: 100dvh;
+        max-height: var(--app-h, 100dvh);
+        overflow: hidden;
     }
 }
 

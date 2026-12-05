@@ -3,6 +3,7 @@ import { supabase, type CharacterRow } from '../config/supabase';
 import { Character, IncomingFightHistory, PendingFight } from '../types/Character';
 import { gainXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
+import { getCompanionXpMultiplier, mergeCompanionState } from '../utils/companionUtils';
 import { applyStatPoint, autoAllocateStatPoints, getHpForVitality, HP_PER_LEVEL, repairLuckOverflow, StatKey } from '../utils/statUtils';
 import { GAME_RULES } from '../config/gameRules';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -29,9 +30,13 @@ import {
   convertToSupabase,
   isMissingMonsterCounterColumn,
   isMissingDailyEssenceClaimColumn,
+  isMissingCompanionColumn,
+  isMissingLootboxColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
+  omitCompanion,
   SERVER_MERGE_SELECT_COLUMNS,
+  SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX,
   LEGACY_SERVER_MERGE_SELECT_COLUMNS,
 } from '../utils/supabaseUtils';
 import {
@@ -54,6 +59,8 @@ import {
   type ShopOffer,
   type ShopPurchase,
 } from '../utils/shopUtils';
+import { canPurchaseBoost, purchaseBoost } from '../utils/idleBoostUtils';
+import type { IdleBoostId } from '../config/idleBoostConfig';
 import { completeRecoveryQuest, getConsecutiveLosses, getSecondWindEssence, recordRecovery, startRecoveryQuest } from '../utils/comebackUtils';
 import { claimDailyLoginEssence } from '../utils/dailyEssenceUtils';
 import { getDailyResetKey } from '../utils/dailyReset';
@@ -110,6 +117,7 @@ interface GameContextType {
   upgradeItem: (itemId: string) => Promise<Character | null>;
   buyShopOffer: (index: number) => Promise<ShopPurchase | null>;
   rerollShopOffers: () => Promise<ShopOffer[] | null>;
+  purchaseIdleBoost: (boostId: IdleBoostId) => Promise<Character | null>;
   lastUnlockedMedal: MedalDef | null;
   clearMedalNotification: () => void;
   pityCount: number;
@@ -267,6 +275,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
     const mergedVoid = mergedProgresses.void_titan;
     const mergedAbyss = mergedProgresses.abyssal_monarch;
+    const serverLastLootRoll = typeof freshRow?.last_loot_roll === 'number' ? freshRow.last_loot_roll : 0;
+    const localLastLootRoll = local.lastLootRoll ?? 0;
+    const takeServerLootbox = serverLastLootRoll > localLastLootRoll;
     return normalizeCharacter({
       ...local,
       ...xpSource,
@@ -280,9 +291,21 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       statPoints: Math.max(local.statPoints ?? 0, freshRow?.stat_points ?? 0),
       monsterKills: mergeMonsterCounters(local.monsterKills, freshRow?.monster_kills),
       monsterEncounters: mergeMonsterCounters(local.monsterEncounters, freshRow?.monster_encounters),
+      companion: mergeCompanionState(local.companion, freshRow?.companion) ?? local.companion,
+      lastLootRoll: takeServerLootbox ? serverLastLootRoll : localLastLootRoll,
+      lootboxStreak: takeServerLootbox
+        ? (typeof freshRow?.lootbox_streak === 'number' ? freshRow.lootbox_streak : (local.lootboxStreak ?? 0))
+        : (local.lootboxStreak ?? 0),
       bossProgress: mergedVoid ?? (local as any).bossProgress ?? undefined,
       bossProgresses: Object.keys(mergedProgresses).length > 0 ? mergedProgresses : undefined,
       abyssalBossProgress: mergedAbyss ?? (local as any).abyssalBossProgress ?? undefined,
+      ...(() => {
+        const localCompanion = (local as any).companion
+        const serverCompanion = freshRow?.companion ?? undefined
+        if (localCompanion !== undefined) return { companion: localCompanion }
+        if (serverCompanion !== undefined) return { companion: serverCompanion }
+        return {}
+      })(),
     } as any)
   }, [])
 
@@ -293,9 +316,13 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       .eq('id', characterId)
       .single()
     const { data, error } = await query(SERVER_MERGE_SELECT_COLUMNS)
-    if (error && (error.code === '42703' || isMissingMonsterCounterColumn(error))) {
-      const legacy = await query(LEGACY_SERVER_MERGE_SELECT_COLUMNS)
-      return legacy.data
+    if (error && (error.code === '42703' || isMissingMonsterCounterColumn(error) || isMissingCompanionColumn(error) || isMissingLootboxColumn(error) || isMissingDailyEssenceClaimColumn(error))) {
+      const fallback = await query(SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX)
+      if (fallback.error && (fallback.error.code === '42703' || isMissingMonsterCounterColumn(fallback.error) || isMissingCompanionColumn(fallback.error) || isMissingDailyEssenceClaimColumn(fallback.error))) {
+        const legacy = await query(LEGACY_SERVER_MERGE_SELECT_COLUMNS)
+        return legacy.data
+      }
+      return fallback.data
     }
     return data
   }, [])
@@ -308,18 +335,18 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       .from('characters')
       .update(body)
       .eq('id', characterId)
-    const first = await write(payload)
-    if (isMissingMonsterCounterColumn(first.error)) {
-      const retry = await write(omitMonsterCounters(payload))
-      if (isMissingDailyEssenceClaimColumn(retry.error)) {
-        return write(omitDailyEssenceClaim(omitMonsterCounters(payload)))
-      }
-      return retry
+    let body: Partial<CharacterRow> = { ...payload }
+    for (let i = 0; i < 4; i++) {
+      const result = await write(body)
+      if (!result.error) return result
+      let next = body
+      if (isMissingMonsterCounterColumn(result.error)) next = omitMonsterCounters(next)
+      if (isMissingDailyEssenceClaimColumn(result.error)) next = omitDailyEssenceClaim(next)
+      if (isMissingCompanionColumn(result.error)) next = omitCompanion(next)
+      if (next === body) return result
+      body = next
     }
-    if (isMissingDailyEssenceClaimColumn(first.error)) {
-      return write(omitDailyEssenceClaim(payload))
-    }
-    return first
+    return write(body)
   }, [])
 
   const flushSyncToBackend = useCallback(async () => {
@@ -1178,6 +1205,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const updatedChar = normalizeCharacter({
           ...activeCharacter,
           ...data.updated,
+          companion: mergeCompanionState(activeCharacter.companion, data.updated.companion) ?? activeCharacter.companion ?? data.updated.companion,
           lastIdleCheck: toFiniteTimestamp(data.updated.lastIdleCheck)
             || toFiniteTimestamp(activeCharacter.lastIdleCheck)
             || Date.now(),
@@ -1346,7 +1374,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const opponent = hydratePendingOpponent(matchedPending.opponent!);
         const combatResult = simulateCombat(matchedChar, opponent);
         const won = combatResult.winner === 'attacker';
-        const xpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * getActiveWinXpMultiplier(matchedChar, won));
+        const activeXpMultiplier = getActiveWinXpMultiplier(matchedChar, won);
+        const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(matchedChar.companion);
+        const xpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
         await useFight(won, xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: matchedChar,
@@ -1359,7 +1389,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const opponent = hydratePendingOpponent(pending.opponent);
         const combatResult = simulateCombat(character, opponent);
         const won = combatResult.winner === 'attacker';
-        const xpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * getActiveWinXpMultiplier(character, won));
+        const activeXpMultiplier = getActiveWinXpMultiplier(character, won);
+        const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(character.companion);
+        const xpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
         await useFight(won, xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: character,
@@ -1391,14 +1423,16 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     // Re-fetch from server to get the actual last_loot_roll (cross-tab guard)
     let serverLastRoll: number | null = null;
+    let serverLootboxStreak: number | null = null;
     try {
       const { data, error } = await supabase
         .from('characters')
-        .select('last_loot_roll')
+        .select('last_loot_roll, lootbox_streak')
         .eq('id', char.id)
         .single();
-      if (!error && data && typeof data.last_loot_roll === 'number') {
-        serverLastRoll = data.last_loot_roll;
+      if (!error && data) {
+        if (typeof data.last_loot_roll === 'number') serverLastRoll = data.last_loot_roll;
+        if (typeof data.lootbox_streak === 'number') serverLootboxStreak = data.lootbox_streak;
       }
     } catch {
       // Server unavailable — fall through to use local value
@@ -1415,7 +1449,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       throw new Error('Inventory is full.');
     }
 
-    const currentStreak = char.lootboxStreak ?? 0;
+    const currentStreak = serverLootboxStreak ?? char.lootboxStreak ?? 0;
     const newStreak = computeNextStreak(effectiveLastRoll, currentStreak, now);
     const claimedMilestones = loadClaimedStreakMilestones(char.id);
     const newMilestones = getNewlyReachedMilestones(newStreak, claimedMilestones);
@@ -1878,6 +1912,46 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [activeCharacter, handleDbError, persistCharacter]);
 
+  const purchaseIdleBoostAction = useCallback(async (boostId: IdleBoostId): Promise<Character | null> => {
+    if (!activeCharacter?.id) return null;
+
+    await syncIdleBeforeAction();
+    const baseChar = charRef.current ?? activeCharacter;
+    const check = canPurchaseBoost(baseChar, boostId);
+    if (!check.ok) return null;
+
+    const updatedChar = purchaseBoost(baseChar, boostId);
+    if (updatedChar === baseChar) return null;
+
+    const normalized = normalizeCharacter(updatedChar);
+    try {
+      const { error } = await supabase
+        .from('characters')
+        .update({
+          essence: normalized.essence,
+          idle_boost_until: normalized.idleBoostUntil ?? null,
+          idle_boost_mult: normalized.idleBoostMult ?? 1,
+        })
+        .eq('id', baseChar.id!);
+      if (error) throw error;
+      persistCharacter(normalized);
+      trackEvent('purchase_idle_boost', {
+        boostId,
+        cost: (baseChar.essence ?? 0) - (normalized.essence ?? 0),
+        level: normalized.level,
+      });
+      pendingSyncCharRef.current = null;
+      if (syncToBackendTimeoutRef.current !== null) {
+        clearTimeout(syncToBackendTimeoutRef.current);
+        syncToBackendTimeoutRef.current = null;
+      }
+      return normalized;
+    } catch (error: unknown) {
+      handleDbError(error, 'idle-boost');
+      throw new Error('Connection error - boost not saved.');
+    }
+  }, [activeCharacter, handleDbError, persistCharacter]);
+
   // Auto-retry DB connection when user returns to the page after being in background.
   // Prevents the app getting stuck in offline mode after transient network blips.
   // Android restores network a beat AFTER unlock: the first retry (and any
@@ -1945,6 +2019,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     upgradeItem,
     buyShopOffer: buyShopOfferAction,
     rerollShopOffers: rerollShopOffersAction,
+    purchaseIdleBoost: purchaseIdleBoostAction,
     lastUnlockedMedal,
     clearMedalNotification,
     pityCount: lootboxPityCount,

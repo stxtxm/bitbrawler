@@ -8,6 +8,270 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.29.5',
+    date: '2026-12-05',
+    title: 'chore: Eclipse Gateway — mesure QA eclipse_unlocked_runs et fraîcheur sentinelle (PR #1639)',
+    changes: [
+      '✅ chore: Eclipse Gateway — mesure QA eclipse_unlocked_runs et fraîcheur sentinelle — livré automatiquement apres le merge de la PR #1639.',
+    ],
+  },
+  {
+    version: '5.29.4',
+    date: '2026-12-05',
+    title: 'fix(ci): implémenter les contrats workflow manquants (empty PR + PR_TITLE) (PR #1693)',
+    changes: [
+      '✅ fix(ci): implémenter les contrats workflow manquants (empty PR + PR_TITLE) — livré automatiquement apres le merge de la PR #1693.',
+    ],
+  },
+  {
+    version: '5.29.3',
+    date: '2026-12-05',
+    title: 'Migration: add col (PR #1638)',
+    changes: [
+      '✅ Migration: add col — livré automatiquement apres le merge de la PR #1638.',
+    ],
+  },
+  {
+    version: '5.29.2',
+    date: '2026-12-05',
+    title: 'Migration: add col (PR #1691)',
+    changes: [
+      '✅ Migration: add col — livré automatiquement apres le merge de la PR #1691.',
+    ],
+  },
+  {
+    version: '5.29.1',
+    date: '2026-12-05',
+    title: 'Migration: add col (PR #1688)',
+    changes: [
+      '✅ Migration: add col — livré automatiquement apres le merge de la PR #1688.',
+    ],
+  },
+  {
+    version: '5.29.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — hook feed et câblage UI (Phase 2) (PR #1661)',
+    changes: [
+      '✅ feat: Pixel Companion — hook feed et câblage UI (Phase 2) — livré automatiquement apres le merge de la PR #1661.',
+    ],
+  },
+  {
+    version: '5.28.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — montage du panneau dans les SETTINGS (PR #1651)',
+    changes: [
+      '✅ feat: Pixel Companion — montage du panneau dans les SETTINGS — livré automatiquement apres le merge de la PR #1651.',
+    ],
+  },
+  {
+    version: '5.27.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul (PR #1660)',
+    changes: [
+      '✅ feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul — livré automatiquement apres le merge de la PR #1660.',
+    ],
+  },
+  {
+    version: '5.26.0',
+    date: '2026-12-05',
+    title: 'feat: Idle Cap Ping - Add push_subscriptions table schema (PR #1649)',
+    changes: [
+      '✅ feat: Idle Cap Ping - Add push_subscriptions table schema — livré automatiquement apres le merge de la PR #1649.',
+    ],
+  },
+  {
+    version: '5.25.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur (PR #1656)',
+    changes: [
+      '✅ feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur — livré automatiquement apres le merge de la PR #1656.',
+    ],
+  },
+  {
+    version: '5.24.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — progression XP, passifs et journal (utils purs) (PR #1658)',
+    changes: [
+      '✅ feat: Pixel Companion — progression XP, passifs et journal (utils purs) — livré automatiquement apres le merge de la PR #1658.',
+    ],
+  },
+  {
+    version: '5.23.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Boutique — garde-fou rewarded ads (opt-in, cap 3/jour) (PR #1662)',
+    changes: [
+      '✅ feat: Pixel Boutique — garde-fou rewarded ads (opt-in, cap 3/jour) — livré automatiquement apres le merge de la PR #1662.',
+    ],
+  },
+  {
+    version: '5.22.17',
+    date: '2026-12-04',
+    title: 'Proposition: Pixel Rebirth — prestige reset qui convertit le mur lvl 30+ en nouveau départ accéléré (2e pendule long-terme) (PR #1624)',
+    changes: [
+      '✅ Proposition: Pixel Rebirth — prestige reset qui convertit le mur lvl 30+ en nouveau départ accéléré (2e pendule long-terme) — livré automatiquement apres le merge de la PR #1624.',
+    ],
+  },
+  {
+    version: '5.22.16',
+    date: '2026-12-04',
+    title: 'Proposition: Weekend Surge — événement hebdo qui réutilise la boucle arène (pendule core/event) (PR #1623)',
+    changes: [
+      '✅ Proposition: Weekend Surge — événement hebdo qui réutilise la boucle arène (pendule core/event) — livré automatiquement apres le merge de la PR #1623.',
+    ],
+  },
+  {
+    version: '5.22.15',
+    date: '2026-12-04',
+    title: 'Proposition: Daily Contracts — 3 quêtes quotidiennes cross-systèmes qui donnent une raison d’ouvrir aujourd’hui (sans punir l’absence) (PR #1607)',
+    changes: [
+      '✅ Proposition: Daily Contracts — 3 quêtes quotidiennes cross-systèmes qui donnent une raison d’ouvrir aujourd’hui (sans punir l’absence) — livré automatiquement apres le merge de la PR #1607.',
+    ],
+  },
+  {
+    version: '5.22.14',
+    date: '2026-12-04',
+    title: 'Proposition: Crew Raids — boss de clan 100% async qui rend le mur lvl 30+ tombable ensemble (hook social sans chat) (PR #1604)',
+    changes: [
+      '✅ Proposition: Crew Raids — boss de clan 100% async qui rend le mur lvl 30+ tombable ensemble (hook social sans chat) — livré automatiquement apres le merge de la PR #1604.',
+    ],
+  },
+  {
+    version: '5.22.13',
+    date: '2026-12-04',
+    title: 'Proposition: Balance Remote Config — tuner l\'équilibrage depuis Supabase sans redéployer (vélocité LiveOps) (PR #1600)',
+    changes: [
+      '✅ Proposition: Balance Remote Config — tuner l\'équilibrage depuis Supabase sans redéployer (vélocité LiveOps) — livré automatiquement apres le merge de la PR #1600.',
+    ],
+  },
+  {
+    version: '5.22.12',
+    date: '2026-12-04',
+    title: 'Proposition: Idle Cap Ping — boucle de retour offline qui ramène le joueur quand ses gains plafonnent (win-back sans spam) (PR #1563)',
+    changes: [
+      '✅ Proposition: Idle Cap Ping — boucle de retour offline qui ramène le joueur quand ses gains plafonnent (win-back sans spam) — livré automatiquement apres le merge de la PR #1563.',
+    ],
+  },
+  {
+    version: '5.22.11',
+    date: '2026-12-04',
+    title: 'Proposition: Pixel Companion — un familier qui grandit avec le joueur (2e pilier de rétention sans nouveau mode de combat) (PR #1551)',
+    changes: [
+      '✅ Proposition: Pixel Companion — un familier qui grandit avec le joueur (2e pilier de rétention sans nouveau mode de combat) — livré automatiquement apres le merge de la PR #1551.',
+    ],
+  },
+  {
+    version: '5.22.10',
+    date: '2026-12-04',
+    title: 'Proposition: Telegram Mini App — packager Bitbrawler en TMA (funnel acquisition, auth réel = D1/D7 fiables, zéro P2W) (PR #1526)',
+    changes: [
+      '✅ Proposition: Telegram Mini App — packager Bitbrawler en TMA (funnel acquisition, auth réel = D1/D7 fiables, zéro P2W) — livré automatiquement apres le merge de la PR #1526.',
+    ],
+  },
+  {
+    version: '5.22.9',
+    date: '2026-12-04',
+    title: 'Proposition: Junkyard Ascension — paliers de difficulté opt-in (1-10) pour l\'endgame lvl 30+ (statut cosmétique capé, zéro P2W) (PR #1525)',
+    changes: [
+      '✅ Proposition: Junkyard Ascension — paliers de difficulté opt-in (1-10) pour l\'endgame lvl 30+ (statut cosmétique capé, zéro P2W) — livré automatiquement apres le merge de la PR #1525.',
+    ],
+  },
+  {
+    version: '5.22.8',
+    date: '2026-12-04',
+    title: 'Proposition: First Session Guarantee — training bot, niveau 2 garanti, premier lootbox uncommon et carte « DEMAIN » (D1, sans nouveau système) (PR #1521)',
+    changes: [
+      '✅ Proposition: First Session Guarantee — training bot, niveau 2 garanti, premier lootbox uncommon et carte « DEMAIN » (D1, sans nouveau système) — livré automatiquement apres le merge de la PR #1521.',
+    ],
+  },
+  {
+    version: '5.22.7',
+    date: '2026-12-04',
+    title: 'Proposition: Codex Field Ops — réactiver le PvE monstre lvl 5-29 comme source vivante du bestiaire (sans nouveau mode) (PR #1513)',
+    changes: [
+      '✅ Proposition: Codex Field Ops — réactiver le PvE monstre lvl 5-29 comme source vivante du bestiaire (sans nouveau mode) — livré automatiquement apres le merge de la PR #1513.',
+    ],
+  },
+  {
+    version: '5.22.6',
+    date: '2026-12-04',
+    title: 'Proposition: Combat Essence Faucet — une seule source pour les deux symptômes (shop injoignable #1301, idle sans économie #1264) (PR #1512)',
+    changes: [
+      '✅ Proposition: Combat Essence Faucet — une seule source pour les deux symptômes (shop injoignable #1301, idle sans économie #1264) — livré automatiquement apres le merge de la PR #1512.',
+    ],
+  },
+  {
+    version: '5.22.5',
+    date: '2026-12-04',
+    title: 'Proposition: Session Wrap — clôturer les 5 combats par un écran de fin utile (reset visible + prochain objectif), sans récompense ni nouveau système (PR #1511)',
+    changes: [
+      '✅ Proposition: Session Wrap — clôturer les 5 combats par un écran de fin utile (reset visible + prochain objectif), sans récompense ni nouveau système — livré automatiquement apres le merge de la PR #1511.',
+    ],
+  },
+  {
+    version: '5.22.4',
+    date: '2026-12-04',
+    title: 'Proposition: Eclipse Gateway — débloquer le 5e biome au lvl 60 via un boss sentinelle (le biome est codé mais unlockAt: () => false) (PR #1509)',
+    changes: [
+      '✅ Proposition: Eclipse Gateway — débloquer le 5e biome au lvl 60 via un boss sentinelle (le biome est codé mais unlockAt: () => false) — livré automatiquement apres le merge de la PR #1509.',
+    ],
+  },
+  {
+    version: '5.22.3',
+    date: '2026-12-04',
+    title: 'Proposition: Boss Phasing — quotient le raid boss en segments lisibles avec tells visuels (profondeur tactique, pas nerfs) (PR #1505)',
+    changes: [
+      '✅ Proposition: Boss Phasing — quotient le raid boss en segments lisibles avec tells visuels (profondeur tactique, pas nerfs) — livré automatiquement apres le merge de la PR #1505.',
+    ],
+  },
+  {
+    version: '5.22.2',
+    date: '2026-12-04',
+    title: 'Proposition: QA Combat Fleet — 3 combattants persistants (FRESH/MID/END) pour tripler les combats réels sans toucher au quota joueur (PR #1487)',
+    changes: [
+      '✅ Proposition: QA Combat Fleet — 3 combattants persistants (FRESH/MID/END) pour tripler les combats réels sans toucher au quota joueur — livré automatiquement apres le merge de la PR #1487.',
+    ],
+  },
+  {
+    version: '5.22.1',
+    date: '2026-12-04',
+    title: 'Proposition: Epic Offer Ladder — 391 offres épiques affichées, 0 achetées (l\'offre-phare du shop est structurellement hors de portée) (PR #1461)',
+    changes: [
+      '✅ Proposition: Epic Offer Ladder — 391 offres épiques affichées, 0 achetées (l\'offre-phare du shop est structurellement hors de portée) — livré automatiquement apres le merge de la PR #1461.',
+    ],
+  },
+  {
+    version: '5.22.0',
+    date: '2026-12-04',
+    title: 'feat: Comeback Visibility — badge SECOND WIND + carte QUÊTE DE RETOUR + badge profil (PR #1625)',
+    changes: [
+      '✅ feat: Comeback Visibility — badge SECOND WIND + carte QUÊTE DE RETOUR + badge profil — livré automatiquement apres le merge de la PR #1625.',
+    ],
+  },
+  {
+    version: '5.21.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Companion — panneau props-only (sprite, niveau, badge, journal, sélection) (PR #1652)',
+    changes: [
+      '✅ feat: Pixel Companion — panneau props-only (sprite, niveau, badge, journal, sélection) — livré automatiquement apres le merge de la PR #1652.',
+    ],
+  },
+  {
+    version: '5.20.0',
+    date: '2026-12-04',
+    title: 'feat: Combat Essence Faucet — constantes et helpers purs de calcul (#1318) (PR #1637)',
+    changes: [
+      '✅ feat: Combat Essence Faucet — constantes et helpers purs de calcul (#1318) — livré automatiquement apres le merge de la PR #1637.',
+    ],
+  },
+  {
+    version: '5.19.0',
+    date: '2026-12-04',
+    title: 'feat: Pixel Companion — feed/évolution avec pity et sink essence (utils) (PR #1650)',
+    changes: [
+      '✅ feat: Pixel Companion — feed/évolution avec pity et sink essence (utils) — livré automatiquement apres le merge de la PR #1650.',
+    ],
+  },
+  {
     version: '5.18.0',
     date: '2026-12-02',
     title: 'feat(ui): PWA bord à bord, bottom-sheets, finition sprites, overlay d\'équipement (PR #1452)',
