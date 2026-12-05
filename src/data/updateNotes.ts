@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.26.0',
+    date: '2026-12-05',
+    title: 'feat: Idle Cap Ping - Add push_subscriptions table schema (PR #1649)',
+    changes: [
+      '✅ feat: Idle Cap Ping - Add push_subscriptions table schema — livré automatiquement apres le merge de la PR #1649.',
+    ],
+  },
+  {
     version: '5.25.0',
     date: '2026-12-05',
     title: 'feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur (PR #1656)',
