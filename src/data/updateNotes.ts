@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.29.4',
+    date: '2026-12-05',
+    title: 'fix(ci): implémenter les contrats workflow manquants (empty PR + PR_TITLE) (PR #1693)',
+    changes: [
+      '✅ fix(ci): implémenter les contrats workflow manquants (empty PR + PR_TITLE) — livré automatiquement apres le merge de la PR #1693.',
+    ],
+  },
+  {
     version: '5.29.3',
     date: '2026-12-05',
     title: 'Migration: add col (PR #1638)',
