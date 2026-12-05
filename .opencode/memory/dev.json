@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T22:34:18Z",
+  "last_session": "2026-12-05T23:00:08Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1374: QA runs carry 1 fight (5 daily fights over 8 runs/day), so a per-run >=3-fights gate never produced a sample. Fix: aggregate consecutive runs of the same character into sessions of >=3 fights and measure first-initial -> last-final level, which also captures idle level-ups between runs. Keep one unit (session) for the <1 / >5 thresholds to avoid the #1372 false positive.",
-      "issue": "#1374",
-      "date": "2026-11-15"
-    },
     {
       "lesson": "QA progression (#1374): le bot joue 1 combat/run car MAX_DAILY_FIGHTS=5 est réparti sur la journée — passer fightsPerRun à 5 assèche les runs suivants (no_start/exhausted) et casse freshness/win-rate. Solution retenue: normaliser la progression par combat puis l'exprimer par session de 5 combats (levels/fight * SESSION_FIGHTS), ce qui rend 1-fight et 5-fight runs comparables sans retirer le gate #1372.",
       "issue": "#1374",
@@ -188,6 +183,11 @@
     {
       "lesson": "Boss phase patterns (#1494): chaque attaque de boss repart à bossHp = bossMaxHp (resolveBossAttack reset), donc les phases 1→2→3 se produisent DANS un seul combat simulé par CombatView. Les patterns doivent vivre dans simulateCombat (option bossPatterns), pas dans useArenaCombat au moment du fight. bossPatterns.ts = table de phases pure + sélection pondérée + régénération one-shot.",
       "issue": "#1494",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Issue #1582: le seuil ReturnRitual est >= 1h pile (RETURN_RITUAL.MIN_ABSENCE_MS) — tout test du legacy popup WELCOME BACK avec timeAway=3600000 doit passer a 1800000 (30 min), sinon la modale remplace le popup. Une seule surface de retour: calculer ritualSummary via shouldShowReturnRitual puis exclure le popup avec !ritualSummary. Le claim passe uniquement par onClearOfflineGains; le nettoyage FX est deja assure par le unmount de ReturnRitualModal (ParticleSystem.destroy + cancelAnimationFrame).",
+      "issue": "#1582",
       "date": "2026-12-05"
     }
   ]
