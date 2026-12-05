@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.29.1',
+    date: '2026-12-05',
+    title: 'Migration: add col (PR #1688)',
+    changes: [
+      '✅ Migration: add col — livré automatiquement apres le merge de la PR #1688.',
+    ],
+  },
+  {
     version: '5.29.0',
     date: '2026-12-05',
     title: 'feat: Pixel Companion — hook feed et câblage UI (Phase 2) (PR #1661)',
