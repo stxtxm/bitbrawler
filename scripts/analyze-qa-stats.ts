@@ -189,6 +189,13 @@ export interface RunRecord {
   final_essence?: number | null
   lootbox_equipment?: Array<{ slot: string; name: string; rarity?: string }> | null
   lootbox_streak?: number | null
+  ui_feature_checks?: {
+    biome_ui?: {
+      visible?: boolean
+      options?: Array<{ name?: string; locked?: boolean; selected?: boolean; mult?: string }>
+    } | null
+  } | null
+  bossProgresses?: Record<string, { totalKills?: number | null } | null> | null
   pve_data?: {
     fights: number
     wins: number
@@ -227,6 +234,7 @@ export interface RunRecord {
     budget_limited?: boolean | null
     budget_blocked_price?: number | null
   }
+  comeback?: ComebackRunData | null
   errors: string[]
   load_times_ms?: Record<string, number>
 }
@@ -270,6 +278,10 @@ interface PveAnalysis {
   boss_avg_hp_left: number | null         // average boss HP remaining after boss fights (pool progress)
   boss_last_fight_at: string | null       // most recent run date carrying a boss fight
   boss_data_stale: boolean                // true when boss metrics are older than BOSS_DATA_STALE_DAYS (#1323)
+  eclipse_unlocked_runs: number
+  eclipse_warden_kills: number
+  eclipse_last_kill_at: string | null
+  eclipse_data_stale: boolean
 }
 
 interface EquipmentAnalysis {
@@ -424,6 +436,21 @@ interface ShopRealAnalysis extends ShopFunnel {
   price_points: ShopPricePointCell[]
   /** #1300 : funnel imbriqué, en plus des champs aplatis ci-dessus. */
   funnel: ShopFunnel
+}
+
+interface ComebackRunData {
+  second_wind_essence: number | null
+  recovery_quest_active: boolean | null
+  recovery_claimed: boolean | null
+}
+
+interface ComebackAnalysis {
+  runs_with_data: number
+  runs_with_defeats: number
+  avg_second_wind_per_defeat: number | null
+  quest_trigger_rate: number | null
+  quest_claim_rate: number | null
+  avg_essence_gained_per_run: number | null
 }
 
 interface IdleAnalysis {
@@ -585,6 +612,7 @@ export interface AnalysisReport {
     simulated: ShopSimulatedAnalysis | null
     real: ShopRealAnalysis | null
   }
+  comeback_analysis: ComebackAnalysis
   lootbox: {
     runs_with_lootbox: number
     lootboxes_opened: number
@@ -635,6 +663,78 @@ function computeXpTypeBreakdown(fights: FightRecord[]): XpTypeBreakdown {
     ratio: Math.round(ratio * 100) / 100,
     n_win: winXp.length,
     n_loss: lossXp.length,
+  }
+}
+
+function computeComebackAnalysis(runs: RunRecord[]): ComebackAnalysis {
+  const recentRuns = runs.slice(-RECENT_WINDOW_RUNS)
+  const runsWithData = recentRuns.filter(r => {
+    const c = r.comeback
+    if (!c || typeof c !== 'object') return false
+    return (
+      typeof c.second_wind_essence === 'number' ||
+      typeof c.recovery_quest_active === 'boolean' ||
+      typeof c.recovery_claimed === 'boolean'
+    )
+  })
+
+  if (runsWithData.length === 0) {
+    return {
+      runs_with_data: 0,
+      runs_with_defeats: 0,
+      avg_second_wind_per_defeat: null,
+      quest_trigger_rate: null,
+      quest_claim_rate: null,
+      avg_essence_gained_per_run: null,
+    }
+  }
+
+  let secondWindSum = 0
+  let secondWindSamples = 0
+  let questTriggered = 0
+  let questClaimed = 0
+  let questClaimKnown = 0
+  let essenceGainSum = 0
+  let essenceGainSamples = 0
+
+  for (const r of runsWithData) {
+    const c = r.comeback
+    if (c && typeof c.second_wind_essence === 'number' && Number.isFinite(c.second_wind_essence)) {
+      secondWindSum += c.second_wind_essence
+      secondWindSamples++
+    }
+
+    if (c && c.recovery_quest_active === true) questTriggered++
+    if (c && typeof c.recovery_claimed === 'boolean') {
+      questClaimKnown++
+      if (c.recovery_claimed) questClaimed++
+    }
+
+    const initial = typeof r.initial_essence === 'number' ? r.initial_essence : null
+    const final = typeof r.final_essence === 'number' ? r.final_essence : null
+    if (initial !== null && final !== null) {
+      essenceGainSum += final - initial
+      essenceGainSamples++
+    }
+  }
+
+  const enoughData = runsWithData.length >= 3
+
+  return {
+    runs_with_data: runsWithData.length,
+    runs_with_defeats: runsWithData.filter(r => (r.fights ?? []).some(f => f.result === 'defeat')).length,
+    avg_second_wind_per_defeat: enoughData && secondWindSamples > 0
+      ? Math.round((secondWindSum / secondWindSamples) * 100) / 100
+      : null,
+    quest_trigger_rate: enoughData
+      ? Math.round((questTriggered / runsWithData.length) * 1000) / 1000
+      : null,
+    quest_claim_rate: enoughData && questClaimKnown > 0
+      ? Math.round((questClaimed / questClaimKnown) * 1000) / 1000
+      : null,
+    avg_essence_gained_per_run: enoughData && essenceGainSamples > 0
+      ? Math.round((essenceGainSum / essenceGainSamples) * 100) / 100
+      : null,
   }
 }
 
@@ -1098,7 +1198,7 @@ function resolveStreakCohort(r: RunRecord): StreakCohort {
 
 function computeStreakStats(runs: RunRecord[]): StreakStats | null {
   const STREAK_MIN = 0
-  const STREAK_MAX = 100
+  const STREAK_MAX = 365
   const isValidStreak = (v: number) => v >= STREAK_MIN && v <= STREAK_MAX
 
   const runsWithInitStreak = runs.filter((r): r is RunRecord & { initial_streak: number } => typeof r.initial_streak === 'number')
@@ -1662,8 +1762,8 @@ export function isBalanceRun(r: RunRecord): boolean {
   return isRunDataComplete(r) && characterBuildValid(r) !== false
 }
 
-export function analyze(stats: RunRecord[]): AnalysisReport {
-  const now = new Date().toISOString()
+export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()): AnalysisReport {
+  const now = typeof nowInput === 'string' ? nowInput : nowInput.toISOString()
   const data_freshness = computeDataFreshness(stats)
 
   // Categorize runs. Empty runs (0 fight, 0 error — silent skipped attempts,
@@ -1710,6 +1810,12 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
   const isBossFight = (f: FightRecord): boolean =>
     f.fight_type === 'boss' ||
     (typeof f.monster_name === 'string' && f.monster_name.trim() === 'VOID TITAN')
+
+  const ECLIPSE_WARDEN_MONSTER_NAMES = new Set(['ECLIPSE WARDEN', 'ECLIPSE_WARDEN'])
+  const isEclipseWardenFight = (f: FightRecord): boolean =>
+    f.fight_type === 'boss' &&
+    typeof f.monster_name === 'string' &&
+    ECLIPSE_WARDEN_MONSTER_NAMES.has(f.monster_name.trim().toUpperCase())
 
   // XP analysis
   const fightsWithXp = allFights.filter((f): f is FightRecord & { xp: number } => f.xp !== null)
@@ -2047,9 +2153,30 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
     .filter(r => (r.fights ?? []).some(isBossFight))
     .map(r => r.date)
   const bossFreshness = computeBossDataFreshness(bossFightRunDates, new Date(now))
+  const eclipseKillRunDates = validRuns
+    .filter(r => (r.fights ?? []).some(f => isEclipseWardenFight(f) && f.result === 'victory'))
+    .map(r => r.date)
+  const eclipseWardenKills = validRuns.reduce(
+    (sum, r) => sum + (r.fights ?? []).filter(f => isEclipseWardenFight(f) && f.result === 'victory').length,
+    0,
+  )
+  const eclipseFreshness = computeBossDataFreshness(eclipseKillRunDates, new Date(now))
+  const eclipseUnlockedRuns = validRuns.filter(r => {
+    const totalKills = r.bossProgresses?.eclipse_warden?.totalKills
+    if (typeof totalKills === 'number' && Number.isFinite(totalKills) && totalKills > 0) return true
+    return r.ui_feature_checks?.biome_ui?.options?.some(
+      option => option.name?.trim().toLowerCase() === 'eclipse' && option.locked === false,
+    ) ?? false
+  }).length
   let pveAnalysis: PveAnalysis | null = null
 
-  if (pveFights.length > 0 || bossFights.length > 0 || pveShiftedRuns.length > 0) {
+  if (
+    pveFights.length > 0
+    || bossFights.length > 0
+    || pveShiftedRuns.length > 0
+    || eclipseUnlockedRuns > 0
+    || eclipseWardenKills > 0
+  ) {
     const pveWins = pveFights.filter(f => f.result === 'victory')
     const pveXp = pveFights.filter((f): f is FightRecord => f.xp !== null)
     const monsters: Record<string, number> = {}
@@ -2120,6 +2247,10 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
         : null,
       boss_last_fight_at: bossFreshness.boss_last_fight_at,
       boss_data_stale: bossFreshness.boss_data_stale,
+      eclipse_unlocked_runs: eclipseUnlockedRuns,
+      eclipse_warden_kills: eclipseWardenKills,
+      eclipse_last_kill_at: eclipseFreshness.boss_last_fight_at,
+      eclipse_data_stale: eclipseFreshness.boss_data_stale,
     }
 
     const bossStaleIssue = buildBossDataStaleIssue(
@@ -2193,9 +2324,13 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
   const runsExcludedByReplacement = validRuns.filter(r => hasAnyStreakData(r) && isCharacterReplacedRun(r)).length
   const streakRuns = validRuns.filter(r => !isCharacterReplacedRun(r))
 
-  const isValidStreak = (v: number) => v >= 0 && v <= 100
+  const isValidStreak = (v: number) => v >= 0 && v <= 365
   const runsWithFinalStreak = streakRuns.filter((r): r is RunRecord & { final_streak: number } => typeof r.final_streak === 'number')
-  const streakOutliersHard = runsWithFinalStreak.filter(r => !isValidStreak(r.final_streak))
+  const runsWithInitStreak = streakRuns.filter((r): r is RunRecord & { initial_streak: number } => typeof r.initial_streak === 'number')
+  const streakOutliersHard = [
+    ...runsWithFinalStreak.filter(r => !isValidStreak(r.final_streak)),
+    ...runsWithInitStreak.filter(r => !isValidStreak(r.initial_streak)),
+  ]
   const filteredFinalHard = runsWithFinalStreak.filter(r => isValidStreak(r.final_streak))
   const streakSigmaOutliers: RunRecord[] = []
   if (filteredFinalHard.length >= 30) {
@@ -2209,7 +2344,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
       }
     }
   }
-  const streakOutliers = [...streakOutliersHard, ...streakSigmaOutliers]
+  const streakOutliers = [...streakOutliersHard, ...streakSigmaOutliers].filter((r, i, arr) => arr.indexOf(r) === i)
 
   const globalStreakStats = computeStreakStats(streakRuns)
   const cohortGroups = new Map<StreakCohort, RunRecord[]>()
@@ -2375,6 +2510,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
 
   // --- Shop Real Purchases (#1229) ---
   const shopReal = computeShopRealAnalysis(stats)
+  const comebackAnalysis = computeComebackAnalysis(stats)
   const fleet = computeFleetAnalysis(stats)
   const recentFleetRuns = stats
     .slice(-RECENT_WINDOW_RUNS)
@@ -2731,6 +2867,7 @@ export function analyze(stats: RunRecord[]): AnalysisReport {
       simulated: shopSimulated,
       real: shopReal,
     },
+    comeback_analysis: comebackAnalysis,
     lootbox: {
       runs_with_lootbox: runsWithLootbox.length,
       lootboxes_opened: lootboxOpened.length,
@@ -2867,6 +3004,18 @@ function printReport(report: AnalysisReport): void {
         console.log(`  Boss last fight: ${report.pve_analysis.boss_last_fight_at.slice(0, 10)}${staleLabel}`)
       }
     }
+    if (
+      report.pve_analysis.eclipse_unlocked_runs > 0
+      || report.pve_analysis.eclipse_warden_kills > 0
+      || report.pve_analysis.eclipse_last_kill_at !== null
+    ) {
+      console.log(`  Eclipse unlocks: ${report.pve_analysis.eclipse_unlocked_runs} run(s)`)
+      console.log(`  Eclipse kills:   ${report.pve_analysis.eclipse_warden_kills}`)
+      if (report.pve_analysis.eclipse_last_kill_at !== null) {
+        const staleLabel = report.pve_analysis.eclipse_data_stale ? ` ${red}STALE${reset}` : ''
+        console.log(`  Eclipse last:    ${report.pve_analysis.eclipse_last_kill_at.slice(0, 10)}${staleLabel}`)
+      }
+    }
     console.log(`  XP/fight:       ${report.pve_analysis.avg_xp_per_fight.toFixed(0)}`)
     console.log(`  Avg duration:   ${fmtSec(report.pve_analysis.avg_duration_ms)}`)
     if (report.pve_analysis.avg_xp_before_modifier !== null) {
@@ -2974,6 +3123,16 @@ function printReport(report: AnalysisReport): void {
     }
     console.log('')
   }
+
+  console.log(`  ── ${bold}Comeback${reset} ──`)
+  const c = report.comeback_analysis
+  console.log(`  Runs with data: ${c.runs_with_data}`)
+  console.log(`  Runs w/ defeats:${c.runs_with_defeats}`)
+  console.log(`  Second wind/def:${c.avg_second_wind_per_defeat !== null ? c.avg_second_wind_per_defeat.toFixed(2) : 'n/a'}`)
+  console.log(`  Quest trigger:  ${c.quest_trigger_rate !== null ? fmtPct(c.quest_trigger_rate) : 'n/a'}`)
+  console.log(`  Quest claim:    ${c.quest_claim_rate !== null ? fmtPct(c.quest_claim_rate) : 'n/a'}`)
+  console.log(`  Avg essence/run:${c.avg_essence_gained_per_run !== null ? formatEssenceDelta(c.avg_essence_gained_per_run) : 'n/a'}`)
+  console.log('')
 
   if (report.idle_analysis) {
     console.log(`  ── ${bold}Idle Combat${reset} ──`)

@@ -43,6 +43,27 @@ describe('Weekend Active Burst 72h', () => {
   })
 
   describe('getMaxDailyFights', () => {
+    it('returns 6 during burst before midday', () => {
+      const burstDate = new Date('2026-09-12T09:00:00Z')
+      expect(getMaxDailyFights(burstDate)).toBe(6)
+    })
+    it('returns 8 during burst after midday', () => {
+      const burstDate = new Date('2026-09-12T10:00:00Z')
+      expect(getMaxDailyFights(burstDate)).toBe(8)
+    })
+    it('returns 5 outside burst before midday', () => {
+      const normal = new Date('2026-09-14T09:00:00Z')
+      expect(getMaxDailyFights(normal)).toBe(5)
+    })
+    it('returns 7 outside burst after midday', () => {
+      const normal = new Date('2026-09-14T10:00:00Z')
+      expect(getMaxDailyFights(normal)).toBe(7)
+    })
+    it('equals GAME_RULES +1 during burst before midday', () => {
+      const burst = new Date('2026-09-12T09:00:00Z')
+      expect(getMaxDailyFights(burst)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + 1)
+    })
+
     it('returns 6 during burst before midday refill', () => {
       const burstDate = new Date('2026-09-12T09:00:00Z')
       expect(getMaxDailyFights(burstDate)).toBe(6)
@@ -158,17 +179,32 @@ describe('Weekend Active Burst 72h', () => {
   })
 
   describe('getEffectiveFightsLeft (single source of truth for burst bonus)', () => {
-    const burstDay = new Date('2026-09-12T09:00:00Z')
-    const normalDay = new Date('2026-09-14T09:00:00Z')
+    const burstDayAfterMidday = new Date('2026-09-12T10:00:00Z')
+    const normalDayAfterMidday = new Date('2026-09-14T10:00:00Z')
+    const burstDayBeforeMidday = new Date('2026-09-12T09:00:00Z')
+    const normalDayBeforeMidday = new Date('2026-09-14T09:00:00Z')
+    const burstDay = burstDayBeforeMidday
+    const normalDay = normalDayBeforeMidday
     const burstAfterNoon = new Date('2026-09-12T12:00:00Z')
     const normalAfterNoon = new Date('2026-09-14T12:00:00Z')
 
-    it('grants 1 fight at 0 energy when burst bonus is available', () => {
-      expect(isBurstActive(burstDay)).toBe(true)
-      expect(getEffectiveFightsLeft(0, burstDay)).toBe(1)
+    it('grants 1 fight at 0 energy when burst bonus is available before midday', () => {
+      expect(isBurstActive(burstDayBeforeMidday)).toBe(true)
+      expect(getEffectiveFightsLeft(0, burstDayBeforeMidday)).toBe(1)
     })
 
-    it('grants 0 once the burst bonus is consumed', () => {
+    it('grants 3 fights at 0 energy when burst and midday refill are available after midday', () => {
+      expect(isBurstActive(burstDayAfterMidday)).toBe(true)
+      expect(getEffectiveFightsLeft(0, burstDayAfterMidday)).toBe(3)
+    })
+
+    it('grants 2 once the burst bonus is consumed after midday', () => {
+      markBurstBonusUsed(burstDayAfterMidday)
+      expect(getEffectiveFightsLeft(0, burstDayAfterMidday)).toBe(2)
+      clearBurstBonusUsed(burstDayAfterMidday)
+    })
+
+    it('grants 0 once the burst bonus is consumed before midday', () => {
       markBurstBonusUsed(burstDay)
       expect(getEffectiveFightsLeft(0, burstDay)).toBe(0)
       clearBurstBonusUsed(burstDay)
@@ -179,18 +215,37 @@ describe('Weekend Active Burst 72h', () => {
       expect(getEffectiveFightsLeft(0, normalDay)).toBe(0)
     })
 
-    it('tops positive energy by 1 while the bonus is unused (UI display rule)', () => {
-      expect(getEffectiveFightsLeft(2, burstDay)).toBe(3)
-      expect(getEffectiveFightsLeft(2, normalDay)).toBe(2)
+    it('grants 2 outside the burst window after midday', () => {
+      expect(isBurstActive(normalDayAfterMidday)).toBe(false)
+      expect(getEffectiveFightsLeft(0, normalDayAfterMidday)).toBe(2)
+    })
+
+    it('grants 0 outside the burst window before midday', () => {
+      expect(isBurstActive(normalDayBeforeMidday)).toBe(false)
+      expect(getEffectiveFightsLeft(0, normalDayBeforeMidday)).toBe(0)
+    })
+
+    it('tops positive energy by 1 while the burst bonus is unused before midday', () => {
+      expect(getEffectiveFightsLeft(2, burstDayBeforeMidday)).toBe(3)
+      expect(getEffectiveFightsLeft(2, normalDayBeforeMidday)).toBe(2)
       markBurstBonusUsed(burstDay)
       expect(getEffectiveFightsLeft(2, burstDay)).toBe(2)
       clearBurstBonusUsed(burstDay)
     })
 
+    it('tops positive energy by 3 while burst and midday refill are unused after midday', () => {
+      expect(getEffectiveFightsLeft(2, burstDayAfterMidday)).toBe(5)
+      expect(getEffectiveFightsLeft(2, normalDayAfterMidday)).toBe(4)
+      markBurstBonusUsed(burstDayAfterMidday)
+      expect(getEffectiveFightsLeft(2, burstDayAfterMidday)).toBe(4)
+      clearBurstBonusUsed(burstDayAfterMidday)
+    })
+
     it('treats undefined/null energy as 0', () => {
-      expect(getEffectiveFightsLeft(undefined, burstDay)).toBe(1)
-      expect(getEffectiveFightsLeft(undefined, normalDay)).toBe(0)
-      expect(getEffectiveFightsLeft(null, burstDay)).toBe(1)
+      expect(getEffectiveFightsLeft(undefined, burstDayBeforeMidday)).toBe(1)
+      expect(getEffectiveFightsLeft(undefined, normalDayBeforeMidday)).toBe(0)
+      expect(getEffectiveFightsLeft(undefined, burstDayAfterMidday)).toBe(3)
+      expect(getEffectiveFightsLeft(null, burstDayAfterMidday)).toBe(3)
     })
 
     it('defaults to the current date when omitted', () => {
@@ -217,7 +272,7 @@ describe('Weekend Active Burst 72h', () => {
 
     it('matchmaking guard accepts the burst bonus at 0 energy via the shared helper', () => {
       const src = readFileSync(resolve('src/context/GameContext.tsx'), 'utf8')
-      expect(src).toMatch(/getEffectiveFightsLeft\(activeCharacter\.fightsLeft\) <= 0/)
+      expect(src).toMatch(/getEffectiveFightsLeft\(baseFightsLeft\) <= 0/)
     })
   })
 })

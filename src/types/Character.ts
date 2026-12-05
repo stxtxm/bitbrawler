@@ -51,6 +51,7 @@ export interface PendingFight {
   startedAt: number;
   opponent?: PendingFightOpponent;
   matchType?: 'balanced' | 'similar' | 'pve' | 'boss';
+  bonusFight?: 'burst' | 'midday';
 }
 
 import { ItemRarity, PixelItemAsset } from './Item';
@@ -180,6 +181,11 @@ export interface Character {
   lastDailyEssenceClaim?: string | null;
   // Ascension opt-in level (0-10), unlocked at level 30+
   ascensionLevel?: number;
+
+  // Idle investment boost (optional, local-first until migration)
+  idleBoostUntil?: string;
+  idleBoostMult?: number;
+  idleBoostId?: 'surge' | 'overdrive';
 
   // Medal / Achievement system
   medalProgress?: Record<string, { completed: boolean; progress: number; unlockedAt?: number }>;

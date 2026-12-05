@@ -998,6 +998,136 @@ async function parseLevelUpFx(page) {
   }
 }
 
+async function captureComebackState(page) {
+  const result = {
+    second_wind_essence: null,
+    recovery_quest_active: null,
+    recovery_claimed: null,
+  }
+
+  try {
+    const observed = await page.evaluate(() => {
+      const readJson = (key) => {
+        try {
+          const raw = localStorage.getItem(key)
+          return raw ? JSON.parse(raw) : null
+        } catch {
+          return null
+        }
+      }
+
+      let activeChar = readJson('bitbrawler_active_char')
+      if (!activeChar || typeof activeChar !== 'object') {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i)
+          if (!key || !key.startsWith('bitbrawler_active_char')) continue
+          const value = readJson(key)
+          if (value && typeof value === 'object' && (Array.isArray(value.fightHistory) || value.id || value.seed)) {
+            activeChar = value
+            break
+          }
+        }
+      }
+
+      const charId = activeChar && typeof activeChar === 'object'
+        ? (activeChar.id ?? activeChar.seed ?? null)
+        : null
+
+      let quest = null
+      let atlasRaw = null
+      if (typeof charId === 'string' && charId.length > 0) {
+        quest = readJson(`recovery_quest_${charId}`)
+        atlasRaw = localStorage.getItem(`comeback_atlas_${charId}`)
+      }
+
+      if (!quest || !atlasRaw) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i)
+          if (!key) continue
+          if (!quest && key.startsWith('recovery_quest_')) {
+            quest = readJson(key)
+          }
+          if (atlasRaw === null && key.startsWith('comeback_atlas_')) {
+            atlasRaw = localStorage.getItem(key)
+          }
+        }
+      }
+
+      const fightHistory = Array.isArray(activeChar?.fightHistory) ? activeChar.fightHistory : null
+      const defeatEssence = []
+      if (fightHistory) {
+        for (const entry of fightHistory) {
+          if (!entry || entry.won !== false) continue
+          const value = entry.essenceGained
+          if (typeof value === 'number' && Number.isFinite(value)) {
+            defeatEssence.push(value)
+          }
+        }
+      }
+
+      const badge = document.querySelector('.comeback-second-wind, [data-testid="comeback-second-wind"]')
+      const questCard = document.querySelector('.comeback-recovery-quest, [data-testid="comeback-recovery-quest"]')
+      const claimedBadge = document.querySelector('.comeback-claimed, [data-testid="comeback-claimed"]')
+
+      return {
+        charId: typeof charId === 'string' ? charId : null,
+        quest,
+        atlasRaw: typeof atlasRaw === 'string' ? atlasRaw : null,
+        defeatEssence,
+        hasFightHistory: Array.isArray(fightHistory),
+        domSecondWind: !!badge,
+        domQuestActive: !!questCard,
+        domClaimed: !!claimedBadge,
+      }
+    })
+
+    if (observed.hasFightHistory) {
+      if (observed.defeatEssence.length > 0) {
+        const total = observed.defeatEssence.reduce((sum, v) => sum + v, 0)
+        result.second_wind_essence = Math.round((total / observed.defeatEssence.length) * 100) / 100
+      } else {
+        result.second_wind_essence = null
+      }
+    }
+
+    if (observed.quest && typeof observed.quest === 'object') {
+      if (observed.quest.completed === true) {
+        result.recovery_quest_active = false
+        if (observed.quest.claimed === true) result.recovery_claimed = true
+      } else if (typeof observed.quest.expiresAt === 'number') {
+        result.recovery_quest_active = Date.now() <= observed.quest.expiresAt
+      } else {
+        result.recovery_quest_active = true
+      }
+    } else if (observed.domQuestActive) {
+      result.recovery_quest_active = true
+    }
+
+    if (result.recovery_claimed === null) {
+      if (observed.quest && observed.quest.claimed === true) {
+        result.recovery_claimed = true
+      } else if (observed.domClaimed) {
+        result.recovery_claimed = true
+      } else if (typeof observed.atlasRaw === 'string' && /^\d+$/.test(observed.atlasRaw)) {
+        const atlasCount = parseInt(observed.atlasRaw, 10)
+        if (Number.isFinite(atlasCount) && atlasCount > 0) {
+          result.recovery_claimed = true
+        } else if (atlasCount === 0) {
+          result.recovery_claimed = null
+        }
+      }
+    }
+
+    if (result.recovery_quest_active === null && observed.domQuestActive) {
+      result.recovery_quest_active = true
+    }
+  } catch (err) {
+    console.log(`   ⚠️ Could not capture comeback state: ${err.message}`)
+  }
+
+  return result
+}
+
 /**
  * Verify that legacy overlay elements do NOT exist in the DOM.
  * Returns { level_up_pop_overlay, stat_points_badge, all_clear }.
@@ -1900,27 +2030,6 @@ async function parseEquippedItemsFromBody(page) {
  */
 async function parseStreak(page) {
   try {
-    // ── Strategy 1: Read from DOM elements ──
-
-    // 1a. Try to read streak directly from the page (compact variant on arena)
-    const directSelector = '.streak-indicator.compact, .idle-streak-indicator, .streak-indicator:not(.compact)'
-    const directEl = page.locator(directSelector).first()
-    if (await directEl.isVisible({ timeout: 500 }).catch(() => false)) {
-      const text = await directEl.textContent().catch(() => '')
-      if (text) {
-        const match = text.match(/(\d+)/)
-        if (match) {
-          const streak = parseInt(match[1], 10)
-          console.log(`   Streak from DOM element: ${streak}`)
-          return streak
-        }
-      }
-    }
-
-    // 1b. The full streak indicator is inside the inventory panel – open it
-    // Suppress the .inventory-overlay locator handler so it does not close the
-    // panel mid-read (same deadlock as parseEquippedItems, #710), and re-arm the
-    // flag on every exit path.
     suppressInventoryHandler = true
     const alreadyOpen = await page.locator('.inventory-overlay').first().isVisible({ timeout: 1000 }).catch(() => false)
 
@@ -1928,7 +2037,7 @@ async function parseStreak(page) {
       const invBtn = page.locator('button[aria-label="Inventory"], button[title="Inventory"], button.icon-btn.inventory-btn').first()
       if (!(await invBtn.isVisible({ timeout: 1000 }).catch(() => false))) {
         suppressInventoryHandler = false
-        return await parseStreakFromBody(page)
+        return null
       }
       await invBtn.click()
       await page.waitForTimeout(800)
@@ -1936,17 +2045,14 @@ async function parseStreak(page) {
       console.log('   Inventory overlay already open, skipping button click')
     }
 
-    // Wait for inventory panel to open
     try {
       await page.locator('.inv-loadout-slots').waitFor({ state: 'visible', timeout: 3000 })
     } catch {
-      // Inventory didn't open
       suppressInventoryHandler = false
-      return await parseStreakFromBody(page)
+      return null
     }
 
-    // Read streak from the now-visible full indicator
-    const streakEl = page.locator('.streak-indicator .streak-count').first()
+    const streakEl = page.locator('.inventory-overlay .streak-indicator .streak-count').first()
     let streak = null
     if (await streakEl.isVisible({ timeout: 2000 }).catch(() => false)) {
       const text = await streakEl.textContent().catch(() => '')
@@ -1956,7 +2062,6 @@ async function parseStreak(page) {
       }
     }
 
-    // Close inventory
     const closeBtn = page.locator('button[aria-label="Close inventory"], .inventory-close').first()
     if (await closeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await closeBtn.click()
@@ -1964,60 +2069,25 @@ async function parseStreak(page) {
     }
 
     if (streak !== null) {
+      if (streak > 365) {
+        console.log(`   Streak value ${streak} rejected (>365)`)
+        suppressInventoryHandler = false
+        return null
+      }
       console.log(`   Streak from inventory panel: ${streak}`)
       suppressInventoryHandler = false
       return streak
     }
-
-    // ── Strategy 2: Body text fallback ──
     suppressInventoryHandler = false
-    return await parseStreakFromBody(page)
+    return null
   } catch (err) {
     console.log(`   ⚠️ Could not parse streak via DOM: ${err.message}`)
     suppressInventoryHandler = false
-    return await parseStreakFromBody(page)
-  }
-}
-
-/**
- * Fallback: Parse streak value from body text patterns.
- */
-async function parseStreakFromBody(page) {
-  try {
-    const bodyText = await page.locator('body').innerText().catch(() => '')
-
-    // Pattern 1: "STREAK X DAYS" (full indicator)
-    let match = bodyText.match(/STREAK\s+(\d+)\s+DAYS/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (STREAK X DAYS): ${streak}`)
-      return streak
-    }
-
-    // Pattern 2: "STREAK" label followed by a number on the same or next line
-    match = bodyText.match(/STREAK[^]*?(\d+)/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (STREAK + number): ${streak}`)
-      return streak
-    }
-
-    // Pattern 3: Look for a small number next to a trophy icon (compact indicator)
-    // In the arena, the compact streak shows just the number next to a trophy.
-    // Use the trophy PixelIcon pattern: "🏆5" or similar
-    match = bodyText.match(/(?:🏆|trophy)\s*(\d+)/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (trophy + number): ${streak}`)
-      return streak
-    }
-
-    return null
-  } catch (err) {
-    console.log(`   ⚠️ Could not parse streak from body text: ${err.message}`)
     return null
   }
 }
+
+
 
 /**
  * Handle the level-up pop-overlay that appears after a fight where the
@@ -3673,6 +3743,11 @@ async function run() {
     skipped_inventory: null,
     skipped_fights: [],
     ui_feature_checks: null,
+    comeback: {
+      second_wind_essence: null,
+      recovery_quest_active: null,
+      recovery_claimed: null,
+    },
     errors: [],
     load_times_ms: {},
     aborted: false,
@@ -4118,6 +4193,11 @@ async function run() {
     }
 
     await page.screenshot({ path: join(SCREENSHOTS_DIR, `${runKey}-06-final.png`) })
+
+    runRecord.comeback = await captureComebackState(page)
+    if (runRecord.comeback) {
+      console.log(`   🛡️ Comeback: second_wind=${runRecord.comeback.second_wind_essence ?? 'null'}, quest_active=${runRecord.comeback.recovery_quest_active ?? 'null'}, claimed=${runRecord.comeback.recovery_claimed ?? 'null'}`)
+    }
 
     // ── Compute essence flow ──────────────────────────────────────
     const e = runRecord.essence

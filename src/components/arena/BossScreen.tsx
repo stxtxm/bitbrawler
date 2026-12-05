@@ -1,11 +1,13 @@
 import { memo, useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { Character } from '../../types/Character';
 import { ELEMENT_COLORS, ELEMENT_LABELS, type Element } from '../../types/Item';
-import { ABYSSAL_BOSS_ID, BOSS_ID, STONE_BOSS_ID, getBossDef, type BossId } from '../../data/bossAssets';
+import { ABYSSAL_BOSS_ID, BOSS_ID, ECLIPSE_BOSS_ID, STONE_BOSS_ID, getBossDef, type BossId } from '../../data/bossAssets';
 import {
   buildBossCharacter,
   createBossProgress,
+  getBossProgressForId,
   getBossRewards,
+  isBossUnlockedForCharacter,
   type BossProgress,
 } from '../../utils/bossUtils';
 import { getBossHpPhase, getBossHpSegments, type BossHpPhase, type BossPhaseChange } from './bossCombat';
@@ -160,8 +162,12 @@ export const BossScreen = memo(function BossScreen({
   const bossDef = getBossDef(bossId);
   const isSummitBoss = bossId === ABYSSAL_BOSS_ID;
   const isMountainBoss = bossId === STONE_BOSS_ID;
+  const isEclipseBoss = bossId === ECLIPSE_BOSS_ID;
   const accent = bossDef ? ELEMENT_COLORS[bossDef.element] : '#b678ff';
   const activeBossId = selectedBossId ?? bossId;
+  const eclipseUnlocked = isBossUnlockedForCharacter(character, ECLIPSE_BOSS_ID);
+  const eclipseKills = getBossProgressForId(character, ECLIPSE_BOSS_ID)?.totalKills ?? 0;
+  const eclipseVisible = (abyssalKills ?? 0) > 0 || eclipseKills > 0 || eclipseUnlocked;
 
   // Avant la première attaque le perso n'a pas encore de bossProgress : on
   // synthétise l'état d'ouverture pour afficher un écran complet, pas une
@@ -237,7 +243,7 @@ export const BossScreen = memo(function BossScreen({
     <div className={`boss-screen${bossUnlocked ? '' : ' boss-screen-locked'}`} style={style} data-boss={bossId}>
       <div className="boss-screen-head">
         <div className="boss-screen-titles">
-          <span className="boss-rank">{isSummitBoss ? 'SUMMIT RAID' : isMountainBoss ? 'MOUNTAIN RAID' : 'WORLD BOSS'}</span>
+          <span className="boss-rank">{isEclipseBoss ? 'GATE RAID' : isSummitBoss ? 'SUMMIT RAID' : isMountainBoss ? 'MOUNTAIN RAID' : 'WORLD BOSS'}</span>
           <h2 className="boss-title">{bossDef?.name ?? 'RAID BOSS'}</h2>
           {bossDef?.specialty && <span className="boss-specialty">{bossDef.specialty}</span>}
         </div>
@@ -252,7 +258,7 @@ export const BossScreen = memo(function BossScreen({
         </div>
       </div>
 
-      {nextBossVisible && (
+      {(nextBossVisible || eclipseVisible) && (
         <div className="boss-select" role="radiogroup" aria-label="Boss target">
           {([
             { id: BOSS_ID, label: 'VOID TITAN', sub: 'TRAIN / FARM', locked: false, kills: voidTitanKills },
@@ -270,6 +276,13 @@ export const BossScreen = memo(function BossScreen({
               locked: !abyssalUnlocked,
               kills: abyssalKills,
             },
+            ...(eclipseVisible ? [{
+              id: ECLIPSE_BOSS_ID,
+              label: 'ECLIPSE WARDEN',
+              sub: eclipseUnlocked ? 'GATE RAID' : `LOCKED LVL ${(GAME_RULES.BOSS_TIERS as any).eclipse_warden.UNLOCK_LEVEL}`,
+              locked: !eclipseUnlocked,
+              kills: eclipseKills,
+            } as const] : []),
           ] as const)
             .map((b) => {
             const selected = activeBossId === b.id;
@@ -280,9 +293,10 @@ export const BossScreen = memo(function BossScreen({
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                disabled={locked}
                 data-click-sound={locked ? 'error' : 'nav'}
                 className={`boss-select-card ${selected ? 'active' : ''} ${locked ? 'locked' : ''}`}
-                onClick={() => onSelectBoss?.(b.id)}
+                onClick={() => { if (!locked) onSelectBoss?.(b.id); }}
               >
                 <span className="boss-select-name">{b.label}</span>
                 <span className="boss-select-sub">{b.sub}</span>

@@ -113,6 +113,13 @@ interface RunRecord {
     boss_hp?: number | null
     boss_max_hp?: number | null
   }
+  ui_feature_checks?: {
+    biome_ui?: {
+      visible?: boolean
+      options?: Array<{ name?: string; locked?: boolean; selected?: boolean; mult?: string }>
+    } | null
+  } | null
+  bossProgresses?: Record<string, { totalKills?: number | null } | null> | null
   shop?: {
     visited?: boolean | null
     offers_count?: number | null
@@ -269,7 +276,7 @@ function resolveStreakCohort(r: RunRecord): StreakCohort {
 
 function computeStreakStats(runs: RunRecord[]): StreakStats | null {
   const STREAK_MIN = 0
-  const STREAK_MAX = 100
+  const STREAK_MAX = 365
   const isValidStreak = (v: number) => v >= STREAK_MIN && v <= STREAK_MAX
 
   const runsWithInitStreak = runs.filter(
@@ -1553,7 +1560,7 @@ describe('QA Streak Analysis', () => {
 })
 
 describe('QA Streak Outlier Filtering (#924)', () => {
-  it('excludes final_streak >100 hard cap (1509) from avg_final', () => {
+  it('excludes final_streak >365 hard cap (1509) from avg_final', () => {
     const runs: RunRecord[] = [
       { date: '2026-01-01', run: 'r1', character: 'C1', fights: [], errors: [], initial_streak: 0, final_streak: 0 },
       { date: '2026-01-02', run: 'r2', character: 'C2', fights: [], errors: [], initial_streak: 1, final_streak: 1 },
@@ -1563,6 +1570,17 @@ describe('QA Streak Outlier Filtering (#924)', () => {
     expect(result).not.toBeNull()
     expect(result!.avg_final_streak).toBeCloseTo(0.5, 5)
     expect(result!.runs_with_data).toBe(2)
+  })
+
+  it('excludes initial_streak >365 hard cap from avg_initial but keeps final_streak', () => {
+    const runs: RunRecord[] = [
+      { date: '2026-01-01', run: 'r1', character: 'C1', fights: [], errors: [], initial_streak: 1400, final_streak: 2 },
+      { date: '2026-01-02', run: 'r2', character: 'C2', fights: [], errors: [], initial_streak: 1, final_streak: 1 },
+    ]
+    const result = computeStreakAnalysis(runs)
+    expect(result).not.toBeNull()
+    expect(result!.avg_initial_streak).toBe(1)
+    expect(result!.avg_final_streak).toBeCloseTo(1.5, 5)
   })
 
   it('excludes final_streak <0 from avg_final', () => {
@@ -7084,6 +7102,190 @@ describe('character_build_valid (#1432)', () => {
     const noLuck = { ...makeCompleteRun(cap), initial_stats: {} } as unknown as QARunRecord
     const report = analyze([makeCompleteRun(cap, 'ok'), noLuck])
     expect(report.invalid_build_runs).toBe(0)
+  })
+})
+
+describe('comeback_analysis (#1463)', () => {
+  const baseRun = (overrides: Record<string, unknown> = {}): QARunRecord => ({
+    run: 'r1',
+    character: 'QA-FRESH',
+    date: '2026-10-30T10:00:00.000Z',
+    initial_level: 5,
+    initial_essence: 100,
+    final_essence: 110,
+    final_stats: { level: 5, xp: 0, wins: 0, losses: 1 },
+    fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }],
+    errors: [],
+    ...overrides,
+  } as unknown as QARunRecord)
+
+  it('retrocompat: stats sans comeback => runs_with_data 0 et taux null', () => {
+    const report = analyze([baseRun(), baseRun({ run: 'r2' }), baseRun({ run: 'r3' })])
+    expect(report.comeback_analysis).toEqual({
+      runs_with_data: 0,
+      runs_with_defeats: 0,
+      avg_second_wind_per_defeat: null,
+      quest_trigger_rate: null,
+      quest_claim_rate: null,
+      avg_essence_gained_per_run: null,
+    })
+  })
+
+  it('ignore runs sans données comeback et ne conclut pas sous 3 runs', () => {
+    const report = analyze([
+      baseRun({ comeback: { second_wind_essence: 5, recovery_quest_active: false, recovery_claimed: null } }),
+      baseRun({ run: 'r2', comeback: { second_wind_essence: 10, recovery_quest_active: true, recovery_claimed: null } }),
+      baseRun({ run: 'r3' }),
+    ])
+    expect(report.comeback_analysis.runs_with_data).toBe(2)
+    expect(report.comeback_analysis.avg_second_wind_per_defeat).toBeNull()
+    expect(report.comeback_analysis.quest_trigger_rate).toBeNull()
+    expect(report.comeback_analysis.quest_claim_rate).toBeNull()
+    expect(report.comeback_analysis.avg_essence_gained_per_run).toBeNull()
+  })
+
+  it('calcule les métriques sur la fenêtre récente avec >= 3 runs observés', () => {
+    const report = analyze([
+      baseRun({
+        run: 'r1',
+        initial_essence: 100,
+        final_essence: 115,
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }, { result: 'victory', xp: 100, fight_duration_ms: 1000 }],
+        comeback: { second_wind_essence: 5, recovery_quest_active: false, recovery_claimed: false },
+      }),
+      baseRun({
+        run: 'r2',
+        initial_essence: 100,
+        final_essence: 120,
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }],
+        comeback: { second_wind_essence: 10, recovery_quest_active: true, recovery_claimed: false },
+      }),
+      baseRun({
+        run: 'r3',
+        initial_essence: 100,
+        final_essence: 140,
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }, { result: 'defeat', xp: 25, fight_duration_ms: 1000 }],
+        comeback: { second_wind_essence: 15, recovery_quest_active: true, recovery_claimed: true },
+      }),
+    ])
+
+    expect(report.comeback_analysis.runs_with_data).toBe(3)
+    expect(report.comeback_analysis.runs_with_defeats).toBe(3)
+    expect(report.comeback_analysis.avg_second_wind_per_defeat).toBe(10)
+    expect(report.comeback_analysis.quest_trigger_rate).toBeCloseTo(2 / 3, 3)
+    expect(report.comeback_analysis.quest_claim_rate).toBeCloseTo(1 / 3, 3)
+    expect(report.comeback_analysis.avg_essence_gained_per_run).toBe(25)
+  })
+
+  it('ne compte pas quest_claim_rate quand recovery_claimed est inconnu', () => {
+    const report = analyze([
+      baseRun({ run: 'r1', comeback: { second_wind_essence: 5, recovery_quest_active: true, recovery_claimed: null } }),
+      baseRun({ run: 'r2', comeback: { second_wind_essence: 10, recovery_quest_active: true, recovery_claimed: null } }),
+      baseRun({ run: 'r3', comeback: { second_wind_essence: 15, recovery_quest_active: false, recovery_claimed: null } }),
+    ])
+    expect(report.comeback_analysis.runs_with_data).toBe(3)
+    expect(report.comeback_analysis.quest_trigger_rate).toBeCloseTo(2 / 3, 3)
+    expect(report.comeback_analysis.quest_claim_rate).toBeNull()
+  })
+})
+
+describe('QA Eclipse Gateway (#1467)', () => {
+  const NOW = new Date('2026-12-03T12:00:00Z')
+
+  function makeRun(overrides: Partial<RunRecord> = {}): RunRecord {
+    return {
+      date: '2026-12-03T10:00:00Z',
+      run: 'r1',
+      character: 'QA-PERSIST',
+      initial_level: 60,
+      final_stats: { level: 60, xp: 0, wins: 0, losses: 0 },
+      fights: [],
+      errors: [],
+      ...overrides,
+    }
+  }
+
+  it('fenêtre récente avec kills → compteurs positifs et stale false', () => {
+    const runs: RunRecord[] = [
+      makeRun({
+        date: '2026-12-01T10:00:00Z',
+        run: 'r1',
+        ui_feature_checks: {
+          biome_ui: {
+            visible: true,
+            options: [
+              { name: 'Frostpeak', locked: false, selected: true },
+              { name: 'Eclipse', locked: false, selected: false },
+            ],
+          },
+        },
+        fights: [
+          { result: 'victory', xp: 500, fight_duration_ms: 25000, fight_type: 'boss', monster_name: 'ECLIPSE WARDEN' },
+        ],
+      }),
+      makeRun({
+        date: '2026-12-02T10:00:00Z',
+        run: 'r2',
+        ui_feature_checks: {
+          biome_ui: {
+            visible: true,
+            options: [{ name: 'Eclipse', locked: true, selected: false }],
+          },
+        },
+        fights: [
+          { result: 'defeat', xp: 0, fight_duration_ms: 25000, fight_type: 'boss', monster_name: 'ECLIPSE WARDEN' },
+        ],
+      }),
+    ]
+
+    const report = analyze(runs as unknown as Parameters<typeof analyze>[0], NOW)
+    expect(report.pve_analysis).not.toBeNull()
+    expect(report.pve_analysis?.eclipse_unlocked_runs).toBe(1)
+    expect(report.pve_analysis?.eclipse_warden_kills).toBe(1)
+    expect(report.pve_analysis?.eclipse_last_kill_at).toBe('2026-12-01T10:00:00.000Z')
+    expect(report.pve_analysis?.eclipse_data_stale).toBe(false)
+  })
+
+  it('données anciennes → stale true et aucune conclusion de balance', () => {
+    const runs: RunRecord[] = [
+      makeRun({
+        date: '2026-11-10T10:00:00Z',
+        run: 'r-old',
+        fights: [
+          { result: 'victory', xp: 400, fight_duration_ms: 25000, fight_type: 'boss', monster_name: 'ECLIPSE WARDEN' },
+        ],
+      }),
+    ]
+
+    const report = analyze(runs as unknown as Parameters<typeof analyze>[0], NOW)
+    expect(report.pve_analysis?.eclipse_warden_kills).toBe(1)
+    expect(report.pve_analysis?.eclipse_last_kill_at).toBe('2026-11-10T10:00:00.000Z')
+    expect(report.pve_analysis?.eclipse_data_stale).toBe(true)
+    expect(report.suggestions.join(' ')).not.toMatch(/eclipse/i)
+    expect(report.issues.join(' ')).not.toMatch(/eclipse/i)
+  })
+
+  it('absence de données → compteurs à 0, pas de crash', () => {
+    const report = analyze([
+      makeRun({
+        fights: [{ result: 'defeat', xp: 0, fight_duration_ms: 3000, fight_type: 'boss', monster_name: 'VOID TITAN' }],
+      }),
+    ] as unknown as Parameters<typeof analyze>[0], NOW)
+
+    expect(report.pve_analysis).not.toBeNull()
+    expect(report.pve_analysis?.eclipse_unlocked_runs).toBe(0)
+    expect(report.pve_analysis?.eclipse_warden_kills).toBe(0)
+    expect(report.pve_analysis?.eclipse_last_kill_at).toBeNull()
+    expect(report.pve_analysis?.eclipse_data_stale).toBe(false)
+  })
+
+  it('expose les champs Eclipse et la ligne console dans le rapport', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
+    expect(source).toContain('eclipse_unlocked_runs')
+    expect(source).toContain('eclipse_warden_kills')
+    expect(source).toContain('eclipse_last_kill_at')
+    expect(source).toContain('eclipse_data_stale')
+    expect(source).toContain('Eclipse last:')
   })
 })
 

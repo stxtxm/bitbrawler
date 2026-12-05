@@ -8,13 +8,125 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
-    version: '5.24.0',
+    version: '5.33.0',
     date: '2026-12-04',
     title: 'Tactical Intel — read your opponent before the fight',
     changes: [
       'New pre-fight Intel card in PvP: see your opponent\'s archetype (Brute, Fast, Crit, Tank…) and a quick tip before you commit.',
       'One-tap “Suggested counter” highlights the best counter item you already own (from your inventory) — no forced equip, no penalty for ignoring it.',
       'PvP fights stay fully auto and fast; Intel is a read-only prep tool with zero balance changes.',
+    ],
+  },
+  {
+    version: '5.32.0',
+    date: '2026-12-05',
+    title: 'feat: arena midday refill - GameContext bonus reservation/refund (PR #1653)',
+    changes: [
+      '✅ feat: arena midday refill - GameContext bonus reservation/refund — livré automatiquement apres le merge de la PR #1653.',
+    ],
+  },
+  {
+    version: '5.31.0',
+    date: '2026-12-05',
+    title: 'feat: Comeback Visibility — instrumentation QA (run record + bloc comeback_analysis) (PR #1641)',
+    changes: [
+      '✅ feat: Comeback Visibility — instrumentation QA (run record + bloc comeback_analysis) — livré automatiquement apres le merge de la PR #1641.',
+    ],
+  },
+  {
+    version: '5.30.0',
+    date: '2026-12-05',
+    title: 'feat: Eclipse Gateway — sélecteur du sentinelle dans l\'arène (boss-screen) (PR #1627)',
+    changes: [
+      '✅ feat: Eclipse Gateway — sélecteur du sentinelle dans l\'arène (boss-screen) — livré automatiquement apres le merge de la PR #1627.',
+    ],
+  },
+  {
+    version: '5.29.5',
+    date: '2026-12-05',
+    title: 'chore: Eclipse Gateway — mesure QA eclipse_unlocked_runs et fraîcheur sentinelle (PR #1639)',
+    changes: [
+      '✅ chore: Eclipse Gateway — mesure QA eclipse_unlocked_runs et fraîcheur sentinelle — livré automatiquement apres le merge de la PR #1639.',
+    ],
+  },
+  {
+    version: '5.29.4',
+    date: '2026-12-05',
+    title: 'fix(ci): implémenter les contrats workflow manquants (empty PR + PR_TITLE) (PR #1693)',
+    changes: [
+      '✅ fix(ci): implémenter les contrats workflow manquants (empty PR + PR_TITLE) — livré automatiquement apres le merge de la PR #1693.',
+    ],
+  },
+  {
+    version: '5.29.3',
+    date: '2026-12-05',
+    title: 'Migration: add col (PR #1638)',
+    changes: [
+      '✅ Migration: add col — livré automatiquement apres le merge de la PR #1638.',
+    ],
+  },
+  {
+    version: '5.29.2',
+    date: '2026-12-05',
+    title: 'Migration: add col (PR #1691)',
+    changes: [
+      '✅ Migration: add col — livré automatiquement apres le merge de la PR #1691.',
+    ],
+  },
+  {
+    version: '5.29.1',
+    date: '2026-12-05',
+    title: 'Migration: add col (PR #1688)',
+    changes: [
+      '✅ Migration: add col — livré automatiquement apres le merge de la PR #1688.',
+    ],
+  },
+  {
+    version: '5.29.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — hook feed et câblage UI (Phase 2) (PR #1661)',
+    changes: [
+      '✅ feat: Pixel Companion — hook feed et câblage UI (Phase 2) — livré automatiquement apres le merge de la PR #1661.',
+    ],
+  },
+  {
+    version: '5.28.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — montage du panneau dans les SETTINGS (PR #1651)',
+    changes: [
+      '✅ feat: Pixel Companion — montage du panneau dans les SETTINGS — livré automatiquement apres le merge de la PR #1651.',
+    ],
+  },
+  {
+    version: '5.27.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul (PR #1660)',
+    changes: [
+      '✅ feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul — livré automatiquement apres le merge de la PR #1660.',
+    ],
+  },
+  {
+    version: '5.26.0',
+    date: '2026-12-05',
+    title: 'feat: Idle Cap Ping - Add push_subscriptions table schema (PR #1649)',
+    changes: [
+      '✅ feat: Idle Cap Ping - Add push_subscriptions table schema — livré automatiquement apres le merge de la PR #1649.',
+    ],
+  },
+  {
+    version: '5.25.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur (PR #1656)',
+    changes: [
+      '✅ feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur — livré automatiquement apres le merge de la PR #1656.',
+    ],
+  },
+  {
+    version: '5.24.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — progression XP, passifs et journal (utils purs) (PR #1658)',
+    changes: [
+      '✅ feat: Pixel Companion — progression XP, passifs et journal (utils purs) — livré automatiquement apres le merge de la PR #1658.',
     ],
   },
   {

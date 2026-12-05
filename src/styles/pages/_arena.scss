@@ -2005,6 +2005,17 @@
     }
 }
 
+.label-tag {
+    font-size: 0.45rem;
+    letter-spacing: 1px;
+    color: #111;
+    background: #ffd94d;
+    border: 1px solid #fff;
+    padding: 1px 4px;
+    line-height: 1.2;
+    width: fit-content;
+}
+
 .mini-pips {
     display: flex;
     gap: 8px;
@@ -3492,6 +3503,80 @@
     0%, 100% { opacity: 0.35; box-shadow: 0 0 3px $accent-green; }
     50% { opacity: 1; box-shadow: 0 0 10px $accent-green; }
 }
+
+.idle-boost-panel {
+    border: 1px solid #3a2a14;
+    background: linear-gradient(180deg, rgba(24, 18, 10, 0.95), rgba(12, 10, 8, 0.95));
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.idle-boost-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: $font-pixel;
+}
+
+.idle-boost-title {
+    font-size: 0.5rem;
+    color: #f2c46d;
+    letter-spacing: 0.5px;
+}
+
+.idle-boost-sub,
+.idle-boost-active {
+    font-size: 0.36rem;
+    color: #a8a29a;
+    text-align: right;
+}
+
+.idle-boost-active {
+    color: #7dff9a;
+}
+
+.idle-boost-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.idle-boost-card {
+    border: 1px solid #5a4322;
+    background: #1a140e;
+    color: #f5e6c8;
+    padding: 8px 6px;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    font-family: $font-pixel;
+    cursor: pointer;
+}
+
+.idle-boost-card:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.idle-boost-card.active {
+    border-color: #7dff9a;
+    box-shadow: inset 0 0 0 1px rgba(125, 255, 154, 0.3);
+}
+
+.idle-boost-name { font-size: 0.42rem; color: #ffd27a; }
+.idle-boost-mult { font-size: 0.46rem; color: #fff; }
+.idle-boost-duration { font-size: 0.34rem; color: #c9b38a; }
+.idle-boost-cost { font-size: 0.38rem; color: #8be7ff; }
+
+@media (max-width: 520px) {
+    .idle-boost-cards { grid-template-columns: 1fr; }
+}
+
 
 // ─── Écran BOSS dédié ───────────────────────────────────────────────────────
 .boss-screen {

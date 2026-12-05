@@ -15,14 +15,20 @@
     @include mobile {
         height: 100vh;
         height: 100dvh;
+        height: var(--app-h, 100dvh);
+        max-height: 100vh;
         max-height: 100dvh;
+        max-height: var(--app-h, 100dvh);
         gap: 8px;
     }
 
     body.pwa & {
         height: 100vh;
         height: 100dvh;
+        height: var(--app-h, 100dvh);
+        max-height: 100vh;
         max-height: 100dvh;
+        max-height: var(--app-h, 100dvh);
     }
 
     .game-header {
