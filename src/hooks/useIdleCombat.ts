@@ -9,8 +9,8 @@ import { generateMonsterForPlayer, getReferenceMonster, generateMonster, getMons
 import { simulateCombat, calculateCombatStats } from '../utils/combatUtils'
 import { gainXp, getXpProgress } from '../utils/xpUtils'
 import { GAME_RULES } from '../config/gameRules'
-import { calculateIdleXp, calculateOfflineIdleXp, calculateIdleEssence, applyIdleBoostMultiplier } from '../utils/idleXpUtils'
-import { getActiveBoost } from '../utils/idleBoostUtils'
+import { calculateIdleXp, calculateOfflineIdleXp, calculateIdleEssence } from '../utils/idleXpUtils'
+import { applyIdleBoost } from '../utils/idleBoostUtils'
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils'
 import { COMBAT_BALANCE } from '../config/combatBalance'
 import {
@@ -26,6 +26,7 @@ import { getBiomeForCharacter, getBiomeRewardMultiplier, getSelectedBiomeId, get
 import { getSurgeEssenceMultiplier, incrementBountyProgress } from '../utils/biomeSurge'
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils'
 import { toFiniteTimestamp } from '../utils/timestampUtils'
+import { applyCompanionIdleXp, mergeCompanionState } from '../utils/companionUtils'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -59,7 +60,6 @@ interface UseIdleCombatReturn {
   unlockedBiomeIds: BiomeId[]
   biomeRewardMultiplier: number
   selectBiome: (id: BiomeId) => void
-  activeBoost: { mult: number; until: number; remainingMs: number } | null
 }
 
 // Deterministic pack schedule (every 8th visit, every 4th in burst):
@@ -99,7 +99,6 @@ export function useIdleCombat({
   const [eliteElement, setEliteElement] = useState<Element | null>(null)
   const [selectedBiomeId, setSelectedBiomeIdState] = useState<BiomeId | null>(null)
   const biomeRewardRef = useRef<number>(1)
-  const [activeBoost, setActiveBoost] = useState<{ mult: number; until: number; remainingMs: number } | null>(null)
 
   useEffect(() => {
     if (!character) { setSelectedBiomeIdState(null); return }
@@ -216,10 +215,8 @@ export function useIdleCombat({
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
         )
-        const finalXp = applyIdleBoostMultiplier(
-          Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current),
-          char,
-        )
+        const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
+        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
         const essenceGain = calculateIdleEssence(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
         totalEssenceGain += essenceGain
@@ -233,6 +230,7 @@ export function useIdleCombat({
         const pointsGained = xpResult.levelsGained * GAME_RULES.STATS.POINTS_PER_LEVEL
         char = {
           ...xpResult.updatedCharacter,
+          companion: applyCompanionIdleXp(char.companion, finalXp),
           statPoints: (xpResult.updatedCharacter.statPoints || 0) + pointsGained,
           monsterEncounters: incrementMonsterCounter(char.monsterEncounters, monster.def.id),
           monsterKills: won
@@ -313,6 +311,7 @@ export function useIdleCombat({
       const xpSource = maxExp === (currentChar.experience ?? 0) ? currentChar : server
       const leveled = gainXp({ ...xpSource, experience: maxExp, medalXpBonus: 0 }, 0).updatedCharacter
 
+      const mergedCompanion = mergeCompanionState(currentChar.companion, server.companion)
       const updatedChar: Character = {
         ...currentChar,
         ...server,
@@ -326,6 +325,7 @@ export function useIdleCombat({
         idleMaxStreak: Math.max(currentChar.idleMaxStreak ?? 0, server.idleMaxStreak ?? 0),
         idleTotalKills: Math.max(currentChar.idleTotalKills ?? 0, server.idleTotalKills ?? 0),
         idleTotalXp: Math.max(currentChar.idleTotalXp ?? 0, server.idleTotalXp ?? 0),
+        companion: mergedCompanion ?? currentChar.companion ?? server.companion,
         lastIdleCheck: toFiniteTimestamp(server.lastIdleCheck)
           || toFiniteTimestamp(currentChar.lastIdleCheck)
           || Date.now(),
@@ -406,15 +406,10 @@ export function useIdleCombat({
     processOfflineOnServer(idleMs)
   }, [character?.id, character?.lastActive, processOfflineOnServer])
 
-  const activeBoostState = character ? getActiveBoost(character) : null
-  useEffect(() => {
-    setActiveBoost(activeBoostState ? { mult: activeBoostState.mult, until: activeBoostState.until, remainingMs: activeBoostState.remainingMs } : null)
-  }, [activeBoostState?.mult, activeBoostState?.until, activeBoostState?.remainingMs])
-
   // Compute stable efficiency data — recalculates only when stats/level/equip change,
   // NOT on every idle tick (XP, essence, watermarks).
   const effDepKey = character
-    ? `${character.level}-${character.strength}-${character.vitality}-${character.dexterity}-${character.luck}-${character.intelligence}-${character.focus}-${JSON.stringify(character.equippedItems)}-${activeBiomeId}-${activeBoostState?.mult ?? 1}-${activeBoostState?.until ?? 0}`
+    ? `${character.level}-${character.strength}-${character.vitality}-${character.dexterity}-${character.luck}-${character.intelligence}-${character.focus}-${JSON.stringify(character.equippedItems)}-${activeBiomeId}`
     : null
   useEffect(() => {
     if (!character) return
@@ -426,8 +421,7 @@ export function useIdleCombat({
     effIntervalRef.current = eff.effectiveInterval
     xpBonusRef.current = eff.xpBonusMultiplier
     const biomeReward = getBiomeRewardMultiplier(activeBiomeId)
-    const boostMult = activeBoostState?.mult ?? 1
-    const avgXp = calculateIdleXp(true, effectiveChar.level) * biomeReward * boostMult
+    const avgXp = calculateIdleXp(true, effectiveChar.level) * biomeReward
     const avgEssencePerKill = calculateIdleEssence(true, effectiveChar.level, effectiveChar.intelligence, effectiveChar.focus) * eff.xpBonusMultiplier * biomeReward
     const fightsPerMinute = 60000 / eff.effectiveInterval
     const essencePerMinute = Math.round(avgEssencePerKill * fightsPerMinute * 100) / 100
@@ -589,10 +583,8 @@ export function useIdleCombat({
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
         )
-        const finalXp = applyIdleBoostMultiplier(
-          Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current),
-          running,
-        )
+        const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
+        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
         setLastCombatResult(won ? 'win' : 'lose')
         setLastCombatXp(finalXp)
@@ -629,6 +621,7 @@ export function useIdleCombat({
           equippedItems: latest.equippedItems,
           itemUpgrades: latest.itemUpgrades,
           essence: updatedEssence,
+          companion: applyCompanionIdleXp(mergeCompanionState(latest.companion, running.companion), finalXp),
           idleStreak: streak,
           idleMaxStreak: Math.max(streak, (currentChar.idleMaxStreak ?? 0)),
           idleTotalKills: kills,
@@ -809,10 +802,8 @@ export function useIdleCombat({
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
         )
-        const finalXp = applyIdleBoostMultiplier(
-          Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current),
-          char,
-        )
+        const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
+        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
         const essenceGain = calculateIdleEssence(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
         totalEssenceGain += essenceGain
@@ -832,6 +823,7 @@ export function useIdleCombat({
         const pointsGained = xpResult.levelsGained * GAME_RULES.STATS.POINTS_PER_LEVEL
         char = {
           ...xpResult.updatedCharacter,
+          companion: applyCompanionIdleXp(char.companion, finalXp),
           statPoints: (xpResult.updatedCharacter.statPoints || 0) + pointsGained,
           monsterEncounters: incrementMonsterCounter(char.monsterEncounters, monster.def.id),
           monsterKills: won
@@ -975,6 +967,5 @@ export function useIdleCombat({
     unlockedBiomeIds,
     biomeRewardMultiplier,
     selectBiome,
-    activeBoost,
   }
 }

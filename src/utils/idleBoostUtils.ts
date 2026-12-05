@@ -1,91 +1,60 @@
-import { IDLE_BOOSTS, IdleBoostDef, IdleBoostId } from '../config/idleBoostConfig';
 import { Character } from '../types/Character';
-
-export type IdleBoostPurchaseReason = 'insufficient' | 'active';
+import { IDLE_BOOSTS, type IdleBoostId } from '../config/idleBoostConfig';
 
 export interface ActiveBoost {
-  id: IdleBoostId | null;
-  mult: number;
+  id: IdleBoostId;
+  label: string;
+  xpMult: number;
   until: number;
   remainingMs: number;
 }
 
-export interface IdleBoostPurchaseResult {
-  ok: boolean;
-  reason?: IdleBoostPurchaseReason;
-}
+type BoostCharacter = Pick<Character, 'essence' | 'idleBoostUntil' | 'idleBoostMult' | 'idleBoostId'>;
 
-export function getIdleBoostDef(boostId: IdleBoostId): IdleBoostDef {
-  const def = IDLE_BOOSTS.find((boost) => boost.id === boostId);
-  if (!def) {
-    throw new Error(`Unknown idle boost: ${boostId}`);
-  }
-  return def;
-}
-
-export function getActiveBoost(
-  character: Pick<Character, 'idle_boost_until' | 'idle_boost_mult'> | null | undefined,
-  now: number = Date.now(),
-): ActiveBoost | null {
-  if (!character) return null;
-  const until = typeof character.idle_boost_until === 'number'
-    ? character.idle_boost_until
-    : Number.NaN;
-  const mult = typeof character.idle_boost_mult === 'number'
-    ? character.idle_boost_mult
-    : Number.NaN;
-  if (!Number.isFinite(until) || !Number.isFinite(mult)) return null;
-  if (until <= now || mult <= 1) return null;
+export function getActiveBoost(character: BoostCharacter, now = Date.now()): ActiveBoost | null {
+  const untilRaw = character.idleBoostUntil;
+  const mult = Number(character.idleBoostMult ?? 1);
+  if (!untilRaw || !Number.isFinite(mult) || mult <= 1) return null;
+  const until = new Date(untilRaw).getTime();
+  if (!Number.isFinite(until) || until <= now) return null;
+  const config = IDLE_BOOSTS.find((b) => b.id === character.idleBoostId) ?? IDLE_BOOSTS.find((b) => b.xpMult === mult) ?? null;
   return {
-    id: null,
-    mult,
+    id: (config?.id ?? 'surge') as IdleBoostId,
+    label: config?.label ?? 'Boost',
+    xpMult: mult,
     until,
     remainingMs: Math.max(0, until - now),
   };
 }
 
 export function canPurchaseBoost(
-  character: Pick<Character, 'essence' | 'idle_boost_until' | 'idle_boost_mult'> | null | undefined,
+  character: BoostCharacter,
   boostId: IdleBoostId,
-  now: number = Date.now(),
-): IdleBoostPurchaseResult {
-  if (!character) return { ok: false, reason: 'insufficient' };
-  if (getActiveBoost(character, now)) {
-    return { ok: false, reason: 'active' };
-  }
-  const def = getIdleBoostDef(boostId);
-  const essence = character.essence ?? 0;
-  if (essence < def.cost) {
-    return { ok: false, reason: 'insufficient' };
-  }
+  now = Date.now(),
+): { ok: boolean; reason?: 'insufficient' | 'active' | 'unknown' } {
+  const boost = IDLE_BOOSTS.find((b) => b.id === boostId);
+  if (!boost) return { ok: false, reason: 'unknown' };
+  if (getActiveBoost(character, now)) return { ok: false, reason: 'active' };
+  if ((character.essence ?? 0) < boost.cost) return { ok: false, reason: 'insufficient' };
   return { ok: true };
 }
 
-export function purchaseBoost(
-  character: Character,
-  boostId: IdleBoostId,
-  now: number = Date.now(),
-): Character {
+export function purchaseBoost<T extends BoostCharacter>(character: T, boostId: IdleBoostId, now = Date.now()): T {
+  const boost = IDLE_BOOSTS.find((b) => b.id === boostId);
+  if (!boost) return character;
   const check = canPurchaseBoost(character, boostId, now);
-  if (!check.ok) {
-    return character;
-  }
-  const def = getIdleBoostDef(boostId);
+  if (!check.ok) return character;
   return {
     ...character,
-    essence: (character.essence ?? 0) - def.cost,
-    idle_boost_until: now + def.durationMin * 60 * 1000,
-    idle_boost_mult: def.xpMult,
+    essence: (character.essence ?? 0) - boost.cost,
+    idleBoostId: boost.id,
+    idleBoostMult: boost.xpMult,
+    idleBoostUntil: new Date(now + boost.durationMin * 60 * 1000).toISOString(),
   };
 }
 
-export function applyIdleBoost(
-  xp: number,
-  character: Pick<Character, 'idle_boost_until' | 'idle_boost_mult'> | null | undefined,
-  now: number = Date.now(),
-): number {
-  if (!Number.isFinite(xp) || xp <= 0) return 0;
+export function applyIdleBoost(xp: number, character: BoostCharacter, now = Date.now()): number {
   const active = getActiveBoost(character, now);
-  if (!active) return Math.floor(xp);
-  return Math.floor(xp * active.mult);
+  if (!active) return xp;
+  return Math.floor(xp * active.xpMult);
 }

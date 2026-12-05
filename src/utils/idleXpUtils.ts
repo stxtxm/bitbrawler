@@ -1,8 +1,6 @@
 import { IDLE_CONFIG } from '../config/idleConfig'
 import { calculateFightXp } from './xpUtils'
 import { isBurstActive } from '../data/liveOps'
-import { Character } from '../types/Character'
-import { getActiveBoost } from './idleBoostUtils'
 
 export function calculateIdleXp(won: boolean, playerLevel: number): number {
   return Math.floor(calculateFightXp(won, playerLevel) * IDLE_CONFIG.XP_MODIFIER)
@@ -10,17 +8,6 @@ export function calculateIdleXp(won: boolean, playerLevel: number): number {
 
 export function calculateOfflineIdleXp(won: boolean, playerLevel: number): number {
   return Math.floor(calculateIdleXp(won, playerLevel) * IDLE_CONFIG.OFFLINE_XP_MODIFIER)
-}
-
-export function applyIdleBoostMultiplier(
-  xp: number,
-  character: Pick<Character, 'idle_boost_until' | 'idle_boost_mult'> | null | undefined,
-  now: number = Date.now(),
-): number {
-  if (!Number.isFinite(xp) || xp <= 0) return 0
-  const active = getActiveBoost(character, now)
-  if (!active) return Math.floor(xp)
-  return Math.floor(xp * active.mult)
 }
 
 export function calculateIdleEssence(

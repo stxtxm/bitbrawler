@@ -1,6 +1,5 @@
-import { memo, useEffect, useState } from 'react';
+import { memo } from 'react';
 import { BIOMES, type BiomeId } from '../../data/biomes';
-import { IDLE_BOOSTS } from '../../config/idleBoostConfig';
 import { Character } from '../../types/Character';
 import { STAT_TOOLTIPS } from '../../utils/statUtils';
 import { PixelIcon } from '../PixelIcon';
@@ -11,7 +10,6 @@ interface StatsPanelProps {
   pveMode: boolean;
   statOptions: ArenaStatOption[];
   idle: ArenaIdleViewModel;
-  essence?: number;
 }
 
 const formatDuration = (seconds: number): string => {
@@ -31,22 +29,8 @@ export const StatsPanel = memo(function StatsPanel({
   pveMode,
   statOptions,
   idle,
-  essence = 0,
 }: StatsPanelProps) {
   const remainingSeconds = idle.remainingSeconds;
-  const [now, setNow] = useState(Date.now());
-
-  useEffect(() => {
-    if (!idle.activeBoost?.until) return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [idle.activeBoost?.until]);
-
-  const activeBoost = idle.activeBoost && idle.activeBoost.until > now
-    ? idle.activeBoost
-    : null;
-  const activeBoostRemaining = activeBoost ? Math.max(0, Math.ceil((activeBoost.until - now) / 1000)) : 0;
 
   const hpPercentage = effectiveCharacter.maxHp > 0
     ? (effectiveCharacter.hp / effectiveCharacter.maxHp) * 100
@@ -79,66 +63,34 @@ export const StatsPanel = memo(function StatsPanel({
       {idle.efficiencyData && (
         <div className="idle-efficiency">
           {pveMode && (
-            <>
-              <div className="idle-boost-panel" aria-label="Idle XP boost">
-                <div className="idle-boost-head">
-                  <span className="idle-boost-title">XP BOOST</span>
-                  {activeBoost ? (
-                    <span className="idle-boost-active">x{activeBoost.mult} · {formatDuration(activeBoostRemaining)}</span>
-                  ) : (
-                    <span className="idle-boost-idle">NO BOOST</span>
-                  )}
-                </div>
-                <div className="idle-boost-options">
-                  {IDLE_BOOSTS.map((boost) => {
-                    const affordable = essence >= boost.cost;
-                    const disabled = Boolean(activeBoost) || !affordable || !idle.onPurchaseBoost;
-                    return (
-                      <button
-                        key={boost.id}
-                        type="button"
-                        className={`idle-boost-card ${activeBoost?.mult === boost.xpMult ? 'active' : ''}`}
-                        disabled={disabled}
-                        onClick={() => idle.onPurchaseBoost?.(boost.id)}
-                        title={activeBoost ? 'Boost already active' : affordable ? `Spend ${boost.cost} essence` : 'Not enough essence'}
-                      >
-                        <span className="idle-boost-name">{boost.label}</span>
-                        <span className="idle-boost-mult">x{boost.xpMult} XP</span>
-                        <span className="idle-boost-meta">{Math.round(boost.durationMin / 60)}h · 💎 {boost.cost}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="biome-selector" role="radiogroup" aria-label="Idle biome">
-                <div className="biome-selector-head">
-                  <span className="biome-selector-title">BIOME</span>
-                  <span className="biome-selector-bonus">GAINS x{(idle.biomeRewardMultiplier ?? 1).toFixed(2)}</span>
-                </div>
-                <div className="biome-selector-options">
-                  {BIOMES.map((biome) => {
-                    const unlocked = (idle.unlockedBiomeIds ?? ['plains']).includes(biome.id as BiomeId);
-                    const active = idle.activeBiomeId === biome.id;
-                    return (
-                      <button
-                        key={biome.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        disabled={!unlocked}
-                        data-click-sound={unlocked ? 'nav' : 'error'}
-                        className={`biome-option ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}`}
-                        onClick={() => unlocked && idle.onSelectBiome?.(biome.id as BiomeId)}
-                        title={unlocked ? `${biome.label} · x${biome.rewardMultiplier.toFixed(2)} rewards` : `${biome.label} (locked)`}
-                      >
-                        <span className="biome-option-name">{biome.label}</span>
-                        <span className="biome-option-mult">x{biome.rewardMultiplier.toFixed(2)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
+          <div className="biome-selector" role="radiogroup" aria-label="Idle biome">
+            <div className="biome-selector-head">
+              <span className="biome-selector-title">BIOME</span>
+              <span className="biome-selector-bonus">GAINS x{(idle.biomeRewardMultiplier ?? 1).toFixed(2)}</span>
+            </div>
+            <div className="biome-selector-options">
+              {BIOMES.map((biome) => {
+                const unlocked = (idle.unlockedBiomeIds ?? ['plains']).includes(biome.id as BiomeId);
+                const active = idle.activeBiomeId === biome.id;
+                return (
+                  <button
+                    key={biome.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    disabled={!unlocked}
+                    data-click-sound={unlocked ? 'nav' : 'error'}
+                    className={`biome-option ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}`}
+                    onClick={() => unlocked && idle.onSelectBiome?.(biome.id as BiomeId)}
+                    title={unlocked ? `${biome.label} · x${biome.rewardMultiplier.toFixed(2)} rewards` : `${biome.label} (locked)`}
+                  >
+                    <span className="biome-option-name">{biome.label}</span>
+                    <span className="biome-option-mult">x{biome.rewardMultiplier.toFixed(2)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           )}
           <div className="efficiency-primary">
             <span className="eff-rate eff-essence">

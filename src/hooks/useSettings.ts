@@ -7,7 +7,7 @@ import {
   setTelemetryEnabled as applyTelemetryPreference,
 } from '../utils/telemetry';
 
-type SettingsView = 'main' | 'logs' | 'medals' | 'compendium' | 'pass';
+type SettingsView = 'main' | 'logs' | 'medals' | 'compendium' | 'pass' | 'companion';
 type DeleteStep = 'idle' | 'confirm';
 
 const COMBAT_SPEED_STORAGE_KEY = 'bitbrawler_combat_speed';
@@ -93,6 +93,7 @@ export const useSettings = ({
   const handleOpenMedals = useCallback(() => setSettingsView('medals'), []);
   const handleOpenCompendium = useCallback(() => setSettingsView('compendium'), []);
   const handleOpenPass = useCallback(() => setSettingsView('pass'), []);
+  const handleOpenCompanion = useCallback(() => setSettingsView('companion'), []);
   const handleReturnToSettings = useCallback(() => setSettingsView('main'), []);
 
   const handleToggleAutoMode = useCallback(async () => {
@@ -216,6 +217,7 @@ export const useSettings = ({
     handleOpenMedals,
     handleOpenCompendium,
     handleOpenPass,
+    handleOpenCompanion,
     handleReturnToSettings,
     onClose: closeSettings,
     onToggleAutoMode: handleToggleAutoMode,
@@ -224,6 +226,7 @@ export const useSettings = ({
     onOpenMedals: handleOpenMedals,
     onOpenCompendium: handleOpenCompendium,
     onOpenPass: handleOpenPass,
+    onOpenCompanion: handleOpenCompanion,
     onReturnToMain: handleReturnToSettings,
     onSetDeleteStep: setDeleteStep,
     combatSpeed,

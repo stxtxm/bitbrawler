@@ -4,4 +4,4 @@ export const IDLE_BOOSTS = [
 ] as const;
 
 export type IdleBoostId = (typeof IDLE_BOOSTS)[number]['id'];
-export type IdleBoostDef = (typeof IDLE_BOOSTS)[number];
+export type IdleBoostConfig = (typeof IDLE_BOOSTS)[number];

@@ -1,145 +1,134 @@
 import { memo } from 'react';
-import type { BossId } from '../../data/bossAssets';
-import type { MonsterId } from '../../data/monsterAssets';
 import { PixelMonster } from '../PixelMonster';
-import '../../styles/components/_companion.scss';
-
-export type CompanionPanelId = MonsterId | BossId;
-
-export type CompanionJournalKind = 'return' | 'bored';
-
-export interface CompanionPanelJournal {
-  kind: CompanionJournalKind;
-  text: string;
-}
-
-export interface CompanionPanelCompanion {
-  id: CompanionPanelId;
-  name: string;
-  level: number;
-  xp: number;
-  xpToNextLevel: number;
-  xpProgressPct: number;
-  badgeLabel: string;
-  passiveLabel: string;
-  journal: CompanionPanelJournal | null;
-}
+import { getCompanionDef, COMPANION_MAX_LEVEL, type CompanionDef } from '../../data/companions';
+import { FEED_PITY_THRESHOLD as COMPANION_PITY_THRESHOLD, getFeedCost } from '../../utils/companionFeedUtils';
+import { getCompanionLevel, getCompanionPassiveAtLevel, getCompanionXpForLevel } from '../../utils/companionUtils';
+import type { CharacterCompanion } from '../../types/Character';
+import type { MonsterId } from '../../data/monsterAssets';
 
 export interface CompanionPanelProps {
-  companion: CompanionPanelCompanion | null;
-  unlockedCompanions: CompanionPanelId[];
-  onSelect: (id: CompanionPanelId) => void;
+  companion: CharacterCompanion | undefined;
+  essence: number;
+  unlockedCompanions: string[];
+  defs: CompanionDef[];
+  onSelect: (id: string) => void;
   onFeed: () => void;
+  canFeed: boolean;
+  feedCost?: number;
+  pity?: number;
 }
 
-const formatCompanionId = (id: CompanionPanelId): string =>
-  id
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
+function getPassiveLabel(def: CompanionDef | undefined, level: number): string {
+  const passive = def ? getCompanionPassiveAtLevel(def, level) : null;
+  if (!passive) return 'Aucun passif';
+  if (passive.type === 'xpPercent') return `+${Math.round(passive.value)}% XP`;
+  if (passive.type === 'dodgeFirstHit') return 'Esquive le 1er coup';
+  if (passive.type === 'postCombatHeal') return `Soin post-combat ${Math.round(passive.value)}%`;
+  return 'Passif actif';
+}
+
+function getXpProgress(xp: number, level: number): { current: number; needed: number; pct: number } {
+  if (level >= COMPANION_MAX_LEVEL) return { current: 0, needed: 0, pct: 100 };
+  const levelStart = level <= 1 ? 0 : getCompanionXpForLevel(level);
+  const levelEnd = getCompanionXpForLevel(level + 1);
+  const current = Math.max(0, Math.floor(xp) - levelStart);
+  const needed = Math.max(1, levelEnd - levelStart);
+  const pct = Math.max(0, Math.min(100, (current / needed) * 100));
+  return { current, needed, pct };
+}
 
 export const CompanionPanel = memo(function CompanionPanel({
   companion,
+  essence,
   unlockedCompanions,
+  defs,
   onSelect,
   onFeed,
+  canFeed,
+  feedCost,
+  pity,
 }: CompanionPanelProps) {
+  const activeDef = companion?.id ? getCompanionDef(companion.id) : undefined;
+  const level = companion?.id
+    ? Math.max(1, Math.min(COMPANION_MAX_LEVEL, Math.floor(companion.level ?? getCompanionLevel(companion.xp ?? 0))))
+    : 1;
+  const xp = Math.max(0, Math.floor(companion?.xp ?? 0));
+  const progress = getXpProgress(xp, level);
+  const resolvedFeedCost = feedCost ?? getFeedCost(companion);
+  const rawPity = pity ?? companion?.pity ?? 0;
+  const resolvedPity = Number.isFinite(rawPity) ? Math.max(0, Math.floor(rawPity)) : 0;
+  const journal = companion?.journal?.[companion.journal.length - 1];
+
   return (
-    <div className="companion-panel">
+    <div className="companion-panel" data-testid="companion-panel">
       <div className="companion-header">
-        <div>
-          <div className="companion-title">COMPAGNON</div>
-          <div className="companion-subtitle">Un allié qui grandit avec vous</div>
-        </div>
+        <div className="companion-title">PIXEL COMPANION</div>
+        <div className="companion-essence">{Math.floor(essence)} Essence</div>
       </div>
 
-      {!companion ? (
-        <div className="companion-empty" role="status">
-          <p className="companion-empty-title">Aucun compagnon actif</p>
-          <p className="companion-empty-text">
-            Choisissez un compagnon débloqué pour commencer votre progression.
-          </p>
+      {activeDef && companion?.id ? (
+        <div className="companion-active" data-testid="companion-active">
+          <div className="companion-sprite" aria-label={activeDef.name}>
+            <PixelMonster monsterId={companion.id as MonsterId} scale={4} />
+          </div>
+          <div className="companion-info">
+            <div className="companion-name-row">
+              <span className="companion-name">{activeDef.name}</span>
+              <span className="companion-level">Lv {level}/{COMPANION_MAX_LEVEL}</span>
+              {level >= COMPANION_MAX_LEVEL && <span className="companion-badge">EVOLVED</span>}
+            </div>
+            <div className="companion-xp-bar" role="progressbar" aria-valuenow={Math.round(progress.pct)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="companion-xp-fill" style={{ width: `${progress.pct}%` }} />
+            </div>
+            <div className="companion-xp-text">
+              {level >= COMPANION_MAX_LEVEL ? 'MAX' : `${progress.current} / ${progress.needed} XP`}
+            </div>
+            <div className="companion-passive" data-testid="companion-passive">{getPassiveLabel(activeDef, level)}</div>
+            <div className="companion-pity" data-testid="companion-pity">Pity: {resolvedPity} / {COMPANION_PITY_THRESHOLD}</div>
+            <div className="companion-feed-row">
+              <button
+                type="button"
+                className="button companion-feed-btn"
+                onClick={onFeed}
+                disabled={!canFeed}
+                aria-label="Feed companion"
+              >
+                FEED ({resolvedFeedCost} Essence)
+              </button>
+            </div>
+            {journal && <div className="companion-journal" data-testid="companion-journal">{journal.text}</div>}
+          </div>
         </div>
       ) : (
-        <div className="companion-card">
-          <div className="companion-identity">
-            <div className="companion-sprite">
-              <PixelMonster monsterId={companion.id} scale={2} />
-            </div>
-            <div className="companion-info">
-              <div className="companion-name-row">
-                <h3 className="companion-name">{companion.name}</h3>
-                <span className="companion-badge">{companion.badgeLabel}</span>
-              </div>
-              <p className="companion-level">Niveau {companion.level}</p>
-              <div
-                className="companion-xp-bar"
-                role="progressbar"
-                aria-valuenow={Math.max(0, Math.min(100, Math.round(companion.xpProgressPct)))}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Progression XP du compagnon"
-              >
-                <div
-                  className="companion-xp-fill"
-                  style={{ width: `${Math.max(0, Math.min(100, companion.xpProgressPct))}%` }}
-                />
-              </div>
-              <p className="companion-xp-text">
-                {companion.xp} / {companion.xpToNextLevel} XP
-              </p>
-            </div>
-          </div>
-
-          <div className="companion-passive">
-            <span className="companion-passive-label">Passif actif</span>
-            <p className="companion-passive-value">{companion.passiveLabel}</p>
-          </div>
-
-          {companion.journal ? (
-            <p className={`companion-journal companion-journal--${companion.journal.kind}`}>
-              {companion.journal.text}
-            </p>
-          ) : null}
-
-          <button
-            type="button"
-            className="companion-feed-btn"
-            onClick={onFeed}
-            disabled
-            aria-label="Nourrir le compagnon"
-          >
-            Nourrir (bientôt)
-          </button>
+        <div className="companion-empty" data-testid="companion-empty">
+          Aucun compagnon actif. Débloquez-en un en affrontant des monstres.
         </div>
       )}
 
-      <div className="companion-selection">
-        <p className="companion-selection-title">Compagnons débloqués</p>
-        {unlockedCompanions.length === 0 ? (
-          <p className="companion-selection-empty">Aucun compagnon débloqué pour le moment.</p>
-        ) : (
-          <div className="companion-selection-grid">
-            {unlockedCompanions.map((id) => {
-              const isActive = companion?.id === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`companion-select-btn ${isActive ? 'is-active' : ''}`}
-                  onClick={() => onSelect(id)}
-                  aria-pressed={isActive}
-                  aria-label={formatCompanionId(id)}
-                >
-                  <span className="companion-select-sprite">
-                    <PixelMonster monsterId={id} scale={2} />
-                  </span>
-                  <span className="companion-select-name">{formatCompanionId(id)}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className="companion-list" role="listbox" aria-label="Compagnons">
+        {defs.map((def) => {
+          const unlocked = unlockedCompanions.includes(def.id);
+          const selected = companion?.id === def.id;
+          return (
+            <button
+              key={def.id}
+              type="button"
+              role="option"
+              aria-selected={selected}
+              aria-label={unlocked ? `Select ${def.name}` : `${def.name} locked`}
+              className={`companion-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`}
+              disabled={!unlocked}
+              onClick={() => unlocked && onSelect(def.id)}
+              data-testid={`companion-option-${def.id}`}
+            >
+              <div className="companion-card-sprite">
+                <PixelMonster monsterId={def.id as MonsterId} scale={2} />
+              </div>
+              <div className="companion-card-name">{unlocked ? def.name : '???'}</div>
+              {!unlocked && <div className="companion-card-lock">LOCKED</div>}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -87,6 +87,13 @@ export type CharacterRow = {
   push_subscribed?: boolean | null;
   boss_progress?: BossProgress | null;
   appearance?: CharacterAppearance | null;
+  companion?: {
+    id?: string;
+    xp?: number;
+    level?: number;
+    journal?: Array<{ day: string; kind: 'return' | 'bored' | 'evolved'; text: string }>;
+    pity?: number;
+  } | null;
 }
 
 export type ServerTimeRow = {

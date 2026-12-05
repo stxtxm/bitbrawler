@@ -1,6 +1,6 @@
 import type { MonsterId } from '../../data/monsterAssets';
 import type { BiomeId } from '../../data/biomes';
-import type { IdleEfficiencyData, ScenePhase, IdlePackInfo, IdleBoostState } from '../../types/IdleCombat';
+import type { IdleEfficiencyData, ScenePhase, IdlePackInfo } from '../../types/IdleCombat';
 import type { ItemStats, Element } from '../../types/Item';
 import type { StatKey } from '../../utils/statUtils';
 
@@ -45,9 +45,6 @@ export interface ArenaIdleViewModel {
   unlockedBiomeIds?: BiomeId[];
   biomeRewardMultiplier?: number;
   onSelectBiome?: (id: BiomeId) => void;
-  activeBoost?: IdleBoostState | null;
-  onPurchaseBoost?: (boostId: 'surge' | 'overdrive') => void;
-  boostPurchasing?: boolean;
 }
 
 export type InventoryStatKey = keyof ItemStats;
