@@ -40,6 +40,56 @@ const renderSettings = () =>
     }),
   );
 
+const SESSION_WRAP_STORAGE_KEY = 'bitbrawler_session_wrap_reminder';
+
+describe('useSettings sessionWrapReminder', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('defaults to false when nothing is stored', () => {
+    const { result } = renderSettings();
+    expect(result.current.sessionWrapReminder).toBe(false);
+  });
+
+  it('toggles the flag and persists it across remounts', () => {
+    const first = renderSettings();
+
+    act(() => {
+      first.result.current.onToggleSessionWrapReminder();
+    });
+    expect(first.result.current.sessionWrapReminder).toBe(true);
+    expect(JSON.parse(localStorage.getItem(SESSION_WRAP_STORAGE_KEY) ?? '')).toBe(true);
+
+    first.unmount();
+
+    const second = renderSettings();
+    expect(second.result.current.sessionWrapReminder).toBe(true);
+
+    act(() => {
+      second.result.current.onToggleSessionWrapReminder();
+    });
+    expect(second.result.current.sessionWrapReminder).toBe(false);
+    expect(JSON.parse(localStorage.getItem(SESSION_WRAP_STORAGE_KEY) ?? '')).toBe(false);
+  });
+
+  it('ignores corrupted stored values and falls back to false', () => {
+    localStorage.setItem(SESSION_WRAP_STORAGE_KEY, 'not-json');
+    const { result } = renderSettings();
+    expect(result.current.sessionWrapReminder).toBe(false);
+  });
+
+  it('does not touch the combat speed preference', () => {
+    const { result } = renderSettings();
+    act(() => {
+      result.current.onToggleSessionWrapReminder();
+    });
+    expect(result.current.combatSpeed).toBe(1);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+});
+
 describe('useSettings combatSpeed', () => {
   beforeEach(() => {
     vi.clearAllMocks();
