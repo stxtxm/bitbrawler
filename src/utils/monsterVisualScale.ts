@@ -21,6 +21,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   chimera: 1.3,
   runic_golem: 1.35,
   magma_golem: 1.4,
+  siren: 1.15,
+  earth_elemental: 1.35,
   eclipse_herald: 1.45,
   dragon_spawn: 1.5,
   abyss_leviathan: 1.55,

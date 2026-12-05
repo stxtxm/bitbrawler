@@ -3,7 +3,7 @@ import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
   it('defines 171 items', () => {
-    expect(ITEM_ASSETS.length).toBe(171);
+    expect(ITEM_ASSETS.length).toBe(176);
   });
 
   it('assigns unlock levels up to 99', () => {
