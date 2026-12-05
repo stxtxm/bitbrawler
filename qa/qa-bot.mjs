@@ -1341,15 +1341,15 @@ async function observeIdleCombat(page, durationMs = 30000, deadlineMs = null) {
 }
 
 /**
- * Reload the page and check for offline gains notification.
- * If found, captures the data and clicks claim.
- * Returns offline gains data.
+ * Reload the page and claim offline gains: Return Ritual modal (>= 1h) or the
+ * legacy notification, capturing the displayed values.
  */
-async function checkOfflineGains(page, runKey) {
+export async function checkOfflineGains(page, runKey) {
   console.log('💤 Checking offline gains notification...')
 
   const result = {
     notification_shown: false,
+    modal: null,
     offline_time: null,
     fights: null,
     xp_gained: null,
@@ -1362,6 +1362,52 @@ async function checkOfflineGains(page, runKey) {
     await page.reload({ waitUntil: 'networkidle', timeout: 30000 })
     await page.waitForTimeout(2000)
 
+    const ritual = page.locator('.return-ritual-modal').first()
+    const ritualVisible = await ritual
+      .waitFor({ state: 'visible', timeout: 10000 })
+      .then(() => true)
+      .catch(() => false)
+
+    if (ritualVisible) {
+      result.notification_shown = true
+      result.modal = 'return-ritual'
+      console.log('   Return Ritual modal detected (absence >= 1h)')
+
+      await page.waitForTimeout(1500)
+
+      const windowText = ((await page.locator('.return-ritual-window').first().textContent().catch(() => '')) || '').trim()
+      const absentMatch = windowText.match(/absent\s+(.+)$/i)
+      result.offline_time = (absentMatch ? absentMatch[1] : windowText).trim() || null
+
+      const readStat = async (kind) => {
+        const text = ((await page.locator(`[data-testid="return-ritual-${kind}"]`).first().textContent().catch(() => '')) || '').trim()
+        const numMatch = text.match(/-?[\d.]+/)
+        const num = numMatch ? parseFloat(numMatch[0]) : null
+        return num !== null && Number.isFinite(num) ? num : null
+      }
+      result.fights = await readStat('fights')
+      result.xp_gained = await readStat('xp')
+      result.essence_gained = await readStat('essence')
+      result.levels_gained = await readStat('levels')
+
+      await page.screenshot({ path: join(SCREENSHOTS_DIR, `${runKey}-return-ritual.png`) })
+
+      const claimBtn = page.locator('.return-ritual-claim').first()
+      if (await claimBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await claimBtn.click()
+        result.claimed = await ritual
+          .waitFor({ state: 'detached', timeout: 5000 })
+          .then(() => true)
+          .catch(() => false)
+        if (result.claimed) console.log('   Return Ritual rewards claimed')
+        else console.log('   ⚠️ Return Ritual still mounted after claim')
+      } else {
+        console.log('   ⚠️ Return Ritual claim button not found')
+      }
+
+      return result
+    }
+
     const notification = page.locator('.idle-offline-notification').first()
     const visible = await notification.isVisible({ timeout: 8000 }).catch(() => false)
 
@@ -1371,6 +1417,7 @@ async function checkOfflineGains(page, runKey) {
     }
 
     result.notification_shown = true
+    result.modal = 'offline-notification'
     console.log('   Offline gains notification detected')
 
     // Capture offline time
