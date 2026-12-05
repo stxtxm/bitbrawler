@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { IncomingMessage, ServerResponse } from 'http'
 
 // ─────────────────────────────────────────────────────────────
@@ -386,15 +387,41 @@ export function isMissingCompanionColumn(
   return COMPANION_COLUMN_PATTERN.test(error.message ?? '')
 }
 
-export function calculateIdleEssence(won: boolean, level: number, intelligence?: number, focus?: number): number {
-  const baseRate = won ? ESSENCE_BASE_RATE : ESSENCE_BASE_RATE * ESSENCE_LOSS_RATIO
+const REMOTE_ESSENCE_RATE_KEY = 'IDLE.ESSENCE_RATE'
+
+function isValidRemoteRate(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+export async function loadEssenceRate(supabase: SupabaseClient): Promise<number> {
+  try {
+    const { data, error } = await supabase
+      .from('game_config')
+      .select('key,value')
+      .eq('key', REMOTE_ESSENCE_RATE_KEY)
+      .maybeSingle()
+    if (error || !data || !isValidRemoteRate(data.value)) return ESSENCE_BASE_RATE
+    return data.value
+  } catch {
+    return ESSENCE_BASE_RATE
+  }
+}
+
+export function calculateIdleEssence(
+  won: boolean,
+  level: number,
+  intelligence?: number,
+  focus?: number,
+  baseRate: number = ESSENCE_BASE_RATE,
+): number {
+  const appliedRate = won ? baseRate : baseRate * ESSENCE_LOSS_RATIO
   const levelScaling = 1 + (level - 1) * ESSENCE_LEVEL_SCALE
   const statMultiplier = Math.max(0.5, 1 + ((intelligence ?? 10) + (focus ?? 10) - 20) * 0.01)
   const earlyGameMult = level <= ESSENCE_EARLY_GAME_MAX_LEVEL ? ESSENCE_EARLY_GAME_MULT : 1
-  return baseRate * levelScaling * statMultiplier * OFFLINE_ESSENCE_MODIFIER * earlyGameMult
+  return appliedRate * levelScaling * statMultiplier * OFFLINE_ESSENCE_MODIFIER * earlyGameMult
 }
 
-function simulateIdleGains(char: Character, idleMs: number): { updated: Character; fights: number } | null {
+function simulateIdleGains(char: Character, idleMs: number, essenceBaseRate: number = ESSENCE_BASE_RATE): { updated: Character; fights: number } | null {
   if (idleMs <= 30_000) return null
 
   const effectiveChar = applyEquipmentToCharacter(char)
@@ -430,7 +457,7 @@ function simulateIdleGains(char: Character, idleMs: number): { updated: Characte
     const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus))
     const updatedCompanion = applyCompanionIdleXp(current.companion, finalXp)
 
-    const essenceGain = calculateIdleEssence(won, current.level, current.intelligence, current.focus) * eff.xpBonusMultiplier
+    const essenceGain = calculateIdleEssence(won, current.level, current.intelligence, current.focus, essenceBaseRate) * eff.xpBonusMultiplier
     essenceAccum += essenceGain
 
     const result = gainXp(current, finalXp)
@@ -529,6 +556,7 @@ interface ProcessResult {
 async function processCharacter(
   candidate: { id: string; char: Character; lastCheck: number; dailyTrackingAvailable: boolean; companionTrackingAvailable: boolean },
   supabase: any,
+  essenceBaseRate: number = ESSENCE_BASE_RATE,
 ): Promise<ProcessResult> {
   const nowMs = Date.now()
   const now = new Date(nowMs).toISOString()
@@ -582,7 +610,7 @@ async function processCharacter(
     }
   }
 
-  const result = simulateIdleGains(candidate.char, idleMs)
+  const result = simulateIdleGains(candidate.char, idleMs, essenceBaseRate)
   if (!result) {
     return writeDailyOnly()
   }
@@ -706,6 +734,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     auth: { autoRefreshToken: false, persistSession: false },
   })
 
+  const essenceBaseRate = await loadEssenceRate(supabase)
+
   const body = await readBody(req)
 
   // ── On-demand: single character ──
@@ -746,7 +776,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
     const candidate = buildCandidate(data as Record<string, any>, dailyTrackingAvailable, companionTrackingAvailable)
 
-    const result = await processCharacter(candidate, supabase)
+    const result = await processCharacter(candidate, supabase, essenceBaseRate)
 
     const nowStr = new Date().toISOString()
     const responseIdleCheck = result.fights > 0 || candidate.lastCheck <= 0
@@ -822,7 +852,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   let processed = 0
   for (let i = 0; i < candidates.length; i += cronBatchSize) {
     const batch = candidates.slice(i, i + cronBatchSize)
-    await Promise.all(batch.map(c => processCharacter(c, supabase)))
+    await Promise.all(batch.map(c => processCharacter(c, supabase, essenceBaseRate)))
     processed += batch.length
   }
 
