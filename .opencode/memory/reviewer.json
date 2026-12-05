@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-04T15:40:33Z",
+  "last_session": "2026-12-05T04:52:25Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Sur les PR auto-générées par github-actions[bot], gh pr review --request-changes échoue (Review Can not request changes on your own pull request) : poster la demande de changements via gh pr comment et écrire CHANGES dans /tmp/review-verdict.txt. Vérifier changed_files via gh api pulls/N (le diff --name-only peut être vide et trompeur) avant d approuver.",
-      "issue": "#1607"
+      "lesson": "PR #1687 intitulée « Migration: add col » mais contenu = feature client idle boosts (body Closes #1682) : ne pas bloquer sur le titre seul — vérifier le diff et l issue liée ; migrations SQL = absence de SQL dans le diff + champs optionnels.",
+      "issue": "#1687"
     }
   ]
 }
