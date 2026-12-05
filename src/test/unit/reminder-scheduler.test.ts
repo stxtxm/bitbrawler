@@ -7,6 +7,7 @@ import {
   isStreakInDanger,
   isLootReminderAvailable,
   isEventActive,
+  getSessionWrapReminder,
   ActiveEvent,
 } from '../../utils/reminderScheduler';
 
@@ -70,6 +71,38 @@ describe('createReminderMessage', () => {
     const msg = createReminderMessage('event', 0);
     expect(msg.type).toBe('event');
     expect(msg.body).toContain('event');
+  });
+});
+
+describe('session_wrap reminder', () => {
+  it('builds a positive reward message with the fights available', () => {
+    const msg = createReminderMessage('session_wrap', 5);
+    expect(msg.type).toBe('session_wrap');
+    expect(msg.body).toContain('5');
+    expect(msg.body).toContain('combats disponibles');
+    expect(msg.body.toLowerCase()).toContain('énergie');
+    expect(msg.body.toLowerCase()).not.toContain('expire');
+  });
+
+  it('is not produced when the local flag is disabled', () => {
+    expect(getSessionWrapReminder(false, undefined, NOW)).toBeNull();
+  });
+
+  it('is produced when explicitly enabled', () => {
+    const msg = getSessionWrapReminder(true, undefined, NOW, 5);
+    expect(msg?.type).toBe('session_wrap');
+    expect(msg?.body).toContain('5');
+  });
+
+  it('is blocked by shouldSendToday on a second call the same day', () => {
+    const first = getSessionWrapReminder(true, undefined, NOW);
+    expect(first?.type).toBe('session_wrap');
+    expect(getSessionWrapReminder(true, NOW, NOW + 60 * 1000)).toBeNull();
+  });
+
+  it('is produced again on the next reset day', () => {
+    const nextDay = NOW + 24 * 60 * 60 * 1000;
+    expect(getSessionWrapReminder(true, NOW, nextDay)?.type).toBe('session_wrap');
   });
 });
 

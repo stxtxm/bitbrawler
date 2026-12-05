@@ -11,6 +11,7 @@ type SettingsView = 'main' | 'logs' | 'medals' | 'compendium' | 'pass' | 'compan
 type DeleteStep = 'idle' | 'confirm';
 
 const COMBAT_SPEED_STORAGE_KEY = 'bitbrawler_combat_speed';
+const SESSION_WRAP_REMINDER_STORAGE_KEY = 'bitbrawler_session_wrap_reminder';
 
 const isCombatSpeed = (value: unknown): value is CombatSpeed =>
   typeof value === 'number' &&
@@ -26,6 +27,18 @@ const readStoredCombatSpeed = (): CombatSpeed => {
     return GAME_RULES.COMBAT.SPEED_OPTIONS[0];
   }
   return GAME_RULES.COMBAT.SPEED_OPTIONS[0];
+};
+
+const readStoredSessionWrapReminder = (): boolean => {
+  try {
+    const raw = localStorage.getItem(SESSION_WRAP_REMINDER_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === 'boolean') return parsed;
+  } catch {
+    return false;
+  }
+  return false;
 };
 
 const getErrorMessage = (error: unknown, fallback: string): string => {
@@ -60,6 +73,9 @@ export const useSettings = ({
   const [deletePending, setDeletePending] = useState(false);
   const [combatSpeed, setCombatSpeed] = useState<CombatSpeed>(readStoredCombatSpeed);
   const [telemetryEnabled, setTelemetryEnabledState] = useState<boolean>(getTelemetryPreference);
+  const [sessionWrapReminder, setSessionWrapReminder] = useState<boolean>(
+    readStoredSessionWrapReminder
+  );
 
   const autoModeEnabled = !!character?.autoMode;
 
@@ -156,6 +172,18 @@ export const useSettings = ({
     });
   }, []);
 
+  const handleToggleSessionWrapReminder = useCallback(() => {
+    setSessionWrapReminder((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SESSION_WRAP_REMINDER_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
   const handleDeleteCharacter = useCallback(async () => {
     if (deletePending) return;
     if (deleteStep === 'idle') {
@@ -239,5 +267,8 @@ export const useSettings = ({
     telemetryEnabled,
     handleToggleTelemetry,
     onToggleTelemetry: handleToggleTelemetry,
+    sessionWrapReminder,
+    handleToggleSessionWrapReminder,
+    onToggleSessionWrapReminder: handleToggleSessionWrapReminder,
   };
 };

@@ -1,11 +1,12 @@
 import { Character } from '../types/Character';
+import { GAME_RULES } from '../config/gameRules';
 import { getDailyResetKey } from './dailyReset';
 import { canRollLootbox } from './lootboxUtils';
 import { toFiniteTimestamp } from './timestampUtils';
 
 export const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export type ReminderType = 'streak_danger' | 'lootbox' | 'event';
+export type ReminderType = 'streak_danger' | 'lootbox' | 'event' | 'session_wrap';
 
 export interface ReminderMessage {
   type: ReminderType;
@@ -22,13 +23,13 @@ export interface ActiveEvent {
   url?: string;
 }
 
-export const createReminderMessage = (type: ReminderType, streak: number): ReminderMessage => {
+export const createReminderMessage = (type: ReminderType, count: number): ReminderMessage => {
   switch (type) {
     case 'streak_danger':
       return {
         type,
         title: '🔥 Streak en danger !',
-        body: `🔥 Ton streak de ${streak} jours expire dans 12h !`,
+        body: `🔥 Ton streak de ${count} jours expire dans 12h !`,
         url: '/',
       };
     case 'lootbox':
@@ -43,6 +44,16 @@ export const createReminderMessage = (type: ReminderType, streak: number): Remin
         type,
         title: '⚔️ Nouvel event',
         body: '⚔️ Un nouvel event a commencé !',
+        url: '/arena',
+      };
+    case 'session_wrap':
+      return {
+        type,
+        title: '⚡ Énergie pleine',
+        body:
+          count > 0
+            ? `⚡ Ton énergie est pleine — ${count} combats disponibles !`
+            : "⚡ Ton énergie est pleine — tes combats t'attendent !",
         url: '/arena',
       };
   }
@@ -80,3 +91,14 @@ export const getReminderType = (
 
 export const shouldSendToday = (lastSentAt: number | undefined, now: number): boolean =>
   lastSentAt === undefined || getDailyResetKey(lastSentAt) !== getDailyResetKey(now);
+
+export const getSessionWrapReminder = (
+  enabled: boolean,
+  lastSentAt: number | undefined,
+  now: number,
+  fightsAvailable: number = GAME_RULES.COMBAT.MAX_DAILY_FIGHTS
+): ReminderMessage | null => {
+  if (!enabled) return null;
+  if (!shouldSendToday(lastSentAt, now)) return null;
+  return createReminderMessage('session_wrap', fightsAvailable);
+};
