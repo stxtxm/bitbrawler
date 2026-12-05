@@ -1,9 +1,10 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ActionPanel } from '../components/arena/ActionPanel';
 import { ArenaHeader } from '../components/arena/ArenaHeader';
 import { BossScreen } from '../components/arena/BossScreen';
 import { CharacterDisplay } from '../components/arena/CharacterDisplay';
+import { ComebackPanel } from '../components/arena/ComebackPanel';
 import { InventoryPanel } from '../components/arena/InventoryPanel';
 import { SettingsPanel } from '../components/arena/SettingsPanel';
 import ConnectionModal from '../components/ConnectionModal';
@@ -20,6 +21,13 @@ import { useSettings } from '../hooks/useSettings';
 import { useSound } from '../hooks/useSound';
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils';
 import { getSurgeBiome } from '../data/liveOps';
+import {
+  getConsecutiveLosses,
+  getSecondWindEssence,
+  getRecoveryQuest,
+  loadRecoveries,
+  getComebackBadge,
+} from '../utils/comebackUtils';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
@@ -49,7 +57,9 @@ const Arena = () => {
     essence,
     salvageItems,
     upgradeItem,
+    purchaseIdleBoost,
   } = useGame();
+  const [idleBoostPurchasing, setIdleBoostPurchasing] = useState(false);
   const { ensureConnection, openModal, closeModal, connectionModal } = useConnectionGate();
   const { play, enabled, setEnabled } = useSound();
   const navigate = useNavigate();
@@ -200,6 +210,54 @@ const Arena = () => {
   }, [enabled, setEnabled]);
 
   const surgeBiome = useMemo(() => getSurgeBiome(new Date()), []);
+  const idleBoostActive = useMemo(() => {
+    if (!activeCharacter?.idleBoostUntil || !activeCharacter?.idleBoostMult || activeCharacter.idleBoostMult <= 1) return null;
+    const until = new Date(activeCharacter.idleBoostUntil).getTime();
+    if (!Number.isFinite(until) || until <= Date.now()) return null;
+    return {
+      id: (activeCharacter.idleBoostId ?? 'surge') as 'surge' | 'overdrive',
+      xpMult: activeCharacter.idleBoostMult,
+      until,
+    };
+  }, [activeCharacter?.idleBoostUntil, activeCharacter?.idleBoostMult, activeCharacter?.idleBoostId]);
+
+  const handlePurchaseIdleBoost = useCallback(async (boostId: 'surge' | 'overdrive') => {
+    if (idleBoostPurchasing) return;
+    setIdleBoostPurchasing(true);
+    try {
+      const result = await purchaseIdleBoost(boostId);
+      if (!result) {
+        openModal('Not enough essence or boost already active.');
+      } else {
+        play('purchase');
+      }
+    } catch (error: unknown) {
+      openModal(error instanceof Error ? error.message : connectionMessage);
+    } finally {
+      setIdleBoostPurchasing(false);
+    }
+  }, [idleBoostPurchasing, purchaseIdleBoost, openModal, play]);
+  const comebackCharacterId = activeCharacter?.id ?? activeCharacter?.seed ?? '';
+  const consecutiveLosses = useMemo(
+    () => getConsecutiveLosses(activeCharacter?.fightHistory),
+    [activeCharacter?.fightHistory],
+  );
+  const secondWindEssence = useMemo(
+    () => getSecondWindEssence(consecutiveLosses, false),
+    [consecutiveLosses],
+  );
+  const recoveryQuest = useMemo(
+    () => (comebackCharacterId ? getRecoveryQuest(comebackCharacterId) : null),
+    [comebackCharacterId, activeCharacter?.fightHistory],
+  );
+  const comebackBadge = useMemo(() => {
+    if (!comebackCharacterId) return null;
+    const badge = getComebackBadge(loadRecoveries(comebackCharacterId));
+    if (badge === 'comeback_rookie' || badge === 'comeback_regular' || badge === 'comeback_hero') {
+      return badge;
+    }
+    return null;
+  }, [comebackCharacterId, activeCharacter?.fightHistory]);
 
   if (!activeCharacter || !effectiveCharacter) {
     return <Navigate to="/" replace />;
@@ -236,11 +294,23 @@ const Arena = () => {
               statOptions={statOptions}
               idle={idleView}
             />
+            <ComebackPanel
+              secondWindEssence={secondWindEssence}
+              quest={recoveryQuest}
+              comebackBadge={comebackBadge}
+              onFight={combat.actionPanelProps.onFight}
+              canFight={combat.actionPanelProps.canFight}
+              matchmaking={combat.actionPanelProps.matchmaking}
+            />
             <ActionPanel
               {...combat.actionPanelProps}
               onOpenInventory={inventory.openInventoryFiltered}
               pvpHistory={settings.combinedHistory}
               onViewHallOfFame={() => navigate('/rankings')}
+              essence={essence}
+              idleBoostActive={idleBoostActive}
+              idleBoostPurchasing={idleBoostPurchasing}
+              onPurchaseIdleBoost={handlePurchaseIdleBoost}
             />
           </>
         )}

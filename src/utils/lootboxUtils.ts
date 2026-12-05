@@ -196,7 +196,7 @@ type TimestampLike = {
 
 const normalizeTimestamp = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) {
-    return value;
+    return value > 0 ? value : null;
   }
 
   if (typeof value === 'string') {

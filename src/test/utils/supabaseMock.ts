@@ -77,6 +77,7 @@ export function characterToSupabaseRow(char: any): any {
     lootbox_streak: char.lootboxStreak ?? 0,
     lootbox_pity: char.lootboxPityCount ?? 0,
     last_daily_essence_claim: char.lastDailyEssenceClaim ?? null,
+    ascension_level: char.ascensionLevel ?? 0,
     incoming_fight_history: char.incomingFightHistory ?? [],
     is_bot: typeof char.isBot === 'boolean' ? char.isBot : false,
     auto_mode: char.autoMode ?? false,
