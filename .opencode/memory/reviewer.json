@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-05T05:06:41Z",
+  "last_session": "2026-12-05T23:07:59Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Sur les PR auto-générées par github-actions[bot], gh pr review --request-changes échoue (GraphQL: Review Can not request changes on your own pull request). Contournement : poster le feedback bloquant via gh pr comment --body-file puis écrire CHANGES dans /tmp/review-verdict.txt.",
-      "issue": "#1691"
+      "lesson": "Une modale non dismissible branchée au boot (ReturnRitual) remplace l ancien popup : vérifier que les scripts QA qui ciblent .idle-offline-notification sont adaptés, sinon le run reste bloqué sur l overlay (suivi #1713).",
+      "issue": "#1712"
     }
   ]
 }
