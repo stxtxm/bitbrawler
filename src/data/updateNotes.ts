@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.33.0',
+    date: '2026-12-05',
+    title: 'feat: arena midday refill - ActionPanel/UI consumption (PR #1648)',
+    changes: [
+      '✅ feat: arena midday refill - ActionPanel/UI consumption — livré automatiquement apres le merge de la PR #1648.',
+    ],
+  },
+  {
     version: '5.32.0',
     date: '2026-12-05',
     title: 'feat: arena midday refill - GameContext bonus reservation/refund (PR #1653)',
