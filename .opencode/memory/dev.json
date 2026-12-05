@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T22:24:16Z",
+  "last_session": "2026-12-05T22:26:38Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1372: les suggestions de progression doivent être calculées sur un échantillon session (30 derniers runs, ≥3 combats, sans replaced_character), jamais sur avgLevelGained all-time — un run à 1 combat et un à 5 combats ne s'additionnent pas. Le test local RunRecord (qa-analysis.test.ts) doit exposer initial_level pour compiler via tsc.",
-      "issue": "#1372",
-      "date": "2026-11-15"
-    },
     {
       "lesson": "#1372: les tests source-contract d'analyze-qa-stats.ts vérifient l'emplacement du garde isCharacterReplacedRun — déplacer une fonction vers qa-bot-helpers impose de mettre à jour le test pour lire le bon fichier, sinon la suite casse.",
       "issue": "#1372",
@@ -188,6 +183,11 @@
     {
       "lesson": "Return Ritual #1574: util pure sans effet de bord — RETURN_RITUAL dérivé d'un MS_PER_HOUR unique, shouldShowReturnRitual garde Number.isFinite (NaN/Infinity/négatif → false), buildReturnRitualSummary normalise chaque champ via safeGain (null accepté) et ne plafonne que cappedHours/wasCapped à 8h : les gains crédités par idle-processor restent intacts, IDLE_CONFIG et l'API untouched. Signature typée ReturnRitualGains compatible avec offlineGains de useIdleCombat.",
       "issue": "#1574",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Session Wrap (#1313) parent proposition was merged as an EMPTY commit (#1511) and only logged patch notes: sibling slices (#1489-#1499) implement the feature independently, so never assume the parent delivered code. For #1490, session recap is derived from today reset-day fight history + lastXpGain; levelsGained is reconstructed from the XP curve; essenceDelta prefers an essenceAtSessionStart baseline; next objective priority is gated (XP >= 50% and not max level, boss only when pity/damaged HP, lootbox only when already rolled, shop target = min missing essence via getShopPrice, rest fallback when essence is unknown).",
+      "issue": "#1490",
       "date": "2026-12-05"
     }
   ]
