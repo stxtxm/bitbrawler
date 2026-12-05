@@ -90,7 +90,7 @@ export function getDefeatDebrief({
     const missRate = actionStats.misses / actionStats.total;
     if (missRate >= 0.4) {
       const missPct = clampPercent(missRate * 100);
-      return `${missPct}% de tes attaques ont raté. Monte ta FOR ou ton INT pour toucher plus souvent.`;
+      return `${missPct}% de tes attaques ont raté. Monte ta DEX ou ton FOCUS pour toucher plus souvent.`;
     }
   }
 
