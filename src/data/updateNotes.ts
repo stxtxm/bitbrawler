@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.32.0',
+    date: '2026-12-05',
+    title: 'feat: arena midday refill - GameContext bonus reservation/refund (PR #1653)',
+    changes: [
+      '✅ feat: arena midday refill - GameContext bonus reservation/refund — livré automatiquement apres le merge de la PR #1653.',
+    ],
+  },
+  {
     version: '5.31.0',
     date: '2026-12-05',
     title: 'feat: Comeback Visibility — instrumentation QA (run record + bloc comeback_analysis) (PR #1641)',
