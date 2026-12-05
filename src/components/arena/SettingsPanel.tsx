@@ -9,6 +9,7 @@ import { getMedalsByCategory, getUnlockedCount, getTotalMedalCount } from '../..
 import type { MedalCategory, MedalProgressMap } from '../../utils/medalUtils';
 import { GAME_RULES, type CombatSpeed } from '../../config/gameRules';
 import { getDefaultSeasonId, usePassProgress } from '../../hooks/usePassProgress';
+import { useCompanion } from '../../hooks/useCompanion';
 import { useRovingTabs } from '../../hooks/useRovingTabs';
 import { ModalShell } from '../ui/ModalShell';
 import { ModalHeader } from '../ui/ModalHeader';
@@ -48,7 +49,6 @@ interface SettingsPanelProps {
   onOpenCompanion: () => void;
   onReturnToMain: () => void;
   onSetDeleteStep: (step: 'idle' | 'confirm') => void;
-  /** Modale en cours de fermeture : joue l'animation de sortie (voir useModalExitTransition). */
   closing?: boolean;
 }
 
@@ -68,6 +68,23 @@ const SeasonPassView = ({ onClose }: { onClose: () => void }) => {
       xpToNext={pass.xpToNext}
       onClaim={(tier) => { pass.claimTier(tier); }}
       onClose={onClose}
+    />
+  );
+};
+
+const CompanionSettingsView = () => {
+  const companion = useCompanion();
+  return (
+    <CompanionPanel
+      companion={companion.companion}
+      essence={companion.essence}
+      unlockedCompanions={companion.unlockedIds}
+      defs={companion.defs}
+      onSelect={(id) => { void companion.select(id); }}
+      onFeed={() => { void companion.feed(); }}
+      canFeed={companion.canFeed}
+      feedCost={companion.feedCost}
+      pity={companion.pity}
     />
   );
 };
@@ -170,12 +187,7 @@ export const SettingsPanel = memo(function SettingsPanel({
           ) : settingsView === 'pass' ? (
             <SeasonPassView onClose={onReturnToMain} />
           ) : settingsView === 'companion' ? (
-            <CompanionPanel
-              companion={null}
-              unlockedCompanions={[]}
-              onSelect={() => {}}
-              onFeed={() => {}}
-            />
+            <CompanionSettingsView />
           ) : settingsView === 'medals' ? (
             <div className="settings-medals-list">
               <div
