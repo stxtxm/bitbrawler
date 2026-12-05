@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.31.0',
+    date: '2026-12-05',
+    title: 'feat: Comeback Visibility — instrumentation QA (run record + bloc comeback_analysis) (PR #1641)',
+    changes: [
+      '✅ feat: Comeback Visibility — instrumentation QA (run record + bloc comeback_analysis) — livré automatiquement apres le merge de la PR #1641.',
+    ],
+  },
+  {
     version: '5.30.0',
     date: '2026-12-05',
     title: 'feat: Eclipse Gateway — sélecteur du sentinelle dans l\'arène (boss-screen) (PR #1627)',
