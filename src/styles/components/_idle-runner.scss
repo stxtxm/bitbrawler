@@ -672,14 +672,71 @@
     }
   }
 
+  // Mobile : le popup doit TOUJOURS tenir dans la scène (elle-même prioritaire).
+  // Plus de centrage par translate(-50%, -50%) + min-width 80vw qui débordait
+  // verticalement sur un écran court : on s'ancre aux 4 bords et le contenu
+  // scrolle s'il dépasse.
   @include mobile {
-    min-width: 80vw;
-    padding: 20px;
+    inset: 6px;
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    transform: none;
+    width: auto;
+    min-width: 0;
+    padding: 10px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation-name: popInMobile;
+
+    .offline-title {
+      font-size: 0.62rem;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+
+    .offline-subtitle {
+      font-size: 0.36rem;
+      margin-bottom: 4px;
+    }
+
+    .offline-time {
+      font-size: 0.42rem;
+      margin-bottom: 6px;
+    }
+
+    .offline-stats {
+      width: 100%;
+      gap: 4px;
+    }
 
     .offline-stat-item {
-      min-width: calc(50% - 10px);
+      flex: 1 1 calc(50% - 4px);
+      min-width: calc(50% - 4px);
+      padding: 4px 2px;
+
+      .offline-stat-value { font-size: 0.5rem; }
+      .offline-stat-label { font-size: 0.3rem; }
+    }
+
+    .offline-claim-btn {
+      margin-top: 6px;
+      padding: 6px 14px;
+      font-size: 0.42rem;
     }
   }
+}
+
+// Entrée du popup mobile : scale sans translation (la position vient d'inset).
+@keyframes popInMobile {
+  0% { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 @keyframes glowRotate {

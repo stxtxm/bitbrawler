@@ -150,8 +150,16 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
   const animatedRef = useRef(animated);
   const animationStartTime = useRef<number | null>(null);
   const bgPausedRef = useRef(false);
-  
+  // Redémarre la boucle rAF quand `animated` repasse à true : quand la scène
+  // est en pause on arrête complètement de redessiner (batterie du Pixel).
+  const startLoopRef = useRef<(() => void) | null>(null);
+
   animatedRef.current = animated;
+
+  useEffect(() => {
+    if (!animated) return;
+    startLoopRef.current?.();
+  }, [animated]);
 
   const canvasSize = useResponsiveCanvas(containerRef, canvasRef);
   const width = canvasSize.width || propWidth || 0;
@@ -441,17 +449,18 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
         // animationStartTime is stale and terrain appears frozen).
         lastTimeRef.current = performance.now();
         animationStartTime.current = null;
+        startLoopRef.current?.();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    let rafId: number;
+    let rafId = 0;
 
     const render = (now: number) => {
-      if (bgPausedRef.current) {
-        rafId = requestAnimationFrame(render);
-        return;
-      }
+      rafId = 0;
+      // Pause réelle : ni onglet caché ni scène inactive ne redessinent. La
+      // boucle repart via startLoopRef (retour de visibilité / animated=true).
+      if (bgPausedRef.current || !animatedRef.current) return;
       rafId = requestAnimationFrame(render);
 
       if (animationStartTime.current === null) {
@@ -463,21 +472,25 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
       const rampUpFactor = Math.min(1, elapsedSinceStable / 800);
       const effectiveScrollSpeed = 24 * rampUpFactor;
 
-      if (animatedRef.current) {
-        const dt = lastTimeRef.current ? Math.min((now - lastTimeRef.current) / 1000, 0.05) : 0;
-        scrollOffsetRef.current += dt * effectiveScrollSpeed;
-      }
+      const dt = lastTimeRef.current ? Math.min((now - lastTimeRef.current) / 1000, 0.05) : 0;
+      scrollOffsetRef.current += dt * effectiveScrollSpeed;
 
       lastTimeRef.current = now;
       drawFrame(scrollOffsetRef.current);
     };
 
+    const startLoop = () => {
+      if (rafId === 0) rafId = requestAnimationFrame(render);
+    };
+    startLoopRef.current = startLoop;
+
     lastTimeRef.current = performance.now();
     animationStartTime.current = performance.now();
     scrollOffsetRef.current = 0;
-    rafId = requestAnimationFrame(render);
+    startLoop();
 
     return () => {
+      startLoopRef.current = null;
       document.removeEventListener('visibilitychange', onVisibility);
       cancelAnimationFrame(rafId);
     };

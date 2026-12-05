@@ -34,28 +34,43 @@ export function useAppHeight(): void {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const root = document.documentElement;
+    let frame = 0;
+    // Dernier état appliqué : les événements resize/scroll de visualViewport
+    // arrivent en rafale pendant le repli de la barre d'URL. On coalesce en une
+    // écriture DOM par frame et on ignore les valeurs inchangées (layout).
+    let applied = '';
 
-    const update = () => {
+    const apply = () => {
+      frame = 0;
       const viewport = window.visualViewport;
       const { height, keyboardOpen } = computeAppHeight({
         innerHeight: window.innerHeight,
         visualHeight: viewport?.height,
       });
+      const next = `${height}:${keyboardOpen ? 1 : 0}`;
+      if (next === applied) return;
+      applied = next;
       root.style.setProperty('--app-h', `${height}px`);
       root.classList.toggle('keyboard-open', keyboardOpen);
     };
 
-    update();
+    const schedule = () => {
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(apply);
+    };
+
+    apply();
     const viewport = window.visualViewport;
-    window.addEventListener('resize', update);
-    window.addEventListener('orientationchange', update);
-    viewport?.addEventListener('resize', update);
-    viewport?.addEventListener('scroll', update);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', schedule);
+    viewport?.addEventListener('resize', schedule);
+    viewport?.addEventListener('scroll', schedule);
     return () => {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('orientationchange', update);
-      viewport?.removeEventListener('resize', update);
-      viewport?.removeEventListener('scroll', update);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('orientationchange', schedule);
+      viewport?.removeEventListener('resize', schedule);
+      viewport?.removeEventListener('scroll', schedule);
     };
   }, []);
 }

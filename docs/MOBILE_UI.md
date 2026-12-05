@@ -46,6 +46,14 @@ la coque gère déjà safe-area et hauteur. Si la page doit être verrouillée
 `.App > .container.arena-container, .App > .container.rankings-page` de
 `_mobile-shell.scss`.
 
+### Hiérarchie de l'arène : la scène d'abord
+Dans l'arène PVE (le cœur du jeu), `.scene-box.scene-box-pve` est le contenu
+principal : il prend la hauteur libre (`flex: 1 1 auto`, `min-height` en
+`svh`), et la colonne de stats passe en zone secondaire défilable
+(`.stats-panel-pve { overflow-y: auto }`). Le panneau boost idle reste en 2
+colonnes compactes. Ne jamais redonner à un panneau secondaire une hauteur
+fixe qui écrase la scène.
+
 ### Couleur système (barre de statut Android)
 Une seule source : `$app-bg` dans `src/styles/_variables.scss` (exposée en
 `--app-bg`) = couleur du **haut** du dégradé de `.retro-container` (ce qui est
@@ -60,15 +68,28 @@ vaut 0).
 
 ## 2. Modales
 
+**Contrat de géométrie (toutes les modales)** : en mobile, `.retro-modal` est
+bornée par `calc(var(--app-h, 100dvh) - safe-top - safe-bottom - 16px)` et
+scrolle en interne ; l'overlay a un padding safe-area. Une modale ne touche
+jamais l'encoche ni la barre de gestes, et ne s'étend jamais sous le clavier.
+
 - **Grands panneaux** (inventaire, réglages, patch notes) = **bottom-sheet**
-  pleine largeur en mobile (`align-items: flex-end` sur l'overlay). Pour qu'un
-  nouveau panneau suive, ajouter sa classe d'overlay à la liste
+  pleine largeur en mobile (`align-items: flex-end` sur l'overlay), en-tête et
+  onglets fixes, corps défilable (`.inventory-body`, `.settings-body`…). Pour
+  qu'un nouveau panneau suive, ajouter sa classe d'overlay à la liste
   `.inventory-overlay, .settings-overlay, .home-notes-overlay` de
-  `_mobile-shell.scss`.
+  `_mobile-shell.scss` et son corps à la liste de scroll.
 - **Petites modales** (succès, erreur, connexion) restent centrées.
+- **Overlay de combat** : `max-height: 100%` dans un overlay paddé safe-area.
 - **Pas de `backdrop-filter`** sur les overlays mobiles : le flou recompose la
   scène idle animée à chaque frame. Le voile à 90% d'opacité suffit.
 - Sortie animée : `useModalExitTransition` (classe `closing`, 220 ms).
+
+### Popup « retour en jeu » (offline gains)
+Vit dans la scène (`.idle-offline-notification`). Sur mobile il est ancré aux
+4 bords de la scène (`inset: 6px`), sans `translate(-50%, -50%)` ni
+`min-width: 80vw`, et scrolle si le contenu dépasse. La scène est petite sur un
+écran court : le popup doit s'y adapter, jamais l'inverse.
 
 ## 3. Transitions et fluidité
 
@@ -82,6 +103,12 @@ vaut 0).
 
 Perf : préférer animer `transform`/`opacity`. Éviter les `box-shadow` / `filter`
 animés en boucle infinie sur des éléments toujours visibles de l'arène.
+
+**Boucles de rendu** : `ProceduralTerrain` arrête complètement sa boucle rAF
+quand la scène est en pause (`animated={false}`) ou l'onglet caché, et la
+redémarre via `startLoopRef` au retour. Une boucle qui continue de dessiner un
+canvas immobile vide une batterie de Pixel pour rien : toujours couper, pas
+seulement sauter l'avancement.
 
 ## 4. Sprites (persos, monstres, boss)
 

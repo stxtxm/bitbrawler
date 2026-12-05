@@ -134,6 +134,24 @@ body {
         -webkit-overflow-scrolling: touch;
     }
 
+    // Combat (overlay plein écran) : même contrat de hauteur que les modales.
+    .combat-overlay {
+        padding:
+            max(8px, var(--safe-top))
+            max(6px, var(--safe-right))
+            max(8px, var(--safe-bottom))
+            max(6px, var(--safe-left));
+    }
+
+    .combat-modal {
+        width: 100%;
+        max-width: none;
+        max-height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
     // Clavier virtuel ouvert : on retire la nav basse qui serait par-dessus.
     html.keyboard-open {
         .arena-bottom-tabs {
@@ -291,11 +309,53 @@ body {
             box-shadow: var(--app-elevation);
             overflow: hidden;
 
+            // LA SCÈNE EST LE CONTENU PRINCIPAL (Pixel 9a) : elle absorbe la
+            // hauteur libre, les stats passent en zone secondaire défilable.
             .scene-box {
                 margin-bottom: 2px;
                 border: 1px solid rgba(255, 255, 255, 0.09);
                 border-radius: var(--app-radius-md);
-                max-height: clamp(180px, 34svh, 280px);
+                contain: layout paint style;
+            }
+
+            .scene-box.scene-box-pve {
+                flex: 1 1 auto;
+                min-height: clamp(200px, 34svh, 360px);
+                max-height: none;
+            }
+
+            .xp-section {
+                flex: 0 0 auto;
+            }
+
+            .stats-panel.stats-panel-pve {
+                flex: 0 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                scrollbar-width: thin;
+            }
+        }
+
+        // Boost idle : 2 colonnes compactes sur mobile (la règle ≤520px de
+        // _arena.scss passait en 1 colonne et volait ~75px à la scène).
+        .idle-boost-panel {
+            gap: 4px;
+            padding: 6px;
+
+            .idle-boost-sub {
+                display: none;
+            }
+
+            .idle-boost-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 4px;
+            }
+
+            .idle-boost-card {
+                min-height: 44px;
+                padding: 4px 5px;
+                gap: 1px;
             }
         }
 
@@ -513,6 +573,21 @@ body {
     // chaque frame (canvas idle). Le voile à 90% d'opacité suffit.
     .retro-modal-overlay {
         backdrop-filter: none;
+        // Les modales ne touchent jamais l'encoche ni la barre de gestes.
+        padding:
+            max(8px, var(--safe-top))
+            max(8px, var(--safe-right))
+            max(8px, var(--safe-bottom))
+            max(8px, var(--safe-left));
+    }
+
+    // Géométrie commune : une modale ne dépasse jamais l'écran réellement
+    // visible (--app-h suit le clavier et la barre d'URL) et scrolle en interne.
+    .retro-modal {
+        max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px);
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .inventory-overlay,
@@ -521,12 +596,13 @@ body {
     .companion-overlay {
         align-items: flex-end;
         background: rgba(4, 2, 6, 0.78);
+        padding: 0;
 
         > .retro-modal {
             position: relative;
             width: 100%;
             max-width: none;
-            max-height: calc(100dvh - var(--safe-top) - 24px);
+            max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - 12px);
             border: 1px solid var(--app-hairline);
             border-bottom: 0;
             border-left-width: 0;
@@ -536,6 +612,7 @@ body {
             background: linear-gradient(180deg, #191018 0%, #0a060b 100%);
             box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.6);
             padding-bottom: max(12px, var(--safe-bottom));
+            overflow: hidden;
             animation: sheetIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 
             // Poignée de bottom-sheet (pure décoration).
@@ -550,6 +627,33 @@ body {
                 background: rgba(255, 255, 255, 0.18);
                 transform: translateX(-50%);
                 pointer-events: none;
+            }
+
+            // En-tête / onglets fixes, corps défilable : une seule zone scrolle
+            // (sinon la liste passe sous le footer ou double-scrolle).
+            > .inventory-header,
+            > .settings-header,
+            > .inventory-tabs {
+                flex: 0 0 auto;
+            }
+
+            .inventory-tabs {
+                overflow-x: auto;
+                scrollbar-width: none;
+
+                &::-webkit-scrollbar {
+                    display: none;
+                }
+            }
+
+            .inventory-body,
+            .inventory-shop-tab,
+            .inventory-fusion-tab,
+            .settings-body {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
             }
         }
     }

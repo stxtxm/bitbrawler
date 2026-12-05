@@ -121,3 +121,49 @@ describe('mobile shell — pas de fondu au noir sur l’arène', () => {
     for (const f of frames) expect(f).not.toContain('opacity');
   });
 });
+
+describe('mobile shell — hiérarchie de l’arène (Pixel 9a)', () => {
+  it('donne la priorité de hauteur à la scène PVE', () => {
+    const block = SHELL.slice(SHELL.indexOf('.scene-box.scene-box-pve'));
+    expect(block.slice(0, block.indexOf('}'))).toMatch(/flex:\s*1 1 auto/);
+    expect(block.slice(0, block.indexOf('}'))).toMatch(/max-height:\s*none/);
+  });
+
+  it('les stats deviennent secondaires et défilent', () => {
+    const block = SHELL.slice(SHELL.indexOf('.stats-panel.stats-panel-pve'));
+    expect(block.slice(0, block.indexOf('}'))).toMatch(/overflow-y:\s*auto/);
+  });
+
+  it('le boost idle reste en 2 colonnes compactes sur mobile', () => {
+    const block = SHELL.slice(SHELL.indexOf('.idle-boost-panel {'));
+    expect(block.slice(0, block.indexOf('}'))).toMatch(/gap:\s*4px/);
+    expect(SHELL).toMatch(/\.idle-boost-cards\s*\{\s*grid-template-columns:\s*repeat\(2/);
+  });
+});
+
+describe('mobile shell — géométrie des dialogs', () => {
+  it('toute modale est bornée par la hauteur réellement visible', () => {
+    const block = SHELL.slice(SHELL.indexOf('    .retro-modal {'));
+    expect(block.slice(0, block.indexOf('}'))).toMatch(/max-height:\s*calc\(var\(--app-h, 100dvh\)/);
+  });
+
+  it('les feuilles gardent un corps défilable et un en-tête fixe', () => {
+    expect(SHELL).toMatch(/\.inventory-body,[\s\S]*?\.settings-body\s*\{[^}]*overflow-y:\s*auto/);
+    expect(SHELL).toMatch(/> \.inventory-tabs\s*\{[^}]*flex:\s*0 0 auto/);
+  });
+
+  it('le combat respecte aussi les safe-areas et la hauteur visible', () => {
+    const block = SHELL.slice(SHELL.indexOf('    .combat-modal {'));
+    expect(block.slice(0, block.indexOf('}'))).toMatch(/max-height:\s*100%/);
+    expect(SHELL).toMatch(/\.combat-overlay\s*\{[^}]*padding:/);
+  });
+
+  it('le popup retour en jeu s’ancre aux bords de la scène sur mobile (jamais 80vw)', () => {
+    const idle = read('src/styles/components/_idle-runner.scss');
+    const fromPopup = idle.slice(idle.indexOf('.idle-offline-notification'));
+    const mobileBlock = fromPopup.match(/@include mobile \{([\s\S]*?)\n  \}/)?.[1] ?? '';
+    expect(mobileBlock).toContain('inset: 6px');
+    expect(mobileBlock).toContain('overflow-y: auto');
+    expect(mobileBlock).not.toMatch(/min-width:\s*80vw/);
+  });
+});

@@ -88,6 +88,35 @@ describe('ProceduralTerrain Canvas', () => {
     const canvas = container.querySelector('canvas');
     expect(canvas?.style.imageRendering).toBe('pixelated');
   });
+
+  it('stoppe la boucle rAF quand la scène est en pause (batterie)', () => {
+    const clearRect = vi.fn();
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+      canvas: { width: 800, height: 600 },
+      setTransform: vi.fn(),
+      clearRect,
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillRect: vi.fn(),
+      fillStyle: '',
+      drawImage: vi.fn(),
+      fillText: vi.fn(),
+    })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+    const { rerender } = render(
+      <ProceduralTerrain width={800} height={600} seed="pause-test" animated={true} />
+    );
+    const firstFrame = rafCallbacks.shift();
+    firstFrame?.(1000);
+    expect(clearRect).toHaveBeenCalledTimes(1);
+
+    rerender(<ProceduralTerrain width={800} height={600} seed="pause-test" animated={false} />);
+    const pending = rafCallbacks.shift();
+    pending?.(1016);
+
+    // En pause : aucune frame replanifiée et aucun redraw du canvas.
+    expect(rafCallbacks).toHaveLength(0);
+    expect(clearRect).toHaveBeenCalledTimes(1);
+  });
 });
 
 // ============================================================================
