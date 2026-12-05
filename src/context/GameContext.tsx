@@ -1929,10 +1929,17 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         .from('characters')
         .update({
           essence: normalized.essence,
+          idle_boost_until: normalized.idleBoostUntil ?? null,
+          idle_boost_mult: normalized.idleBoostMult ?? 1,
         })
         .eq('id', baseChar.id!);
       if (error) throw error;
       persistCharacter(normalized);
+      trackEvent('purchase_idle_boost', {
+        boostId,
+        cost: (baseChar.essence ?? 0) - (normalized.essence ?? 0),
+        level: normalized.level,
+      });
       pendingSyncCharRef.current = null;
       if (syncToBackendTimeoutRef.current !== null) {
         clearTimeout(syncToBackendTimeoutRef.current);

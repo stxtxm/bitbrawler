@@ -171,6 +171,8 @@ export function convertFromSupabase(row: CharacterRow): Character {
     lastActive: toFiniteTimestamp(row.last_active),
     lastDailyEssenceClaim:
       'last_daily_essence_claim' in row ? (row.last_daily_essence_claim ?? null) : undefined,
+    idleBoostUntil: typeof row.idle_boost_until === 'string' ? row.idle_boost_until : undefined,
+    idleBoostMult: typeof row.idle_boost_mult === 'number' ? row.idle_boost_mult : undefined,
     ascensionLevel: (row as Partial<CharacterRow>).ascension_level ?? 0,
     monsterKills: row.monster_kills ?? undefined,
     monsterEncounters: row.monster_encounters ?? undefined,
@@ -230,6 +232,12 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     last_active: character.lastActive ? new Date(character.lastActive).toISOString() : null,
     ...(character.lastDailyEssenceClaim !== undefined
       ? { last_daily_essence_claim: character.lastDailyEssenceClaim }
+      : {}),
+    ...(character.idleBoostUntil !== undefined
+      ? { idle_boost_until: character.idleBoostUntil }
+      : {}),
+    ...(character.idleBoostMult !== undefined
+      ? { idle_boost_mult: character.idleBoostMult }
       : {}),
     ...(character.ascensionLevel !== undefined ? { ascension_level: character.ascensionLevel } : {}),
     idle_streak: character.idleStreak ?? 0,
