@@ -2,6 +2,8 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Character } from '../types/Character'
 import { MonsterId } from '../data/monsterAssets'
 import { ScenePhase } from '../types/IdleCombat'
+import { buildReturnRitualSummary, shouldShowReturnRitual } from '../utils/returnRitualUtils'
+import { ReturnRitualModal } from './arena/ReturnRitualModal'
 import { SpriteCanvas, SPRITE_ATTACK_IMPACT_MS } from './sprite/SpriteCanvas'
 import { PixelMonster } from './PixelMonster'
 import { ParticleSystem } from '../utils/particleSystem'
@@ -420,6 +422,10 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     return () => document.removeEventListener('pointerdown', onPointerDown, true)
   }, [showLevelUpFx])
 
+  const ritualSummary = offlineGains && shouldShowReturnRitual(offlineGains.timeAway)
+    ? buildReturnRitualSummary(offlineGains)
+    : null
+
   // Offline gains popup is static — it stays on screen until the player
   // clicks (the CLAIM REWARDS button or anywhere on the popup). This is
   // deterministic for QA/bot automation.
@@ -483,7 +489,14 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
 
 
 
-      {offlineGains && (
+      {ritualSummary && (
+        <ReturnRitualModal
+          summary={ritualSummary}
+          onClaim={onClearOfflineGains}
+        />
+      )}
+
+      {offlineGains && !ritualSummary && (
         <div
           className="idle-offline-notification"
           role="dialog"
