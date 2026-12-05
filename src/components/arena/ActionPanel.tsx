@@ -6,7 +6,7 @@ import { TacticalIntelCard } from './TacticalIntelCard';
 import type { Character } from '../../types/Character';
 import type { TacticalHint } from '../../utils/tacticalLens';
 import { ArenaModeTabs } from './ArenaModeTabs';
-import type { ArenaMode, PveSubMode } from './arenaTypes';
+import type { ArenaMode } from './arenaTypes';
 import type { SettingsLogEntry } from '../../utils/arenaUtils';
 import { formatRelativeLogDate, formatSettingsLogDate } from '../../utils/arenaUtils';
 import { IDLE_BOOSTS, type IdleBoostId } from '../../config/idleBoostConfig';
@@ -15,8 +15,6 @@ import { useEffect, useState } from 'react';
 interface ActionPanelProps {
   mode?: ArenaMode;
   pveMode?: boolean;
-  pveSubMode?: PveSubMode;
-  characterLevel?: number;
   canFight?: boolean;
   matchmaking?: boolean;
   hasPendingFight?: boolean;
@@ -27,7 +25,6 @@ interface ActionPanelProps {
   middayRefillActive?: boolean;
   middayRefillRemaining?: number;
   onModeChange?: (mode: ArenaMode) => void;
-  onPveSubModeChange?: (mode: PveSubMode) => void;
   onFight?: () => void;
   tacticalOpponent?: Character | null;
   tacticalHint?: TacticalHint | null;
@@ -60,8 +57,6 @@ function formatBoostRemaining(ms: number): string {
 export const ActionPanel = memo(function ActionPanel({
   mode = 'pve',
   pveMode,
-  pveSubMode = 'field_ops',
-  characterLevel = 5,
   canFight = false,
   matchmaking = false,
   hasPendingFight = false,
@@ -72,7 +67,6 @@ export const ActionPanel = memo(function ActionPanel({
   middayRefillActive = false,
   middayRefillRemaining = 0,
   onModeChange,
-  onPveSubModeChange,
   onFight,
   tacticalOpponent,
   tacticalHint,
@@ -99,7 +93,6 @@ export const ActionPanel = memo(function ActionPanel({
   const showTacticalIntel = !isPve && tacticalOpponent && tacticalIntel && onSuggestCounter && onOpenInventory
     && !hasPendingFight && !autoMode;
   const visibleHistory = pvpHistory.slice(0, 8);
-  const pveSubModesLocked = characterLevel < 5;
 
   return (
     <div className={`action-panel ${isPve ? 'action-panel-pve' : 'action-panel-pvp'}`}>
@@ -141,27 +134,6 @@ export const ActionPanel = memo(function ActionPanel({
 
       {isPve ? (
         <>
-          <div className="pve-submode-row" role="group" aria-label="PVE operation mode">
-            {(['field_ops', 'raid_boss'] as const).map((subMode) => {
-              const active = pveSubMode === subMode;
-              const label = subMode === 'field_ops' ? 'FIELD OPS' : 'RAID BOSS';
-              return (
-                <button
-                  key={subMode}
-                  type="button"
-                  className={`pve-submode-btn ${active ? 'active' : ''}`}
-                  aria-pressed={active}
-                  disabled={pveSubModesLocked}
-                  onClick={() => onPveSubModeChange?.(subMode)}
-                >
-                  <span className="pve-submode-label">{label}</span>
-                  {pveSubModesLocked && (
-                    <span className="pve-submode-lock">UNLOCKS AT LVL 5</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
           <div className="idle-hunt-strip">
             <span className="idle-hunt-dot" aria-hidden="true" />
             <span>MONSTERS FIGHT ON THEIR OWN — NO ENERGY SPENT</span>
