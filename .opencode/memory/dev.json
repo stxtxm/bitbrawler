@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T13:49:40Z",
+  "last_session": "2026-12-05T14:27:48Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1347 qa-bot: fillEmptyLoadoutSlots doit être appelé juste après l'ouverture de l'inventaire (suppressInventoryHandler=true), AVANT les early returns already-opened/inventory-full/unexpected-label/lootbox-button-missing. Sinon un persistant sous-équipé reste bloqué. Le path inventory-button-missing reste non couvert (inventaire jamais ouvert). Test contract dans qa-analysis.test.ts via extraction de source.",
-      "issue": "#1347",
-      "date": "2026-10-30"
-    },
     {
       "lesson": "Issue #1352: après captureBossFight dans runFightSequence, le mode PvE restait actif → l'itération suivante pouvait cliquer ATTACK BOSS en croyant faire du PvP (ou finir en not_attackable). Fix: togglePveMode(page,false) juste après captureBossFight, dans les DEUX branches (gate isPveLocked + label ATTACK BOSS), avant le if (bossFight) pour couvrir aussi le timeout/null. Test de contrat source: pour chaque captureBossFight(page, runKey, slice jusqu'au premier continue doit contenir togglePveMode(page,false).",
       "issue": "#1352",
@@ -188,6 +183,11 @@
     {
       "lesson": "Issue #1675 dérive de cohorte flotte QA : (1) la violation doit être DÉRIVÉE de run.initial_level dans l'analyse (resolveFleetRunBandViolation), pas seulement lue depuis fleet_band_violation — un flag persisté périmé masque les runs sous le min et accuse des runs déjà revenus dans la bande ; (2) le guard cohorte doit être appliqué à TOUS les points d'agrégation shop via resolveRunCohort (funnel, simulé, réel, budget_generations) sinon la cohorte reste contaminée ; (3) un membre sous minLevel ne doit PAS être recreé à lvl 1 (guard belowBand existant de resolvePersistentCharacter) — il est exclu de la cohorte jusqu'à retour dans la bande, seul le sur-max déclenche un vrai reseed ; (4) resolveShopCohort renvoie désormais null si fleetMember présent mais niveau inconnu, pour ne jamais basculer sur une autre cohorte.",
       "issue": "#1675",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Issue #1568 crew mapping: convertFromSupabase maps crew_id/crew_contrib with `?? undefined` (absent column AND explicit null both mean no crew), convertToSupabase writes only when `!= null` (never nulls server data). Character.ts had no crew fields at all despite the campaign migration issue documenting `crewId?/crewContrib?` - adding the two optional primitives there was required to type the mapping (scope listed only supabase.ts/supabaseUtils.ts). No projection change needed: character load uses select('*').",
+      "issue": "#1568",
       "date": "2026-12-05"
     }
   ]
