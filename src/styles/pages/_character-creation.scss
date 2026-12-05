@@ -21,6 +21,30 @@
     width: 100%;
     align-items: stretch;
 
+    @media (min-width: 769px) and (max-height: 860px) {
+        gap: 24px;
+        align-items: flex-start;
+
+        .preview-section-compact {
+            justify-content: flex-start;
+            gap: 10px;
+        }
+
+        .preview-box {
+            flex: 0 0 auto;
+            min-height: 250px;
+            height: clamp(250px, 36dvh, 330px);
+        }
+
+        .stats-readout-compact {
+            padding: 10px;
+        }
+
+        .creation-form {
+            justify-content: flex-start;
+        }
+    }
+
     @include tablet {
         flex-direction: column;
         gap: 0;
