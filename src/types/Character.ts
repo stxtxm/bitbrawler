@@ -231,6 +231,10 @@ export interface Character {
   shinyCodex?: string[];
 
   companion?: CharacterCompanion;
+
+  // Crew Raids membership (optional, tolerant DB before migration)
+  crewId?: string | null;
+  crewContrib?: number | null;
 }
 
 export type CharacterBuild = 'slim' | 'standard' | 'broad';

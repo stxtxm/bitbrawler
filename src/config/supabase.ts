@@ -94,6 +94,8 @@ export type CharacterRow = {
     journal?: Array<{ day: string; kind: 'return' | 'bored' | 'evolved'; text: string }>;
     pity?: number;
   } | null;
+  crew_id?: string | null;
+  crew_contrib?: number | null;
 }
 
 export type ServerTimeRow = {
