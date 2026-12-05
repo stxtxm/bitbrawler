@@ -92,6 +92,33 @@ describe('CombatView Interface', () => {
         vi.useRealTimers();
     });
 
+    it('forwards boss phase patterns to the combat engine only for boss fights', () => {
+        vi.useFakeTimers();
+        const simulateSpy = vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+            winner: 'attacker',
+            rounds: 1,
+            details: ['Hero wins'],
+            timeline: [{ attackerHp: 100, defenderHp: 0 }]
+        });
+
+        render(
+            <CombatView
+                player={player}
+                opponent={opponent}
+                matchType="boss"
+                bossPatterns
+                onComplete={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+
+        act(() => { vi.advanceTimersByTime(1200); });
+
+        expect(simulateSpy).toHaveBeenCalledWith(player, opponent, { bossPatterns: true });
+
+        vi.useRealTimers();
+    });
+
     it('should apply action and reaction classes during combat', () => {
         vi.useFakeTimers();
 

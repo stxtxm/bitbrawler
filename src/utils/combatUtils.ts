@@ -4,6 +4,13 @@ import { COMBAT_BALANCE } from '../config/combatBalance'
 import { GAME_RULES } from '../config/gameRules'
 import { getBotArchetype, getAffinityMultiplier } from './affinityUtils'
 import { mulberry32 } from './randomUtils'
+import { getBossHpPhase } from '../components/arena/bossCombat'
+import {
+  createBossPatternState,
+  getBossAttackDamageMultiplier,
+  resolveBossRegeneration,
+  rollBossAttack,
+} from '../components/arena/bossPatterns'
 
 export interface CombatStats {
   totalPower: number;
@@ -33,6 +40,7 @@ export interface SimulateCombatOptions {
    * disabled: only `roundLimit` bounds the fight, so results are stable.
    */
   seed?: number | string;
+  bossPatterns?: boolean;
 }
 
 /** Structured combat event — richer machine-readable mirror of `details`. */
@@ -44,7 +52,9 @@ export type CombatEventKind =
   | 'miss'
   | 'ko'
   | 'draw'
-  | 'timeout';
+  | 'timeout'
+  | 'heal'
+  | 'windup';
 
 export type CombatActorSide = 'attacker' | 'defender' | 'system';
 
@@ -209,6 +219,9 @@ export function simulateCombat(
   let defenderHp = effectiveDefender.hp
   let rounds = 0
   const startTime = Date.now()
+  const bossPatternsEnabled = options?.bossPatterns === true
+  const bossMaxHp = effectiveDefender.maxHp || effectiveDefender.hp
+  let bossPatternState = createBossPatternState()
 
   const clampHp = (hp: number) => Math.max(0, Math.round(hp))
 
@@ -252,7 +265,8 @@ export function simulateCombat(
     round: number,
     isCounter: boolean,
     affinityMultiplier: number,
-    side: CombatActorSide
+    side: CombatActorSide,
+    patternMultiplier = 1
   ) => {
     const actorComeback = actorHp < (actor.maxHp * COMBAT_BALANCE.comeback.hpThresholdRatio)
       ? COMBAT_BALANCE.comeback.damageMultiplier
@@ -304,16 +318,17 @@ export function simulateCombat(
       )
       const damage = Math.max(
         COMBAT_BALANCE.damage.min,
-        Math.round((baseDamage + magicSurge) * varianceFactor * actorComeback * focusSurge * affinityMultiplier)
+        Math.round((baseDamage + magicSurge) * varianceFactor * actorComeback * focusSurge * affinityMultiplier * patternMultiplier)
       )
       targetHp -= damage
 
       const superEffective = affinityMultiplier > 1
       const affinityMsg = superEffective ? ` (super effective!)` : ""
+      const heavyMsg = patternMultiplier > 1 ? " HEAVY!" : ""
 
       if (isMagic) {
         const magicVerb = isCounter ? "counters with MAGIC SURGE!" : "uses MAGIC SURGE!"
-        const detail = `Round ${round}: ${actor.name} ${magicVerb} ${damage} DMG${affinityMsg}`
+        const detail = `Round ${round}: ${actor.name} ${magicVerb}${heavyMsg} ${damage} DMG${affinityMsg}`
         return {
           actorHp,
           targetHp,
@@ -334,7 +349,7 @@ export function simulateCombat(
       }
 
       const actionVerb = isCounter ? "counter" : "hit"
-      const detail = `Round ${round}: ${actor.name} ${actionVerb}${msg} ${damage} DMG${affinityMsg}`
+      const detail = `Round ${round}: ${actor.name} ${actionVerb}${msg}${heavyMsg} ${damage} DMG${affinityMsg}`
       return {
         actorHp,
         targetHp,
@@ -375,6 +390,63 @@ export function simulateCombat(
     }
   }
 
+  const applyBossRegeneration = (round: number) => {
+    if (!bossPatternsEnabled || defenderHp <= 0) return
+    const phase = getBossHpPhase(defenderHp, bossMaxHp)
+    const resolution = resolveBossRegeneration(bossPatternState, phase, defenderHp, bossMaxHp)
+    bossPatternState = resolution.state
+    if (resolution.regenerated <= 0) return
+    defenderHp = resolution.hp
+    const message = `Round ${round}: ${defender.name} REGENERATES ${resolution.regenerated} HP!`
+    record(message, {
+      round,
+      side: 'defender',
+      kind: 'heal',
+      damage: 0,
+      crit: false,
+      magic: false,
+      superEffective: false,
+      counter: false,
+      affinityMultiplier: 1,
+      message,
+    })
+  }
+
+  const resolveDefenderStrike = (round: number, isCounter: boolean) => {
+    if (!bossPatternsEnabled) {
+      const strike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, round, isCounter, getAffinity(defenderWeapon, attackerArchetype), 'defender')
+      defenderHp = strike.actorHp
+      attackerHp = strike.targetHp
+      record(strike.detail, strike.event)
+      return
+    }
+
+    const phase = getBossHpPhase(defenderHp, bossMaxHp)
+    const attack = rollBossAttack(phase, rng())
+    if (attack.windUp) {
+      const message = `Round ${round}: ${defender.name} winds up a heavier blow...`
+      record(message, {
+        round,
+        side: 'defender',
+        kind: 'windup',
+        damage: 0,
+        crit: false,
+        magic: false,
+        superEffective: false,
+        counter: isCounter,
+        affinityMultiplier: 1,
+        message,
+      })
+      return
+    }
+
+    const patternMultiplier = getBossAttackDamageMultiplier(phase, attack.kind)
+    const strike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, round, isCounter, getAffinity(defenderWeapon, attackerArchetype), 'defender', patternMultiplier)
+    defenderHp = strike.actorHp
+    attackerHp = strike.targetHp
+    record(strike.detail, strike.event)
+  }
+
   while (attackerHp > 0 && defenderHp > 0 && rounds < COMBAT_BALANCE.roundLimit) {
     rounds++
 
@@ -391,18 +463,13 @@ export function simulateCombat(
       attackerHp = attackerStrike.actorHp
       defenderHp = attackerStrike.targetHp
       record(attackerStrike.detail, attackerStrike.event)
+      applyBossRegeneration(rounds)
 
       if (defenderHp <= 0) break
 
-      const defenderStrike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, rounds, true, getAffinity(defenderWeapon, attackerArchetype), 'defender')
-      defenderHp = defenderStrike.actorHp
-      attackerHp = defenderStrike.targetHp
-      record(defenderStrike.detail, defenderStrike.event)
+      resolveDefenderStrike(rounds, true)
     } else {
-      const defenderStrike = resolveAttack(defender, target, intruder, defenderHp, attackerHp, rounds, false, getAffinity(defenderWeapon, attackerArchetype), 'defender')
-      defenderHp = defenderStrike.actorHp
-      attackerHp = defenderStrike.targetHp
-      record(defenderStrike.detail, defenderStrike.event)
+      resolveDefenderStrike(rounds, false)
 
       if (attackerHp <= 0) break
 
@@ -410,6 +477,7 @@ export function simulateCombat(
       attackerHp = attackerStrike.actorHp
       defenderHp = attackerStrike.targetHp
       record(attackerStrike.detail, attackerStrike.event)
+      applyBossRegeneration(rounds)
     }
 
     // Wall-clock safety break only for non-deterministic runs. Seeded /

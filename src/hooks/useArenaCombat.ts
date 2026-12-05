@@ -172,6 +172,7 @@ export const useArenaCombat = ({
 
   const pveMode = mode === 'pve' || mode === 'boss';
   const bossMode = mode === 'boss';
+  const bossPatternsEnabled = combatData?.matchType === 'boss';
   const pveFightsLeft = character?.pveFightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS;
   const fieldOpsUnlocked = !!character
     && character.level >= FIELD_OPS_MIN_LEVEL
@@ -581,5 +582,6 @@ export const useArenaCombat = ({
     bossPhase,
     bossPhaseChanges,
     lastBossPhaseChange,
+    bossPatternsEnabled,
   };
 };
