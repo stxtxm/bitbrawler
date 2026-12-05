@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.29.5',
+    date: '2026-12-05',
+    title: 'chore: Eclipse Gateway — mesure QA eclipse_unlocked_runs et fraîcheur sentinelle (PR #1639)',
+    changes: [
+      '✅ chore: Eclipse Gateway — mesure QA eclipse_unlocked_runs et fraîcheur sentinelle — livré automatiquement apres le merge de la PR #1639.',
+    ],
+  },
+  {
     version: '5.29.4',
     date: '2026-12-05',
     title: 'fix(ci): implémenter les contrats workflow manquants (empty PR + PR_TITLE) (PR #1693)',
