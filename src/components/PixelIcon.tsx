@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface PixelIconProps {
-    type: 'fighters' | 'arena' | 'levels' | 'updates' | 'user' | 'trophy' | 'power' | 'sword' | 'backpack' | 'dice' | 'history' | 'skull' | 'swords' | 'strength' | 'vitality' | 'dexterity' | 'luck' | 'intelligence' | 'focus' | 'chest' | 'gear' | 'close' | 'anvil';
+    type: 'fighters' | 'arena' | 'levels' | 'updates' | 'user' | 'trophy' | 'power' | 'sword' | 'backpack' | 'dice' | 'history' | 'skull' | 'swords' | 'strength' | 'vitality' | 'dexterity' | 'luck' | 'intelligence' | 'focus' | 'chest' | 'gear' | 'close' | 'anvil' | 'heart';
     size?: number;
 }
 
@@ -279,6 +279,18 @@ export const PixelIcon: React.FC<PixelIconProps> = ({ type, size = 32 }) => {
                         <rect x="6" y="0" width="1" height="1" fill="#666" />
                         <rect x="1" y="3" width="1" height="1" fill="#bbb" />
                         <rect x="6" y="3" width="1" height="1" fill="#bbb" />
+                    </svg>
+                );
+            case 'heart':
+                return (
+                    <svg width={size} height={size} viewBox="0 0 8 8" shapeRendering="crispEdges">
+                        <rect x="1" y="2" width="2" height="2" fill="#ff4d6d" />
+                        <rect x="5" y="2" width="2" height="2" fill="#ff4d6d" />
+                        <rect x="2" y="1" width="1" height="1" fill="#ff4d6d" />
+                        <rect x="5" y="1" width="1" height="1" fill="#ff4d6d" />
+                        <rect x="2" y="3" width="4" height="2" fill="#ff4d6d" />
+                        <rect x="3" y="5" width="2" height="1" fill="#ff4d6d" />
+                        <rect x="3" y="6" width="1" height="1" fill="#ff4d6d" />
                     </svg>
                 );
             default:

@@ -215,4 +215,30 @@ describe('feeling mobile — animations et transitions', () => {
       expect(blockContaining(source, `@keyframes ${name}`)).not.toBeNull();
     }
   });
+
+  it('charge la feuille de style des succès avant base/mobile-shell', () => {
+    const main = read('src/styles/main.scss');
+    const achIdx = main.indexOf("@use 'pages/achievements'");
+    const shellIdx = main.indexOf("@use 'base/mobile-shell'");
+    expect(achIdx).toBeGreaterThan(-1);
+    expect(achIdx).toBeLessThan(shellIdx);
+  });
+
+  it('évite tout flash noir sur .scene-swap et synchronise le dessin canvas via useLayoutEffect', () => {
+    const anim = read(ANIMATIONS);
+    const swapBlock = blockContaining(anim, '@keyframes sceneSwap');
+    expect(swapBlock).not.toBeNull();
+    expect(swapBlock).not.toMatch(/opacity:\s*0\s*;/);
+
+    const gridCanvas = read('src/components/sprite/PixelGridCanvas.tsx');
+    expect(gridCanvas).toMatch(/useLayoutEffect\(\(\)\s*=>\s*\{\s*const canvas = ref\.current/);
+  });
+
+  it('supprime les glyphes Unicode cassés dans le shop et fusion', () => {
+    const forge = read('src/styles/components/_forge.scss');
+    const shopPanel = read('src/components/forge/ShopPanel.tsx');
+    expect(forge).not.toContain('⛓');
+    expect(shopPanel).not.toContain('🜁');
+    expect(read(INVENTORY)).toContain('.inventory-fusion-tab');
+  });
 });

@@ -515,3 +515,164 @@
     }
   }
 }
+
+// ============================================
+// Equipment Set bonuses
+// ============================================
+
+.inv-set-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid #3a3a3a;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.42rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+
+  &.active {
+    border-color: #7fd67f;
+    box-shadow: 0 0 8px rgba(127, 214, 127, 0.2);
+  }
+
+  &.partial {
+    border-color: #666;
+  }
+
+  @include mobile {
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 0.36rem;
+    flex-wrap: wrap;
+  }
+}
+
+.inv-set-banner-icon {
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.inv-set-banner-name {
+  color: #f0d77a;
+  font-weight: 700;
+}
+
+.inv-set-banner-count {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 5px;
+  border: 1px solid #444;
+}
+
+.inv-set-banner-effect {
+  color: #9ad39a;
+  margin-left: auto;
+
+  .partial & {
+    color: #aaa;
+  }
+
+  @include mobile {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+.inventory-set-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid #3a3a3a;
+  background: rgba(35, 30, 20, 0.45);
+
+  &.active {
+    border-color: #7fd67f;
+    background: rgba(30, 50, 30, 0.35);
+  }
+}
+
+.inventory-set-info-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.45rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.inventory-set-info-icon {
+  font-size: 0.75rem;
+}
+
+.inventory-set-info-name {
+  color: #f0d77a;
+  font-weight: 700;
+}
+
+.inventory-set-info-count {
+  margin-left: auto;
+  color: #ddd;
+}
+
+.inventory-set-pieces {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.inventory-set-piece {
+  font-size: 0.38rem;
+  color: #777;
+  text-transform: capitalize;
+  letter-spacing: 0.3px;
+
+  &.owned {
+    color: #b7e7b7;
+  }
+}
+
+.inventory-set-bonus {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.38rem;
+  color: #777;
+  line-height: 1.4;
+
+  &.unlocked {
+    color: #b7e7b7;
+  }
+}
+
+.inventory-set-bonus-tier {
+  flex: 0 0 auto;
+  min-width: 22px;
+  padding: 1px 4px;
+  border: 1px solid #555;
+  color: #bbb;
+  text-align: center;
+  font-size: 0.34rem;
+
+  .unlocked & {
+    border-color: #7fd67f;
+    color: #9fe09f;
+  }
+}
+
+.inventory-set-bonus-text {
+  flex: 1;
+}
+
+.inv-group-item .inv-set-pip {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  font-size: 0.45rem;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+  pointer-events: none;
+}

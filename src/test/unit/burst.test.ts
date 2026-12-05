@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
-import { isBurstActive, isBurstWindow, getMaxDailyFights, getBurstGrowthChance, getDepthToIdleRatio, getBurstBonusKey, isBurstBonusUsed, markBurstBonusUsed, clearBurstBonusUsed, getEffectiveFightsLeft } from '../../data/liveOps'
+import { isBurstActive, isBurstWindow, getMaxDailyFights, getBurstGrowthChance, getDepthToIdleRatio, getBurstBonusKey, isBurstBonusUsed, markBurstBonusUsed, clearBurstBonusUsed, getEffectiveFightsLeft, clearMiddayRefillUsed } from '../../data/liveOps'
 import { GAME_RULES } from '../../config/gameRules'
 import { calculateIdleEssence, calculateIdleXp, calculateOfflineIdleXp } from '../../utils/idleXpUtils'
 import { calculateOfflineFightsWithEfficiency, isIdlePaused } from '../../utils/idleEfficiencyUtils'
@@ -62,6 +62,19 @@ describe('Weekend Active Burst 72h', () => {
     it('equals GAME_RULES +1 during burst before midday', () => {
       const burst = new Date('2026-09-12T09:00:00Z')
       expect(getMaxDailyFights(burst)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + 1)
+    })
+
+    it('returns 6 during burst before midday refill', () => {
+      const burstDate = new Date('2026-09-12T09:00:00Z')
+      expect(getMaxDailyFights(burstDate)).toBe(6)
+    })
+    it('returns 5 outside burst before midday refill', () => {
+      const normal = new Date('2026-09-14T09:00:00Z')
+      expect(getMaxDailyFights(normal)).toBe(5)
+    })
+    it('equals GAME_RULES + burst + midday after 12:00 Paris', () => {
+      const burst = new Date('2026-09-12T12:00:00Z')
+      expect(getMaxDailyFights(burst)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + 3)
     })
   })
 
@@ -170,6 +183,10 @@ describe('Weekend Active Burst 72h', () => {
     const normalDayAfterMidday = new Date('2026-09-14T10:00:00Z')
     const burstDayBeforeMidday = new Date('2026-09-12T09:00:00Z')
     const normalDayBeforeMidday = new Date('2026-09-14T09:00:00Z')
+    const burstDay = burstDayBeforeMidday
+    const normalDay = normalDayBeforeMidday
+    const burstAfterNoon = new Date('2026-09-12T12:00:00Z')
+    const normalAfterNoon = new Date('2026-09-14T12:00:00Z')
 
     it('grants 1 fight at 0 energy when burst bonus is available before midday', () => {
       expect(isBurstActive(burstDayBeforeMidday)).toBe(true)
@@ -187,6 +204,17 @@ describe('Weekend Active Burst 72h', () => {
       clearBurstBonusUsed(burstDayAfterMidday)
     })
 
+    it('grants 0 once the burst bonus is consumed before midday', () => {
+      markBurstBonusUsed(burstDay)
+      expect(getEffectiveFightsLeft(0, burstDay)).toBe(0)
+      clearBurstBonusUsed(burstDay)
+    })
+
+    it('grants 0 outside the burst window before midday refill', () => {
+      expect(isBurstActive(normalDay)).toBe(false)
+      expect(getEffectiveFightsLeft(0, normalDay)).toBe(0)
+    })
+
     it('grants 2 outside the burst window after midday', () => {
       expect(isBurstActive(normalDayAfterMidday)).toBe(false)
       expect(getEffectiveFightsLeft(0, normalDayAfterMidday)).toBe(2)
@@ -200,6 +228,9 @@ describe('Weekend Active Burst 72h', () => {
     it('tops positive energy by 1 while the burst bonus is unused before midday', () => {
       expect(getEffectiveFightsLeft(2, burstDayBeforeMidday)).toBe(3)
       expect(getEffectiveFightsLeft(2, normalDayBeforeMidday)).toBe(2)
+      markBurstBonusUsed(burstDay)
+      expect(getEffectiveFightsLeft(2, burstDay)).toBe(2)
+      clearBurstBonusUsed(burstDay)
     })
 
     it('tops positive energy by 3 while burst and midday refill are unused after midday', () => {
@@ -221,6 +252,14 @@ describe('Weekend Active Burst 72h', () => {
       const today = new Date()
       const expected = getEffectiveFightsLeft(0, today)
       expect(getEffectiveFightsLeft(0)).toBe(expected)
+    })
+
+    it('adds midday refill after 12:00 Paris on top of burst/base', () => {
+      clearBurstBonusUsed(burstAfterNoon)
+      clearMiddayRefillUsed(burstAfterNoon)
+      clearMiddayRefillUsed(normalAfterNoon)
+      expect(getEffectiveFightsLeft(0, burstAfterNoon)).toBe(3)
+      expect(getEffectiveFightsLeft(0, normalAfterNoon)).toBe(2)
     })
   })
 

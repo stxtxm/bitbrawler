@@ -1233,7 +1233,7 @@ describe('GameContext burst bonus matchmaking', () => {
     );
   });
 
-  it('refuses matchmaking once the burst bonus is already consumed', async () => {
+  it('refuses matchmaking once burst and midday refill bonuses are consumed', async () => {
     setupBurstMocks(burstChar);
 
     const bonusKey = getBurstBonusKey(new Date());
