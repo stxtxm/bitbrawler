@@ -8,6 +8,17 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.35.0',
+    date: '2026-12-05',
+    title: 'Boss Phasing — segmented raid boss phases with readable tells',
+    changes: [
+      'The raid boss HP bar is now split into 3 segments, with a phase change detected at ~67% and ~33% HP.',
+      'Every phase change is readable on screen: HP bar flash, sprite bump and a PHASE 2 / PHASE 3 banner.',
+      'Attack patterns shift per phase: phase 2 hits slower but heavier, phase 3 adds one regeneration burst.',
+      'Boss total HP and rewards are unchanged — phases open burst windows instead of nerfing the boss.',
+    ],
+  },
+  {
     version: '5.34.1',
     date: '2026-12-05',
     title: 'docs: v5.24.0 patch notes for campaign #1124 (PR #1672)',
