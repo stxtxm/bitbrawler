@@ -36,6 +36,14 @@ const DEFAULT_GRAVITY = 0;
 const DEFAULT_DRAG = 0.985;
 const BASE_PARTICLE_CSS = 'position:absolute;pointer-events:none;left:0;top:0;';
 
+/**
+ * Échelle z des particules quand elles sont enfants directs de la scène idle.
+ * Doit rester SOUS l'UI de la scène : bannière de streak 10, texte de level-up
+ * 20, dialog « retour en jeu » 40 (voir _idle-runner.scss).
+ */
+export const PARTICLE_Z_SPARK = 9;
+export const PARTICLE_Z_TEXT = 12;
+
 /** Ease-out fade + slight shrink for a polished disappearance. */
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 
@@ -119,19 +127,23 @@ export class ParticleSystem {
       el.style.cssText = BASE_PARTICLE_CSS;
       el.textContent = '';
 
+      // Échelle z du calque de jeu : les FX restent SOUS l'UI de la scène
+      // (bannière 10, texte de level-up 20, dialog retour en jeu 40). Sinon les
+      // chiffres de dégâts passaient devant le dialog offline (z-index 20 égal
+      // + particules ajoutées après lui dans le DOM).
       if (particle.text) {
         el.textContent = particle.text;
         el.style.fontSize = `${particle.size * 3}px`;
         el.style.color = particle.color;
         el.style.fontFamily = "'Press Start 2P',monospace";
         el.style.whiteSpace = 'nowrap';
-        el.style.zIndex = '20';
+        el.style.zIndex = String(PARTICLE_Z_TEXT);
       } else {
         el.style.width = `${particle.size}px`;
         el.style.height = `${particle.size}px`;
         el.style.background = particle.color;
         el.style.borderRadius = particle.size > 2 ? '1px' : '0';
-        el.style.zIndex = '15';
+        el.style.zIndex = String(PARTICLE_Z_SPARK);
       }
 
       this.container.appendChild(el);

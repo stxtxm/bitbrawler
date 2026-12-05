@@ -166,4 +166,18 @@ describe('mobile shell — géométrie des dialogs', () => {
     expect(mobileBlock).toContain('overflow-y: auto');
     expect(mobileBlock).not.toMatch(/min-width:\s*80vw/);
   });
+
+  it('le dialog retour en jeu passe au-dessus des FX de dégâts', () => {
+    const idle = read('src/styles/components/_idle-runner.scss');
+    const block = idle.slice(idle.indexOf('.idle-offline-notification'));
+    const head = block.slice(0, block.indexOf('}'));
+    expect(head).toMatch(/z-index:\s*40/);
+    // Les particules (texte de dégâts) sont en dessous.
+    const particleZ = Number(idle.match(/\.particle\s*\{[^}]*z-index:\s*([0-9]+)/)?.[1] ?? NaN);
+    expect(particleZ).toBeLessThan(40);
+  });
+
+  it('l’inventaire occupe tout l’écran, comme le Shop et la Fusion', () => {
+    expect(SHELL).toMatch(/inventory-overlay > \.retro-modal\s*\{[^}]*min-height:\s*calc\(var\(--app-h/);
+  });
 });

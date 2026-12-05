@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { ParticleSystem, type ParticleType } from '../../utils/particleSystem';
+import { ParticleSystem, PARTICLE_Z_SPARK, PARTICLE_Z_TEXT, type ParticleType } from '../../utils/particleSystem';
 
 describe('ParticleSystem - rare_reveal & confetti', () => {
   let container: HTMLDivElement;
@@ -145,7 +145,7 @@ describe('ParticleSystem - recycling stale text', () => {
     expect(container.children.length).toBe(1);
     const textEl = container.children[0] as HTMLElement;
     expect(textEl.textContent).toBe('42');
-    expect(textEl.style.zIndex).toBe('20');
+    expect(textEl.style.zIndex).toBe(String(PARTICLE_Z_TEXT));
 
     (ps as any).particles[0].life = -1;
     (ps as any).tick(performance.now() + 2000);
@@ -155,6 +155,13 @@ describe('ParticleSystem - recycling stale text', () => {
     expect(container.children.length).toBe(1);
     const dustEl = container.children[0] as HTMLElement;
     expect(dustEl.textContent).toBe('');
-    expect(dustEl.style.zIndex).toBe('15');
+    expect(dustEl.style.zIndex).toBe(String(PARTICLE_Z_SPARK));
+  });
+
+  it('garde les FX sous l’UI de la scène (dialog retour en jeu = 40)', () => {
+    expect(PARTICLE_Z_SPARK).toBeLessThan(PARTICLE_Z_TEXT);
+    // _idle-runner.scss : bannière de streak 10, texte de level-up 20,
+    // dialog offline 40. Les particules doivent rester en dessous.
+    expect(PARTICLE_Z_TEXT).toBeLessThan(20);
   });
 });

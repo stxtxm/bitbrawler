@@ -533,7 +533,9 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 20;
+  // Au-dessus de TOUT ce qui vit dans la scène : particules de dégâts (12),
+  // bannière de streak (10), texte de level-up (20). C'est un dialog.
+  z-index: 40;
   background: linear-gradient(135deg, rgba(10, 10, 20, 0.97), rgba(20, 10, 5, 0.97));
   border: 2px solid $accent-gold;
   border-radius: 12px;
@@ -762,10 +764,12 @@
 }
 
 // Particles
+// z-index inline posé par particleSystem.ts (PARTICLE_Z_SPARK / PARTICLE_Z_TEXT) :
+// les FX restent sous l'UI de la scène (streak 10, level-up 20, dialog offline 40).
 .particle {
   position: absolute;
   pointer-events: none;
-  z-index: 15;
+  z-index: 9;
 }
 
 // ── Efficiency overlay ─────────────────────────────

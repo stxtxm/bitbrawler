@@ -658,10 +658,11 @@ body {
             }
         }
 
-        // Une feuille ne s'écrase pas sur son contenu : elle occupe la place
-        // disponible (l'inventaire ne montrait que la moitié de l'écran).
+        // Inventaire = plein écran comme le Shop et la Fusion (mêmes onglets,
+        // même feuille) : on colle à la hauteur visible au lieu de s'écraser
+        // sur le contenu de l'onglet courant.
         &.inventory-overlay > .retro-modal {
-            min-height: min(78%, 720px);
+            min-height: calc(var(--app-h, 100dvh) - var(--safe-top) - 12px);
         }
 
         &.settings-overlay > .retro-modal {
