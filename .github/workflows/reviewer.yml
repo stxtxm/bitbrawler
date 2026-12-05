@@ -171,7 +171,7 @@ jobs:
           for i in $(seq 1 $MAX_WAIT); do
             # Count checks that are not completed or not successful/neutral (hors le review lui-même)
             CHECKS=$(gh pr view "$PR_NUMBER" --json statusCheckRollup --jq '
-              [.statusCheckRollup[]? | select(((.name // "") != "review") and ((.name // "") != "PR Reviewer") and (((.name // "") | test("review";"i") | not))) | select(
+              [.statusCheckRollup[]? | select(((.name // "") != "preflight") and ((.name // "") != "review") and ((.name // "") != "PR Reviewer") and (((.name // "") | test("review";"i") | not))) | select(
                 (.status == null and .conclusion == null) | not
               ) | select(
                 .status? != "COMPLETED" or (.conclusion? != "SUCCESS" and .conclusion? != "NEUTRAL")
@@ -301,6 +301,7 @@ jobs:
           gh label create "needs-human" --color b60205 --description "PR majeure — ajouter human-approved pour merger" 2>/dev/null || true
           gh label create "human-approved" --color 0e8a16 --description "Validation humaine donnée — le reviewer merge" 2>/dev/null || true
           gh label create "auto-review" --color 1d76db --description "Relancer la revue IA + merge si minor" 2>/dev/null || true
+          gh label create "needs-rework" --color b60205 --description "PR vide ou à retravailler" 2>/dev/null || true
           if git show origin/master:scripts/pr-impact.mjs > /tmp/pr-impact.mjs 2>/dev/null; then
             node /tmp/pr-impact.mjs "$PR_NUMBER" | tee /tmp/impact.json
           else
@@ -315,6 +316,19 @@ jobs:
           gh pr edit "$PR_NUMBER" --add-label "impact:$IMPACT" --remove-label "impact:$OTHER" 2>/dev/null || true
           echo "IMPACT=$IMPACT" >> "$GITHUB_ENV"
           echo "📏 Impact PR #$PR_NUMBER : $IMPACT"
+
+      - name: Guard empty PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$IMPACT" = "empty" ]; then
+            echo "PR vide (0 fichier) — aucun diff à merger, l'issue liée reste ouverte"
+            gh pr edit "$PR_NUMBER" --add-label "needs-rework" --remove-label "auto-generated" 2>/dev/null || true
+            gh pr comment "$PR_NUMBER" --body "PR vide (0 fichier modifié) — le merge est bloqué et le label \`auto-generated\` retiré. L'issue liée reste ouverte : corrigez la PR ou fermez-la." 2>/dev/null || true
+            echo "EMPTY_PR=true" >> "$GITHUB_ENV"
+          else
+            echo "EMPTY_PR=false" >> "$GITHUB_ENV"
+          fi
 
       - name: Check dependencies (depends-on resolution)
         env:
@@ -396,8 +410,8 @@ jobs:
           PR_NUMBER="${{ env.PR_NUMBER }}"
           PR_DIFF=$(gh pr diff "$PR_NUMBER" 2>/dev/null || echo "")
 
-          # Check for SQL ALTER TABLE / CREATE TABLE statements (only in .ts/.tsx/.sql files)
-          SQL_CONTENT=$(echo "$PR_DIFF" | awk '/^diff --git/{f=0} /^diff --git.*\.(ts|tsx|sql)$/{f=1} f' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)' && echo "yes" || echo "")
+          # Check for SQL ALTER TABLE / CREATE TABLE statements (only added lines in non-test .ts/.tsx/.sql files)
+          SQL_CONTENT=$(echo "$PR_DIFF" | awk '/^diff --git/{f=0} /^diff --git.*\.(ts|tsx|sql)$/{f=1} /^diff --git.*(\/test\/|\.test\.|\.spec\.)/{f=0} f && /^\+[^+]/' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)' && echo "yes" || echo "")
           if [ -n "$SQL_CONTENT" ]; then
             echo "⛔ SQL migration detected in PR #$PR_NUMBER — blocking merge"
             gh pr review "$PR_NUMBER" --request-changes --body \
@@ -421,7 +435,7 @@ jobs:
           # status from the dispatch moment. The agent LLM must not be the only
           # guard here; this step hard-blocks review if CI is red.
           CHECKS=$(gh pr view "$PR_NUMBER" --json statusCheckRollup --jq '
-            [.statusCheckRollup[]? | select(((.name // "") != "review") and ((.name // "") != "PR Reviewer") and (((.name // "") | test("review";"i") | not))) | select(
+            [.statusCheckRollup[]? | select(((.name // "") != "preflight") and ((.name // "") != "review") and ((.name // "") != "PR Reviewer") and (((.name // "") | test("review";"i") | not))) | select(
               (.status == null and .conclusion == null) | not
             ) | select(
               .status? != "COMPLETED" or (.conclusion? != "SUCCESS" and .conclusion? != "NEUTRAL")
@@ -614,7 +628,7 @@ jobs:
       # faire sauter le déploiement Cloudflare de production.
       - name: Squash merge (minor auto, major si validation humaine)
         id: merge
-        if: success() && env.DEPS_BLOCKED != 'true' && env.CI_GATE_BLOCKED != 'true'
+        if: env.EMPTY_PR != 'true' && env.DEPS_BLOCKED != 'true' && env.CI_GATE_BLOCKED != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SQUASH_SUBJECT: ${{ steps.impact.outputs.subject }}
@@ -814,6 +828,7 @@ jobs:
             fi
 
             echo "🚀 Dependencies resolved — dispatching dev-agent for #$DEP_ISSUE"
+            gh issue edit "$DEP_ISSUE" --add-label dispatched 2>/dev/null || true
             gh workflow run opencode.yml -f issue_number="$DEP_ISSUE" --repo "${{ github.repository }}"
             sleep 3
           done

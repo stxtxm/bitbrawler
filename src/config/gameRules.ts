@@ -105,6 +105,23 @@ export const GAME_RULES = {
             CONSOLATION_XP: 35,
             CONSOLATION_CAP: 3,
         },
+        eclipse_warden: {
+            UNLOCK_LEVEL: 60,
+            MAX_DAILY_ATTACKS: 5,
+            LEVEL_BOOST: 3,
+            STAT_MULTIPLIER: 1.5,
+            HP_MULTIPLIER: 4.5,
+            XP_MODIFIER: 7.0,
+            ESSENCE_REWARD: 120,
+            REQUIRES_KILLS: 1,
+            REQUIRES_BOSS_ID: 'abyssal_monarch',
+            PITY_STEP_DEFEATS: 3,
+            PITY_STEP_REDUCTION: 0.2,
+            PITY_CAP: 0.6,
+            CONSOLATION_ESSENCE: 40,
+            CONSOLATION_XP: 45,
+            CONSOLATION_CAP: 3,
+        },
     } as const,
     BOTS: {
         MIN_POPULATION: 5,
@@ -126,6 +143,21 @@ export const GAME_RULES = {
     ECONOMY: {
         DAILY_LOGIN_ESSENCE: 5,
         WELCOME_ESSENCE: 20,
+    },
+    FIRST_SESSION_GUARANTEE: {
+        ENABLED: true,
+    },
+    ESSENCE_FAUCET: {
+        ACTIVE: {
+            BASE: 1,
+            PER_LEVEL: 0.35,
+            CAP: 20,
+        },
+        IDLE: {
+            BASE: 0.5,
+            PER_LEVEL: 0.02,
+            CAP: 1.5,
+        },
     },
     COMEBACK: {
         SECOND_WIND_PER_LOSS: 5,
@@ -154,3 +186,16 @@ export const GAME_RULES = {
 } as const;
 
 export type CombatSpeed = (typeof GAME_RULES)['COMBAT']['SPEED_OPTIONS'][number];
+
+export function getActiveWinEssence(won: boolean, playerLevel: number): number {
+    if (!won) return 0;
+    const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.ACTIVE;
+    return Math.min(CAP, Math.round(BASE + playerLevel * PER_LEVEL));
+}
+
+export function getIdleWinEssence(won: boolean, playerLevel: number): number {
+    if (!won) return 0;
+    const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.IDLE;
+    const raw = BASE + playerLevel * PER_LEVEL;
+    return Math.min(CAP, Math.round(raw * 100) / 100);
+}

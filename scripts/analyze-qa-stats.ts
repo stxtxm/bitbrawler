@@ -397,6 +397,15 @@ interface ShopBudgetGeneration {
   runs: number
 }
 
+interface ShopPricePointCell {
+  price: number
+  runs: number
+  purchases: number
+  purchase_rate: number | null
+  budget_limited_runs: number
+  affordable_runs: number
+}
+
 interface ShopCohortAnalysis extends ShopFunnel {
   cohort: string
   essence_budget: number | null
@@ -408,6 +417,7 @@ interface ShopCohortAnalysis extends ShopFunnel {
   avg_essence_before: number | null
   min_offer_price: number | null
   cheapest_offer_share: number | null
+  price_points: ShopPricePointCell[]
   /** #1300 : funnel imbriqué, en plus des champs aplatis ci-dessus. */
   funnel: ShopFunnel
 }
@@ -422,6 +432,7 @@ interface ShopRealAnalysis extends ShopFunnel {
   /** #1230 : runs où l'offre était abordable mais hors budget de cohorte. */
   budget_limited_runs: number
   cohorts: ShopCohortAnalysis[]
+  price_points: ShopPricePointCell[]
   /** #1300 : funnel imbriqué, en plus des champs aplatis ci-dessus. */
   funnel: ShopFunnel
 }
@@ -440,6 +451,27 @@ interface DataFreshness {
   trailing_error_runs: number
   trailing_empty_runs: number
   stale: boolean
+}
+
+interface ErrorRunsBreakdown {
+  total: number
+  by_category: Record<string, number>
+}
+
+interface MetricConfidence {
+  value: number | null
+  n: number
+  confidence: string
+}
+
+interface DataQuality {
+  error_runs: ErrorRunsBreakdown
+  confidence: {
+    win_rate: MetricConfidence
+    boss_win_rate: MetricConfidence
+    pve_win_rate: MetricConfidence
+    idle_win_rate: MetricConfidence
+  }
 }
 
 interface ProgressionCurveSummary {
@@ -531,6 +563,7 @@ export interface AnalysisReport {
   error_patterns_distribution: Record<string, number>  // #1387 Phase 2.1 : crash-pattern counts across runs
   balance_dashboard: BalanceDashboard  // #1387 Phase 3: win rates by level, loot rates, rebalance signals
   data_freshness: DataFreshness
+  data_quality: DataQuality
   recent_fight_coverage: number
   combat_yield: CombatYield
   win_rate_ci95: number | null
@@ -686,6 +719,10 @@ const MIN_PVP_XP_FIGHTS = 20
 // the price suggestion; below it, the simulated affordability proxy is used (#1229).
 const REAL_SHOP_MIN_RUNS = 10
 
+const SHOP_PRICE_POINTS = [30, 50, 58, 88] as const
+const SHOP_PRICE_CELL_MIN_RUNS = 10
+const SHOP_COHORT_DIVERGENCE_PTS = 30
+
 // Level-progression suggestion gating (#1374): the QA bot runs every 3 h but
 // the game grants MAX_DAILY_FIGHTS (5) per day, so a run carries a single fight
 // by construction. Requiring 3 fights inside ONE run made the verdict
@@ -722,6 +759,103 @@ function computeDataFreshness(stats: RunRecord[]): DataFreshness {
     trailing_error_runs,
     trailing_empty_runs,
     stale: trailing_error_runs + trailing_empty_runs >= FRESHNESS_STALE_RUNS,
+  }
+}
+
+function computeErrorRunsBreakdown(stats: RunRecord[]): ErrorRunsBreakdown {
+  const byCategory: Record<string, number> = {
+    timeout: 0,
+    selector_miss: 0,
+    navigation: 0,
+  }
+  for (const r of stats) {
+    if (!isErrorRun(r)) continue
+    const errors = Array.isArray(r.errors) ? r.errors : []
+    let matchedTimeout = false
+    let matchedSelector = false
+    let matchedNavigation = false
+    for (const err of errors) {
+      const text = String(err ?? '')
+      if (/timeout|timed out/i.test(text)) matchedTimeout = true
+      if (/selector|locator|waitFor/i.test(text)) matchedSelector = true
+      if (/navigation|navigate|net::ERR_|ECONNREFUSED|fetch failed|ECONNRESET|socket hang up|connection/i.test(text)) matchedNavigation = true
+    }
+    if (matchedTimeout) byCategory.timeout += 1
+    if (matchedSelector) byCategory.selector_miss += 1
+    if (matchedNavigation) byCategory.navigation += 1
+  }
+  return {
+    total: stats.filter(isErrorRun).length,
+    by_category: byCategory,
+  }
+}
+
+function computeMetricConfidence(
+  value: number | null,
+  n: number,
+  dataFreshness: DataFreshness,
+  lastDataAt: string | null,
+  now: Date,
+): MetricConfidence {
+  if (value === null || n <= 0) {
+    return { value, n, confidence: 'low — no data' }
+  }
+  const reasons: string[] = []
+  let score = 2
+  if (dataFreshness.stale) {
+    score -= 1
+    reasons.push('stale window')
+  }
+  if (n < 10) {
+    score -= 2
+    reasons.push(`n=${n}`)
+  } else if (n < 30) {
+    score -= 1
+    reasons.push(`n=${n}`)
+  }
+  if (lastDataAt) {
+    const ageMs = now.getTime() - Date.parse(lastDataAt)
+    if (Number.isFinite(ageMs)) {
+      const ageDays = Math.floor(ageMs / (24 * 60 * 60 * 1000))
+      const ageWeeks = Math.floor(ageDays / 7)
+      if (ageWeeks >= 3) {
+        score -= 2
+        reasons.push(`${ageWeeks} wks since last fresh`)
+      } else if (ageWeeks >= 1) {
+        score -= 1
+        reasons.push(`${ageWeeks} wk since last fresh`)
+      }
+    }
+  }
+  const level = score <= 0 ? 'low' : score === 1 ? 'medium' : 'high'
+  const reason = reasons.length > 0 ? `${level} — ${reasons.join(', ')}` : level
+  return { value, n, confidence: reason }
+}
+
+function computeDataQuality(
+  stats: RunRecord[],
+  dataFreshness: DataFreshness,
+  winRate: number,
+  totalFights: number,
+  pveAnalysis: PveAnalysis | null,
+  fightTypeBreakdown: AnalysisReport['fight_type_breakdown'],
+  now: Date,
+): DataQuality {
+  const bossWinRate = pveAnalysis?.boss_win_rate ?? null
+  const bossN = pveAnalysis?.boss_fights ?? 0
+  const bossLast = pveAnalysis?.boss_last_fight_at ?? null
+  const pveWinRate = pveAnalysis ? pveAnalysis.win_rate : null
+  const pveN = pveAnalysis?.total_fights ?? 0
+  const idleWinRate = fightTypeBreakdown.idle_win_rate
+  const idleN = fightTypeBreakdown.idle_fights
+  return {
+    error_runs: computeErrorRunsBreakdown(stats),
+    confidence: {
+      win_rate: computeMetricConfidence(winRate, totalFights, dataFreshness, dataFreshness.last_valid_run_at, now),
+      boss_win_rate: computeMetricConfidence(bossWinRate, bossN, dataFreshness, bossLast, now),
+      pve_win_rate: computeMetricConfidence(pveWinRate, pveN, dataFreshness, dataFreshness.last_valid_run_at, now),
+      idle_win_rate: computeMetricConfidence(idleWinRate, idleN, dataFreshness, dataFreshness.last_valid_run_at, now),
+    },
   }
 }
 
@@ -975,7 +1109,7 @@ function resolveStreakCohort(r: RunRecord): StreakCohort {
 
 function computeStreakStats(runs: RunRecord[]): StreakStats | null {
   const STREAK_MIN = 0
-  const STREAK_MAX = 100
+  const STREAK_MAX = 365
   const isValidStreak = (v: number) => v >= STREAK_MIN && v <= STREAK_MAX
 
   const runsWithInitStreak = runs.filter((r): r is RunRecord & { initial_streak: number } => typeof r.initial_streak === 'number')
@@ -1096,6 +1230,32 @@ function computeRecentOfferPriceStats(runs: RunRecord[]): {
     min_offer_price: prices.length > 0 ? Math.min(...prices) : null,
     max_offer_price: prices.length > 0 ? Math.max(...prices) : null,
   }
+}
+
+function computeShopPricePointCells(runsWithOffers: RunRecord[]): ShopPricePointCell[] {
+  return SHOP_PRICE_POINTS.map(price => {
+    const relevant = runsWithOffers.filter(r => (r.shop_data?.offers ?? []).some(o => o.price === price))
+    const purchases = relevant.filter(r => {
+      if (r.shop?.purchased !== true) return false
+      const purchasedIndex = r.shop_data?.purchased_offer
+      if (typeof purchasedIndex !== 'number') return false
+      return r.shop_data?.offers?.[purchasedIndex]?.price === price
+    }).length
+    const affordableRuns = relevant.filter(r => {
+      const essenceBefore = r.shop?.essence_before ?? r.essence?.shop_before
+      return typeof essenceBefore === 'number' && essenceBefore >= price
+    }).length
+    const budgetLimitedRuns = relevant.filter(r => r.shop_data?.budget_limited === true && r.shop_data?.budget_blocked_price === price).length
+    const runs = relevant.length
+    return {
+      price,
+      runs,
+      purchases,
+      purchase_rate: runs >= SHOP_PRICE_CELL_MIN_RUNS ? Math.round((purchases / runs) * 1000) / 1000 : null,
+      budget_limited_runs: budgetLimitedRuns,
+      affordable_runs: affordableRuns,
+    }
+  })
 }
 
 // Shop simulated affordability (#711): real purchases are near-impossible for
@@ -1242,6 +1402,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
       const indexedPurchases = groupWithOffers.filter(
         r => r.shop?.purchased === true && typeof r.shop_data?.purchased_offer === 'number'
       ).length
+      const budgetLimitedRunsByPrice = group.filter(r => typeof r.shop_data?.budget_blocked_price === 'number').length
       return {
         cohort: name,
         essence_budget: lastRun?.cohort?.essence_budget ?? null,
@@ -1251,7 +1412,9 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
         real_purchase_rate: groupWithOffers.length > 0
           ? Math.round((purchased / groupWithOffers.length) * 1000) / 1000
           : null,
-        budget_limited_runs: group.filter(r => r.shop_data?.budget_limited === true).length,
+        budget_limited_runs: budgetLimitedRunsByPrice > 0
+          ? budgetLimitedRunsByPrice
+          : group.filter(r => r.shop_data?.budget_limited === true).length,
         avg_essence_before: essences.length > 0
           ? Math.round((essences.reduce((s, e) => s + e, 0) / essences.length) * 100) / 100
           : null,
@@ -1259,6 +1422,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
         cheapest_offer_share: indexedPurchases > 0
           ? Math.round((cheapestPurchases / indexedPurchases) * 1000) / 1000
           : null,
+        price_points: computeShopPricePointCells(groupWithOffers),
         ...funnel,
         funnel,
       }
@@ -1266,6 +1430,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
     .sort((a, b) => a.cohort.localeCompare(b.cohort))
 
   const funnel = computeShopFunnel(shopResultRuns)
+  const aggregateBudgetLimitedRuns = cohorts.reduce((s, c) => s + c.budget_limited_runs, 0)
 
   return {
     ...funnel,
@@ -1280,8 +1445,9 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
     cheapest_offer_share: purchasesWithIndex.length > 0
       ? Math.round((cheapestPurchases.length / purchasesWithIndex.length) * 1000) / 1000
       : null,
-    budget_limited_runs: budgetLimitedRuns,
+    budget_limited_runs: aggregateBudgetLimitedRuns > 0 ? aggregateBudgetLimitedRuns : budgetLimitedRuns,
     cohorts,
+    price_points: computeShopPricePointCells(runsWithShopData),
   }
 }
 
@@ -2069,9 +2235,13 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const runsExcludedByReplacement = validRuns.filter(r => hasAnyStreakData(r) && isCharacterReplacedRun(r)).length
   const streakRuns = validRuns.filter(r => !isCharacterReplacedRun(r))
 
-  const isValidStreak = (v: number) => v >= 0 && v <= 100
+  const isValidStreak = (v: number) => v >= 0 && v <= 365
   const runsWithFinalStreak = streakRuns.filter((r): r is RunRecord & { final_streak: number } => typeof r.final_streak === 'number')
-  const streakOutliersHard = runsWithFinalStreak.filter(r => !isValidStreak(r.final_streak))
+  const runsWithInitStreak = streakRuns.filter((r): r is RunRecord & { initial_streak: number } => typeof r.initial_streak === 'number')
+  const streakOutliersHard = [
+    ...runsWithFinalStreak.filter(r => !isValidStreak(r.final_streak)),
+    ...runsWithInitStreak.filter(r => !isValidStreak(r.initial_streak)),
+  ]
   const filteredFinalHard = runsWithFinalStreak.filter(r => isValidStreak(r.final_streak))
   const streakSigmaOutliers: RunRecord[] = []
   if (filteredFinalHard.length >= 30) {
@@ -2085,7 +2255,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
       }
     }
   }
-  const streakOutliers = [...streakOutliersHard, ...streakSigmaOutliers]
+  const streakOutliers = [...streakOutliersHard, ...streakSigmaOutliers].filter((r, i, arr) => arr.indexOf(r) === i)
 
   const globalStreakStats = computeStreakStats(streakRuns)
   const cohortGroups = new Map<StreakCohort, RunRecord[]>()
@@ -2418,13 +2588,14 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
       ? Math.round((avgEssenceBefore / avgPurchaseCost) * 10) / 10
       : null
 
-    // #1300 : le taux agrégé ne dit rien de la cohorte FRESH quand son funnel est
-    // vide (shop verrouillé) ou hors de portée (essence sous le prix plancher).
     const freshCohort = shopReal.cohorts.find(c => c.cohort === 'QA-FRESH')
     const freshFunnel = freshCohort?.funnel
     const freshOutOfReach = freshCohort !== undefined && freshFunnel !== undefined
       && freshCohort.runs_with_purchase === 0
       && (freshFunnel.unaffordable_runs > 0 || freshFunnel.shop_locked_runs > 0)
+
+    const aggregateLabel = (msg: string): string =>
+      measurementPending ? `${msg} [insufficiently segmented]` : msg
 
     if (freshOutOfReach && freshCohort !== undefined && freshFunnel !== undefined) {
       if (freshFunnel.unaffordable_runs > 0) {
@@ -2434,21 +2605,53 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         suggestions.push(`QA-FRESH funnel: ${freshFunnel.shop_locked_runs} run(s) locked by shopUnlockLevel (${freshFunnel.shop_visits} shop visit(s), ${freshCohort.runs_with_purchase}/${freshCohort.runs_with_shop_data} purchase(s)). Wait for fresh runs above the gate before reading a price signal.`)
       }
     } else if (shopReal.real_purchase_rate < 0.1) {
-      suggestions.push(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs) — players are not buying. Consider lowering SHOP_OFFERS prices.`)
+      suggestions.push(aggregateLabel(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs) — players are not buying. Consider lowering SHOP_OFFERS prices.`))
     } else if (shopReal.real_purchase_rate > 0.6 && (measurementPending || cheapestPending)) {
       const pendingClosing = measurementPending
         ? 'The rate is carried by the legacy hoarding character; no price action until fresh segmented runs exist.'
         : 'The cheapest-offer concentration is carried by unsegmented runs; no price action until segmented runs confirm it.'
-      suggestions.push(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs) — measurement pending: ${pendingReasons.join('; ')}. ${pendingClosing}`)
+      suggestions.push(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs) — measurement pending: ${pendingReasons.join('; ')}. ${pendingClosing} [insufficiently segmented]`)
     } else if (shopReal.real_purchase_rate > 0.6 && !cheapestOnly) {
-      suggestions.push(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs, avg cost ${shopReal.avg_purchase_cost?.toFixed(0) ?? 'n/a'} 💎) — offers are trivially affordable for players. Consider raising SHOP_OFFERS prices.`)
+      suggestions.push(aggregateLabel(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs, avg cost ${shopReal.avg_purchase_cost?.toFixed(0) ?? 'n/a'} 💎) — offers are trivially affordable for players. Consider raising SHOP_OFFERS prices.`))
     }
     if (cheapestOnly && !freshOutOfReach && avgEssenceBefore !== null) {
-      suggestions.push(`Real shop purchases target the cheapest offer (share ${(shopReal.cheapest_offer_share! * 100).toFixed(0)}%) — available essence${avgEssenceBefore !== null ? ` (avg ${avgEssenceBefore.toFixed(0)} 💎)` : ''} is ${essenceCostRatio !== null ? `~${essenceCostRatio.toFixed(1)}× ` : ''}the purchased offer cost (avg ${avgPurchaseCost?.toFixed(0) ?? 'n/a'} 💎): hoarding / offer-structure, not a price signal. A uniform price increase will not change the behaviour; calibrate on cost relative to essence, not the raw purchase rate.`)
+      suggestions.push(aggregateLabel(`Real shop purchases target the cheapest offer (share ${(shopReal.cheapest_offer_share! * 100).toFixed(0)}%) — available essence${avgEssenceBefore !== null ? ` (avg ${avgEssenceBefore.toFixed(0)} 💎)` : ''} is ${essenceCostRatio !== null ? `~${essenceCostRatio.toFixed(1)}× ` : ''}the purchased offer cost (avg ${avgPurchaseCost?.toFixed(0) ?? 'n/a'} 💎): hoarding / offer-structure, not a price signal. A uniform price increase will not change the behaviour; calibrate on cost relative to essence, not the raw purchase rate.`))
     }
-    // Cohortes QA (#1230) : le signal prix. Une offre abordable mais au-dessus du
-    // budget d'un profil est un run « budget limited » — la métrique bouge avec
-    // le prix au lieu de saturer sur la thésaurisation du persistant.
+
+    for (const cohort of segmentedCohorts) {
+      const cohortCells = cohort.price_points.filter(cell => cell.runs >= SHOP_PRICE_CELL_MIN_RUNS)
+      for (const cell of cohortCells) {
+        const rate = cell.purchase_rate
+        if (rate === null) continue
+        const cellLabel = `${cohort.cohort} @ ${cell.price}💎 (${cell.purchases}/${cell.runs}, n=${cell.runs})`
+        if (rate < 0.1) {
+          suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider lowering this price point.`)
+        } else if (rate > 0.6) {
+          suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider raising this price point.`)
+        }
+      }
+    }
+
+    const cohortsWithRates = segmentedCohorts
+      .map(cohort => ({ cohort, rate: cohort.real_purchase_rate }))
+      .filter((entry): entry is { cohort: ShopCohortAnalysis; rate: number } =>
+        entry.rate !== null && entry.cohort.runs_with_shop_data >= SHOP_PRICE_CELL_MIN_RUNS)
+    if (cohortsWithRates.length >= 2) {
+      const rates = cohortsWithRates.map(e => e.rate)
+      const spread = Math.max(...rates) - Math.min(...rates)
+      if (spread * 100 > SHOP_COHORT_DIVERGENCE_PTS) {
+        const diverging = cohortsWithRates
+          .map(e => `${e.cohort.cohort} ${(e.rate * 100).toFixed(0)}% (n=${e.cohort.runs_with_shop_data})`)
+          .join(', ')
+        const hasInaccessibleCohort = cohortsWithRates.some(e => e.cohort.funnel.unaffordable_runs > 0 || e.cohort.funnel.shop_locked_runs > 0)
+        if (hasInaccessibleCohort) {
+          suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue (#1318), not a price signal.`)
+        } else {
+          suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — exceeds ${SHOP_COHORT_DIVERGENCE_PTS} pts without accessibility explanation. Investigate segmentation before acting on price.`)
+        }
+      }
+    }
+
     if (shopReal.budget_limited_runs > 0) {
       const limitedShare = Math.round((shopReal.budget_limited_runs / shopReal.runs_with_shop_data) * 100)
       const perCohort = shopReal.cohorts
@@ -2512,6 +2715,16 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     }
   }
 
+  const dataQuality = computeDataQuality(
+    stats,
+    data_freshness,
+    winRate,
+    allFights.length,
+    pveAnalysis,
+    fightTypeBreakdown,
+    new Date(now),
+  )
+
   return {
     generated_at: now,
     cohort_contract: {
@@ -2529,6 +2742,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     error_patterns_distribution: errorPatternsDist,
     balance_dashboard: balanceDashboard,
     data_freshness,
+    data_quality: dataQuality,
     recent_fight_coverage,
     combat_yield,
     win_rate_ci95,
@@ -2809,6 +3023,13 @@ function printReport(report: AnalysisReport): void {
       .join(', ')
     if (purchaseRarities) console.log(`  Rarities:       ${purchaseRarities}`)
     console.log(`  Funnel:         ${r.funnel.shop_visits} visit(s), ${r.funnel.shop_locked_runs} locked, ${r.funnel.no_offer_runs} no offer, ${r.funnel.unaffordable_runs} unaffordable, ${r.funnel.affordable_runs} affordable`)
+    for (const cohort of r.cohorts) {
+      console.log(`  Cohort ${cohort.cohort}: ${cohort.runs_with_purchase}/${cohort.runs_with_shop_data} buys (${((cohort.real_purchase_rate ?? 0) * 100).toFixed(0)}%, n=${cohort.runs_with_shop_data}), budget_limited=${cohort.budget_limited_runs}`)
+      for (const cell of cohort.price_points) {
+        const rate = cell.purchase_rate === null ? 'n/a' : `${(cell.purchase_rate * 100).toFixed(0)}%`
+        console.log(`    ${cell.price}💎: ${rate} (${cell.purchases}/${cell.runs}, n=${cell.runs}, affordable=${cell.affordable_runs}, budget_limited=${cell.budget_limited_runs})`)
+      }
+    }
     console.log('')
   }
 
