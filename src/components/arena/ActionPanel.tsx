@@ -2,12 +2,15 @@ import { memo } from 'react';
 import { PixelIcon } from '../PixelIcon';
 import { GAME_RULES } from '../../config/gameRules';
 import { TacticalLens } from './TacticalLens';
+import { TacticalIntelCard } from './TacticalIntelCard';
 import type { Character } from '../../types/Character';
 import type { TacticalHint } from '../../utils/tacticalLens';
 import { ArenaModeTabs } from './ArenaModeTabs';
 import type { ArenaMode, PveSubMode } from './arenaTypes';
 import type { SettingsLogEntry } from '../../utils/arenaUtils';
 import { formatRelativeLogDate, formatSettingsLogDate } from '../../utils/arenaUtils';
+import { IDLE_BOOSTS, type IdleBoostId } from '../../config/idleBoostConfig';
+import { useEffect, useState } from 'react';
 
 interface ActionPanelProps {
   mode?: ArenaMode;
@@ -25,10 +28,26 @@ interface ActionPanelProps {
   onFight?: () => void;
   tacticalOpponent?: Character | null;
   tacticalHint?: TacticalHint | null;
+  tacticalIntel?: { archetype: string; advice: string } | null;
+  suggestedCounter?: { itemName: string; reason: string } | null;
+  onSuggestCounter?: () => void;
   onOpenInventory?: (element?: string) => void;
   pvpHistory?: SettingsLogEntry[];
   /** Ouvre le Hall of Fame (classement global) depuis l'onglet PVP. */
   onViewHallOfFame?: () => void;
+  idleBoostActive?: { id: IdleBoostId; xpMult: number; until: number } | null;
+  essence?: number;
+  onPurchaseIdleBoost?: (boostId: IdleBoostId) => void;
+  idleBoostPurchasing?: boolean;
+}
+
+function formatBoostRemaining(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${String(minutes).padStart(2, '0')}m`;
+  return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
 }
 
 /**
@@ -51,12 +70,27 @@ export const ActionPanel = memo(function ActionPanel({
   onFight,
   tacticalOpponent,
   tacticalHint,
+  tacticalIntel,
+  suggestedCounter,
+  onSuggestCounter,
   onOpenInventory,
   pvpHistory = [],
   onViewHallOfFame,
+  idleBoostActive = null,
+  essence = 0,
+  onPurchaseIdleBoost,
+  idleBoostPurchasing = false,
 }: ActionPanelProps) {
   const isPve = pveMode ?? mode !== 'pvp';
+  const [boostNow, setBoostNow] = useState(Date.now());
+  useEffect(() => {
+    if (!idleBoostActive) return;
+    const id = window.setInterval(() => setBoostNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [idleBoostActive?.until]);
   const showTacticalLens = !isPve && tacticalOpponent && tacticalHint && onOpenInventory
+    && !hasPendingFight && !autoMode;
+  const showTacticalIntel = !isPve && tacticalOpponent && tacticalIntel && onSuggestCounter && onOpenInventory
     && !hasPendingFight && !autoMode;
   const visibleHistory = pvpHistory.slice(0, 8);
   const pveSubModesLocked = characterLevel < 5;
@@ -123,6 +157,37 @@ export const ActionPanel = memo(function ActionPanel({
             <span className="idle-hunt-dot" aria-hidden="true" />
             <span>MONSTERS FIGHT ON THEIR OWN — NO ENERGY SPENT</span>
           </div>
+
+          <div className="idle-boost-panel" aria-label="Idle XP boosts">
+            <div className="idle-boost-header">
+              <span className="idle-boost-title">IDLE BOOST</span>
+              {idleBoostActive ? (
+                <span className="idle-boost-active">x{idleBoostActive.xpMult} ACTIVE {formatBoostRemaining(idleBoostActive.until - boostNow)}</span>
+              ) : (
+                <span className="idle-boost-sub">Spend essence for temporary XP boost</span>
+              )}
+            </div>
+            <div className="idle-boost-cards">
+              {IDLE_BOOSTS.map((boost) => {
+                const insufficient = essence < boost.cost;
+                const disabled = idleBoostPurchasing || !!idleBoostActive || insufficient || !onPurchaseIdleBoost;
+                return (
+                  <button
+                    key={boost.id}
+                    type="button"
+                    className={`idle-boost-card ${idleBoostActive?.id === boost.id ? 'active' : ''}`}
+                    disabled={disabled}
+                    onClick={() => onPurchaseIdleBoost?.(boost.id)}
+                  >
+                    <span className="idle-boost-name">{boost.label}</span>
+                    <span className="idle-boost-mult">x{boost.xpMult} XP</span>
+                    <span className="idle-boost-duration">{Math.round(boost.durationMin / 60)}h</span>
+                    <span className="idle-boost-cost">{boost.cost} 💎</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </>
       ) : (
         <>
@@ -131,6 +196,15 @@ export const ActionPanel = memo(function ActionPanel({
               opponent={tacticalOpponent}
               hint={tacticalHint}
               onOpenInventory={onOpenInventory}
+            />
+          )}
+          {showTacticalIntel && (
+            <TacticalIntelCard
+              archetype={tacticalIntel.archetype}
+              advice={tacticalIntel.advice}
+              suggestion={suggestedCounter ?? null}
+              onSuggestCounter={onSuggestCounter}
+              onOpenInventory={() => onOpenInventory()}
             />
           )}
 

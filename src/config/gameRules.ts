@@ -147,6 +147,18 @@ export const GAME_RULES = {
     FIRST_SESSION_GUARANTEE: {
         ENABLED: true,
     },
+    ESSENCE_FAUCET: {
+        ACTIVE: {
+            BASE: 1,
+            PER_LEVEL: 0.35,
+            CAP: 20,
+        },
+        IDLE: {
+            BASE: 0.5,
+            PER_LEVEL: 0.02,
+            CAP: 1.5,
+        },
+    },
     COMEBACK: {
         SECOND_WIND_PER_LOSS: 5,
         SECOND_WIND_CAP: 25,
@@ -174,3 +186,16 @@ export const GAME_RULES = {
 } as const;
 
 export type CombatSpeed = (typeof GAME_RULES)['COMBAT']['SPEED_OPTIONS'][number];
+
+export function getActiveWinEssence(won: boolean, playerLevel: number): number {
+    if (!won) return 0;
+    const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.ACTIVE;
+    return Math.min(CAP, Math.round(BASE + playerLevel * PER_LEVEL));
+}
+
+export function getIdleWinEssence(won: boolean, playerLevel: number): number {
+    if (!won) return 0;
+    const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.IDLE;
+    const raw = BASE + playerLevel * PER_LEVEL;
+    return Math.min(CAP, Math.round(raw * 100) / 100);
+}

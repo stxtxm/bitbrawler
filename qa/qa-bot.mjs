@@ -1900,27 +1900,6 @@ async function parseEquippedItemsFromBody(page) {
  */
 async function parseStreak(page) {
   try {
-    // ── Strategy 1: Read from DOM elements ──
-
-    // 1a. Try to read streak directly from the page (compact variant on arena)
-    const directSelector = '.streak-indicator.compact, .idle-streak-indicator, .streak-indicator:not(.compact)'
-    const directEl = page.locator(directSelector).first()
-    if (await directEl.isVisible({ timeout: 500 }).catch(() => false)) {
-      const text = await directEl.textContent().catch(() => '')
-      if (text) {
-        const match = text.match(/(\d+)/)
-        if (match) {
-          const streak = parseInt(match[1], 10)
-          console.log(`   Streak from DOM element: ${streak}`)
-          return streak
-        }
-      }
-    }
-
-    // 1b. The full streak indicator is inside the inventory panel – open it
-    // Suppress the .inventory-overlay locator handler so it does not close the
-    // panel mid-read (same deadlock as parseEquippedItems, #710), and re-arm the
-    // flag on every exit path.
     suppressInventoryHandler = true
     const alreadyOpen = await page.locator('.inventory-overlay').first().isVisible({ timeout: 1000 }).catch(() => false)
 
@@ -1928,7 +1907,7 @@ async function parseStreak(page) {
       const invBtn = page.locator('button[aria-label="Inventory"], button[title="Inventory"], button.icon-btn.inventory-btn').first()
       if (!(await invBtn.isVisible({ timeout: 1000 }).catch(() => false))) {
         suppressInventoryHandler = false
-        return await parseStreakFromBody(page)
+        return null
       }
       await invBtn.click()
       await page.waitForTimeout(800)
@@ -1936,17 +1915,14 @@ async function parseStreak(page) {
       console.log('   Inventory overlay already open, skipping button click')
     }
 
-    // Wait for inventory panel to open
     try {
       await page.locator('.inv-loadout-slots').waitFor({ state: 'visible', timeout: 3000 })
     } catch {
-      // Inventory didn't open
       suppressInventoryHandler = false
-      return await parseStreakFromBody(page)
+      return null
     }
 
-    // Read streak from the now-visible full indicator
-    const streakEl = page.locator('.streak-indicator .streak-count').first()
+    const streakEl = page.locator('.inventory-overlay .streak-indicator .streak-count').first()
     let streak = null
     if (await streakEl.isVisible({ timeout: 2000 }).catch(() => false)) {
       const text = await streakEl.textContent().catch(() => '')
@@ -1956,7 +1932,6 @@ async function parseStreak(page) {
       }
     }
 
-    // Close inventory
     const closeBtn = page.locator('button[aria-label="Close inventory"], .inventory-close').first()
     if (await closeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await closeBtn.click()
@@ -1964,60 +1939,25 @@ async function parseStreak(page) {
     }
 
     if (streak !== null) {
+      if (streak > 365) {
+        console.log(`   Streak value ${streak} rejected (>365)`)
+        suppressInventoryHandler = false
+        return null
+      }
       console.log(`   Streak from inventory panel: ${streak}`)
       suppressInventoryHandler = false
       return streak
     }
-
-    // ── Strategy 2: Body text fallback ──
     suppressInventoryHandler = false
-    return await parseStreakFromBody(page)
+    return null
   } catch (err) {
     console.log(`   ⚠️ Could not parse streak via DOM: ${err.message}`)
     suppressInventoryHandler = false
-    return await parseStreakFromBody(page)
-  }
-}
-
-/**
- * Fallback: Parse streak value from body text patterns.
- */
-async function parseStreakFromBody(page) {
-  try {
-    const bodyText = await page.locator('body').innerText().catch(() => '')
-
-    // Pattern 1: "STREAK X DAYS" (full indicator)
-    let match = bodyText.match(/STREAK\s+(\d+)\s+DAYS/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (STREAK X DAYS): ${streak}`)
-      return streak
-    }
-
-    // Pattern 2: "STREAK" label followed by a number on the same or next line
-    match = bodyText.match(/STREAK[^]*?(\d+)/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (STREAK + number): ${streak}`)
-      return streak
-    }
-
-    // Pattern 3: Look for a small number next to a trophy icon (compact indicator)
-    // In the arena, the compact streak shows just the number next to a trophy.
-    // Use the trophy PixelIcon pattern: "🏆5" or similar
-    match = bodyText.match(/(?:🏆|trophy)\s*(\d+)/i)
-    if (match) {
-      const streak = parseInt(match[1], 10)
-      console.log(`   Streak from body text (trophy + number): ${streak}`)
-      return streak
-    }
-
-    return null
-  } catch (err) {
-    console.log(`   ⚠️ Could not parse streak from body text: ${err.message}`)
     return null
   }
 }
+
+
 
 /**
  * Handle the level-up pop-overlay that appears after a fight where the

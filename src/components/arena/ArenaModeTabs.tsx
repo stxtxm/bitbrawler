@@ -9,10 +9,10 @@ interface ArenaModeTabsProps {
   bossLocked?: boolean;
 }
 
-const TABS: Array<{ id: ArenaMode; label: string }> = [
-  { id: 'pve', label: '👹 PVE' },
-  { id: 'pvp', label: '⚔ PVP' },
-  { id: 'boss', label: '👑 BOSS' },
+const TABS: Array<{ id: ArenaMode; icon: string; label: string }> = [
+  { id: 'pve', icon: '👹', label: 'PVE' },
+  { id: 'pvp', icon: '⚔️', label: 'PVP' },
+  { id: 'boss', icon: '👑', label: 'BOSS' },
 ];
 
 const TAB_IDS = TABS.map((tab) => tab.id);
@@ -49,9 +49,10 @@ export const ArenaModeTabs = memo(function ArenaModeTabs({
           className={`arena-bottom-tab ${mode === tab.id ? 'active' : ''}`}
           aria-label={tab.id === 'boss' && bossLocked ? 'BOSS (locked)' : undefined}
         >
-          {tab.label}
+          <span className="arena-bottom-tab-icon" aria-hidden="true">{tab.icon}</span>
+          <span className="arena-bottom-tab-label">{tab.label}</span>
           {tab.id === 'boss' && bossLocked && (
-            <span className="arena-bottom-tab-lock" aria-hidden="true"> 🔒</span>
+            <span className="arena-bottom-tab-lock" aria-hidden="true">🔒</span>
           )}
         </button>
       ))}

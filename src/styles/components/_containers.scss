@@ -206,12 +206,16 @@ body.pwa .container {
     margin: 0 auto;
     min-height: 100vh;
     min-height: 100dvh;
+    min-height: var(--app-h, 100dvh);
 
     &.arena-container,
     &.rankings-page {
         height: 100vh;
         height: 100dvh;
+        height: var(--app-h, 100dvh);
+        max-height: 100vh;
         max-height: 100dvh;
+        max-height: var(--app-h, 100dvh);
         overflow: hidden;
     }
 }

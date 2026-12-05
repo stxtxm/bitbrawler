@@ -102,6 +102,20 @@ export interface ForgeRecipe {
   lucky: boolean;
 }
 
+export interface CharacterCompanionJournalEntry {
+  day: string;
+  kind: 'return' | 'bored' | 'evolved';
+  text: string;
+}
+
+export interface CharacterCompanion {
+  id?: string;
+  xp?: number;
+  level?: number;
+  journal?: CharacterCompanionJournalEntry[];
+  pity?: number;
+}
+
 export interface Character {
   id?: string;
   seed: string;
@@ -167,6 +181,11 @@ export interface Character {
   // Ascension opt-in level (0-10), unlocked at level 30+
   ascensionLevel?: number;
 
+  // Idle investment boost (optional, local-first until migration)
+  idleBoostUntil?: string;
+  idleBoostMult?: number;
+  idleBoostId?: 'surge' | 'overdrive';
+
   // Medal / Achievement system
   medalProgress?: Record<string, { completed: boolean; progress: number; unlockedAt?: number }>;
   medalInventoryBonus?: number; // Extra inventory slots from medal rewards
@@ -209,6 +228,8 @@ export interface Character {
   codex?: string[];
   codexPity?: number;
   shinyCodex?: string[];
+
+  companion?: CharacterCompanion;
 }
 
 export type CharacterBuild = 'slim' | 'standard' | 'broad';

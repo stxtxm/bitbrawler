@@ -41,6 +41,8 @@ export const ECLIPSE_BOSS_ID: BossId = 'eclipse_warden';
  *    phase 1 du void titan (BOSS_ACCESSIBILITY.void_titan.PHASE_1, MAX_LEVEL 40).
  */
 
+export const BOSS_IDS: BossId[] = [BOSS_ID, STONE_BOSS_ID, ABYSSAL_BOSS_ID];
+
 export const BOSS_ASSETS: BossDef[] = [
   {
     id: BOSS_ID,

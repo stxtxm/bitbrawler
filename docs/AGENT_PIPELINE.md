@@ -80,6 +80,11 @@
 (anti-récursion GitHub) : les agents dispatchent explicitement
 (`gh workflow run …`). Les labels sont le levier **humain**.
 
+Le rattrapage quotidien du tech-lead traite au plus **3 issues racines** par run.
+Il ignore les sous-issues `sub-issue` : seul l'orchestrateur les lance, après
+validation de leurs dépendances. Cela évite de transformer un backlog en fan-out
+massif et de contourner le DAG d'une campagne.
+
 ## Impact & merge (déterministe)
 
 Avant 2026-12, le LLM reviewer décidait seul de l'impact et lançait
@@ -87,8 +92,9 @@ Avant 2026-12, le LLM reviewer décidait seul de l'impact et lançait
 tech-lead bloquait en plus les « propositions majeures » dès l'issue (#1450 n'a
 jamais été développée). Désormais :
 
-1. **Issue** : plus aucune validation humaine. Le tech-lead dispatche tout
-   (sauf `no-auto` / `migration`) ; une proposition majeure (effort ≥ 4,
+1. **Issue** : plus aucune validation humaine. Le tech-lead dispatche les issues
+   éligibles (sauf `no-auto` / `migration`) ; le rattrapage est plafonné à 3
+   issues racines par run. Une proposition majeure (effort ≥ 4,
    « majeure ») reçoit `/proposal` → l'orchestrator la découpe en petites
    sous-issues.
 2. **Impact de la PR** : `scripts/pr-impact.mjs` (testé par `pr-impact.test.ts`),
@@ -96,13 +102,18 @@ jamais été développée). Désormais :
    `major` si : `.github/workflows/`, `supabase/`, migrations/SQL, `api/`,
    `functions/`, `wrangler.toml`, `package(-lock).json`, `public/sw.js`, plus de
    15 fichiers ou 800 lignes (hors tests, `qa/*.json`, mémoires), ou label
-   `impact:major`/`needs-human`/`force-major`. Sinon `minor`.
+   `impact:major`/`needs-human`/`force-major`. `empty` si la PR ne modifie
+   **aucun fichier** (diff vide) : le reviewer commente, ajoute `needs-rework`,
+   retire `auto-generated` et ne merge pas (l'issue liée reste ouverte). Sinon
+   `minor`.
 3. **Revue IA** : rend un **verdict** (commentaire « ✅ Revue IA OK » ou
    `request-changes`), ne merge jamais.
 4. **Merge** (étape shell « Squash merge », testée en l'exécutant par
    `reviewer-merge.test.ts`) : CI re-vérifiée verte ∧ pas de changements demandés
    sur le commit de tête ∧ (`minor` ∨ `human-approved` ∨ review APPROVED humaine)
    → `gh pr merge --squash --delete-branch --match-head-commit <sha>`.
+   - Les statuts `preflight` et `reviewer` de ses propres runs sont exclus du
+     gate CI : un dispatch annulé ne doit pas bloquer la revue suivante.
    - Sujet = `squashSubject()` : conventionnel (`Proposition: X` → `feat: X`),
      suffixé `(#PR)`, **sans** `[skip ci]`/`[CF-Pages-Skip]` (sinon pas de
      déploiement prod). Corps = `Closes #issue`, impact, statut revue IA.

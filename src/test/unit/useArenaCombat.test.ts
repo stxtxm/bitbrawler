@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import type { Character } from '../../types/Character';
+import type { MatchmakingResult } from '../../utils/matchmakingUtils';
+import { useArenaCombat } from '../../hooks/useArenaCombat';
 
 // We'll test the onCombatComplete logic directly via a simulated hook
 // that mirrors the production callback from useArenaCombat.ts
@@ -223,5 +226,102 @@ describe('useArenaCombat - onCombatComplete routing', () => {
 
     expect(warnSpy).not.toHaveBeenCalled();
     warnSpy.mockRestore();
+  });
+});
+
+describe('useArenaCombat - tactical intel wiring', () => {
+  const baseCharacter: Character = {
+    seed: 'seed',
+    name: 'Hero',
+    gender: 'male',
+    level: 10,
+    experience: 0,
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+    hp: 100,
+    maxHp: 100,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 5,
+    lastFightReset: 0,
+    inventory: ['bone_dagger'],
+    equippedItems: { weapon: null, armor: null, accessory: null },
+  };
+
+  const opponent: Character = {
+    ...baseCharacter,
+    id: 'opp-1',
+    seed: 'opp-seed',
+    name: 'Brute',
+    strength: 30,
+    vitality: 20,
+    dexterity: 5,
+    luck: 5,
+    focus: 5,
+    maxHp: 220,
+    hp: 220,
+  };
+
+  const match: MatchmakingResult = {
+    opponent,
+    matchType: 'balanced',
+    candidates: [],
+  };
+
+  function buildOptions(overrides: Partial<Parameters<typeof useArenaCombat>[0]> = {}) {
+    return {
+      character: baseCharacter,
+      isOfflineMode: false,
+      connectionMessage: 'offline',
+      ensureConnection: vi.fn().mockResolvedValue(true),
+      openModal: vi.fn(),
+      startMatchmaking: vi.fn().mockResolvedValue(match),
+      findPreviewOpponent: vi.fn().mockResolvedValue(match),
+      useFight: vi.fn().mockResolvedValue(null),
+      useBossFight: vi.fn().mockResolvedValue(null),
+      onLevelUp: vi.fn(),
+      salvageItems: vi.fn().mockResolvedValue(null),
+      ...overrides,
+    };
+  }
+
+  it('expose les champs tactical intel dans actionPanelProps', () => {
+    const options = buildOptions();
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.actionPanelProps.tacticalIntel).toBeNull();
+    expect(result.current.actionPanelProps.suggestedCounter).toBeNull();
+    expect(typeof result.current.actionPanelProps.onSuggestCounter).toBe('function');
+    expect(result.current.tacticalIntel).toBeNull();
+    expect(result.current.suggestedCounter).toBeNull();
+  });
+
+  it('onSuggestCounter est un no-op sans adversaire preview', async () => {
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(null) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      result.current.onSuggestCounter();
+    });
+
+    expect(result.current.suggestedCounter).toBeNull();
+    expect(result.current.tacticalIntel).toBeNull();
+  });
+
+  it('calcule la suggestion sans muter le personnage via la fonction pure exposee', () => {
+    const character = structuredClone(baseCharacter);
+    const options = buildOptions({ character });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.tacticalIntel).toBeNull();
+    act(() => {
+      result.current.onSuggestCounter();
+    });
+    expect(result.current.suggestedCounter).toBeNull();
+    expect(character).toEqual(baseCharacter);
   });
 });

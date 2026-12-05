@@ -4,6 +4,8 @@ import { ABYSSAL_BOSS_ID, BOSS_ID, STONE_BOSS_ID, BossId } from '../data/bossAss
 import { Character } from '../types/Character';
 import { MatchmakingResult } from '../utils/matchmakingUtils';
 import { getTacticalHint } from '../utils/tacticalLens';
+import { getIntelAdvice, getIntelArchetype, suggestCounterItem } from '../utils/tacticalIntel';
+import type { IntelCounterSuggestion } from '../utils/tacticalIntel';
 import { getEquippedItems, getInventoryItems } from '../utils/equipmentUtils';
 import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft, getMiddayRefillRemaining, markMiddayRefillUsed } from '../data/liveOps';
 import { BURST_MUTATORS, getStoredBurstMutator, setStoredBurstMutator } from '../utils/burstMutator';
@@ -19,6 +21,12 @@ import {
   isBossUnlocked,
   isBossUnlockedForCharacter,
 } from '../utils/bossUtils';
+import {
+  detectBossPhaseChanges,
+  getBossHpPhase,
+  type BossHpPhase,
+  type BossPhaseChange,
+} from '../components/arena/bossCombat';
 
 interface FightResult {
   xpGained: number;
@@ -81,8 +89,14 @@ export const useArenaCombat = ({
   const [pveMonster, setPveMonster] = useState<{ monsterId: MonsterId | BossId } | null>(null);
   const [previewMatch, setPreviewMatch] = useState<MatchmakingResult | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [bossPhase, setBossPhase] = useState<BossHpPhase>(1);
+  const [bossPhaseChanges, setBossPhaseChanges] = useState<BossPhaseChange[]>([]);
+  const [lastBossPhaseChange, setLastBossPhaseChange] = useState<BossPhaseChange | null>(null);
+  const bossPhaseHpRef = useRef<number | null>(null);
 
   const previewOpponent = previewMatch?.opponent ?? null;
+  const [suggestedCounter, setSuggestedCounter] = useState<IntelCounterSuggestion | null>(null);
+  const lastIntelOpponentRef = useRef<string | null>(null);
 
   const burstActive = isBurstActive();
   const maxDailyFights = getMaxDailyFights();
@@ -156,6 +170,25 @@ export const useArenaCombat = ({
       ? effectiveUnlocked && effectiveAttacksLeft > 0
       : mode === 'pvp' && fightsLeft > 0);
 
+  const resetBossPhaseTracking = useCallback((hp: number, maxHp: number) => {
+    bossPhaseHpRef.current = hp;
+    setBossPhase(getBossHpPhase(hp, maxHp));
+    setBossPhaseChanges([]);
+    setLastBossPhaseChange(null);
+  }, []);
+
+  const syncBossPhaseFromHp = useCallback((hp: number, maxHp: number) => {
+    const previousHp = bossPhaseHpRef.current ?? maxHp;
+    const changes = detectBossPhaseChanges(previousHp, hp, maxHp);
+    bossPhaseHpRef.current = hp;
+    setBossPhase(getBossHpPhase(hp, maxHp));
+    if (changes.length > 0) {
+      setBossPhaseChanges((current) => [...current, ...changes]);
+      setLastBossPhaseChange(changes[changes.length - 1]);
+    }
+    return changes;
+  }, []);
+
   const onModeChange = useCallback((next: ArenaMode) => {
     setMode(next);
     setPreviewMatch(null);
@@ -186,6 +219,7 @@ export const useArenaCombat = ({
         const progress = existing
           ? ensureBossDailyReset(existing)
           : createBossProgress(character, Date.now(), bossId);
+        resetBossPhaseTracking(progress.bossHp, progress.bossMaxHp);
         const boss = buildBossCharacter(character, progress.bossHp, bossId, progress.pityStacks ?? 0);
         setPveMonster({ monsterId: bossId as any });
         setCombatData({ opponent: boss, matchType: 'boss', candidates: [] });
@@ -254,10 +288,14 @@ export const useArenaCombat = ({
       const wasMiddayBonusFight = !wasBurstBonusFight && baseFightsLeft === 0 && getMiddayRefillRemaining() > 0;
       const opponentName = combatData?.opponent.name ?? 'UNKNOWN';
       const bossIdForFight = (pveMonster?.monsterId as BossId) ?? effectiveBossId;
+      const resolvedBossHpLeft = bossHpLeft ?? combatData?.opponent.hp;
+      if (combatData?.matchType === 'boss' && typeof resolvedBossHpLeft === 'number') {
+        syncBossPhaseFromHp(resolvedBossHpLeft, combatData.opponent.maxHp);
+      }
       /* eslint-disable react-hooks/rules-of-hooks -- callbacks, not hooks */
       const result = combatData?.matchType === 'boss'
         ? await useBossFight(won, xpGained, opponentName, {
-            bossHpLeft: bossHpLeft ?? combatData.opponent.hp,
+            bossHpLeft: resolvedBossHpLeft ?? combatData.opponent.hp,
             bossId: bossIdForFight,
           })
         : await useFight(won, xpGained, opponentName, combatData?.opponent.id ?? '', {
@@ -278,7 +316,7 @@ export const useArenaCombat = ({
       console.error('Fight result save failed:', error);
       openModal(getErrorMessage(error, connectionMessage));
     }
-  }, [burstActive, baseFightsLeft, combatData, connectionMessage, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange]);
+  }, [burstActive, baseFightsLeft, combatData, connectionMessage, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
 
   const onCloseCombat = useCallback(() => {
     setCombatData(null);
@@ -290,6 +328,28 @@ export const useArenaCombat = ({
   const tacticalHint = useMemo(() => {
     if (!character || !previewOpponent) return null;
     return getTacticalHint(character, previewOpponent);
+  }, [character, previewOpponent]);
+
+  const tacticalIntel = useMemo(() => {
+    if (!character || !previewOpponent) return null;
+    const archetype = getIntelArchetype(previewOpponent);
+    const advice = getIntelAdvice(archetype);
+    return { archetype: advice.label, advice: advice.tip };
+  }, [character, previewOpponent]);
+
+  useEffect(() => {
+    const opponentKey = previewOpponent
+      ? `${previewOpponent.id ?? ''}:${previewOpponent.name ?? ''}:${previewOpponent.level ?? ''}`
+      : null;
+    if (lastIntelOpponentRef.current === opponentKey) return;
+    lastIntelOpponentRef.current = opponentKey;
+    setSuggestedCounter(null);
+  }, [previewOpponent]);
+
+  const onSuggestCounter = useCallback(() => {
+    if (!character || !previewOpponent) return;
+    const suggestion = suggestCounterItem(character, previewOpponent);
+    setSuggestedCounter(suggestion);
   }, [character, previewOpponent]);
 
   useEffect(() => {
@@ -356,6 +416,9 @@ export const useArenaCombat = ({
     onModeChange,
     tacticalOpponent: previewOpponent,
     tacticalHint,
+    tacticalIntel,
+    suggestedCounter,
+    onSuggestCounter,
   }), [
     autoMode,
     canFight,
@@ -366,8 +429,11 @@ export const useArenaCombat = ({
     mode,
     onFight,
     onModeChange,
+    onSuggestCounter,
     previewOpponent,
+    suggestedCounter,
     tacticalHint,
+    tacticalIntel,
   ]);
 
   const bossScreenProps = useMemo(() => ({
@@ -393,6 +459,8 @@ export const useArenaCombat = ({
     abyssalKills: abyssalProgress?.totalKills ?? 0,
     selectedBossId: effectiveBossId,
     onSelectBoss,
+    bossPhase,
+    lastBossPhaseChange,
   }), [
     abyssalBossVisible,
     abyssalUnlocked,
@@ -415,6 +483,8 @@ export const useArenaCombat = ({
     stoneUnlocked,
     voidTitanKills,
     abyssalProgress?.totalKills,
+    bossPhase,
+    lastBossPhaseChange,
   ]);
 
   return {
@@ -441,11 +511,17 @@ export const useArenaCombat = ({
     bossPityReduction: effectivePityReduction,
     previewOpponent,
     tacticalHint,
+    tacticalIntel,
+    suggestedCounter,
+    onSuggestCounter,
     previewLoading,
     onFight,
     onCombatComplete,
     onCloseCombat,
     actionPanelProps,
     bossScreenProps,
+    bossPhase,
+    bossPhaseChanges,
+    lastBossPhaseChange,
   };
 };

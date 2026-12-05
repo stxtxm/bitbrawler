@@ -15,12 +15,25 @@ largeur + marge, et `.retro-container` une bordure blanche 2px.
 **Où ça vit** : `src/styles/base/_mobile-shell.scss`, importé **en dernier**
 par `src/styles/main.scss` pour gagner sur les règles de page.
 
+**Hauteur de l'app (`--app-h`)** : `useAppHeight()` (`src/hooks/useAppHeight.ts`,
+appelé par `App.tsx`) publie la hauteur réellement visible de `visualViewport`
+en px sur `:root`, et pose `keyboard-open` quand le clavier virtuel est ouvert.
+C'est la source unique de vérité : `100vh` ment sous la barre d'URL Chrome,
+`100dvh` ne suit pas le clavier, et `visualViewport` gère les deux. Toujours
+écrire les hauteurs en cascade `100vh; 100dvh; var(--app-h, 100dvh)` pour les
+navigateurs sans `dvh`. Ne jamais définir `--app-h` en CSS (une valeur `dvh`
+dans une custom property rend la déclaration invalide au lieu de retomber sur
+le fallback).
+
 | Règle | Pourquoi |
 |---|---|
 | `.App { padding: 0 }` en mobile | plus de bande noire autour |
 | `.App > .container…` : `width:100%`, `margin:0`, `border:0`, `border-radius:0` | le bord de l'écran *est* le cadre |
 | padding du conteneur = `max(8px, var(--safe-top))`… | encoche + barre de gestes Android |
-| arène / classement / PWA : `height: 100dvh` | pas de scroll global, vue verrouillée |
+| arène / classement / PWA : `height: 100dvh` puis `height: var(--app-h, 100dvh)` | pas de scroll global, vue verrouillée |
+| `html, body { overflow: hidden }` en mobile | un seul propriétaire de scroll : le `.container` de la page |
+| nav basse = onglets pleine largeur, `padding-bottom: var(--safe-bottom)` | barre de gestes absorbée par la nav, pas par la page |
+| `html.keyboard-open` masque `.arena-bottom-tabs` | le clavier ne doit pas passer sous la nav |
 
 ### Faire une nouvelle page
 ```tsx
