@@ -360,6 +360,7 @@ const Arena = () => {
           onClose={combat.onCloseCombat}
           combatSpeed={settings.combatSpeed}
           onToggleCombatSpeed={settings.onToggleCombatSpeed}
+          bossPatterns={combat.bossPatternsEnabled}
         />
       )}
     </div>
