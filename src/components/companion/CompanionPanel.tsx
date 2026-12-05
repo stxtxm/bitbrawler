@@ -45,7 +45,7 @@ export const CompanionPanel = memo(function CompanionPanel({
   onFeed,
 }: CompanionPanelProps) {
   return (
-    <div className="companion-panel">
+    <div className="companion-panel" data-testid="companion-panel">
       <div className="companion-header">
         <div>
           <div className="companion-title">COMPAGNON</div>
