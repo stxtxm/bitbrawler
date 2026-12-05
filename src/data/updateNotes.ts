@@ -8,6 +8,17 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.35.0',
+    date: '2026-12-05',
+    title: 'Return Ritual — your absence, finally celebrated',
+    changes: [
+      'New "Pendant ton absence" screen on your first visit after 1h+ away: fights, XP, essence and levels earned offline are summed up in one place.',
+      'Animated counters and pixel confetti turn even a short absence into a small jackpot.',
+      'Offline gains are capped at 8h, so the pacing stays fair for everyone.',
+      'One tap to claim — same gains as before, just finally shown for what they are.',
+    ],
+  },
+  {
     version: '5.34.1',
     date: '2026-12-05',
     title: 'docs: v5.24.0 patch notes for campaign #1124 (PR #1672)',

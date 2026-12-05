@@ -70,6 +70,7 @@ See [AGENTS.md](AGENTS.md) for autonomous agent workflows and responsibilities.
 - **11 pixel monsters** — Goblin, Ogre, Wraith (all levels), Slime (1-8), Wolf (5-18), Skeleton (10-28), Chimera (20-40), Dragon Spawn (30-50) with tiered difficulty and specialty growth rates, plus volcanic biome exclusives Magma Golem, Lava Hound, Cinder Imp
 - **Efficiency panel** — always visible XP/min with next-level ETA, power/speed/magic ratios, and streak bonus
 - **Offline gains** — when reconnecting, popup shows fights/XP/essence/levels earned while away, claim with one click
+- **Return Ritual** — after 1h+ away, a full-screen "Pendant ton absence" celebration (animated counters + pixel confetti) sums up offline fights/XP/essence/levels, capped at 8h, with a one-tap claim
 - **Bot engine** — population management with organic activity pacing, depleted-bot skipping, and protection rebalance
 - **Global daily reset** — scripted resets at midnight (Paris) for fights and opponent tracking
 - **Hall of Fame** rankings with real-time updates
