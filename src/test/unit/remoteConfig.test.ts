@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { supabase } from '../../config/supabase'
-import { getRule, initializeRemoteConfig, setCacheForTesting, clearCacheForTesting } from '../../config/remoteConfig'
+import { getRule, initializeRemoteConfig, refreshRemoteConfig, setCacheForTesting, clearCacheForTesting } from '../../config/remoteConfig'
+import { createQueryBuilder } from '../utils/supabaseMock'
 
 // Mock the supabase client
 vi.mock('../../config/supabase')
@@ -281,6 +282,75 @@ describe('getRule', () => {
       expect(() => {
         initializeRemoteConfig()
       }).not.toThrow()
+    })
+  })
+
+  describe('remote rules loading', () => {
+    beforeEach(() => {
+      vi.clearAllMocks()
+      clearCacheForTesting()
+    })
+
+    afterEach(() => {
+      vi.clearAllMocks()
+      clearCacheForTesting()
+    })
+
+    it('should return caller fallback for a key absent from game_config', async () => {
+      const builder = createQueryBuilder({ data: [{ key: 'COMBAT.XP_WIN', value: 200 }] })
+      mockSupabase.from.mockReturnValue(builder as never)
+
+      await refreshRemoteConfig()
+
+      expect(getRule('COMBAT.XP_WIN', 100)).toBe(200)
+      expect(getRule('IDLE.ESSENCE_RATE', 1)).toBe(1)
+    })
+
+    it('should keep an explicit zero configured in game_config', async () => {
+      const builder = createQueryBuilder({ data: [{ key: 'IDLE.ESSENCE_RATE', value: 0 }] })
+      mockSupabase.from.mockReturnValue(builder as never)
+
+      await refreshRemoteConfig()
+
+      expect(getRule('IDLE.ESSENCE_RATE', 1)).toBe(0)
+    })
+
+    it('should return caller fallbacks when the config query errors', async () => {
+      const builder = createQueryBuilder({ data: null, error: { message: 'DB error' } })
+      mockSupabase.from.mockReturnValue(builder as never)
+
+      await refreshRemoteConfig()
+
+      expect(getRule('COMBAT.XP_WIN', 100)).toBe(100)
+      expect(getRule('IDLE.ESSENCE_RATE', 1)).toBe(1)
+    })
+
+    it('should ignore invalid values from game_config', async () => {
+      const builder = createQueryBuilder({
+        data: [
+          { key: 'COMBAT.XP_WIN', value: -5 },
+          { key: 'IDLE.ESSENCE_RATE', value: 'invalid' },
+        ],
+      })
+      mockSupabase.from.mockReturnValue(builder as never)
+
+      await refreshRemoteConfig()
+
+      expect(getRule('COMBAT.XP_WIN', 100)).toBe(100)
+      expect(getRule('IDLE.ESSENCE_RATE', 1)).toBe(1)
+    })
+
+    it('should load remote config only once when initialized', async () => {
+      const builder = createQueryBuilder({ data: [{ key: 'COMBAT.XP_WIN', value: 200 }] })
+      mockSupabase.from.mockReturnValue(builder as never)
+
+      initializeRemoteConfig()
+      await vi.waitFor(() => {
+        expect(getRule('COMBAT.XP_WIN', 100)).toBe(200)
+      })
+      initializeRemoteConfig()
+
+      expect(mockSupabase.from).toHaveBeenCalledTimes(1)
     })
   })
 })
