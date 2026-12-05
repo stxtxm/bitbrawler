@@ -646,7 +646,8 @@ body {
                 }
             }
 
-            .inventory-body,
+            // .inv-body-content / shop / fusion sont déjà les propriétaires
+            // de scroll : ne pas empiler un scroll sur .inventory-body.
             .inventory-shop-tab,
             .inventory-fusion-tab,
             .settings-body {
@@ -655,6 +656,16 @@ body {
                 overflow-y: auto;
                 overscroll-behavior: contain;
             }
+        }
+
+        // Une feuille ne s'écrase pas sur son contenu : elle occupe la place
+        // disponible (l'inventaire ne montrait que la moitié de l'écran).
+        &.inventory-overlay > .retro-modal {
+            min-height: min(78%, 720px);
+        }
+
+        &.settings-overlay > .retro-modal {
+            min-height: min(86%, 760px);
         }
     }
 }

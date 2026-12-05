@@ -455,12 +455,21 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
     document.addEventListener('visibilitychange', onVisibility);
 
     let rafId = 0;
+    // Le canvas doit être peint au moins une fois, y compris quand la scène
+    // démarre en pause (PVP) : sinon le décor reste vide. Ensuite, tant que
+    // rien ne change, on ne redessine plus du tout.
+    let staticPending = true;
 
     const render = (now: number) => {
       rafId = 0;
-      // Pause réelle : ni onglet caché ni scène inactive ne redessinent. La
-      // boucle repart via startLoopRef (retour de visibilité / animated=true).
-      if (bgPausedRef.current || !animatedRef.current) return;
+      if (bgPausedRef.current) return;
+      if (!animatedRef.current) {
+        if (staticPending) {
+          staticPending = false;
+          drawFrame(scrollOffsetRef.current);
+        }
+        return;
+      }
       rafId = requestAnimationFrame(render);
 
       if (animationStartTime.current === null) {
@@ -477,6 +486,7 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
 
       lastTimeRef.current = now;
       drawFrame(scrollOffsetRef.current);
+      staticPending = false;
     };
 
     const startLoop = () => {

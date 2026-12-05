@@ -104,11 +104,12 @@ Vit dans la scène (`.idle-offline-notification`). Sur mobile il est ancré aux
 Perf : préférer animer `transform`/`opacity`. Éviter les `box-shadow` / `filter`
 animés en boucle infinie sur des éléments toujours visibles de l'arène.
 
-**Boucles de rendu** : `ProceduralTerrain` arrête complètement sa boucle rAF
-quand la scène est en pause (`animated={false}`) ou l'onglet caché, et la
-redémarre via `startLoopRef` au retour. Une boucle qui continue de dessiner un
-canvas immobile vide une batterie de Pixel pour rien : toujours couper, pas
-seulement sauter l'avancement.
+**Boucles de rendu** : `ProceduralTerrain` / `BiomeTerrain` peignent **une**
+frame statique quand la scène démarre en pause (PVP : le décor doit rester
+visible), puis arrêtent complètement leur boucle rAF (`animated={false}` ou
+onglet caché). La boucle redémarre via `startLoopRef` au retour. Une boucle qui
+continue de redessiner un canvas immobile vide la batterie d'un Pixel pour
+rien : toujours couper, pas seulement sauter l'avancement.
 
 ## 4. Sprites (persos, monstres, boss)
 

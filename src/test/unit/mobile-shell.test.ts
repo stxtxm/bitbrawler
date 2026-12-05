@@ -148,7 +148,7 @@ describe('mobile shell — géométrie des dialogs', () => {
   });
 
   it('les feuilles gardent un corps défilable et un en-tête fixe', () => {
-    expect(SHELL).toMatch(/\.inventory-body,[\s\S]*?\.settings-body\s*\{[^}]*overflow-y:\s*auto/);
+    expect(SHELL).toMatch(/\.inventory-shop-tab,[\s\S]*?\.settings-body\s*\{[^}]*overflow-y:\s*auto/);
     expect(SHELL).toMatch(/> \.inventory-tabs\s*\{[^}]*flex:\s*0 0 auto/);
   });
 

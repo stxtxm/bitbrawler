@@ -39,8 +39,15 @@ export const BiomeTerrain: React.FC<BiomeTerrainProps> = ({
   const animatedRef = useRef(animated);
   const animationStartTime = useRef<number | null>(null);
   const bgPausedRef = useRef(false);
+  // Relance la boucle quand `animated` repasse à true (cf. render ci-dessous).
+  const startLoopRef = useRef<(() => void) | null>(null);
 
   animatedRef.current = animated;
+
+  useEffect(() => {
+    if (!animated) return;
+    startLoopRef.current?.();
+  }, [animated]);
 
   const canvasSize = useResponsiveCanvas(containerRef, canvasRef);
   const width = canvasSize.width || propWidth || 0;
@@ -533,15 +540,24 @@ export const BiomeTerrain: React.FC<BiomeTerrainProps> = ({
         // animationStartTime is stale and terrain appears frozen).
         lastTimeRef.current = performance.now();
         animationStartTime.current = null;
+        startLoopRef.current?.();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    let rafId: number;
+    let rafId = 0;
+    // Voir ProceduralTerrain : une frame statique au minimum (décor PVP
+    // visible), puis aucune boucle tant que la scène est en pause.
+    let staticPending = true;
 
     const render = (now: number) => {
-      if (bgPausedRef.current) {
-        rafId = requestAnimationFrame(render);
+      rafId = 0;
+      if (bgPausedRef.current) return;
+      if (!animatedRef.current) {
+        if (staticPending) {
+          staticPending = false;
+          (mountainCfg ? drawMountainFrame : drawVolcanicFrame)(scrollOffsetRef.current);
+        }
         return;
       }
       rafId = requestAnimationFrame(render);
@@ -555,21 +571,26 @@ export const BiomeTerrain: React.FC<BiomeTerrainProps> = ({
       const rampUpFactor = Math.min(1, elapsedSinceStable / 800);
       const effectiveScrollSpeed = 24 * rampUpFactor;
 
-      if (animatedRef.current) {
-        const dt = lastTimeRef.current ? Math.min((now - lastTimeRef.current) / 1000, 0.05) : 0;
-        scrollOffsetRef.current += dt * effectiveScrollSpeed;
-      }
+      const dt = lastTimeRef.current ? Math.min((now - lastTimeRef.current) / 1000, 0.05) : 0;
+      scrollOffsetRef.current += dt * effectiveScrollSpeed;
 
       lastTimeRef.current = now;
       (mountainCfg ? drawMountainFrame : drawVolcanicFrame)(scrollOffsetRef.current);
+      staticPending = false;
     };
+
+    const startLoop = () => {
+      if (rafId === 0) rafId = requestAnimationFrame(render);
+    };
+    startLoopRef.current = startLoop;
 
     lastTimeRef.current = performance.now();
     animationStartTime.current = performance.now();
     scrollOffsetRef.current = 0;
-    rafId = requestAnimationFrame(render);
+    startLoop();
 
     return () => {
+      startLoopRef.current = null;
       document.removeEventListener('visibilitychange', onVisibility);
       cancelAnimationFrame(rafId);
     };

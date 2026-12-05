@@ -7,6 +7,23 @@ import { ProceduralTerrain } from '../../components/procedural/ProceduralTerrain
 // Tests anti-tearing, scroll lock, element proportions, initial load stability
 // ============================================================================
 
+/** Contexte 2D minimal ; `clearRect` injectable pour compter les frames. */
+function mockCanvasContext(clearRect: ReturnType<typeof vi.fn> = vi.fn()) {
+  HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+    canvas: { width: 800, height: 600 },
+    setTransform: vi.fn(),
+    clearRect,
+    createLinearGradient: vi.fn(() => ({
+      addColorStop: vi.fn(),
+    })),
+    fillRect: vi.fn(),
+    fillStyle: '',
+    drawImage: vi.fn(),
+    fillText: vi.fn(),
+  })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  return clearRect;
+}
+
 describe('ProceduralTerrain Canvas', () => {
   let rafId = 0;
   const rafCallbacks: FrameRequestCallback[] = [];
@@ -16,18 +33,7 @@ describe('ProceduralTerrain Canvas', () => {
     rafId = 0;
 
     // Stub canvas getContext('2d') with minimal mock
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-      canvas: { width: 800, height: 600 },
-      setTransform: vi.fn(),
-      clearRect: vi.fn(),
-      createLinearGradient: vi.fn(() => ({
-        addColorStop: vi.fn(),
-      })),
-      fillRect: vi.fn(),
-      fillStyle: '',
-      drawImage: vi.fn(),
-      fillText: vi.fn(),
-    })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    mockCanvasContext();
 
     // Stub requestAnimationFrame
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
@@ -90,17 +96,7 @@ describe('ProceduralTerrain Canvas', () => {
   });
 
   it('stoppe la boucle rAF quand la scène est en pause (batterie)', () => {
-    const clearRect = vi.fn();
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-      canvas: { width: 800, height: 600 },
-      setTransform: vi.fn(),
-      clearRect,
-      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
-      fillRect: vi.fn(),
-      fillStyle: '',
-      drawImage: vi.fn(),
-      fillText: vi.fn(),
-    })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    const clearRect = mockCanvasContext();
 
     const { rerender } = render(
       <ProceduralTerrain width={800} height={600} seed="pause-test" animated={true} />
@@ -116,6 +112,18 @@ describe('ProceduralTerrain Canvas', () => {
     // En pause : aucune frame replanifiée et aucun redraw du canvas.
     expect(rafCallbacks).toHaveLength(0);
     expect(clearRect).toHaveBeenCalledTimes(1);
+  });
+
+  it('peint une frame statique quand la scène démarre en pause (décor PVP visible)', () => {
+    const clearRect = mockCanvasContext();
+
+    render(<ProceduralTerrain width={800} height={600} seed="static-test" animated={false} />);
+    const frame = rafCallbacks.shift();
+    frame?.(1000);
+
+    // Une seule peinture, puis plus aucune frame : le décor reste affiché.
+    expect(clearRect).toHaveBeenCalledTimes(1);
+    expect(rafCallbacks).toHaveLength(0);
   });
 });
 

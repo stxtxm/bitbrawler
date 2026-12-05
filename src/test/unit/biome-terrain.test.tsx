@@ -95,7 +95,9 @@ describe('BiomeTerrain Canvas', () => {
 
   it('only advances the scroll offset when animatedRef.current is true (animated=false → static frame)', () => {
     const source = BiomeTerrain.toString();
-    expect(source).toContain('if (animatedRef.current)');
+    // En pause on peint une frame statique puis on coupe la boucle.
+    expect(source).toContain('if (!animatedRef.current)');
+    expect(source).toContain('staticPending');
     expect(source).toContain('scrollOffsetRef.current += dt');
   });
 
