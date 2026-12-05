@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.28.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — montage du panneau dans les SETTINGS (PR #1651)',
+    changes: [
+      '✅ feat: Pixel Companion — montage du panneau dans les SETTINGS — livré automatiquement apres le merge de la PR #1651.',
+    ],
+  },
+  {
     version: '5.27.0',
     date: '2026-12-05',
     title: 'feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul (PR #1660)',
