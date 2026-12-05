@@ -38,6 +38,8 @@ interface Character {
   lastIdleCheck?: number
   lastActive?: number
   lastDailyEssenceClaim?: string | null
+  idleBoostUntil?: string | null
+  idleBoostMult?: number
   companion?: CompanionState
 }
 
@@ -233,15 +235,32 @@ export function calculateOfflineFightsWithEfficiency(start: number, end: number,
   return Math.min(timeFights, budgetFights, MAX_IDLE_FIGHTS)
 }
 
-export function calculateIdleXp(won: boolean, level: number): number {
+export function calculateIdleXp(
+  won: boolean,
+  level: number,
+  boostMult?: number,
+  boostUntil?: string | null,
+): number {
   const baseXp = won ? 90 : 30
   const levelScaling = 1 + (level - 1) * 0.06
   const variance = 0.9 + Math.random() * 0.2
-  return Math.floor(baseXp * levelScaling * IDLE_MODIFIER * variance)
+  let xp = Math.floor(baseXp * levelScaling * IDLE_MODIFIER * variance)
+  if (boostMult && boostMult > 1 && boostUntil) {
+    const untilMs = new Date(boostUntil).getTime()
+    if (!Number.isNaN(untilMs) && Date.now() < untilMs) {
+      xp = Math.floor(xp * boostMult)
+    }
+  }
+  return xp
 }
 
-export function calculateOfflineIdleXp(won: boolean, level: number): number {
-  return Math.floor(calculateIdleXp(won, level) * OFFLINE_XP_MODIFIER)
+export function calculateOfflineIdleXp(
+  won: boolean,
+  level: number,
+  boostMult?: number,
+  boostUntil?: string | null,
+): number {
+  return Math.floor(calculateIdleXp(won, level, boostMult, boostUntil) * OFFLINE_XP_MODIFIER)
 }
 
 export function getServerDailyResetKey(
@@ -311,6 +330,7 @@ const SELECT_COLUMNS = [
   'auto_mode', 'is_bot', 'equipped_items',
   'idle_streak', 'idle_max_streak', 'idle_total_kills', 'idle_total_xp',
   'essence', 'last_active',
+  'idle_boost_until', 'idle_boost_mult',
 ].join(',')
 
 const SELECT_COLUMNS_WITH_DAILY = `${SELECT_COLUMNS},last_daily_essence_claim`
@@ -399,7 +419,12 @@ function simulateIdleGains(char: Character, idleMs: number): { updated: Characte
     const combat = simulateCombat(current, monster)
     const won = combat.winner === 'attacker'
 
-    const baseXp = calculateOfflineIdleXp(won, current.level)
+    const baseXp = calculateOfflineIdleXp(
+      won,
+      current.level,
+      current.idleBoostMult,
+      current.idleBoostUntil,
+    )
     const xpBonus = eff.xpBonusMultiplier - 1
     const streakBonus = Math.min(streak * STREAK_BONUS_PER_STEP, STREAK_BONUS_CAP)
     const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus))
@@ -455,6 +480,8 @@ function toSupabaseUpdates(c: Character, now: string): Record<string, any> {
     idle_total_kills: c.idleTotalKills,
     idle_total_xp: c.idleTotalXp,
     essence: c.essence,
+    ...(c.idleBoostUntil !== undefined ? { idle_boost_until: c.idleBoostUntil } : {}),
+    ...(c.idleBoostMult !== undefined ? { idle_boost_mult: c.idleBoostMult } : {}),
     ...(c.lastDailyEssenceClaim !== undefined
       ? { last_daily_essence_claim: c.lastDailyEssenceClaim }
       : {}),
@@ -482,6 +509,8 @@ function toClientResponse(c: Character, now: string): Record<string, any> {
     idleTotalXp: c.idleTotalXp,
     essence: c.essence,
     lastDailyEssenceClaim: c.lastDailyEssenceClaim,
+    idleBoostUntil: c.idleBoostUntil ?? null,
+    idleBoostMult: c.idleBoostMult ?? 1,
     ...(c.companion !== undefined ? { companion: c.companion } : {}),
   }
 }
@@ -623,6 +652,8 @@ function buildCandidate(
       essence: row.essence ?? 0,
       lastIdleCheck: lastCheck,
       lastDailyEssenceClaim: dailyTrackingAvailable ? (row.last_daily_essence_claim ?? null) : undefined,
+      idleBoostUntil: row.idle_boost_until ?? null,
+      idleBoostMult: typeof row.idle_boost_mult === 'number' ? row.idle_boost_mult : 1,
       ...(companionTrackingAvailable && row.companion != null ? { companion: row.companion as CompanionState } : {}),
     } as Character,
     lastCheck,
