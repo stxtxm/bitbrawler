@@ -6,6 +6,7 @@ import { GameProvider } from './context/GameContext'
 import { NotificationProvider } from './context/NotificationContext'
 import { NotificationDisplay } from './components/NotificationDisplay'
 import ErrorBoundary from './components/ErrorBoundary'
+import { initializeRemoteConfig } from './config/remoteConfig'
 import './styles/main.scss'
 
 // Dynamic basename: use repo name for GH Pages, root for local dev
@@ -56,6 +57,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.addEventListener('controllerchange', refreshOnce)
   })
 }
+
+initializeRemoteConfig()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -23,7 +23,7 @@ const VALID_KEYS: RemoteRuleKey[] = [
 
 // Cache entry structure
 interface CacheEntry {
-  data: Record<RemoteRuleKey, number>
+  data: Partial<Record<RemoteRuleKey, number>>
   timestamp: number
 }
 
@@ -41,7 +41,7 @@ function isValidNumber(value: unknown): value is number {
 }
 
 // Load remote rules from Supabase
-async function loadRemoteRules(): Promise<Record<RemoteRuleKey, number>> {
+async function loadRemoteRules(): Promise<Partial<Record<RemoteRuleKey, number>>> {
   try {
     const { data, error } = await supabase
       .from('game_config')
@@ -49,22 +49,21 @@ async function loadRemoteRules(): Promise<Record<RemoteRuleKey, number>> {
       .in('key', VALID_KEYS)
 
     if (error || !data) {
-      return Object.fromEntries(VALID_KEYS.map(key => [key, 0])) as Record<RemoteRuleKey, number>
+      return {}
     }
 
-    const result: Record<RemoteRuleKey, number> = Object.fromEntries(
-      VALID_KEYS.map(key => {
-        const config = data.find(item => item.key === key)
-        if (config && isValidNumber(config.value)) {
-          return [key, config.value]
-        }
-        return [key, 0]
-      })
-    ) as Record<RemoteRuleKey, number>
+    const result: Partial<Record<RemoteRuleKey, number>> = {}
+
+    for (const key of VALID_KEYS) {
+      const config = data.find(item => item.key === key)
+      if (config && isValidNumber(config.value)) {
+        result[key] = config.value
+      }
+    }
 
     return result
   } catch {
-    return Object.fromEntries(VALID_KEYS.map(key => [key, 0])) as Record<RemoteRuleKey, number>
+    return {}
   }
 }
 
@@ -121,7 +120,7 @@ export function refreshRemoteConfig(): Promise<void> {
 }
 
 // Function to manually set cache for testing
-export function setCacheForTesting(data: Record<RemoteRuleKey, number>): void {
+export function setCacheForTesting(data: Partial<Record<RemoteRuleKey, number>>): void {
   cache = {
     data,
     timestamp: Date.now()
