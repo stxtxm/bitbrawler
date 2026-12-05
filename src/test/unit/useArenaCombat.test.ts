@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Character } from '../../types/Character';
 import type { MatchmakingResult } from '../../utils/matchmakingUtils';
+import { MONSTER_ASSETS } from '../../data/monsterAssets';
 import { useArenaCombat } from '../../hooks/useArenaCombat';
 
 // We'll test the onCombatComplete logic directly via a simulated hook
@@ -323,5 +324,148 @@ describe('useArenaCombat - tactical intel wiring', () => {
     });
     expect(result.current.suggestedCounter).toBeNull();
     expect(character).toEqual(baseCharacter);
+  });
+});
+
+describe('useArenaCombat - FIELD OPS', () => {
+  const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
+    seed: 'seed',
+    name: 'Hero',
+    gender: 'male',
+    level: 10,
+    experience: 0,
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+    hp: 100,
+    maxHp: 100,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 5,
+    pveFightsLeft: 5,
+    lastFightReset: 0,
+    equippedItems: { weapon: null, armor: null, accessory: null },
+    ...overrides,
+  });
+
+  function buildOptions(overrides: Partial<Parameters<typeof useArenaCombat>[0]> = {}) {
+    return {
+      character: makeCharacter(),
+      isOfflineMode: false,
+      connectionMessage: 'offline',
+      ensureConnection: vi.fn().mockResolvedValue(true),
+      openModal: vi.fn(),
+      startMatchmaking: vi.fn().mockResolvedValue(null),
+      findPreviewOpponent: vi.fn().mockResolvedValue(null),
+      useFight: vi.fn().mockResolvedValue(null),
+      useBossFight: vi.fn().mockResolvedValue(null),
+      onLevelUp: vi.fn(),
+      salvageItems: vi.fn().mockResolvedValue(null),
+      ...overrides,
+    };
+  }
+
+  const launchFieldOps = async () => {
+    const options = buildOptions();
+    const { result } = renderHook(() => useArenaCombat(options));
+    expect(result.current.canFight).toBe(true);
+    await act(async () => {
+      await result.current.onFight();
+    });
+    return { options, result };
+  };
+
+  it('lance un monstre du pool en matchType pve aux niveaux 5-29', async () => {
+    const { options, result } = await launchFieldOps();
+
+    expect(result.current.combatData?.matchType).toBe('pve');
+    expect(result.current.combatData?.candidates).toEqual([]);
+    const monsterId = result.current.pveMonster?.monsterId;
+    expect(monsterId).toBeDefined();
+    const def = MONSTER_ASSETS.find((monster) => monster.id === monsterId);
+    expect(def).toBeDefined();
+    expect(result.current.combatData?.opponent.name).toBe(def?.name);
+    expect(result.current.combatData?.opponent.level).toBe(10);
+    expect(options.startMatchmaking).not.toHaveBeenCalled();
+  });
+
+  it('gate le combat FIELD OPS via pveFightsLeft, pas fightsLeft PvP', async () => {
+    const options = buildOptions({ character: makeCharacter({ pveFightsLeft: 0, fightsLeft: 5 }) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.canFight).toBe(false);
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData).toBeNull();
+
+    const pvpOptions = buildOptions({ character: makeCharacter({ pveFightsLeft: 5, fightsLeft: 0 }) });
+    const pvp = renderHook(() => useArenaCombat(pvpOptions));
+    expect(pvp.result.current.canFight).toBe(true);
+  });
+
+  it('ne lance pas FIELD OPS avant le niveau 5', async () => {
+    const options = buildOptions({ character: makeCharacter({ level: 4 }) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.canFight).toBe(false);
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData).toBeNull();
+    expect(options.startMatchmaking).not.toHaveBeenCalled();
+  });
+
+  it('ne lance pas FIELD OPS au niveau 30+', async () => {
+    const options = buildOptions({ character: makeCharacter({ level: 30 }) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.canFight).toBe(false);
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData).toBeNull();
+    expect(options.startMatchmaking).not.toHaveBeenCalled();
+  });
+
+  it('conserve le chemin RAID BOSS au niveau 30+', async () => {
+    const options = buildOptions({ character: makeCharacter({ level: 30 }) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    act(() => {
+      result.current.actionPanelProps.onModeChange?.('boss');
+    });
+    expect(result.current.canFight).toBe(true);
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData?.matchType).toBe('boss');
+    expect(result.current.pveMonster?.monsterId).toBe('void_titan');
+  });
+
+  it('transmet pveMonsterId à useFight à la fin du combat FIELD OPS', async () => {
+    const useFight = vi.fn().mockResolvedValue(null);
+    const options = buildOptions({ useFight });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      await result.current.onFight();
+    });
+    const monsterId = result.current.pveMonster?.monsterId;
+    await act(async () => {
+      await result.current.onCombatComplete(true, 120);
+    });
+
+    expect(useFight).toHaveBeenCalledWith(
+      true,
+      120,
+      expect.any(String),
+      expect.any(String),
+      expect.objectContaining({ pveMonsterId: monsterId, consumeEnergy: false }),
+    );
+    expect(options.useBossFight).not.toHaveBeenCalled();
   });
 });

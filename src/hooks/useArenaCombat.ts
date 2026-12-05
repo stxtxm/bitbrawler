@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MonsterId } from '../data/monsterAssets';
 import { ABYSSAL_BOSS_ID, BOSS_ID, STONE_BOSS_ID, BossId } from '../data/bossAssets';
+import { getBiomeForCharacter } from '../data/biomes';
+import { GAME_RULES } from '../config/gameRules';
 import { Character } from '../types/Character';
 import { MatchmakingResult } from '../utils/matchmakingUtils';
+import { generateMonster, getRandomMonsterId } from '../utils/monsterUtils';
 import { getTacticalHint } from '../utils/tacticalLens';
 import { getIntelAdvice, getIntelArchetype, suggestCounterItem } from '../utils/tacticalIntel';
 import type { IntelCounterSuggestion } from '../utils/tacticalIntel';
@@ -35,12 +38,17 @@ interface FightResult {
   newLevel: number;
 }
 
+export type PveSubMode = 'field_ops' | 'raid_boss';
+
+const FIELD_OPS_MIN_LEVEL = 5;
+const FIELD_OPS_MAX_LEVEL = 29;
+
 type UseFight = (
   won: boolean,
   xpGained: number,
   opponentName: string,
   opponentId: string,
-  options?: { opponentLevel?: number },
+  options?: { opponentLevel?: number; consumeEnergy?: boolean; pveMonsterId?: string },
 ) => Promise<FightResult | null>;
 
 type UseBossFight = (
@@ -84,6 +92,7 @@ export const useArenaCombat = ({
   onLevelUp,
 }: UseArenaCombatOptions) => {
   const [mode, setMode] = useState<ArenaMode>('pve');
+  const [pveSubMode, setPveSubMode] = useState<PveSubMode>('field_ops');
   const [matchmaking, setMatchmaking] = useState(false);
   const [combatData, setCombatData] = useState<MatchmakingResult | null>(null);
   const [pveMonster, setPveMonster] = useState<{ monsterId: MonsterId | BossId } | null>(null);
@@ -163,6 +172,11 @@ export const useArenaCombat = ({
 
   const pveMode = mode === 'pve' || mode === 'boss';
   const bossMode = mode === 'boss';
+  const pveFightsLeft = character?.pveFightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS;
+  const fieldOpsUnlocked = !!character
+    && character.level >= FIELD_OPS_MIN_LEVEL
+    && character.level <= FIELD_OPS_MAX_LEVEL;
+  const fieldOpsMode = mode === 'pve' && pveSubMode === 'field_ops' && fieldOpsUnlocked;
 
   const canFight = !!character
     && !isOfflineMode
@@ -170,7 +184,9 @@ export const useArenaCombat = ({
     && !autoMode
     && (bossMode
       ? effectiveUnlocked && effectiveAttacksLeft > 0
-      : mode === 'pvp' && fightsLeft > 0);
+      : mode === 'pve'
+        ? fieldOpsMode && pveFightsLeft > 0
+        : mode === 'pvp' && fightsLeft > 0);
 
   const resetBossPhaseTracking = useCallback((hp: number, maxHp: number) => {
     bossPhaseHpRef.current = hp;
@@ -197,6 +213,10 @@ export const useArenaCombat = ({
     setPreviewLoading(false);
   }, []);
 
+  const onPveSubModeChange = useCallback((next: PveSubMode) => {
+    setPveSubMode(next);
+  }, []);
+
   const onSelectBoss = useCallback((bossId: BossId) => {
     if (bossId === STONE_BOSS_ID && !stoneBossVisible) return;
     if (bossId === ABYSSAL_BOSS_ID && !nextBossVisible) return;
@@ -205,6 +225,7 @@ export const useArenaCombat = ({
 
   const onFight = useCallback(async () => {
     if (!character || matchmaking || hasPendingFight || character.autoMode) return;
+    if (mode === 'pve' && (!fieldOpsMode || pveFightsLeft <= 0)) return;
     const canProceed = await ensureConnection(connectionMessage);
     if (!canProceed) return;
 
@@ -227,6 +248,20 @@ export const useArenaCombat = ({
         setCombatData({ opponent: boss, matchType: 'boss', candidates: [] });
       } catch (error: unknown) {
         console.error('Boss generation failed:', error);
+        openModal(connectionMessage);
+      }
+      return;
+    }
+
+    if (mode === 'pve') {
+      try {
+        const biomeId = getBiomeForCharacter(character).id;
+        const monsterId = getRandomMonsterId(character.level, biomeId);
+        const monster = generateMonster(monsterId, character.level);
+        setPveMonster({ monsterId });
+        setCombatData({ opponent: monster, matchType: 'pve', candidates: [] });
+      } catch (error: unknown) {
+        console.error('Field ops monster generation failed:', error);
         openModal(connectionMessage);
       }
       return;
@@ -264,6 +299,9 @@ export const useArenaCombat = ({
     previewMatch,
     bossMode,
     effectiveBossId,
+    fieldOpsMode,
+    mode,
+    pveFightsLeft,
     startMatchmaking,
   ]);
 
@@ -286,8 +324,10 @@ export const useArenaCombat = ({
     bossHpLeft?: number,
   ) => {
     try {
-      const wasBurstBonusFight = burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
+      const isPveFight = combatData?.matchType === 'pve';
+      const wasBurstBonusFight = !isPveFight && burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
       const wasMiddayBonusFight = !wasBurstBonusFight
+        && !isPveFight
         && combatData?.matchType !== 'boss'
         && baseFightsLeft === 0
         && getMiddayRefillRemaining() > 0
@@ -304,9 +344,9 @@ export const useArenaCombat = ({
             bossHpLeft: resolvedBossHpLeft ?? combatData.opponent.hp,
             bossId: bossIdForFight,
           })
-        : await useFight(won, xpGained, opponentName, combatData?.opponent.id ?? '', {
-            opponentLevel: combatData?.opponent.level,
-          });
+        : await useFight(won, xpGained, opponentName, combatData?.opponent.id ?? '', isPveFight
+            ? { consumeEnergy: false, pveMonsterId: pveMonster?.monsterId }
+            : { opponentLevel: combatData?.opponent.level });
       /* eslint-enable react-hooks/rules-of-hooks */
       if (wasBurstBonusFight) markBurstBonusUsed();
       if (wasMiddayBonusFight) markMiddayRefillUsed();
@@ -412,6 +452,8 @@ export const useArenaCombat = ({
   const actionPanelProps = useMemo(() => ({
     mode,
     pveMode: mode === 'pve',
+    pveSubMode,
+    onPveSubModeChange,
     canFight,
     matchmaking,
     hasPendingFight,
@@ -441,8 +483,10 @@ export const useArenaCombat = ({
     mode,
     onFight,
     onModeChange,
+    onPveSubModeChange,
     onSuggestCounter,
     previewOpponent,
+    pveSubMode,
     suggestedCounter,
     tacticalHint,
     tacticalIntel,
@@ -502,6 +546,8 @@ export const useArenaCombat = ({
   return {
     mode,
     pveMode,
+    pveSubMode,
+    onPveSubModeChange,
     matchmaking,
     combatData,
     pveMonster,
