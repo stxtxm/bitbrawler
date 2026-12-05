@@ -1,5 +1,3 @@
-import { supabase } from './supabase'
-
 // Type for remote rule keys
 export type RemoteRuleKey = 
   | 'COMBAT.XP_WIN'
@@ -43,6 +41,7 @@ function isValidNumber(value: unknown): value is number {
 // Load remote rules from Supabase
 async function loadRemoteRules(): Promise<Partial<Record<RemoteRuleKey, number>>> {
   try {
+    const { supabase } = await import('./supabase')
     const { data, error } = await supabase
       .from('game_config')
       .select('key,value')
