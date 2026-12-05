@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 166 items', () => {
-    expect(ITEM_ASSETS.length).toBe(166);
+  it('defines 171 items', () => {
+    expect(ITEM_ASSETS.length).toBe(171);
   });
 
   it('assigns unlock levels up to 99', () => {
@@ -145,5 +145,23 @@ describe('Item assets', () => {
       expect(item).toBeDefined();
       expect(item?.requiredLevel).toBe(60);
     });
+  });
+
+  it('includes the mid-late 44-60 content items', () => {
+    const galeJavelin = ITEM_ASSETS.find((entry) => entry.id === 'gale_javelin');
+    const harpyRing = ITEM_ASSETS.find((entry) => entry.id === 'harpy_talon_ring');
+    const runicBulwark = ITEM_ASSETS.find((entry) => entry.id === 'runic_bulwark');
+    const quarryMaul = ITEM_ASSETS.find((entry) => entry.id === 'quarry_maul');
+    const aeonCharm = ITEM_ASSETS.find((entry) => entry.id === 'aeon_charm');
+    expect(galeJavelin).toMatchObject({ slot: 'weapon', rarity: 'rare', requiredLevel: 42, element: 'wind' });
+    expect(galeJavelin?.stats).toEqual({ dexterity: 3, strength: 1 });
+    expect(harpyRing).toMatchObject({ slot: 'accessory', rarity: 'rare', requiredLevel: 45, element: 'wind' });
+    expect(harpyRing?.stats).toEqual({ luck: 2, dexterity: 1 });
+    expect(runicBulwark).toMatchObject({ slot: 'armor', rarity: 'epic', requiredLevel: 48, element: 'earth' });
+    expect(runicBulwark?.stats).toEqual({ vitality: 3, hp: 8 });
+    expect(quarryMaul).toMatchObject({ slot: 'weapon', rarity: 'uncommon', requiredLevel: 52, element: 'earth' });
+    expect(quarryMaul?.stats).toEqual({ strength: 3, vitality: 1 });
+    expect(aeonCharm).toMatchObject({ slot: 'accessory', rarity: 'epic', requiredLevel: 56, element: 'light' });
+    expect(aeonCharm?.stats).toEqual({ focus: 2, intelligence: 2, hp: 4 });
   });
 });

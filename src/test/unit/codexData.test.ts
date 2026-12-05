@@ -3,10 +3,10 @@ import { CODEX_ENTRIES, CODEX_IDS, CODEX_BY_ID, CODEX_GRID_COLS, getCodexEntry }
 import { ITEM_ASSETS } from '../../data/itemAssets';
 
 describe('codex data', () => {
-  it('exports 166 entries', () => {
-    expect(CODEX_ENTRIES.length).toBe(166);
-    expect(CODEX_IDS.length).toBe(166);
-    expect(Object.keys(CODEX_BY_ID).length).toBe(166);
+  it('exports 171 entries', () => {
+    expect(CODEX_ENTRIES.length).toBe(171);
+    expect(CODEX_IDS.length).toBe(171);
+    expect(Object.keys(CODEX_BY_ID).length).toBe(171);
   });
 
   it('all ids exist in itemAssets', () => {
@@ -80,16 +80,16 @@ describe('codex data', () => {
     }
   });
 
-  it('grid is complete: 12 cols cover 166 entries', () => {
+  it('grid is complete: 12 cols cover 171 entries', () => {
     expect(CODEX_GRID_COLS).toBe(12);
     const rows = Math.ceil(CODEX_ENTRIES.length / CODEX_GRID_COLS);
-    expect(rows).toBe(14);
+    expect(rows).toBe(15);
     expect(CODEX_GRID_COLS * rows).toBeGreaterThanOrEqual(CODEX_ENTRIES.length);
-    expect(CODEX_GRID_COLS * rows).toBe(168);
+    expect(CODEX_GRID_COLS * rows).toBe(180);
   });
 
   it('all items have unique ids', () => {
-    expect(new Set(CODEX_IDS).size).toBe(166);
+    expect(new Set(CODEX_IDS).size).toBe(171);
   });
 
   it('does not duplicate pixels', () => {

@@ -1484,6 +1484,24 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
+  { level: 42, items: [
+    { id: 'gale_javelin', name: 'Gale Javelin', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, strength: 1 }, element: 'wind', pixels: [
+      [0,0,0,0,2,0,0,0],[0,0,0,2,7,0,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,3,0,0,0],
+      [0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,6,3,6,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+  ]},
+  { level: 45, items: [
+    { id: 'harpy_talon_ring', name: 'Harpy Talon Ring', slot: 'accessory', rarity: 'rare', stats: { luck: 2, dexterity: 1 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,2,2,2,2,0,0],[0,2,2,7,7,2,2,0],[0,2,7,1,1,7,2,0],
+      [0,2,2,1,1,2,2,0],[0,0,2,2,2,2,0,0],[0,0,0,2,5,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 48, items: [
+    { id: 'runic_bulwark', name: 'Runic Bulwark', slot: 'armor', rarity: 'epic', stats: { vitality: 3, hp: 8 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,3,2,2,3,2,2],[2,3,3,6,6,3,3,2],
+      [2,3,2,3,3,2,3,2],[0,2,3,6,6,3,2,0],[0,0,2,2,2,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+  ]},
   { level: 50, items: [
     { id: 'bone_mail', name: 'Bone Mail', slot: 'armor', rarity: 'rare', stats: { vitality: 6, hp: 20 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,2,2,2,2,2,2],[2,2,2,2,2,2,2,2],
@@ -1504,6 +1522,18 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'astral_plate', name: 'Astral Plate', slot: 'armor', rarity: 'legendary', stats: { vitality: 11, hp: 28, focus: 4 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,7,4,4,7,4,4],[4,4,4,7,7,4,4,4],
       [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+  ]},
+  { level: 52, items: [
+    { id: 'quarry_maul', name: 'Quarry Maul', slot: 'weapon', rarity: 'uncommon', stats: { strength: 3, vitality: 1 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,2,2,2,2,0,0],[0,2,2,3,3,2,2,0],[0,2,3,3,3,3,2,0],
+      [0,0,2,2,2,2,0,0],[0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
+  { level: 56, items: [
+    { id: 'aeon_charm', name: 'Aeon Charm', slot: 'accessory', rarity: 'epic', stats: { focus: 2, intelligence: 2, hp: 4 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,7,7,7,4,4,0],[0,4,4,7,4,4,4,0],
+      [0,4,4,4,7,4,4,0],[0,4,7,7,7,7,4,0],[0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 60, items: [

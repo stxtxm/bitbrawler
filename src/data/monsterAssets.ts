@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'eclipse_herald' | 'abyss_leviathan';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'eclipse_herald' | 'abyss_leviathan';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -29,6 +29,26 @@ const NEW_GRADIENT_PALETTE: Record<number, string> = {
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
+  gale_harpy: {
+    0: 'transparent',
+    1: '#0d1a1f',
+    2: '#1f6f78',
+    3: '#4fd1c5',
+    4: '#c8f7f2',
+    5: '#f2d16b',
+    6: '#8fe8df',
+    7: '#ffffff',
+  },
+  runic_golem: {
+    0: 'transparent',
+    1: '#1a1612',
+    2: '#5a4a3a',
+    3: '#8c7a5a',
+    4: '#d6c08a',
+    5: '#7fd4a8',
+    6: '#b9a37a',
+    7: '#e8f7df',
+  },
   crystal_stag: {
     0: 'transparent',
     1: '#183447',
@@ -760,6 +780,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,1,2,2,3,3,3,3,2,2,1,0,0,0],
       [0,0,0,0,1,1,2,2,2,2,1,1,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'gale_harpy',
+    name: 'Gale Harpy',
+    element: 'wind',
+    specialty: 'Razor Gust',
+    baseStats: { strength: 7, vitality: 7, dexterity: 14, luck: 8, intelligence: 9, focus: 8, hp: 78 },
+    growthRates: { strength: 0.9, vitality: 0.8, dexterity: 2.2, luck: 1.0, intelligence: 1.2, focus: 1.0 },
+    palette: MONSTER_PALETTES.gale_harpy,
+    minLevel: 44,
+    maxLevel: 56,
+    pixels: [
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,3,3,2,1,0,0,0,0,0],
+      [0,1,1,0,0,1,2,3,3,2,1,0,0,1,1,0],
+      [1,2,3,1,0,1,3,4,4,3,1,0,1,3,2,1],
+      [1,2,3,2,1,1,3,4,4,3,1,1,2,3,2,1],
+      [0,1,2,3,2,1,3,3,3,3,1,2,3,2,1,0],
+      [0,0,1,2,3,3,2,3,3,2,3,3,2,1,0,0],
+      [0,0,0,1,2,3,2,5,5,2,3,2,1,0,0,0],
+      [0,0,0,0,1,2,2,2,2,2,2,1,0,0,0,0],
+      [0,0,0,0,1,2,1,0,0,1,2,1,0,0,0,0],
+      [0,0,0,1,2,3,1,0,0,1,3,2,1,0,0,0],
+      [0,0,0,1,3,6,1,0,0,1,6,3,1,0,0,0],
+      [0,0,1,2,1,0,0,0,0,0,0,1,2,1,0,0],
+      [0,0,1,5,1,0,0,0,0,0,0,1,5,1,0,0],
+      [0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0],
+    ],
+  },
+  {
+    id: 'runic_golem',
+    name: 'Runic Golem',
+    element: 'earth',
+    specialty: 'Rune Slam',
+    baseStats: { strength: 12, vitality: 16, dexterity: 4, luck: 4, intelligence: 6, focus: 10, hp: 140 },
+    growthRates: { strength: 1.6, vitality: 2.6, dexterity: 0.4, luck: 0.4, intelligence: 0.7, focus: 1.2 },
+    palette: MONSTER_PALETTES.runic_golem,
+    minLevel: 48,
+    maxLevel: 60,
+    pixels: [
+      [0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0],
+      [0,0,0,0,1,2,2,3,3,2,2,1,0,0,0,0],
+      [0,0,0,1,2,2,3,3,3,3,2,2,1,0,0,0],
+      [0,0,0,1,2,3,3,5,5,3,3,2,1,0,0,0],
+      [0,0,1,2,2,2,3,3,3,3,2,2,2,1,0,0],
+      [0,1,2,2,3,2,2,3,3,2,2,3,2,2,1,0],
+      [0,1,2,3,3,3,2,2,2,2,3,3,3,2,1,0],
+      [1,2,2,3,5,3,3,2,2,3,3,5,3,2,2,1],
+      [1,2,3,3,3,3,2,5,5,2,3,3,3,3,2,1],
+      [1,2,2,3,3,2,2,2,2,2,2,3,3,2,2,1],
+      [0,1,2,2,3,3,2,2,2,2,3,3,2,2,1,0],
+      [0,1,2,2,2,3,3,2,2,3,3,2,2,2,1,0],
+      [0,0,1,2,2,2,1,0,0,1,2,2,2,1,0,0],
+      [0,0,1,2,3,2,1,0,0,1,2,3,2,1,0,0],
+      [0,0,1,3,3,3,1,0,0,1,3,3,3,1,0,0],
+      [0,0,0,1,1,1,0,0,0,0,1,1,1,0,0,0],
     ],
   },
   {
