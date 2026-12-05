@@ -56,6 +56,7 @@ See [AGENTS.md](AGENTS.md) for autonomous agent workflows and responsibilities.
 - **Auto level-up** — stat points auto-allocate by archetype weights (primary 3×, secondary 1.5×, others 0.5×) with in-scene gold glow FX + floating "⬆ LVL X!" text
 - **Strict same-level matchmaking** with power balancing, daily opponent rotation, and animated opponent scan
 - **Tactical Intel (PvP)** — before a PvP fight, see your opponent’s archetype (Brute/Fast/Crit/Tank) and a one-tap suggested counter from your own inventory; fights stay auto, no balance changes
+- **Defeat Debrief** — after a loss (PvP/PvE/boss), one line explains the dominant cause (missed attacks, damage outpacing defense, boss HP remaining) with one actionable tip (DEX/FOCUS, VIT/armor, level or equipment); read-only, no extra tap, no balance change
 - **Daily lootbox + inventory** — 140+ items across 3 slots (weapon/armor/accessory), 5 rarities (common→legendary), stat bonuses including HP
 - **Equipment loadouts** — manual equip/unequip with 6 weapon elements (fire/water/wind/earth/light/dark), affinity system (+15% damage vs bot archetypes)
 - **6 bot archetypes** (bruiser/tank/rogue/mage/lucky/zen) with elemental weakness mapping

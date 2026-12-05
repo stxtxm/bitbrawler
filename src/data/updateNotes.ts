@@ -8,6 +8,17 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.35.0',
+    date: '2026-12-05',
+    title: 'Defeat Debrief — understand why you lost, in one line',
+    changes: [
+      'After a defeat (PvP, PvE or boss), a single debrief line now explains the dominant cause: missed attacks, incoming damage outpacing your defense, or the boss surviving with most of its HP pool.',
+      'Each debrief suggests one concrete next step mapped to existing systems: raise DEX/FOCUS to hit more often, invest in VIT or improve your armor, gain a level or upgrade your equipment.',
+      'Generic fallback when no cause stands out: “come back one level higher and retry”.',
+      'Read-only and instant: no extra tap, no blocking modal, no balance change and no database migration.',
+    ],
+  },
+  {
     version: '5.34.1',
     date: '2026-12-05',
     title: 'docs: v5.24.0 patch notes for campaign #1124 (PR #1672)',
