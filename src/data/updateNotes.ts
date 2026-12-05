@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.34.1',
+    date: '2026-12-05',
+    title: 'docs: v5.24.0 patch notes for campaign #1124 (PR #1672)',
+    changes: [
+      '✅ docs: v5.24.0 patch notes for campaign #1124 — livré automatiquement apres le merge de la PR #1672.',
+    ],
+  },
+  {
     version: '5.34.0',
     date: '2026-12-04',
     title: 'Tactical Intel — read your opponent before the fight',
