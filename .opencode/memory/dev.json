@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T14:30:18Z",
+  "last_session": "2026-12-05T22:23:46Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1366: la doc AGENTS.md d un seuil de code est testable via lecture du fichier et slice de la section (## Tech Lead Agent → ## QA Tester Agent). IDLE_ESSENCE_HIGH_PER_RUN=15 vit dans scripts/analyze-qa-stats.ts, ne pas figer BASE_RATE/LEVEL_SCALE dans la doc (ils driftent, le code les imprime dynamiquement).",
-      "issue": "#1366",
-      "date": "2026-11-10"
-    },
     {
       "lesson": "Issue #1368: les suggestions shop de analyze-qa-stats.ts doivent toujours exclure la cohorte legacy 'unsegmented' des agrégats de raisonnement par profil (essence ET cheapest share par cohorte). Un seul constat shop par rapport : si le funnel QA-FRESH hors de portée est émis, ne jamais ajouter le constat hoarding. Le miroir de test src/test/unit/qa-analysis.test.ts duplique la logique: toute correction doit y être répliquée.",
       "issue": "#1368",
@@ -188,6 +183,11 @@
     {
       "lesson": "Issue #1496 idle essence faucet: exact essence assertions in useIdleCombat tests must derive multipliers from the real utils (computeEfficiency depends on player level vs reference monster level) -- mocking computeEfficiency globally breaks pack timing tests because effectiveInterval drives the tick loop. Also mock getSurgeEssenceMultiplier (day-dependent) for deterministic values. Win path replaces calculateIdleEssence base with getIdleWinEssence but keeps stat/burst multipliers; loss path unchanged.",
       "issue": "#1496",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Issue #1489 daily reset countdown: getZonedMidnightUtc utilise l offset a 00:00Z du jour local, donc pour le lendemain il ne faut PAS faire midnight+24h (le jour de retour a l heure d hiver dure 25h -> on retombe sur le meme jour local). Ancrer sur les parts zonées (year/month/day+1) avec une reference a 12:00 UTC puis getZonedMidnightUtc. A exactement minuit, retourner le lendemain (midnight > now strict).",
+      "issue": "#1489",
       "date": "2026-12-05"
     }
   ]
