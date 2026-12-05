@@ -130,7 +130,7 @@ export const SettingsPanel = memo(function SettingsPanel({
           }
         />
 
-        <div className={`settings-body ${settingsView === 'medals' || settingsView === 'compendium' || settingsView === 'pass' || settingsView === 'companion' ? 'settings-body--padded' : ''}`}>
+        <div key={settingsView} className={`settings-body settings-view-pane ${settingsView === 'medals' || settingsView === 'compendium' || settingsView === 'pass' || settingsView === 'companion' ? 'settings-body--padded' : ''}`}>
           {settingsView === 'logs' ? (
             <>
               <div className="history-list settings-history-list">
@@ -198,7 +198,7 @@ export const SettingsPanel = memo(function SettingsPanel({
               </div>
 
               {selectedCategory && (
-                <div className="settings-medals-section">
+                <div key={selectedCategory} className="settings-medals-section">
                   <div className="settings-medals-grid" {...medalTabs.getPanelProps(selectedCategory)}>
                     {(groupedMedals[selectedCategory] ?? []).map((medalDef) => {
                       const progress = medalProgress?.[medalDef.id] ?? { completed: false, progress: 0 };
