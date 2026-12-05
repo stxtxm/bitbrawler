@@ -229,6 +229,18 @@ export function markMiddayRefillUsed(date: Date = new Date()): void {
   } catch { /* ignore */ }
 }
 
+export function unmarkMiddayRefillUsed(date: Date = new Date()): void {
+  try {
+    const used = getMiddayRefillUsedCount(date);
+    const next = Math.max(0, used - 1);
+    if (next <= 0) {
+      localStorage.removeItem(getMiddayRefillKey(date));
+    } else {
+      localStorage.setItem(getMiddayRefillKey(date), String(next));
+    }
+  } catch { /* ignore */ }
+}
+
 export function clearMiddayRefillUsed(date: Date = new Date()): void {
   try {
     localStorage.removeItem(getMiddayRefillKey(date));

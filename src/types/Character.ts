@@ -51,6 +51,7 @@ export interface PendingFight {
   startedAt: number;
   opponent?: PendingFightOpponent;
   matchType?: 'balanced' | 'similar' | 'pve' | 'boss';
+  bonusFight?: 'burst' | 'midday';
 }
 
 import { ItemRarity, PixelItemAsset } from './Item';
