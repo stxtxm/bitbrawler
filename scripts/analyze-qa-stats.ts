@@ -17,6 +17,8 @@ import {
   computeBossDataFreshness,
   buildBossDataStaleIssue,
   isRunDataComplete,
+  resolveFleetRunBandViolation,
+  resolveRunCohort,
   QA_COHORT_CONTRACT_VERSION,
   QA_COHORT_CONTRACT_DATE,
 } from '../src/utils/qa-bot-helpers.js'
@@ -1295,7 +1297,7 @@ function computeShopFunnel(runs: RunRecord[]): ShopFunnel {
       continue
     }
     funnel.affordable_runs++
-    const budget = r.cohort?.essence_budget ?? null
+    const budget = resolveRunCohort(r)?.essence_budget ?? null
     if (prices.some(p => p <= essenceBefore && isPurchaseWithinBudget(p, budget))) {
       funnel.purchasable_within_budget_runs++
     }
@@ -1382,7 +1384,7 @@ function computeShopSimulatedAnalysis(runs: RunRecord[]): ShopSimulatedAnalysis 
     }
 
     const essenceBefore = r.shop?.essence_before ?? r.essence?.shop_before
-    const budget = r.cohort?.essence_budget ?? null
+    const budget = resolveRunCohort(r)?.essence_budget ?? null
     if (typeof essenceBefore === 'number') {
       essenceSum += essenceBefore
       essenceCount++
@@ -1460,7 +1462,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
   const recentRunSet = new Set(runs.slice(-RECENT_WINDOW_RUNS))
   const cohortGroups = new Map<string, RunRecord[]>()
   for (const r of shopResultRuns) {
-    const name = r.cohort?.name ?? 'unsegmented'
+    const name = resolveRunCohort(r)?.name ?? 'unsegmented'
     const group = cohortGroups.get(name)
     if (group) group.push(r)
     else cohortGroups.set(name, [r])
@@ -1479,7 +1481,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
       const funnel = computeShopFunnel(group)
       const budgetGenerations = new Map<number | null, number>()
       for (const r of group) {
-        const budget = r.cohort?.essence_budget ?? null
+        const budget = resolveRunCohort(r)?.essence_budget ?? null
         budgetGenerations.set(budget, (budgetGenerations.get(budget) ?? 0) + 1)
       }
       const budget_generations: ShopBudgetGeneration[] = [...budgetGenerations.entries()]
@@ -1494,7 +1496,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
       const budgetLimitedRunsByPrice = group.filter(r => typeof r.shop_data?.budget_blocked_price === 'number').length
       return {
         cohort: name,
-        essence_budget: lastRun?.cohort?.essence_budget ?? null,
+        essence_budget: lastRun ? resolveRunCohort(lastRun)?.essence_budget ?? null : null,
         budget_generations,
         runs_with_shop_data: groupWithOffers.length,
         runs_with_purchase: purchased,
@@ -1726,8 +1728,8 @@ export function computeFleetAnalysis(runs: RunRecord[]): FleetAnalysis {
   }
   const fleet_band_violations: FleetBandViolationReport[] = []
   for (const r of runs) {
-    const v = r.fleet_band_violation
-    if (!v || typeof v !== 'object') continue
+    const v = resolveFleetRunBandViolation(r)
+    if (!v) continue
     fleet_band_violations.push({
       member: v.member,
       level: v.level ?? null,

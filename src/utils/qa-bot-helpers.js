@@ -80,11 +80,62 @@ function compareFleetCreatedAt(a, b) {
   return rawA < rawB ? -1 : 1
 }
 
-function isFleetMemberInBand(level, member) {
+export function isFleetMemberInBand(level, member) {
   if (typeof level !== 'number' || !Number.isFinite(level)) return null
   const min = typeof member?.minLevel === 'number' ? member.minLevel : Number.NEGATIVE_INFINITY
   const max = typeof member?.maxLevel === 'number' ? member.maxLevel : Number.POSITIVE_INFINITY
   return level >= min && level <= max
+}
+
+export function resolveFleetBandViolation(member, level) {
+  if (!member || typeof member.name !== 'string' || member.name.length === 0) return null
+  if (isFleetMemberInBand(level, member) !== false) return null
+  return {
+    member: member.name,
+    level: typeof level === 'number' && Number.isFinite(level) ? level : null,
+    minLevel: typeof member.minLevel === 'number' ? member.minLevel : null,
+    maxLevel: typeof member.maxLevel === 'number' ? member.maxLevel : null,
+  }
+}
+
+export function resolveFleetRunBandViolation(run, fleet = config.fleet) {
+  const memberName = typeof run?.fleet_member === 'string' && run.fleet_member.length > 0
+    ? run.fleet_member
+    : null
+  if (memberName === null) return null
+  const member = Array.isArray(fleet) ? fleet.find(entry => entry && entry.name === memberName) : null
+  if (!member) return null
+  const level = typeof run?.initial_level === 'number' && Number.isFinite(run.initial_level)
+    ? run.initial_level
+    : null
+  if (level !== null) return resolveFleetBandViolation(member, level)
+  const recorded = run?.fleet_band_violation
+  if (recorded && typeof recorded === 'object' && recorded.member === memberName) {
+    return {
+      member: memberName,
+      level: typeof recorded.level === 'number' && Number.isFinite(recorded.level) ? recorded.level : null,
+      minLevel: typeof recorded.minLevel === 'number' ? recorded.minLevel : null,
+      maxLevel: typeof recorded.maxLevel === 'number' ? recorded.maxLevel : null,
+    }
+  }
+  return null
+}
+
+export function resolveRunCohortName(run, fleet = config.fleet) {
+  const name = typeof run?.cohort?.name === 'string' && run.cohort.name.length > 0
+    ? run.cohort.name
+    : null
+  if (name === null) return 'unsegmented'
+  return resolveFleetRunBandViolation(run, fleet) === null ? name : 'unsegmented'
+}
+
+export function resolveRunCohort(run, fleet = config.fleet) {
+  const name = resolveRunCohortName(run, fleet)
+  if (name === 'unsegmented') return null
+  const budget = typeof run?.cohort?.essence_budget === 'number' && Number.isFinite(run.cohort.essence_budget)
+    ? run.cohort.essence_budget
+    : null
+  return { name, essence_budget: budget }
 }
 
 export function selectFleetMember(state, fleet) {
@@ -119,16 +170,7 @@ export function selectFleetMember(state, fleet) {
   if (!member || typeof member.name !== 'string' || member.name.length === 0) {
     return { member: null, bandViolation: null }
   }
-  const inBand = isFleetMemberInBand(selected.level, member)
-  const bandViolation = inBand === false
-    ? {
-        member: member.name,
-        level: selected.level,
-        minLevel: typeof member.minLevel === 'number' ? member.minLevel : null,
-        maxLevel: typeof member.maxLevel === 'number' ? member.maxLevel : null,
-      }
-    : null
-  return { member, bandViolation }
+  return { member, bandViolation: resolveFleetBandViolation(member, selected.level) }
 }
 
 export function isQaRunFailed(runRecord) {
@@ -514,12 +556,10 @@ export function resolveShopCohort(cohorts, level, explicitName = null, fleetMemb
   if (typeof fleetMember === 'string' && fleetMember.length > 0) {
     const byMember = cohorts.find((cohort) => cohort && cohort.name === fleetMember)
     if (byMember) {
-      const hasLevel = typeof level === 'number' && Number.isFinite(level)
-      if (hasLevel) {
-        const min = typeof byMember.minLevel === 'number' ? byMember.minLevel : 0
-        const max = typeof byMember.maxLevel === 'number' ? byMember.maxLevel : Number.MAX_SAFE_INTEGER
-        if (level >= min && level <= max) return byMember
-      }
+      if (typeof level !== 'number' || !Number.isFinite(level)) return null
+      const min = typeof byMember.minLevel === 'number' ? byMember.minLevel : 0
+      const max = typeof byMember.maxLevel === 'number' ? byMember.maxLevel : Number.MAX_SAFE_INTEGER
+      return level >= min && level <= max ? byMember : null
     }
   }
   if (typeof level !== 'number' || !Number.isFinite(level)) return null

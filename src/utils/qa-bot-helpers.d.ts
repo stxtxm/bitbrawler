@@ -64,7 +64,7 @@ export declare interface QaFleetState {
 
 export declare interface QaFleetBandViolation {
   member: string
-  level: number
+  level: number | null
   minLevel: number | null
   maxLevel: number | null
 }
@@ -73,6 +73,38 @@ export declare interface QaFleetSelection {
   member: QaFleetMember | null
   bandViolation: QaFleetBandViolation | null
 }
+
+export declare function isFleetMemberInBand(
+  level: number | null | undefined,
+  member: QaFleetMember | null | undefined,
+): boolean | null
+
+export declare function resolveFleetBandViolation(
+  member: QaFleetMember | null | undefined,
+  level: number | null | undefined,
+): QaFleetBandViolation | null
+
+export declare interface QaRunBandRecord {
+  fleet_member?: string | null
+  initial_level?: number | null
+  fleet_band_violation?: QaFleetBandViolation | null
+  cohort?: { name: string; essence_budget: number | null } | null
+}
+
+export declare function resolveFleetRunBandViolation(
+  run: QaRunBandRecord | null | undefined,
+  fleet?: readonly QaFleetMember[] | null,
+): QaFleetBandViolation | null
+
+export declare function resolveRunCohortName(
+  run: QaRunBandRecord | null | undefined,
+  fleet?: readonly QaFleetMember[] | null,
+): string
+
+export declare function resolveRunCohort(
+  run: QaRunBandRecord | null | undefined,
+  fleet?: readonly QaFleetMember[] | null,
+): { name: string; essence_budget: number | null } | null
 
 /** QA Combat Fleet (#1405) : rotation par plus ancien `last_run`, bande en départage. */
 export declare function selectFleetMember(
@@ -270,7 +302,7 @@ export declare const QA_COHORT_CONTRACT_DATE: '2026-12-03'
 /**
  * Résout la cohorte shop QA.
  * Priorité: `explicitName` (QA_COHORT) > `fleetMember` seulement si `level` est dans sa bande > fallback level-based.
- * Un `fleetMember` hors bande est ignoré pour éviter de forcer un profil de dépense incohérent.
+ * Un `fleetMember` connu mais hors bande rend le run `unsegmented` (aucune bascule vers une autre cohorte).
  */
 export declare function resolveShopCohort(
   cohorts: QaCohort[] | null | undefined,

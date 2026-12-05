@@ -22,6 +22,7 @@ import {
   aggregateSkipReasons,
   formatSkipSummary,
   resolveShopCohort,
+  resolveRunCohort,
   isPurchaseWithinBudget,
   computeBossDataFreshness,
   buildBossDataStaleIssue,
@@ -571,7 +572,7 @@ function computeShopFunnel(runs: RunRecord[]): ShopFunnel {
       continue
     }
     funnel.affordable_runs++
-    const budget = r.cohort?.essence_budget ?? null
+    const budget = resolveRunCohort(r)?.essence_budget ?? null
     if (prices.some(p => p <= essenceBefore && isPurchaseWithinBudget(p, budget))) {
       funnel.purchasable_within_budget_runs++
     }
@@ -611,7 +612,7 @@ function computeShopSimulatedAnalysis(runs: RunRecord[]): ShopSimulatedAnalysis 
     }
 
     const essenceBefore = r.shop?.essence_before ?? r.essence?.shop_before
-    const budget = r.cohort?.essence_budget ?? null
+    const budget = resolveRunCohort(r)?.essence_budget ?? null
     if (typeof essenceBefore === 'number') {
       essenceSum += essenceBefore
       essenceCount++
@@ -732,7 +733,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
   const recentRunSet = new Set(runs.slice(-RECENT_WINDOW_RUNS_MIRROR))
   const cohortGroups = new Map<string, RunRecord[]>()
   for (const r of shopResultRuns) {
-    const name = r.cohort?.name ?? 'unsegmented'
+    const name = resolveRunCohort(r)?.name ?? 'unsegmented'
     const group = cohortGroups.get(name)
     if (group) group.push(r)
     else cohortGroups.set(name, [r])
@@ -751,7 +752,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
       const funnel = computeShopFunnel(group)
       const budgetGenerations = new Map<number | null, number>()
       for (const r of group) {
-        const budget = r.cohort?.essence_budget ?? null
+        const budget = resolveRunCohort(r)?.essence_budget ?? null
         budgetGenerations.set(budget, (budgetGenerations.get(budget) ?? 0) + 1)
       }
       const budget_generations: ShopBudgetGeneration[] = [...budgetGenerations.entries()]
@@ -766,7 +767,7 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
       const budgetLimitedRunsByPrice = group.filter(r => typeof r.shop_data?.budget_blocked_price === 'number').length
       return {
         cohort: name,
-        essence_budget: lastRun?.cohort?.essence_budget ?? null,
+        essence_budget: lastRun ? resolveRunCohort(lastRun)?.essence_budget ?? null : null,
         budget_generations,
         runs_with_shop_data: groupWithOffers.length,
         runs_with_purchase: purchased,
@@ -5293,6 +5294,8 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
     essenceBefore: number
     purchased?: boolean
     budgetLimited?: boolean
+    fleetMember?: string
+    initialLevel?: number
   }): RunRecord {
     return {
       date: '2026-10-19',
@@ -5300,6 +5303,8 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
       character: 'QA-PERSIST',
       fights: [],
       errors: [],
+      fleet_member: opts.fleetMember ?? null,
+      initial_level: opts.initialLevel ?? null,
       shop: {
         essence_before: opts.essenceBefore,
         essence_after: opts.essenceBefore,
@@ -5334,11 +5339,11 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
       expect(resolveShopCohort(COHORTS, 4, null, 'QA-FRESH')?.name).toBe('QA-FRESH')
     })
 
-    it('QA-COHORT-V2: fleet_member hors bande retombe sur le fallback level-based', () => {
-      expect(resolveShopCohort(COHORTS, 24, null, 'QA-END')?.name).toBe('QA-MID')
-      expect(resolveShopCohort(COHORTS, 17, null, 'QA-FRESH')?.name).toBe('QA-MID')
-      expect(resolveShopCohort(COHORTS, 4, null, 'QA-MID')?.name).toBe('QA-FRESH')
-      expect(resolveShopCohort(COHORTS, 15, null, 'QA-END')?.name).toBe('QA-MID')
+    it('QA-COHORT-V2: fleet_member hors bande reste sans cohorte (pas de bascule)', () => {
+      expect(resolveShopCohort(COHORTS, 24, null, 'QA-END')).toBeNull()
+      expect(resolveShopCohort(COHORTS, 17, null, 'QA-FRESH')).toBeNull()
+      expect(resolveShopCohort(COHORTS, 4, null, 'QA-MID')).toBeNull()
+      expect(resolveShopCohort(COHORTS, 15, null, 'QA-END')).toBeNull()
       expect(resolveShopCohort(COHORTS, 28, null, 'QA-END')).toBeNull()
     })
 
@@ -5453,6 +5458,47 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
         real_purchase_rate: 1,
       })
     })
+
+    it('exclut un membre de flotte hors bande de sa cohorte (#1675)', () => {
+      const runs = [
+        shopRun({
+          cohort: { name: 'QA-FRESH', essence_budget: 50 },
+          prices: [27],
+          essenceBefore: 60,
+          purchased: true,
+          fleetMember: 'QA-MID',
+          initialLevel: 2,
+        }),
+        shopRun({
+          cohort: { name: 'QA-FRESH', essence_budget: 50 },
+          prices: [27],
+          essenceBefore: 60,
+          fleetMember: 'QA-FRESH',
+          initialLevel: 3,
+        }),
+      ]
+
+      const analysis = computeShopRealAnalysis(runs)
+
+      expect(analysis?.cohorts.find(c => c.cohort === 'QA-FRESH')?.runs_with_shop_data).toBe(1)
+      expect(analysis?.cohorts.find(c => c.cohort === 'unsegmented')?.runs_with_shop_data).toBe(1)
+    })
+
+    it('exclut un QA-FRESH sur-max de sa cohorte (#1675)', () => {
+      const runs = [
+        shopRun({
+          cohort: { name: 'QA-FRESH', essence_budget: 50 },
+          prices: [27],
+          essenceBefore: 60,
+          fleetMember: 'QA-FRESH',
+          initialLevel: 9,
+        }),
+      ]
+
+      const analysis = computeShopRealAnalysis(runs)
+
+      expect(analysis?.cohorts.map(c => c.cohort)).toEqual(['unsegmented'])
+    })
   })
 
   describe('suggestions de prix', () => {
@@ -5497,6 +5543,17 @@ describe('QA Bot Cohort v2 Contract (#1230, #1450)', () => {
   it('transmet la cohorte au test shop et documente le refus d\'achat', () => {
     expect(qaBotSource).toContain('testShopSystem(page, runKey, shopLevel, runRecord.cohort)')
     expect(qaBotSource).toContain('async function testShopSystem(page, runKey, characterLevel = null, cohort = null)')
+  })
+
+  it('marque un membre de flotte hors bande et persiste l\'état de reseed (#1675)', () => {
+    expect(qaBotSource).toContain('resolveFleetBandViolation(fleetMember, runRecord.initial_level)')
+    expect(qaBotSource).toContain('band_violation')
+    expect(qaBotSource).toContain('needs_reseed')
+    expect(qaBotSource).toContain('persistent_reset_ready: nextState.persistent_reset_ready === true')
+  })
+
+  it('rejoue un membre en échec avec son propre personnage, jamais un perso frais (#1675)', () => {
+    expect(qaBotSource).not.toContain('loginOrCreateDailyCharacter(page, runKey, null)')
   })
 })
 
@@ -7000,6 +7057,24 @@ describe('fleet band violations analysis (#1408)', () => {
       min_level: 30,
       max_level: 99,
     })
+  })
+
+  it('dérive la violation du niveau initial même sans flag enregistré (#1675)', () => {
+    const fleet = computeFleetAnalysis([
+      makeRun({ run: 'r1', fleet_member: 'QA-END', initial_level: 14, fleet_band_violation: null }),
+      makeRun({ run: 'r2', fleet_member: 'QA-MID', initial_level: 20, fleet_band_violation: null }),
+    ] as Parameters<typeof computeFleetAnalysis>[0])
+
+    expect(fleet.fleet_band_violations).toEqual([
+      {
+        member: 'QA-END',
+        level: 14,
+        min_level: 30,
+        max_level: 99,
+        run: 'r1',
+        date: '2026-11-23T10:00:00.000Z',
+      },
+    ])
   })
 })
 
