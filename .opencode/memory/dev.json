@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T04:49:02Z",
+  "last_session": "2026-12-05T13:49:40Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "QA bot #1344: equip action requires selecting the inventory item first (button[aria-label=\"View <name>\"]) before the EQUIP button appears; forge salvage excludes equipped item names passed from final_equipment + lootbox_equipment.",
-      "issue": "#1344",
-      "date": "2026-10-30"
-    },
     {
       "lesson": "Issue #1347 qa-bot: fillEmptyLoadoutSlots doit être appelé juste après l'ouverture de l'inventaire (suppressInventoryHandler=true), AVANT les early returns already-opened/inventory-full/unexpected-label/lootbox-button-missing. Sinon un persistant sous-équipé reste bloqué. Le path inventory-button-missing reste non couvert (inventaire jamais ouvert). Test contract dans qa-analysis.test.ts via extraction de source.",
       "issue": "#1347",
@@ -188,6 +183,11 @@
     {
       "lesson": "Issue #1679 : un agent ne peut PAS modifier .github/workflows/*.yml (reviewer.yml/opencode.yml). Les tests d'intégrité qui assertent sur le contenu de ces fichiers sont donc insatisfiables : les retirer ou les limiter aux fichiers in-scope (scripts/pr-impact.mjs, docs) au lieu de toucher aux workflows. Le verdict `empty` est testé dans pr-impact.test.ts, pas dans workflow-integrity.test.ts.",
       "issue": "#1679",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Issue #1675 dérive de cohorte flotte QA : (1) la violation doit être DÉRIVÉE de run.initial_level dans l'analyse (resolveFleetRunBandViolation), pas seulement lue depuis fleet_band_violation — un flag persisté périmé masque les runs sous le min et accuse des runs déjà revenus dans la bande ; (2) le guard cohorte doit être appliqué à TOUS les points d'agrégation shop via resolveRunCohort (funnel, simulé, réel, budget_generations) sinon la cohorte reste contaminée ; (3) un membre sous minLevel ne doit PAS être recreé à lvl 1 (guard belowBand existant de resolvePersistentCharacter) — il est exclu de la cohorte jusqu'à retour dans la bande, seul le sur-max déclenche un vrai reseed ; (4) resolveShopCohort renvoie désormais null si fleetMember présent mais niveau inconnu, pour ne jamais basculer sur une autre cohorte.",
+      "issue": "#1675",
       "date": "2026-12-05"
     }
   ]
