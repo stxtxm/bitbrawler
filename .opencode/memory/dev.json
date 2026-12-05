@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T22:23:46Z",
+  "last_session": "2026-12-05T22:24:16Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1368: les suggestions shop de analyze-qa-stats.ts doivent toujours exclure la cohorte legacy 'unsegmented' des agrégats de raisonnement par profil (essence ET cheapest share par cohorte). Un seul constat shop par rapport : si le funnel QA-FRESH hors de portée est émis, ne jamais ajouter le constat hoarding. Le miroir de test src/test/unit/qa-analysis.test.ts duplique la logique: toute correction doit y être répliquée.",
-      "issue": "#1368",
-      "date": "2026-11-13"
-    },
     {
       "lesson": "Issue #1372: les suggestions de progression doivent être calculées sur un échantillon session (30 derniers runs, ≥3 combats, sans replaced_character), jamais sur avgLevelGained all-time — un run à 1 combat et un à 5 combats ne s'additionnent pas. Le test local RunRecord (qa-analysis.test.ts) doit exposer initial_level pour compiler via tsc.",
       "issue": "#1372",
@@ -188,6 +183,11 @@
     {
       "lesson": "Issue #1489 daily reset countdown: getZonedMidnightUtc utilise l offset a 00:00Z du jour local, donc pour le lendemain il ne faut PAS faire midnight+24h (le jour de retour a l heure d hiver dure 25h -> on retombe sur le meme jour local). Ancrer sur les parts zonées (year/month/day+1) avec une reference a 12:00 UTC puis getZonedMidnightUtc. A exactement minuit, retourner le lendemain (midnight > now strict).",
       "issue": "#1489",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Return Ritual #1574: util pure sans effet de bord — RETURN_RITUAL dérivé d'un MS_PER_HOUR unique, shouldShowReturnRitual garde Number.isFinite (NaN/Infinity/négatif → false), buildReturnRitualSummary normalise chaque champ via safeGain (null accepté) et ne plafonne que cappedHours/wasCapped à 8h : les gains crédités par idle-processor restent intacts, IDLE_CONFIG et l'API untouched. Signature typée ReturnRitualGains compatible avec offlineGains de useIdleCombat.",
+      "issue": "#1574",
       "date": "2026-12-05"
     }
   ]
