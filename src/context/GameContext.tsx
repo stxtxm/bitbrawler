@@ -29,9 +29,11 @@ import {
   convertToSupabase,
   isMissingMonsterCounterColumn,
   isMissingDailyEssenceClaimColumn,
+  isMissingCompanionColumn,
   isMissingLootboxColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
+  omitCompanion,
   SERVER_MERGE_SELECT_COLUMNS,
   SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX,
   LEGACY_SERVER_MERGE_SELECT_COLUMNS,
@@ -295,6 +297,13 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       bossProgress: mergedVoid ?? (local as any).bossProgress ?? undefined,
       bossProgresses: Object.keys(mergedProgresses).length > 0 ? mergedProgresses : undefined,
       abyssalBossProgress: mergedAbyss ?? (local as any).abyssalBossProgress ?? undefined,
+      ...(() => {
+        const localCompanion = (local as any).companion
+        const serverCompanion = freshRow?.companion ?? undefined
+        if (localCompanion !== undefined) return { companion: localCompanion }
+        if (serverCompanion !== undefined) return { companion: serverCompanion }
+        return {}
+      })(),
     } as any)
   }, [])
 
@@ -305,9 +314,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       .eq('id', characterId)
       .single()
     const { data, error } = await query(SERVER_MERGE_SELECT_COLUMNS)
-    if (error && (error.code === '42703' || isMissingMonsterCounterColumn(error) || isMissingLootboxColumn(error) || isMissingDailyEssenceClaimColumn(error))) {
+    if (error && (error.code === '42703' || isMissingMonsterCounterColumn(error) || isMissingCompanionColumn(error) || isMissingLootboxColumn(error) || isMissingDailyEssenceClaimColumn(error))) {
       const fallback = await query(SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX)
-      if (fallback.error && (fallback.error.code === '42703' || isMissingMonsterCounterColumn(fallback.error) || isMissingDailyEssenceClaimColumn(fallback.error))) {
+      if (fallback.error && (fallback.error.code === '42703' || isMissingMonsterCounterColumn(fallback.error) || isMissingCompanionColumn(fallback.error) || isMissingDailyEssenceClaimColumn(fallback.error))) {
         const legacy = await query(LEGACY_SERVER_MERGE_SELECT_COLUMNS)
         return legacy.data
       }
@@ -324,18 +333,21 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       .from('characters')
       .update(body)
       .eq('id', characterId)
-    const first = await write(payload)
-    if (isMissingMonsterCounterColumn(first.error)) {
-      const retry = await write(omitMonsterCounters(payload))
-      if (isMissingDailyEssenceClaimColumn(retry.error)) {
-        return write(omitDailyEssenceClaim(omitMonsterCounters(payload)))
-      }
-      return retry
+    let body: Partial<CharacterRow> = { ...payload }
+    let result = await write(body)
+    if (isMissingMonsterCounterColumn(result.error)) {
+      body = omitMonsterCounters(body)
+      result = await write(body)
     }
-    if (isMissingDailyEssenceClaimColumn(first.error)) {
-      return write(omitDailyEssenceClaim(payload))
+    if (isMissingDailyEssenceClaimColumn(result.error)) {
+      body = omitDailyEssenceClaim(body)
+      result = await write(body)
     }
-    return first
+    if (isMissingCompanionColumn(result.error)) {
+      body = omitCompanion(body)
+      result = await write(body)
+    }
+    return result
   }, [])
 
   const flushSyncToBackend = useCallback(async () => {
