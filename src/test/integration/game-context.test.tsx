@@ -33,7 +33,7 @@ vi.mock('../../utils/lootboxUtils', () => ({
 import { findOpponent } from '../../utils/matchmakingUtils';
 import { canRollLootbox, rollLootbox } from '../../utils/lootboxUtils';
 import { ESSENCE_YIELD } from '../../data/forgeConstants';
-import { getBurstBonusKey } from '../../data/liveOps';
+import { getBurstBonusKey, getMiddayRefillKey } from '../../data/liveOps';
 import { GAME_RULES } from '../../config/gameRules';
 import { getDailyResetKey } from '../../utils/dailyReset';
 import { getLuckAllocationCap } from '../../utils/statUtils';
@@ -1233,12 +1233,11 @@ describe('GameContext burst bonus matchmaking', () => {
     );
   });
 
-  it('refuses matchmaking when no energy at all (base 0, burst used, midday fully used)', async () => {
+  it('refuses matchmaking once burst and midday refill bonuses are consumed', async () => {
     setupBurstMocks(burstChar);
 
     const bonusKey = getBurstBonusKey(new Date());
-    // Mark burst bonus used and mark midday refill fully used (2/2)
-    const middayKey = 'bitbrawler_midday_refill_2026-09-12';
+    const middayKey = getMiddayRefillKey(new Date());
     (localStorage.getItem as any).mockImplementation((key: string) => {
       if (key === bonusKey) return '1';
       if (key === middayKey) return '2';

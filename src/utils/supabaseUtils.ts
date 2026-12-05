@@ -12,12 +12,16 @@ export const MATCHMAKING_SELECT_COLUMNS =
   'id,name,gender,seed,appearance,level,hp,max_hp,is_bot,strength,vitality,dexterity,luck,intelligence,focus,equipped_items,item_upgrades';
 
 export const SERVER_MERGE_SELECT_COLUMNS =
-  'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points,monster_kills,monster_encounters,last_daily_essence_claim';
+  'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points,monster_kills,monster_encounters,last_daily_essence_claim,last_loot_roll,lootbox_streak,companion';
+export const SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX =
+  'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points,monster_kills,monster_encounters,last_daily_essence_claim,companion';
 export const LEGACY_SERVER_MERGE_SELECT_COLUMNS =
   'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points';
 
 const MONSTER_COUNTER_COLUMN_PATTERN = /monster_(kills|encounters)/;
 const DAILY_ESSENCE_COLUMN_PATTERN = /last_daily_essence_claim/;
+const COMPANION_COLUMN_PATTERN = /companion/;
+const LOOTBOX_COLUMN_PATTERN = /last_loot_roll|lootbox_streak/;
 
 export function isMissingMonsterCounterColumn(
   error: { code?: string; message?: string } | null | undefined,
@@ -42,9 +46,31 @@ export function isMissingDailyEssenceClaimColumn(
   return DAILY_ESSENCE_COLUMN_PATTERN.test(error.message ?? '');
 }
 
+export function isMissingLootboxColumn(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code !== 'PGRST204' && error.code !== '42703') return false;
+  return LOOTBOX_COLUMN_PATTERN.test(error.message ?? '');
+}
+
 export function omitDailyEssenceClaim<T extends Partial<CharacterRow>>(payload: T): T {
   const clone: Record<string, unknown> = { ...payload };
   delete clone.last_daily_essence_claim;
+  return clone as T;
+}
+
+export function isMissingCompanionColumn(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code !== 'PGRST204' && error.code !== '42703') return false;
+  return COMPANION_COLUMN_PATTERN.test(error.message ?? '');
+}
+
+export function omitCompanion<T extends Partial<CharacterRow>>(payload: T): T {
+  const clone: Record<string, unknown> = { ...payload };
+  delete clone.companion;
   return clone as T;
 }
 
@@ -145,6 +171,9 @@ export function convertFromSupabase(row: CharacterRow): Character {
     lastActive: toFiniteTimestamp(row.last_active),
     lastDailyEssenceClaim:
       'last_daily_essence_claim' in row ? (row.last_daily_essence_claim ?? null) : undefined,
+    idleBoostUntil: typeof row.idle_boost_until === 'string' ? row.idle_boost_until : undefined,
+    idleBoostMult: typeof row.idle_boost_mult === 'number' ? row.idle_boost_mult : undefined,
+    ascensionLevel: (row as Partial<CharacterRow>).ascension_level ?? 0,
     monsterKills: row.monster_kills ?? undefined,
     monsterEncounters: row.monster_encounters ?? undefined,
     idleStreak: row.idle_streak ?? 0,
@@ -164,6 +193,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     bossProgress,
     bossProgresses,
     abyssalBossProgress,
+    ...('companion' in row ? { companion: (row.companion as Character['companion']) ?? undefined } : {}),
   } as any;
 }
 
@@ -203,6 +233,13 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     ...(character.lastDailyEssenceClaim !== undefined
       ? { last_daily_essence_claim: character.lastDailyEssenceClaim }
       : {}),
+    ...(character.idleBoostUntil !== undefined
+      ? { idle_boost_until: character.idleBoostUntil }
+      : {}),
+    ...(character.idleBoostMult !== undefined
+      ? { idle_boost_mult: character.idleBoostMult }
+      : {}),
+    ...(character.ascensionLevel !== undefined ? { ascension_level: character.ascensionLevel } : {}),
     idle_streak: character.idleStreak ?? 0,
     idle_max_streak: character.idleMaxStreak ?? 0,
     idle_total_kills: character.idleTotalKills ?? 0,
@@ -238,6 +275,7 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
       return {};
     })(),
     ...(character.appearance !== undefined ? { appearance: character.appearance as any } : {}),
+    ...(character.companion !== undefined ? { companion: character.companion } : {}),
   };
   if (fields) {
     const filtered = Object.fromEntries(

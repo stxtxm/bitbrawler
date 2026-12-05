@@ -202,26 +202,42 @@ export function getMiddayRefillKey(date: Date = new Date()): string {
 export function getMiddayRefillUsedCount(date: Date = new Date()): number {
   try {
     const raw = localStorage.getItem(getMiddayRefillKey(date));
-    const parsed = Number(raw ?? '0');
-    if (!Number.isFinite(parsed)) return 0;
-    return Math.max(0, Math.min(getMiddayRefillBonus(date) || 2, Math.floor(parsed)));
+    if (!raw) return 0;
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed) || parsed < 0) return 0;
+    return Math.min(getMiddayRefillBonus(date) > 0 ? 2 : 2, parsed);
   } catch {
     return 0;
   }
 }
 
-export function isMiddayRefillFullyUsed(date: Date = new Date()): boolean {
-  return getMiddayRefillUsedCount(date) >= 2;
+export function getMiddayRefillRemaining(date: Date = new Date()): number {
+  const bonus = getMiddayRefillBonus(date);
+  if (bonus <= 0) return 0;
+  return Math.max(0, bonus - getMiddayRefillUsedCount(date));
 }
 
-export function getMiddayRefillRemaining(date: Date = new Date()): number {
-  return Math.max(0, getMiddayRefillBonus(date) - getMiddayRefillUsedCount(date));
+export function isMiddayRefillFullyUsed(date: Date = new Date()): boolean {
+  return getMiddayRefillRemaining(date) <= 0;
 }
 
 export function markMiddayRefillUsed(date: Date = new Date()): void {
   try {
-    const next = Math.min(2, getMiddayRefillUsedCount(date) + 1);
+    const current = getMiddayRefillUsedCount(date);
+    const next = Math.min(2, current + 1);
     localStorage.setItem(getMiddayRefillKey(date), String(next));
+  } catch { /* ignore */ }
+}
+
+export function unmarkMiddayRefillUsed(date: Date = new Date()): void {
+  try {
+    const used = getMiddayRefillUsedCount(date);
+    const next = Math.max(0, used - 1);
+    if (next <= 0) {
+      localStorage.removeItem(getMiddayRefillKey(date));
+    } else {
+      localStorage.setItem(getMiddayRefillKey(date), String(next));
+    }
   } catch { /* ignore */ }
 }
 
@@ -232,7 +248,8 @@ export function clearMiddayRefillUsed(date: Date = new Date()): void {
 }
 
 export function getMaxDailyFights(date: Date = new Date()): number {
-  return GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + (isBurstActive(date) ? 1 : 0) + getMiddayRefillBonus(date);
+  const burstBonus = isBurstActive(date) ? 1 : 0;
+  return GAME_RULES.COMBAT.MAX_DAILY_FIGHTS + burstBonus + getMiddayRefillBonus(date);
 }
 
 export function getBurstGrowthChance(date: Date = new Date()): number {
@@ -259,9 +276,10 @@ export function isBurstBonusUsed(date: Date = new Date()): boolean {
 
 export function getEffectiveFightsLeft(fightsLeft: number | undefined | null, date: Date = new Date()): number {
   const base = fightsLeft ?? 0;
-  const burstBonus = isBurstActive(date) && !isBurstBonusUsed(date) ? 1 : 0;
-  const middayBonus = getMiddayRefillRemaining(date);
-  return base + burstBonus + middayBonus;
+  let effective = base;
+  if (isBurstActive(date) && !isBurstBonusUsed(date)) effective += 1;
+  effective += getMiddayRefillRemaining(date);
+  return effective;
 }
 
 export function markBurstBonusUsed(date: Date = new Date()): void {

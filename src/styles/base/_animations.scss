@@ -106,12 +106,11 @@
     }
 }
 
-// Bascule PvE ⇄ PvP de la scène d'arène : fondu pur (la scène entrante se
-// remonte via React à chaque changement de mode, l'animation rejoue à chaque
-// swap sans surcoût JS).
+// Bascule PvE ⇄ PvP de la scène d'arène : micro-transition douce sans flash noir
+// (IdleRunnerScene reste monté ; jamais d'opacity: 0 sur toute la scène).
 @keyframes sceneSwap {
     from {
-        opacity: 0;
+        opacity: 0.92;
     }
 
     to {

@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useResponsiveCanvas } from '../../hooks/useTerrainAnimation';
+import {
+  wrapPhase,
+  tileScanStart,
+  worldIndexAt,
+  tilesNeeded as computeTilesNeeded,
+} from './terrainShared';
 
 interface ProceduralTerrainProps {
   width?: number;
@@ -259,9 +265,9 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
 
       const grassY = Math.round(groundTop - 5);
 
-      const dPhase = Math.round((scrollPx * 0.25) % depthTileW);
-      const depthTilesNeeded = Math.ceil(width / depthTileW) + 2;
-      const depthStartX = -dPhase - depthTileW;
+      const dPhase = wrapPhase(scrollPx, 0.25, depthTileW);
+      const depthTilesNeeded = computeTilesNeeded(width, depthTileW);
+      const depthStartX = tileScanStart(dPhase, depthTileW);
       
       for (let i = 0; i < depthTilesNeeded; i++) {
         const sx = depthStartX + i * depthTileW;
@@ -275,10 +281,10 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
       ctx.fillStyle = '#4a8a3a';
       ctx.fillRect(0, grassY, width, 6);
 
-      const treePhase = scrollPx % 320;
-      for (let sx = -(treePhase + 320); sx < width + 320; sx += 320) {
+      const treePhase = wrapPhase(scrollPx, 1, 320);
+      for (let sx = tileScanStart(treePhase, 320); sx < width + 320; sx += 320) {
         if (sx < -44 || sx > width + 44) continue;
-        const worldIdx = Math.floor((sx + scrollPx) / 320);
+        const worldIdx = worldIndexAt(sx, scrollPx, 1, 320);
         const h = (worldIdx * 31 + seedNum * 7) % 101;
         if (h > 35) continue;
         const tree = TREES[h % TREES.length];
@@ -294,9 +300,9 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
         }
       }
 
-      const bladePhase = Math.round((scrollPx * 0.8) % bladeTileW);
-      const tilesNeeded = Math.ceil(width / bladeTileW) + 2; // +2 for overflow coverage
-      const startX = -bladePhase - bladeTileW; // Start earlier to ensure full coverage
+      const bladePhase = wrapPhase(scrollPx, 0.8, bladeTileW);
+      const tilesNeeded = computeTilesNeeded(width, bladeTileW); // +2 for overflow coverage
+      const startX = tileScanStart(bladePhase, bladeTileW); // Start earlier to ensure full coverage
       
       for (let i = 0; i < tilesNeeded; i++) {
         const sx = startX + i * bladeTileW;
@@ -306,10 +312,10 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
 
       // ── Shrooms: tiny (back layer) + medium (foreground) with depth ──
       const shroomTinyCell = 3;
-      const shroomTinyPhase = scrollPx * 0.5 % 128;
-      for (let sx = -(shroomTinyPhase + 128); sx < width + 128; sx += 128) {
+      const shroomTinyPhase = wrapPhase(scrollPx, 0.5, 128);
+      for (let sx = tileScanStart(shroomTinyPhase, 128); sx < width + 128; sx += 128) {
         if (sx < -10 || sx > width + 10) continue;
-        const worldIdx = Math.floor((sx + scrollPx * 0.5) / 128);
+        const worldIdx = worldIndexAt(sx, scrollPx, 0.5, 128);
         const h = (worldIdx * 23 + seedNum * 11) % 101;
         if (h > 22) continue;
         const off = ((worldIdx * 7 + seedNum * 5) % 7) - 3;
@@ -324,10 +330,10 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
         }
       }
       const shroomMedCell = 3;
-      const shroomMedPhase = scrollPx % 192;
-      for (let sx = -(shroomMedPhase + 192); sx < width + 192; sx += 192) {
+      const shroomMedPhase = wrapPhase(scrollPx, 1, 192);
+      for (let sx = tileScanStart(shroomMedPhase, 192); sx < width + 192; sx += 192) {
         if (sx < -10 || sx > width + 10) continue;
-        const worldIdx = Math.floor((sx + scrollPx) / 192);
+        const worldIdx = worldIndexAt(sx, scrollPx, 1, 192);
         const h = (worldIdx * 29 + seedNum * 13) % 101;
         if (h > 20) continue;
         const off = ((worldIdx * 11 + seedNum * 7) % 7) - 3;
@@ -342,10 +348,10 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
         }
       }
 
-      const flowerPhase = scrollPx % 80;
-      for (let sx = -(flowerPhase + 80); sx < width + 80; sx += 80) {
+      const flowerPhase = wrapPhase(scrollPx, 1, 80);
+      for (let sx = tileScanStart(flowerPhase, 80); sx < width + 80; sx += 80) {
         if (sx < -12 || sx > width + 12) continue;
-        const worldIdx = Math.floor((sx + scrollPx) / 80);
+        const worldIdx = worldIndexAt(sx, scrollPx, 1, 80);
         const h = (worldIdx * 19 + seedNum * 13) % 101;
         if (h > 45) continue;
         const off = ((worldIdx * 11 + seedNum * 3) % 11) - 5;
@@ -363,8 +369,8 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
         ctx.fillRect(fx + 3, grassY + 1, 2, 4);
       }
 
-      const texPhase = scrollPx * 0.7 % 48;
-      for (let sx = -(texPhase + 48); sx < width + 48; sx += 8) {
+      const texPhase = wrapPhase(scrollPx, 0.7, 48);
+      for (let sx = tileScanStart(texPhase, 48); sx < width + 48; sx += 8) {
         if (sx < 0 || sx > width) continue;
         const worldX = sx + scrollPx * 0.7;
         if ((Math.sin(worldX * PI2 / 48 + seedNum) * 0.5 + 0.5) > 0.65) {
@@ -377,14 +383,14 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
       for (let layer = 0; layer < 4; layer++) {
         const spacing = 64 + layer * 16;
         const parallax = 0.4 + layer * 0.08;
-        const phase = scrollPx * parallax % spacing;
+        const phase = wrapPhase(scrollPx, parallax, spacing);
         const baseY = groundTop + 2 + layer * 6;
         const maxSize = 6 - layer;
         const opacity = 0.5 + layer * 0.12;
         
-        for (let sx = -(phase + spacing); sx < width + spacing; sx += spacing) {
+        for (let sx = tileScanStart(phase, spacing); sx < width + spacing; sx += spacing) {
           if (sx < -12 || sx > width + 12) continue;
-          const worldIdx = Math.floor((sx + scrollPx * parallax) / spacing);
+          const worldIdx = worldIndexAt(sx, scrollPx, parallax, spacing);
           const r = (worldIdx * 17 + seedNum * (3 + layer * 7)) % 31;
           const off = (r % 19) - 9;
           const size = 3 + (r % maxSize);
@@ -404,10 +410,10 @@ export const ProceduralTerrain: React.FC<ProceduralTerrainProps> = ({
         }
       }
 
-      const bushPhase = scrollPx * 0.5 % 128;
-      for (let sx = -(bushPhase + 128); sx < width + 128; sx += 128) {
+      const bushPhase = wrapPhase(scrollPx, 0.5, 128);
+      for (let sx = tileScanStart(bushPhase, 128); sx < width + 128; sx += 128) {
         if (sx < -16 || sx > width + 16) continue;
-        const worldIdx = Math.floor((sx + scrollPx * 0.5) / 128);
+        const worldIdx = worldIndexAt(sx, scrollPx, 0.5, 128);
         const off = ((worldIdx * 13 + seedNum * 7) % 21) - 10;
         const bx = Math.round(sx + off);
         ctx.fillStyle = '#4a7a3a';

@@ -40,9 +40,12 @@ export const FORCE_MAJOR_LABELS = ['impact:major', 'needs-human', 'force-major']
 
 /**
  * @param {{ files: { path: string, additions: number, deletions: number }[], labels?: string[] }} input
- * @returns {{ impact: 'minor' | 'major', reasons: string[], files: number, lines: number }}
+ * @returns {{ impact: 'minor' | 'major' | 'empty', reasons: string[], files: number, lines: number }}
  */
 export function classifyPrImpact({ files, labels = [] }) {
+  if (!Array.isArray(files) || files.length === 0) {
+    return { impact: 'empty', reasons: ['PR sans aucun fichier modifié'], files: 0, lines: 0 };
+  }
   const reasons = [];
   for (const f of files) {
     if (MAJOR_PATHS.some((re) => re.test(f.path))) reasons.push(`fichier sensible: ${f.path}`);
