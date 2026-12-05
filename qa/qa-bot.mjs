@@ -37,6 +37,7 @@ import {
   classifyArenaSkipReason,
   selectFleetMember,
   resolvePersistentCharacter,
+  resolveFleetBandViolation,
 } from '../src/utils/qa-bot-helpers.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -145,6 +146,8 @@ function persistAbortedRun(runKey, runRecord, reason) {
           character: null,
           exhausted: false,
           last_run_failed: true,
+          needs_reseed: true,
+          band_violation: runRecord.fleet_band_violation ?? nextState.fleet[activeFleetMember.name]?.band_violation ?? null,
           last_abort_reason: reason,
           last_abort_at: nextState.last_abort_at,
         },
@@ -1664,10 +1667,40 @@ function persistQaState(runKey, character, source, exhausted, extra = {}) {
         created_at: nextState.created_at ?? nextState.persistent_created_at ?? null,
         last_run: new Date().toISOString(),
         exhausted: exhausted === true,
+        persistent_reset_ready: nextState.persistent_reset_ready === true,
       },
     }
   }
   saveState(nextState)
+}
+
+function persistFleetMemberState(runRecord, generation = null, createdAt = null) {
+  if (!activeFleetMember) return null
+  const memberState = loadState()
+  const currentMember = memberState?.fleet?.[activeFleetMember.name] ?? {}
+  const lastRunAt = new Date().toISOString()
+  const level = typeof runRecord.final_stats?.level === 'number'
+    ? runRecord.final_stats.level
+    : (typeof runRecord.initial_level === 'number'
+      ? runRecord.initial_level
+      : (typeof currentMember.level === 'number' ? currentMember.level : null))
+  const bandViolation = typeof level === 'number'
+    ? resolveFleetBandViolation(activeFleetMember, level)
+    : (runRecord.fleet_band_violation ?? null)
+  memberState.fleet = { ...(memberState?.fleet ?? {}) }
+  memberState.fleet[activeFleetMember.name] = {
+    ...currentMember,
+    character: runRecord.character ?? currentMember.character ?? null,
+    generation: generation ?? currentMember.generation ?? null,
+    created_at: createdAt ?? currentMember.created_at ?? null,
+    level,
+    last_run: lastRunAt,
+    last_run_failed: isQaRunFailed(runRecord),
+    band_violation: bandViolation,
+    needs_reseed: bandViolation !== null,
+  }
+  saveState(memberState)
+  return memberState.fleet[activeFleetMember.name]
 }
 
 async function maybeReplaceExhaustedCharacter(page, runKey, runRecord, reason) {
@@ -3770,8 +3803,8 @@ async function run() {
         console.log(`♻️ Persistent QA fighter reset (level cap / max age reached) — creating ${persistentInfo.name}`)
         authResult = await createCharacterWithName(page, persistentInfo.name)
       } else if (memberFailed) {
-        console.log(`   ♻️ Fleet member ${fleetMember.name} — last run failed, auto-retry with a fresh character (#1387)`)
-        authResult = await loginOrCreateDailyCharacter(page, runKey, null)
+        console.log(`   ♻️ Fleet member ${fleetMember.name} — last run failed, retrying with its own character (#1387)`)
+        authResult = await loginOrCreatePersistentCharacter(page, runKey, persistentInfo.name)
         runRecord.character_action = 'retry-after-failure'
         runRecord.retry_after_failure = true
       } else {
@@ -3853,16 +3886,27 @@ async function run() {
 
     await disableAutoModeAtRunStart(page, runRecord)
 
+    if (useFleet && fleetMember) {
+      runRecord.fleet_band_violation = typeof runRecord.initial_level === 'number'
+        ? resolveFleetBandViolation(fleetMember, runRecord.initial_level)
+        : fleetBandViolation
+    }
+
     // ── Cohorte QA (QA-COHORT-V2, #1230, #1450) ───────────────────
     // Résolue UNE seule fois, au début du run. Priorité au membre de flotte
     // (contrat v2) pour éviter de confondre profil de dépense et bande de
     // niveau ; fallback level-based pour les runs sans fleet_member. Sans
     // cohorte résolue, le run garde le comportement historique.
-    const cohort = resolveShopCohort(config.cohorts, runRecord.initial_level, config.cohort, runRecord.fleet_member)
+    const cohort = runRecord.fleet_band_violation
+      ? null
+      : resolveShopCohort(config.cohorts, runRecord.initial_level, config.cohort, runRecord.fleet_member)
     if (cohort) {
       runRecord.cohort = { name: cohort.name, essence_budget: cohort.essenceBudget }
       const cohortSource = runRecord.fleet_member ? `fleet=${runRecord.fleet_member}` : `level=${runRecord.initial_level ?? '?'}`
       console.log(`🧪 QA cohort: ${cohort.name} (${cohortSource}, budget ${cohort.essenceBudget} 💎/offre)`)
+    } else if (runRecord.fleet_band_violation) {
+      const violation = runRecord.fleet_band_violation
+      console.log(`   ⛔ QA cohort excluded: ${violation.member} level ${violation.level ?? '?'} outside band ${violation.minLevel ?? '?'}-${violation.maxLevel ?? '?'}`)
     } else if (config.cohort) {
       console.log(`   ⚠️ QA_COHORT=${config.cohort} absent de config.cohorts — run sans budget de cohorte`)
     }
@@ -4245,21 +4289,8 @@ async function run() {
 
     // Fleet Phase 1 (#1387): record the member's final level for the rotation.
     if (useFleet && fleetMember) {
-      const memberState = loadState()
-      const currentMember = memberState?.fleet?.[fleetMember.name] ?? {}
-      const lastRunAt = new Date().toISOString()
-      memberState.fleet = { ...(memberState?.fleet ?? {}) }
-      memberState.fleet[fleetMember.name] = {
-        ...currentMember,
-        character: runRecord.character,
-        generation: activeGeneration ?? currentMember.generation ?? null,
-        created_at: activeCreatedAt ?? currentMember.created_at ?? null,
-        level: runRecord.final_stats?.level ?? runRecord.initial_level ?? null,
-        last_run: lastRunAt,
-        last_run_failed: isQaRunFailed(runRecord),
-      }
-      saveState(memberState)
-      console.log(`   📊 Fleet member ${fleetMember.name}: level=${memberState.fleet[fleetMember.name].level ?? '?'}, last_run=${lastRunAt}`)
+      const memberEntry = persistFleetMemberState(runRecord, activeGeneration, activeCreatedAt)
+      console.log(`   📊 Fleet member ${fleetMember.name}: level=${memberEntry?.level ?? '?'}, band_violation=${memberEntry?.band_violation ? 'yes' : 'no'}, needs_reseed=${memberEntry?.needs_reseed ? 'yes' : 'no'}, last_run=${memberEntry?.last_run ?? '?'}`)
     }
     console.log(`✅ Stats saved (run #${stats.length})`)
 
@@ -4291,6 +4322,13 @@ async function run() {
         stats.push(runRecord)
         saveStats(stats)
         console.log(`✅ Error stats saved (run #${stats.length})`)
+        if (useFleet && fleetMember) {
+          try {
+            persistFleetMemberState(runRecord)
+          } catch (fleetErr) {
+            console.error(`❌ Could not persist fleet member state: ${fleetErr.message}`)
+          }
+        }
       } catch (saveErr) {
         console.error(`❌ Could not save error stats: ${saveErr.message}`)
       }

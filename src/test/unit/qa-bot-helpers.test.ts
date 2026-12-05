@@ -38,6 +38,11 @@ import {
   shouldForcePersistentReset,
   resolveShopCohort,
   isPurchaseWithinBudget,
+  isFleetMemberInBand,
+  resolveFleetBandViolation,
+  resolveFleetRunBandViolation,
+  resolveRunCohort,
+  resolveRunCohortName,
   QA_COHORT_CONTRACT_VERSION,
   QA_COHORT_CONTRACT_DATE,
 } from '../../utils/qa-bot-helpers'
@@ -784,10 +789,10 @@ describe('qa-bot-helpers QA-COHORT-V2 (#1450)', () => {
     expect(resolveShopCohort(cohorts, 10, null, 'QA-UNKNOWN')).toBeNull()
   })
 
-  it('ignore un fleet_member hors bande et retombe sur le fallback level-based', () => {
-    expect(resolveShopCohort(cohorts, 17, null, 'QA-FRESH')?.name).toBe('QA-MID')
-    expect(resolveShopCohort(cohorts, 4, null, 'QA-MID')?.name).toBe('QA-FRESH')
-    expect(resolveShopCohort(cohorts, 15, null, 'QA-END')?.name).toBe('QA-MID')
+  it('un fleet_member hors bande ne bascule plus sur une autre cohorte', () => {
+    expect(resolveShopCohort(cohorts, 17, null, 'QA-FRESH')).toBeNull()
+    expect(resolveShopCohort(cohorts, 4, null, 'QA-MID')).toBeNull()
+    expect(resolveShopCohort(cohorts, 15, null, 'QA-END')).toBeNull()
     expect(resolveShopCohort(cohorts, 28, null, 'QA-END')).toBeNull()
   })
 
@@ -802,5 +807,107 @@ describe('qa-bot-helpers QA-COHORT-V2 (#1450)', () => {
   it('isPurchaseWithinBudget reste inchangé', () => {
     expect(isPurchaseWithinBudget(40, 40)).toBe(true)
     expect(isPurchaseWithinBudget(41, 40)).toBe(false)
+  })
+})
+
+describe('qa-bot-helpers fleet band guards (#1675)', () => {
+  const fleet = [
+    { name: 'QA-FRESH', minLevel: 1, maxLevel: 5 },
+    { name: 'QA-MID', minLevel: 15, maxLevel: 25 },
+    { name: 'QA-END', minLevel: 30, maxLevel: 99 },
+  ]
+
+  it('isFleetMemberInBand traite le sous-min et le sur-max comme hors bande', () => {
+    expect(isFleetMemberInBand(3, fleet[0])).toBe(true)
+    expect(isFleetMemberInBand(9, fleet[0])).toBe(false)
+    expect(isFleetMemberInBand(2, fleet[1])).toBe(false)
+    expect(isFleetMemberInBand(20, fleet[1])).toBe(true)
+    expect(isFleetMemberInBand(15, fleet[2])).toBe(false)
+    expect(isFleetMemberInBand(35, fleet[2])).toBe(true)
+    expect(isFleetMemberInBand(null, fleet[1])).toBeNull()
+  })
+
+  it('resolveFleetBandViolation ne signale que les niveaux hors bande', () => {
+    expect(resolveFleetBandViolation(fleet[1], 2)).toEqual({
+      member: 'QA-MID',
+      level: 2,
+      minLevel: 15,
+      maxLevel: 25,
+    })
+    expect(resolveFleetBandViolation(fleet[1], 26)).toEqual({
+      member: 'QA-MID',
+      level: 26,
+      minLevel: 15,
+      maxLevel: 25,
+    })
+    expect(resolveFleetBandViolation(fleet[1], 20)).toBeNull()
+    expect(resolveFleetBandViolation(fleet[1], null)).toBeNull()
+    expect(resolveFleetBandViolation(null, 2)).toBeNull()
+  })
+
+  it('resolveFleetRunBandViolation dérive la violation du niveau initial, pas de l\'état persisté', () => {
+    expect(resolveFleetRunBandViolation({
+      fleet_member: 'QA-END',
+      initial_level: 14,
+      fleet_band_violation: null,
+    }, fleet)).toEqual({ member: 'QA-END', level: 14, minLevel: 30, maxLevel: 99 })
+
+    expect(resolveFleetRunBandViolation({
+      fleet_member: 'QA-MID',
+      initial_level: 16,
+      fleet_band_violation: { member: 'QA-MID', level: 2, minLevel: 15, maxLevel: 25 },
+    }, fleet)).toBeNull()
+  })
+
+  it('resolveFleetRunBandViolation retombe sur la violation enregistrée sans niveau', () => {
+    expect(resolveFleetRunBandViolation({
+      fleet_member: 'QA-END',
+      initial_level: null,
+      fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
+    }, fleet)).toEqual({ member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 })
+
+    expect(resolveFleetRunBandViolation({ fleet_member: null }, fleet)).toBeNull()
+    expect(resolveFleetRunBandViolation({ fleet_member: 'QA-UNKNOWN' }, fleet)).toBeNull()
+  })
+
+  it('resolveRunCohortName neutralise la cohorte d\'un membre hors bande', () => {
+    expect(resolveRunCohortName({
+      fleet_member: 'QA-MID',
+      initial_level: 2,
+      cohort: { name: 'QA-FRESH', essence_budget: 30 },
+    }, fleet)).toBe('unsegmented')
+
+    expect(resolveRunCohortName({
+      fleet_member: 'QA-FRESH',
+      initial_level: 9,
+      cohort: { name: 'QA-FRESH', essence_budget: 30 },
+    }, fleet)).toBe('unsegmented')
+
+    expect(resolveRunCohortName({
+      fleet_member: 'QA-MID',
+      initial_level: 20,
+      cohort: { name: 'QA-MID', essence_budget: 58 },
+    }, fleet)).toBe('QA-MID')
+
+    expect(resolveRunCohortName({
+      initial_level: 3,
+      cohort: { name: 'QA-FRESH', essence_budget: 30 },
+    }, fleet)).toBe('QA-FRESH')
+
+    expect(resolveRunCohortName({}, fleet)).toBe('unsegmented')
+  })
+
+  it('resolveRunCohort expose le budget seulement pour une cohorte valide', () => {
+    expect(resolveRunCohort({
+      fleet_member: 'QA-MID',
+      initial_level: 2,
+      cohort: { name: 'QA-FRESH', essence_budget: 30 },
+    }, fleet)).toBeNull()
+
+    expect(resolveRunCohort({
+      fleet_member: 'QA-MID',
+      initial_level: 20,
+      cohort: { name: 'QA-MID', essence_budget: 58 },
+    }, fleet)).toEqual({ name: 'QA-MID', essence_budget: 58 })
   })
 })
