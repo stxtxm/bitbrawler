@@ -1179,17 +1179,21 @@ jobs:
           gh label get auto-generated 2>/dev/null && LABEL_FLAG="--label auto-generated" || LABEL_FLAG=""
 
           PR_NUMBER="${{ steps.check_pr.outputs.existing_pr }}"
+          PR_TITLE=$(cat /tmp/issue-title.txt 2>/dev/null || true)
+          if [ -z "$PR_TITLE" ] || [ "$PR_TITLE" = "Migration: add col" ]; then
+            PR_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' 2>/dev/null || echo "feat: auto-implement #$ISSUE_NUMBER")
+          fi
           if [ -n "$PR_NUMBER" ]; then
             echo "Updating existing PR #$PR_NUMBER — new changes pushed"
             gh pr edit "$PR_NUMBER" \
-              --title "$(cat /tmp/issue-title.txt)" \
+              --title "$PR_TITLE" \
               --body "Closes #$ISSUE_NUMBER" \
               $LABEL_FLAG
             gh pr merge --disable-auto "$PR_NUMBER" 2>/dev/null || true
             PR_URL="https://github.com/${{ github.repository }}/pull/$PR_NUMBER"
           else
             PR_URL=$(gh pr create \
-              --title "$(cat /tmp/issue-title.txt)" \
+              --title "$PR_TITLE" \
               --body "Closes #$ISSUE_NUMBER" \
               --base master \
               $LABEL_FLAG)
