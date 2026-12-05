@@ -8,6 +8,54 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.29.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — hook feed et câblage UI (Phase 2) (PR #1661)',
+    changes: [
+      '✅ feat: Pixel Companion — hook feed et câblage UI (Phase 2) — livré automatiquement apres le merge de la PR #1661.',
+    ],
+  },
+  {
+    version: '5.28.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — montage du panneau dans les SETTINGS (PR #1651)',
+    changes: [
+      '✅ feat: Pixel Companion — montage du panneau dans les SETTINGS — livré automatiquement apres le merge de la PR #1651.',
+    ],
+  },
+  {
+    version: '5.27.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul (PR #1660)',
+    changes: [
+      '✅ feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul — livré automatiquement apres le merge de la PR #1660.',
+    ],
+  },
+  {
+    version: '5.26.0',
+    date: '2026-12-05',
+    title: 'feat: Idle Cap Ping - Add push_subscriptions table schema (PR #1649)',
+    changes: [
+      '✅ feat: Idle Cap Ping - Add push_subscriptions table schema — livré automatiquement apres le merge de la PR #1649.',
+    ],
+  },
+  {
+    version: '5.25.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur (PR #1656)',
+    changes: [
+      '✅ feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur — livré automatiquement apres le merge de la PR #1656.',
+    ],
+  },
+  {
+    version: '5.24.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — progression XP, passifs et journal (utils purs) (PR #1658)',
+    changes: [
+      '✅ feat: Pixel Companion — progression XP, passifs et journal (utils purs) — livré automatiquement apres le merge de la PR #1658.',
+    ],
+  },
+  {
     version: '5.23.0',
     date: '2026-12-04',
     title: 'feat: Pixel Boutique — garde-fou rewarded ads (opt-in, cap 3/jour) (PR #1662)',

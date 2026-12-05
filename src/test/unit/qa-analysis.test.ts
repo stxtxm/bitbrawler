@@ -269,7 +269,7 @@ function resolveStreakCohort(r: RunRecord): StreakCohort {
 
 function computeStreakStats(runs: RunRecord[]): StreakStats | null {
   const STREAK_MIN = 0
-  const STREAK_MAX = 100
+  const STREAK_MAX = 365
   const isValidStreak = (v: number) => v >= STREAK_MIN && v <= STREAK_MAX
 
   const runsWithInitStreak = runs.filter(
@@ -1553,7 +1553,7 @@ describe('QA Streak Analysis', () => {
 })
 
 describe('QA Streak Outlier Filtering (#924)', () => {
-  it('excludes final_streak >100 hard cap (1509) from avg_final', () => {
+  it('excludes final_streak >365 hard cap (1509) from avg_final', () => {
     const runs: RunRecord[] = [
       { date: '2026-01-01', run: 'r1', character: 'C1', fights: [], errors: [], initial_streak: 0, final_streak: 0 },
       { date: '2026-01-02', run: 'r2', character: 'C2', fights: [], errors: [], initial_streak: 1, final_streak: 1 },
@@ -1563,6 +1563,17 @@ describe('QA Streak Outlier Filtering (#924)', () => {
     expect(result).not.toBeNull()
     expect(result!.avg_final_streak).toBeCloseTo(0.5, 5)
     expect(result!.runs_with_data).toBe(2)
+  })
+
+  it('excludes initial_streak >365 hard cap from avg_initial but keeps final_streak', () => {
+    const runs: RunRecord[] = [
+      { date: '2026-01-01', run: 'r1', character: 'C1', fights: [], errors: [], initial_streak: 1400, final_streak: 2 },
+      { date: '2026-01-02', run: 'r2', character: 'C2', fights: [], errors: [], initial_streak: 1, final_streak: 1 },
+    ]
+    const result = computeStreakAnalysis(runs)
+    expect(result).not.toBeNull()
+    expect(result!.avg_initial_streak).toBe(1)
+    expect(result!.avg_final_streak).toBeCloseTo(1.5, 5)
   })
 
   it('excludes final_streak <0 from avg_final', () => {

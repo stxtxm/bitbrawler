@@ -102,7 +102,10 @@ jamais été développée). Désormais :
    `major` si : `.github/workflows/`, `supabase/`, migrations/SQL, `api/`,
    `functions/`, `wrangler.toml`, `package(-lock).json`, `public/sw.js`, plus de
    15 fichiers ou 800 lignes (hors tests, `qa/*.json`, mémoires), ou label
-   `impact:major`/`needs-human`/`force-major`. Sinon `minor`.
+   `impact:major`/`needs-human`/`force-major`. `empty` si la PR ne modifie
+   **aucun fichier** (diff vide) : le reviewer commente, ajoute `needs-rework`,
+   retire `auto-generated` et ne merge pas (l'issue liée reste ouverte). Sinon
+   `minor`.
 3. **Revue IA** : rend un **verdict** (commentaire « ✅ Revue IA OK » ou
    `request-changes`), ne merge jamais.
 4. **Merge** (étape shell « Squash merge », testée en l'exécutant par
