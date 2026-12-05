@@ -194,6 +194,8 @@ export function convertFromSupabase(row: CharacterRow): Character {
     bossProgresses,
     abyssalBossProgress,
     ...('companion' in row ? { companion: (row.companion as Character['companion']) ?? undefined } : {}),
+    crewId: row.crew_id ?? undefined,
+    crewContrib: row.crew_contrib ?? undefined,
   } as any;
 }
 
@@ -276,6 +278,8 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     })(),
     ...(character.appearance !== undefined ? { appearance: character.appearance as any } : {}),
     ...(character.companion !== undefined ? { companion: character.companion } : {}),
+    ...(character.crewId != null ? { crew_id: character.crewId } : {}),
+    ...(character.crewContrib != null ? { crew_contrib: character.crewContrib } : {}),
   };
   if (fields) {
     const filtered = Object.fromEntries(

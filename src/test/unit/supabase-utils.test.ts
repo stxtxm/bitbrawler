@@ -575,6 +575,59 @@ describe('daily claim conversion', () => {
   })
 })
 
+describe('crew fields conversion', () => {
+  const baseRow = { id: 'x', name: 'Hero', gender: 'male', seed: 's' } as unknown as CharacterRow
+
+  it('maps crew_id and crew_contrib from row to character', () => {
+    const char = convertFromSupabase({ ...baseRow, crew_id: 'crew-42', crew_contrib: 12.5 })
+
+    expect(char.crewId).toBe('crew-42')
+    expect(char.crewContrib).toBe(12.5)
+  })
+
+  it('leaves crew fields undefined when the columns are absent', () => {
+    const char = convertFromSupabase(baseRow)
+
+    expect(char.crewId).toBeUndefined()
+    expect(char.crewContrib).toBeUndefined()
+  })
+
+  it('treats null crew columns as no crew', () => {
+    const char = convertFromSupabase({ ...baseRow, crew_id: null, crew_contrib: null })
+
+    expect(char.crewId).toBeUndefined()
+    expect(char.crewContrib).toBeUndefined()
+  })
+
+  it('round-trips crew fields through convertToSupabase', () => {
+    const char = convertFromSupabase({ ...baseRow, crew_id: 'crew-42', crew_contrib: 12.5 })
+    const payload = convertToSupabase(char)
+
+    expect(payload.crew_id).toBe('crew-42')
+    expect(payload.crew_contrib).toBe(12.5)
+  })
+
+  it('keeps a zero contribution', () => {
+    const payload = convertToSupabase({ crewContrib: 0 } as Character)
+
+    expect(payload.crew_contrib).toBe(0)
+  })
+
+  it('omits crew fields when undefined (never overwrites server data)', () => {
+    const payload = convertToSupabase({ name: 'Hero' } as Character)
+
+    expect(payload).not.toHaveProperty('crew_id')
+    expect(payload).not.toHaveProperty('crew_contrib')
+  })
+
+  it('never writes null crew fields', () => {
+    const payload = convertToSupabase({ crewId: null, crewContrib: null } as Character)
+
+    expect(payload).not.toHaveProperty('crew_id')
+    expect(payload).not.toHaveProperty('crew_contrib')
+  })
+})
+
 describe('ascension level conversion', () => {
   const baseRow = { id: 'x', name: 'Hero', gender: 'male', seed: 's' } as unknown as CharacterRow
 
