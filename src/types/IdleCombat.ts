@@ -26,3 +26,9 @@ export interface IdleEfficiencyData {
   speedEfficiency: number
   statEssenceMultiplier: number
 }
+
+export interface IdleBoostState {
+  mult: number
+  until: number
+  remainingMs: number
+}

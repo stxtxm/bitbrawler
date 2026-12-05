@@ -15,6 +15,7 @@ interface CharacterDisplayProps {
   lastXpGain: number | null;
   statOptions: ArenaStatOption[];
   idle: ArenaIdleViewModel;
+  essence?: number;
 }
 
 export const CharacterDisplay = memo(function CharacterDisplay({
@@ -26,6 +27,7 @@ export const CharacterDisplay = memo(function CharacterDisplay({
   lastXpGain,
   statOptions,
   idle,
+  essence = 0,
 }: CharacterDisplayProps) {
   const xpProgress = useMemo(() => getXpProgress(character), [character]);
   const xpText = useMemo(() => formatXpDisplay(character), [character]);
@@ -52,6 +54,7 @@ export const CharacterDisplay = memo(function CharacterDisplay({
         pveMode={pveMode}
         statOptions={statOptions}
         idle={idle}
+        essence={essence}
       />
     </div>
   );

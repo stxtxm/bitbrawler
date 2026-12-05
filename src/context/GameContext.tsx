@@ -57,6 +57,8 @@ import {
 import { completeRecoveryQuest, getConsecutiveLosses, getSecondWindEssence, recordRecovery, startRecoveryQuest } from '../utils/comebackUtils';
 import { claimDailyLoginEssence } from '../utils/dailyEssenceUtils';
 import { getDailyResetKey } from '../utils/dailyReset';
+import { purchaseBoost as purchaseIdleBoostUtil } from '../utils/idleBoostUtils';
+import type { IdleBoostId } from '../config/idleBoostConfig';
 import { markOfferPurchased, markRerollUsed } from '../utils/shopStorage';
 import {
   checkMedals,
@@ -110,6 +112,7 @@ interface GameContextType {
   upgradeItem: (itemId: string) => Promise<Character | null>;
   buyShopOffer: (index: number) => Promise<ShopPurchase | null>;
   rerollShopOffers: () => Promise<ShopOffer[] | null>;
+  purchaseIdleBoost: (boostId: IdleBoostId) => Promise<Character | null>;
   lastUnlockedMedal: MedalDef | null;
   clearMedalNotification: () => void;
   pityCount: number;
@@ -1835,6 +1838,27 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [activeCharacter, handleDbError, persistCharacter]);
 
+  const purchaseIdleBoost = useCallback(async (boostId: IdleBoostId): Promise<Character | null> => {
+    const current = charRef.current ?? activeCharacter;
+    if (!current) return null;
+    let baseChar = current;
+    if (isOnline) {
+      await syncIdleBeforeAction();
+      baseChar = charRef.current ?? current;
+    }
+    const updated = purchaseIdleBoostUtil(baseChar, boostId);
+    if (updated === baseChar) return null;
+    const normalized = normalizeCharacter(updated);
+    persistCharacter(normalized);
+    void syncCharacterToBackend(normalized);
+    trackEvent('purchase_idle_boost', {
+      boostId,
+      cost: (baseChar.essence ?? 0) - (normalized.essence ?? 0),
+      level: normalized.level,
+    });
+    return normalized;
+  }, [activeCharacter, isOnline, persistCharacter, syncCharacterToBackend, syncIdleBeforeAction]);
+
   const rerollShopOffersAction = useCallback(async (): Promise<ShopOffer[] | null> => {
     if (!activeCharacter?.id) return null;
 
@@ -1945,6 +1969,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     upgradeItem,
     buyShopOffer: buyShopOfferAction,
     rerollShopOffers: rerollShopOffersAction,
+    purchaseIdleBoost,
     lastUnlockedMedal,
     clearMedalNotification,
     pityCount: lootboxPityCount,

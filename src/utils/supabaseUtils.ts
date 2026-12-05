@@ -12,7 +12,7 @@ export const MATCHMAKING_SELECT_COLUMNS =
   'id,name,gender,seed,appearance,level,hp,max_hp,is_bot,strength,vitality,dexterity,luck,intelligence,focus,equipped_items,item_upgrades';
 
 export const SERVER_MERGE_SELECT_COLUMNS =
-  'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points,monster_kills,monster_encounters,last_daily_essence_claim';
+  'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points,monster_kills,monster_encounters,last_daily_essence_claim,idle_boost_until,idle_boost_mult';
 export const LEGACY_SERVER_MERGE_SELECT_COLUMNS =
   'experience,level,hp,max_hp,idle_streak,idle_max_streak,idle_total_kills,idle_total_xp,essence,stat_points';
 
@@ -145,6 +145,8 @@ export function convertFromSupabase(row: CharacterRow): Character {
     lastActive: toFiniteTimestamp(row.last_active),
     lastDailyEssenceClaim:
       'last_daily_essence_claim' in row ? (row.last_daily_essence_claim ?? null) : undefined,
+  idle_boost_until: (row as any).idle_boost_until ? new Date((row as any).idle_boost_until).getTime() : undefined,
+  idle_boost_mult: (row as any).idle_boost_mult ?? undefined,
     ascensionLevel: (row as Partial<CharacterRow>).ascension_level ?? 0,
     monsterKills: row.monster_kills ?? undefined,
     monsterEncounters: row.monster_encounters ?? undefined,
@@ -203,6 +205,12 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     last_active: character.lastActive ? new Date(character.lastActive).toISOString() : null,
     ...(character.lastDailyEssenceClaim !== undefined
       ? { last_daily_essence_claim: character.lastDailyEssenceClaim }
+      : {}),
+    ...(character.idle_boost_until !== undefined
+      ? { idle_boost_until: character.idle_boost_until ? new Date(character.idle_boost_until).toISOString() : null }
+      : {}),
+    ...(character.idle_boost_mult !== undefined
+      ? { idle_boost_mult: character.idle_boost_mult }
       : {}),
     ...(character.ascensionLevel !== undefined ? { ascension_level: character.ascensionLevel } : {}),
     idle_streak: character.idleStreak ?? 0,

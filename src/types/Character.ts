@@ -168,6 +168,10 @@ export interface Character {
   idleTotalKills?: number;
   idleTotalXp?: number;
 
+  // Idle XP boost (consumable essence sink)
+  idle_boost_until?: number;
+  idle_boost_mult?: number;
+
   // Forge system
   essence?: number; // Essence resource for forging/upgrading
   itemUpgrades?: Record<string, number>; // Upgrade levels per item (0-MAX_UPGRADE_LEVEL)

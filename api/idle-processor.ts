@@ -30,6 +30,8 @@ interface Character {
   lastIdleCheck?: number
   lastActive?: number
   lastDailyEssenceClaim?: string | null
+  idle_boost_until?: string | number | null
+  idle_boost_mult?: number | null
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -235,6 +237,25 @@ export function calculateOfflineIdleXp(won: boolean, level: number): number {
   return Math.floor(calculateIdleXp(won, level) * OFFLINE_XP_MODIFIER)
 }
 
+export function getBoostMult(character: Character, now: number = Date.now()): number {
+  const untilRaw = character.idle_boost_until
+  const multRaw = character.idle_boost_mult
+  const until = typeof untilRaw === 'number' ? untilRaw : (typeof untilRaw === 'string' ? Date.parse(untilRaw) : NaN)
+  const mult = typeof multRaw === 'number' ? multRaw : NaN
+  if (!Number.isFinite(until) || !Number.isFinite(mult)) return 1
+  if (until <= now || mult <= 1) return 1
+  return mult
+}
+
+export function applyIdleBoostMultiplierServer(
+  xp: number,
+  character: Character,
+  now: number = Date.now(),
+): number {
+  if (!Number.isFinite(xp) || xp <= 0) return 0
+  return Math.floor(xp * getBoostMult(character, now))
+}
+
 export function getServerDailyResetKey(
   timestamp: number,
   timeZone: string = DAILY_RESET_TIMEZONE,
@@ -305,6 +326,7 @@ const SELECT_COLUMNS = [
 ].join(',')
 
 const SELECT_COLUMNS_WITH_DAILY = `${SELECT_COLUMNS},last_daily_essence_claim`
+const SELECT_COLUMNS_WITH_BOOST = `${SELECT_COLUMNS_WITH_DAILY},idle_boost_until,idle_boost_mult`
 
 export function calculateIdleEssence(won: boolean, level: number, intelligence?: number, focus?: number): number {
   const baseRate = won ? ESSENCE_BASE_RATE : ESSENCE_BASE_RATE * ESSENCE_LOSS_RATIO
@@ -342,7 +364,10 @@ function simulateIdleGains(char: Character, idleMs: number): { updated: Characte
     const baseXp = calculateOfflineIdleXp(won, current.level)
     const xpBonus = eff.xpBonusMultiplier - 1
     const streakBonus = Math.min(streak * STREAK_BONUS_PER_STEP, STREAK_BONUS_CAP)
-    const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus))
+    const finalXp = applyIdleBoostMultiplierServer(
+      Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus)),
+      current,
+    )
 
     const essenceGain = calculateIdleEssence(won, current.level, current.intelligence, current.focus) * eff.xpBonusMultiplier
     essenceAccum += essenceGain
@@ -553,6 +578,8 @@ function buildCandidate(
       essence: row.essence ?? 0,
       lastIdleCheck: lastCheck,
       lastDailyEssenceClaim: dailyTrackingAvailable ? (row.last_daily_essence_claim ?? null) : undefined,
+      idle_boost_until: row.idle_boost_until ?? null,
+      idle_boost_mult: row.idle_boost_mult ?? 1,
     } as Character,
     lastCheck,
     dailyTrackingAvailable,
@@ -614,7 +641,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       .single()
 
     let dailyTrackingAvailable = true
-    let { data, error } = await queryCharacter(SELECT_COLUMNS_WITH_DAILY)
+    let { data, error } = await queryCharacter(SELECT_COLUMNS_WITH_BOOST)
+    if (error && /idle_boost_(until|mult)/.test(error.message ?? '')) {
+      ;({ data, error } = await queryCharacter(SELECT_COLUMNS_WITH_DAILY))
+    }
     if (error && isMissingDailyEssenceColumn(error)) {
       dailyTrackingAvailable = false
       ;({ data, error } = await queryCharacter(SELECT_COLUMNS))
@@ -676,7 +706,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     .limit(cronLimit)
 
   let dailyTrackingAvailable = true
-  let { data, error } = await queryIdle(SELECT_COLUMNS_WITH_DAILY)
+  let { data, error } = await queryIdle(SELECT_COLUMNS_WITH_BOOST)
+  if (error && /idle_boost_(until|mult)/.test(error.message ?? '')) {
+    ;({ data, error } = await queryIdle(SELECT_COLUMNS_WITH_DAILY))
+  }
   if (error && isMissingDailyEssenceColumn(error)) {
     dailyTrackingAvailable = false
     ;({ data, error } = await queryIdle(SELECT_COLUMNS))

@@ -57,6 +57,7 @@ const Arena = () => {
     essence,
     salvageItems,
     upgradeItem,
+    purchaseIdleBoost,
   } = useGame();
   const { ensureConnection, openModal, closeModal, connectionModal } = useConnectionGate();
   const { play, enabled, setEnabled } = useSound();
@@ -94,6 +95,10 @@ const Arena = () => {
     onSyncCharacter: syncCharacterToBackend,
     onLevelUp: levelUp.queueLevelUp,
   });
+
+  const handlePurchaseIdleBoost = useCallback(async (boostId: 'surge' | 'overdrive') => {
+    await purchaseIdleBoost(boostId);
+  }, [purchaseIdleBoost]);
 
   const handleDeleted = useCallback(() => {
     setTimeout(() => navigate('/'), 0);
@@ -175,6 +180,8 @@ const Arena = () => {
     unlockedBiomeIds: idle.unlockedBiomeIds,
     biomeRewardMultiplier: idle.biomeRewardMultiplier,
     onSelectBiome: idle.selectBiome,
+    activeBoost: idle.activeBoost,
+    onPurchaseBoost: handlePurchaseIdleBoost,
   }), [
     idle.activeBiomeId,
     idle.biomeRewardMultiplier,
@@ -195,6 +202,7 @@ const Arena = () => {
     idle.selectedBiomeId,
     idle.totalKills,
     idle.unlockedBiomeIds,
+    handlePurchaseIdleBoost,
     levelUp.recentLevelUp,
   ]);
 
@@ -264,6 +272,7 @@ const Arena = () => {
               lastXpGain={lastXpGain}
               statOptions={statOptions}
               idle={idleView}
+              essence={essence}
             />
             <ComebackPanel
               secondWindEssence={secondWindEssence}
