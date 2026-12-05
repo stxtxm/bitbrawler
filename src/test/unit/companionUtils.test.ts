@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getCompanionDef } from '../../data/companions';
 import {
-  applyCompanionIdleXp,
+  splitCompanionIdleXp,
   getCompanionJournalLine,
   getCompanionLevel,
   getCompanionPassiveAtLevel,
@@ -90,14 +90,14 @@ describe('companionUtils', () => {
   it('applique l XP idle sans muter l entrée', () => {
     const companion = getCompanionDef('wolf');
     const frozen = Object.freeze({ ...companion! });
-    const result = applyCompanionIdleXp(frozen, 100);
+    const result = splitCompanionIdleXp(frozen, 100);
     expect(result.totalXp).toBe(100);
     expect(result.companionXp).toBeGreaterThan(0);
     expect(result.playerXp).toBe(75);
     expect(result.companionXp).toBe(25);
     expect(result.playerXp + result.companionXp).toBe(100);
 
-    expect(applyCompanionIdleXp(null, 100)).toEqual({ playerXp: 100, companionXp: 0, totalXp: 100 });
-    expect(applyCompanionIdleXp(companion!, 0)).toEqual({ playerXp: 0, companionXp: 0, totalXp: 0 });
+    expect(splitCompanionIdleXp(null, 100)).toEqual({ playerXp: 100, companionXp: 0, totalXp: 100 });
+    expect(splitCompanionIdleXp(companion!, 0)).toEqual({ playerXp: 0, companionXp: 0, totalXp: 0 });
   });
 });

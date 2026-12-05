@@ -3,6 +3,7 @@ import { supabase, type CharacterRow } from '../config/supabase';
 import { Character, IncomingFightHistory, PendingFight } from '../types/Character';
 import { gainXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
+import { getCompanionXpMultiplier, mergeCompanionState } from '../utils/companionUtils';
 import { applyStatPoint, autoAllocateStatPoints, getHpForVitality, HP_PER_LEVEL, repairLuckOverflow, StatKey } from '../utils/statUtils';
 import { GAME_RULES } from '../config/gameRules';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -290,6 +291,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       statPoints: Math.max(local.statPoints ?? 0, freshRow?.stat_points ?? 0),
       monsterKills: mergeMonsterCounters(local.monsterKills, freshRow?.monster_kills),
       monsterEncounters: mergeMonsterCounters(local.monsterEncounters, freshRow?.monster_encounters),
+      companion: mergeCompanionState(local.companion, freshRow?.companion) ?? local.companion,
       lastLootRoll: takeServerLootbox ? serverLastLootRoll : localLastLootRoll,
       lootboxStreak: takeServerLootbox
         ? (typeof freshRow?.lootbox_streak === 'number' ? freshRow.lootbox_streak : (local.lootboxStreak ?? 0))
@@ -334,20 +336,17 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       .update(body)
       .eq('id', characterId)
     let body: Partial<CharacterRow> = { ...payload }
-    let result = await write(body)
-    if (isMissingMonsterCounterColumn(result.error)) {
-      body = omitMonsterCounters(body)
-      result = await write(body)
+    for (let i = 0; i < 4; i++) {
+      const result = await write(body)
+      if (!result.error) return result
+      let next = body
+      if (isMissingMonsterCounterColumn(result.error)) next = omitMonsterCounters(next)
+      if (isMissingDailyEssenceClaimColumn(result.error)) next = omitDailyEssenceClaim(next)
+      if (isMissingCompanionColumn(result.error)) next = omitCompanion(next)
+      if (next === body) return result
+      body = next
     }
-    if (isMissingDailyEssenceClaimColumn(result.error)) {
-      body = omitDailyEssenceClaim(body)
-      result = await write(body)
-    }
-    if (isMissingCompanionColumn(result.error)) {
-      body = omitCompanion(body)
-      result = await write(body)
-    }
-    return result
+    return write(body)
   }, [])
 
   const flushSyncToBackend = useCallback(async () => {
@@ -1206,6 +1205,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const updatedChar = normalizeCharacter({
           ...activeCharacter,
           ...data.updated,
+          companion: mergeCompanionState(activeCharacter.companion, data.updated.companion) ?? activeCharacter.companion ?? data.updated.companion,
           lastIdleCheck: toFiniteTimestamp(data.updated.lastIdleCheck)
             || toFiniteTimestamp(activeCharacter.lastIdleCheck)
             || Date.now(),
@@ -1374,7 +1374,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const opponent = hydratePendingOpponent(matchedPending.opponent!);
         const combatResult = simulateCombat(matchedChar, opponent);
         const won = combatResult.winner === 'attacker';
-        const xpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * getActiveWinXpMultiplier(matchedChar, won));
+        const activeXpMultiplier = getActiveWinXpMultiplier(matchedChar, won);
+        const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(matchedChar.companion);
+        const xpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
         await useFight(won, xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: matchedChar,
@@ -1387,7 +1389,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const opponent = hydratePendingOpponent(pending.opponent);
         const combatResult = simulateCombat(character, opponent);
         const won = combatResult.winner === 'attacker';
-        const xpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * getActiveWinXpMultiplier(character, won));
+        const activeXpMultiplier = getActiveWinXpMultiplier(character, won);
+        const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(character.companion);
+        const xpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
         await useFight(won, xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: character,
