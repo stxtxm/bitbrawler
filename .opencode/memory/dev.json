@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T22:26:38Z",
+  "last_session": "2026-12-05T22:34:18Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1372: les tests source-contract d'analyze-qa-stats.ts vérifient l'emplacement du garde isCharacterReplacedRun — déplacer une fonction vers qa-bot-helpers impose de mettre à jour le test pour lire le bon fichier, sinon la suite casse.",
-      "issue": "#1372",
-      "date": "2026-11-15"
-    },
     {
       "lesson": "#1374: QA runs carry 1 fight (5 daily fights over 8 runs/day), so a per-run >=3-fights gate never produced a sample. Fix: aggregate consecutive runs of the same character into sessions of >=3 fights and measure first-initial -> last-final level, which also captures idle level-ups between runs. Keep one unit (session) for the <1 / >5 thresholds to avoid the #1372 false positive.",
       "issue": "#1374",
@@ -188,6 +183,11 @@
     {
       "lesson": "Session Wrap (#1313) parent proposition was merged as an EMPTY commit (#1511) and only logged patch notes: sibling slices (#1489-#1499) implement the feature independently, so never assume the parent delivered code. For #1490, session recap is derived from today reset-day fight history + lastXpGain; levelsGained is reconstructed from the XP curve; essenceDelta prefers an essenceAtSessionStart baseline; next objective priority is gated (XP >= 50% and not max level, boss only when pity/damaged HP, lootbox only when already rolled, shop target = min missing essence via getShopPrice, rest fallback when essence is unknown).",
       "issue": "#1490",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Boss phase patterns (#1494): chaque attaque de boss repart à bossHp = bossMaxHp (resolveBossAttack reset), donc les phases 1→2→3 se produisent DANS un seul combat simulé par CombatView. Les patterns doivent vivre dans simulateCombat (option bossPatterns), pas dans useArenaCombat au moment du fight. bossPatterns.ts = table de phases pure + sélection pondérée + régénération one-shot.",
+      "issue": "#1494",
       "date": "2026-12-05"
     }
   ]
