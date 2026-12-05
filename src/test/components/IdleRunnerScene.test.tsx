@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { useState } from 'react'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { IdleRunnerScene } from '../../components/IdleRunnerScene'
+import type { ReturnRitualGains } from '../../utils/returnRitualUtils'
 import { SPRITE_ATTACK_IMPACT_MS } from '../../components/sprite/SpriteCanvas'
 import { ParticleSystem } from '../../utils/particleSystem'
 
@@ -224,13 +226,13 @@ describe('IdleRunnerScene', () => {
     render(
       <IdleRunnerScene
         {...defaultProps}
-        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 3600000 }}
+        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 1800000 }}
       />,
     )
 
     expect(screen.getByText(/WELCOME BACK/i)).toBeInTheDocument()
     expect(screen.getByText('+500')).toBeInTheDocument()
-    expect(screen.getByText(/1h 0m/)).toBeInTheDocument()
+    expect(screen.getByText(/30m 0s/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /claim rewards/i })).toBeInTheDocument()
   })
 
@@ -249,7 +251,7 @@ describe('IdleRunnerScene', () => {
     render(
       <IdleRunnerScene
         {...defaultProps}
-        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 3600000 }}
+        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 1800000 }}
       />,
     )
 
@@ -262,7 +264,7 @@ describe('IdleRunnerScene', () => {
     render(
       <IdleRunnerScene
         {...defaultProps}
-        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 3600000 }}
+        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 1800000 }}
       />,
     )
 
@@ -279,7 +281,7 @@ describe('IdleRunnerScene', () => {
     render(
       <IdleRunnerScene
         {...defaultProps}
-        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 3600000 }}
+        offlineGains={{ fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 1800000 }}
       />,
     )
 
@@ -291,6 +293,83 @@ describe('IdleRunnerScene', () => {
 
     expect(screen.getByText(/WELCOME BACK/i)).toBeInTheDocument()
     expect(defaultProps.onClearOfflineGains).not.toHaveBeenCalled()
+  })
+
+  const ritualGains = (timeAway: number): ReturnRitualGains => ({
+    fights: 12,
+    xp: 500,
+    levels: 2,
+    essence: 3.5,
+    timeAway,
+  })
+
+  it('garde le popup WELCOME BACK pour une absence de 30 minutes', () => {
+    render(
+      <IdleRunnerScene {...defaultProps} offlineGains={ritualGains(30 * 60_000)} />,
+    )
+
+    expect(screen.getByText(/WELCOME BACK/i)).toBeInTheDocument()
+    expect(screen.queryByText('Pendant ton absence')).not.toBeInTheDocument()
+  })
+
+  it('affiche la modale de rituel au seuil d une heure', () => {
+    render(
+      <IdleRunnerScene {...defaultProps} offlineGains={ritualGains(60 * 60_000)} />,
+    )
+
+    expect(screen.getByText('Pendant ton absence')).toBeInTheDocument()
+    expect(screen.queryByText(/WELCOME BACK/i)).not.toBeInTheDocument()
+  })
+
+  it('remplace le popup par la modale pour une absence de deux heures', () => {
+    const { container } = render(
+      <IdleRunnerScene {...defaultProps} offlineGains={ritualGains(2 * 3_600_000)} />,
+    )
+
+    expect(screen.getByText('Pendant ton absence')).toBeInTheDocument()
+    expect(screen.getByText('Tu étais absent 2 h')).toBeInTheDocument()
+    expect(screen.getByTestId('return-ritual-fights')).toHaveTextContent('12')
+    expect(screen.getByTestId('return-ritual-levels')).toHaveTextContent('+2')
+    expect(screen.queryByText(/WELCOME BACK/i)).not.toBeInTheDocument()
+    expect(container.querySelector('.idle-offline-notification')).toBeNull()
+  })
+
+  it('réclame le rituel une seule fois et ferme la modale quand les gains sont effacés', () => {
+    const onClear = vi.fn()
+    const destroy = vi.spyOn(ParticleSystem.prototype, 'destroy')
+
+    function ControlledScene() {
+      const [gains, setGains] = useState<ReturnRitualGains | null>(
+        ritualGains(2 * 3_600_000),
+      )
+      return (
+        <IdleRunnerScene
+          {...defaultProps}
+          offlineGains={gains}
+          onClearOfflineGains={() => {
+            onClear()
+            setGains(null)
+          }}
+        />
+      )
+    }
+
+    render(<ControlledScene />)
+    fireEvent.click(screen.getByRole('button', { name: /réclamer/i }))
+
+    expect(onClear).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Pendant ton absence')).not.toBeInTheDocument()
+    expect(destroy).toHaveBeenCalled()
+    destroy.mockRestore()
+  })
+
+  it('mentionne le plafond de huit heures pour une longue absence', () => {
+    render(
+      <IdleRunnerScene {...defaultProps} offlineGains={ritualGains(9 * 3_600_000)} />,
+    )
+
+    expect(screen.getByText('Tu étais absent 8 h')).toBeInTheDocument()
+    expect(screen.getByText('8h max prises en compte')).toBeInTheDocument()
   })
 
   it('exposes level-up FX via data-testid level-up-overlay', () => {    const ui = render(<IdleRunnerScene {...defaultProps} />)
