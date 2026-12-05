@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.27.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul (PR #1660)',
+    changes: [
+      '✅ feat: Pixel Companion — XP idle client, merge local/serveur et bonus XP post-calcul — livré automatiquement apres le merge de la PR #1660.',
+    ],
+  },
+  {
     version: '5.26.0',
     date: '2026-12-05',
     title: 'feat: Idle Cap Ping - Add push_subscriptions table schema (PR #1649)',
