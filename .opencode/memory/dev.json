@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-05T14:29:14Z",
+  "last_session": "2026-12-05T14:30:18Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1364 analyze-qa-stats: les suggestions doivent etre validees contre la regle documentee (AGENTS.md) et le code courant, pas des seuils ad hoc (idle essence 0.5/run vs 15/run documente). Un gain net negatif = depense, pas thesaurisation. Pas de STATS.MAX_VALUE (aucun plafond dans GAME_RULES). Test pre-existant rouge achievement-integration (mock lootboxUtils sans loadClaimedStreakMilestones depuis #1359) corrige dans la PR pour debloquer la CI.",
-      "issue": "#1364",
-      "date": "2026-11-10"
-    },
     {
       "lesson": "Issue #1366: la doc AGENTS.md d un seuil de code est testable via lecture du fichier et slice de la section (## Tech Lead Agent → ## QA Tester Agent). IDLE_ESSENCE_HIGH_PER_RUN=15 vit dans scripts/analyze-qa-stats.ts, ne pas figer BASE_RATE/LEVEL_SCALE dans la doc (ils driftent, le code les imprime dynamiquement).",
       "issue": "#1366",
@@ -188,6 +183,11 @@
     {
       "lesson": "Issue #1537 (campagne #1161): la feature était déjà sur master via la PR sœur #1647 et la PR #1645 avait été fermée comme doublon divergent. Avant de coder une issue de campagne, vérifier `git log master..HEAD` + l'historique des PR de l'issue : si le code existe déjà, ne pas réimplémenter en parallèle (API divergente) mais vérifier le périmètre et durcir l'existant dans le même périmètre (ex: conseil de précision DEX/FOCUS selon COMBAT_BALANCE.hitChance, tests des branches fallback).",
       "issue": "#1537",
+      "date": "2026-12-05"
+    },
+    {
+      "lesson": "Issue #1496 idle essence faucet: exact essence assertions in useIdleCombat tests must derive multipliers from the real utils (computeEfficiency depends on player level vs reference monster level) -- mocking computeEfficiency globally breaks pack timing tests because effectiveInterval drives the tick loop. Also mock getSurgeEssenceMultiplier (day-dependent) for deterministic values. Win path replaces calculateIdleEssence base with getIdleWinEssence but keeps stat/burst multipliers; loss path unchanged.",
+      "issue": "#1496",
       "date": "2026-12-05"
     }
   ]
