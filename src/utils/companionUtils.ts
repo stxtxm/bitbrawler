@@ -1,4 +1,4 @@
-import { COMPANION_BY_ID, COMPANION_MAX_LEVEL, COMPANION_MAX_XP_BONUS, COMPANION_XP_CURVE, type CompanionDef, type CompanionId, type CompanionPassiveEffect } from '../data/companions';
+import { COMPANION_BY_ID, COMPANION_MAX_LEVEL, type CompanionDef, type CompanionId, type CompanionPassive } from '../data/companions';
 import type { Character } from '../types/Character';
 import { mergeMonsterCounters } from './bestiaryUtils';
 
@@ -45,9 +45,12 @@ function getCompanionDefInternal(companion: CompanionDef | CompanionId | null | 
   return companion;
 }
 
+const COMPANION_XP_BASE = 70;
+const COMPANION_XP_GROWTH = 1.38;
+
 export function getCompanionXpForLevel(level: number): number {
   const clamped = clampCompanionLevel(level);
-  return COMPANION_XP_CURVE[clamped - 1] ?? 0;
+  return Math.floor(COMPANION_XP_BASE * Math.pow(clamped, COMPANION_XP_GROWTH));
 }
 
 export function getCompanionLevel(xp: number): number {
@@ -66,18 +69,18 @@ export function getCompanionLevel(xp: number): number {
 export function getCompanionXpMultiplier(companion: CompanionDef | null | undefined): number {
   if (!companion) return 1;
   if (companion.passive.type !== 'xpPercent') return 1;
-  const bonus = Math.max(0, Math.min(COMPANION_MAX_XP_BONUS, companion.passive.value));
+  const bonus = Math.max(0, Math.min(15, companion.passive.value)) / 100;
   return 1 + bonus;
 }
 
 export function getCompanionPassiveAtLevel(
   companion: CompanionDef | CompanionId | null | undefined,
   level = 1,
-): CompanionPassiveEffect | null {
+): CompanionPassive | null {
   const def = getCompanionDefInternal(companion);
   if (!def) return null;
   const clampedLevel = clampCompanionLevel(level);
-  let activePassive: CompanionPassiveEffect | null = null;
+  let activePassive: CompanionPassive | null = null;
   for (const tier of def.tiers) {
     if (tier.level <= clampedLevel && tier.passive) {
       activePassive = tier.passive;

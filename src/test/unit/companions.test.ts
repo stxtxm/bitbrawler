@@ -1,67 +1,89 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS_ASSETS } from '../../data/bossAssets';
-import { MONSTER_ASSETS, MONSTER_PALETTES } from '../../data/monsterAssets';
-import { IDLE_CONFIG } from '../../config/idleConfig';
 import {
+  COMPANION_BY_ID,
   COMPANION_DEFS,
+  COMPANION_IDS,
   COMPANION_MAX_LEVEL,
-  COMPANION_MAX_XP_BONUS,
-  COMPANION_XP_CURVE,
   getCompanionDef,
+  getCompanionXpForLevel,
 } from '../../data/companions';
+import { MONSTER_ASSETS, MONSTER_PALETTES } from '../../data/monsterAssets';
 
 describe('companions data', () => {
-  it('has unique ids and existing palettes', () => {
-    const ids = COMPANION_DEFS.map((companion) => companion.id);
-    expect(new Set(ids).size).toBe(ids.length);
-
-    for (const companion of COMPANION_DEFS) {
-      const monsterPalette = MONSTER_PALETTES[companion.id as keyof typeof MONSTER_PALETTES];
-      const bossPalette = BOSS_ASSETS.find((boss) => boss.id === companion.id)?.palette;
-      expect(monsterPalette || bossPalette).toBeDefined();
-      expect(companion.palette).toEqual(monsterPalette || bossPalette);
-    }
-  });
-
-  it('declares 6 companions and exposes lookup', () => {
+  it('exports 6 companion definitions', () => {
     expect(COMPANION_DEFS).toHaveLength(6);
-    for (const companion of COMPANION_DEFS) {
-      expect(getCompanionDef(companion.id)).toBe(companion);
+    expect(COMPANION_IDS).toHaveLength(6);
+    expect(Object.keys(COMPANION_BY_ID)).toHaveLength(6);
+  });
+
+  it('has unique ids', () => {
+    expect(new Set(COMPANION_IDS).size).toBe(COMPANION_IDS.length);
+    expect(new Set(COMPANION_DEFS.map((def) => def.id)).size).toBe(COMPANION_DEFS.length);
+  });
+
+  it('derives ids from existing monsters or bosses', () => {
+    const monsterIds = new Set<string>(MONSTER_ASSETS.map((monster) => monster.id));
+    const bossIds = new Set<string>(BOSS_ASSETS.map((boss) => boss.id));
+    for (const def of COMPANION_DEFS) {
+      expect(monsterIds.has(def.id) || bossIds.has(def.id)).toBe(true);
     }
   });
 
-  it('uses increasing tiers up to level 50 with a single passive type', () => {
-    for (const companion of COMPANION_DEFS) {
-      expect(companion.maxLevel).toBe(COMPANION_MAX_LEVEL);
-      expect(companion.tiers[0]?.level).toBe(1);
-      expect(companion.tiers[companion.tiers.length - 1]?.level).toBe(50);
-      for (let index = 1; index < companion.tiers.length; index += 1) {
-        expect(companion.tiers[index].level).toBeGreaterThan(companion.tiers[index - 1].level);
-      }
-      const passiveTiers = companion.tiers.filter((tier) => tier.passive);
-      expect(passiveTiers.length).toBeGreaterThan(0);
-      for (const tier of passiveTiers) {
-        expect(tier.passive?.type).toBe(companion.passive.type);
-      }
+  it('exposes lookup helpers consistent with definitions', () => {
+    expect(COMPANION_IDS).toEqual(COMPANION_DEFS.map((def) => def.id));
+    for (const def of COMPANION_DEFS) {
+      expect(COMPANION_BY_ID[def.id]).toEqual(def);
+      expect(getCompanionDef(def.id)).toEqual(def);
+    }
+    expect(getCompanionDef('unknown_companion')).toBeUndefined();
+  });
+
+  it('references an existing palette for each companion', () => {
+    for (const def of COMPANION_DEFS) {
+      const monsterPalette = MONSTER_PALETTES[def.id as keyof typeof MONSTER_PALETTES];
+      const bossPalette = BOSS_ASSETS.find((boss) => boss.id === def.id)?.palette;
+      const palette = monsterPalette ?? bossPalette;
+      expect(palette).toBeDefined();
+      expect(def.palette).toBe(palette);
+      expect(Object.keys(def.palette).length).toBeGreaterThan(0);
     }
   });
 
-  it('keeps xpPercent bonuses within the 5-15% band', () => {
-    for (const companion of COMPANION_DEFS) {
-      if (companion.passive.type === 'xpPercent') {
-        expect(companion.passive.value).toBeGreaterThanOrEqual(0.05);
-        expect(companion.passive.value).toBeLessThanOrEqual(COMPANION_MAX_XP_BONUS);
-      }
+  it('defines level tiers from 1 to 50 with increasing xp thresholds', () => {
+    expect(COMPANION_MAX_LEVEL).toBe(50);
+    for (let level = 1; level < COMPANION_MAX_LEVEL; level += 1) {
+      const current = getCompanionXpForLevel(level);
+      const next = getCompanionXpForLevel(level + 1);
+      expect(current).toBeGreaterThan(0);
+      expect(Number.isFinite(current)).toBe(true);
+      expect(next).toBeGreaterThan(current);
+    }
+    expect(getCompanionXpForLevel(COMPANION_MAX_LEVEL)).toBe(Infinity);
+  });
+
+  it('has exactly one passive effect per companion with bonus in [5, 15]%', () => {
+    const allowedTypes = new Set(['xpPercent', 'dodgeFirstHit', 'postCombatHeal']);
+    for (const def of COMPANION_DEFS) {
+      expect(allowedTypes.has(def.passive.type)).toBe(true);
+      expect(def.passive.value).toBeGreaterThanOrEqual(5);
+      expect(def.passive.value).toBeLessThanOrEqual(15);
     }
   });
 
-  it('defines an XP curve coherent with idle XP sharing and bounded to 50', () => {
-    expect(COMPANION_XP_CURVE).toHaveLength(COMPANION_MAX_LEVEL);
-    expect(COMPANION_XP_CURVE[0]).toBe(0);
-    for (let index = 1; index < COMPANION_XP_CURVE.length; index += 1) {
-      expect(COMPANION_XP_CURVE[index]).toBeGreaterThan(COMPANION_XP_CURVE[index - 1]);
+  it('declares passive unlock tiers within 1-50', () => {
+    for (const def of COMPANION_DEFS) {
+      expect(def.unlockLevel).toBeGreaterThanOrEqual(1);
+      expect(def.unlockLevel).toBeLessThanOrEqual(COMPANION_MAX_LEVEL);
+      for (const tier of def.tiers) {
+        expect(tier.level).toBeGreaterThanOrEqual(1);
+        expect(tier.level).toBeLessThanOrEqual(COMPANION_MAX_LEVEL);
+        expect(Number.isInteger(tier.level)).toBe(true);
+      }
+      const levels = def.tiers.map((tier) => tier.level);
+      expect(levels).toEqual([...levels].sort((a, b) => a - b));
+      expect(new Set(levels).size).toBe(levels.length);
+      expect(levels[levels.length - 1]).toBe(COMPANION_MAX_LEVEL);
     }
-    expect(IDLE_CONFIG.XP_MODIFIER).toBeGreaterThan(0);
-    expect(MONSTER_ASSETS.length).toBeGreaterThan(0);
   });
 });

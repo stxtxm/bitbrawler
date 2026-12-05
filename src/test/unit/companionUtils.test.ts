@@ -14,8 +14,8 @@ describe('companionUtils', () => {
   it('borne les niveaux entre 1 et 50', () => {
     expect(getCompanionLevel(-10)).toBe(1);
     expect(getCompanionLevel(0)).toBe(1);
-    expect(getCompanionXpForLevel(1)).toBe(0);
-    expect(getCompanionXpForLevel(0)).toBe(0);
+    expect(getCompanionXpForLevel(1)).toBeGreaterThan(0);
+    expect(getCompanionXpForLevel(0)).toBe(getCompanionXpForLevel(1));
     expect(getCompanionXpForLevel(51)).toBe(getCompanionXpForLevel(50));
 
     const maxXp = getCompanionXpForLevel(50);
@@ -27,13 +27,10 @@ describe('companionUtils', () => {
     let previous = -1;
     for (let level = 1; level <= 50; level += 1) {
       const xp = getCompanionXpForLevel(level);
-      expect(xp).toBeGreaterThanOrEqual(0);
       expect(xp).toBeGreaterThan(previous);
       previous = xp;
       expect(getCompanionLevel(xp)).toBe(level);
-      if (xp > 0) {
-        expect(getCompanionLevel(xp - 1)).toBe(level - 1);
-      }
+      expect(getCompanionLevel(xp - 1)).toBe(Math.max(1, level - 1));
     }
   });
 
@@ -48,7 +45,7 @@ describe('companionUtils', () => {
 
     const overcapped = {
       ...voidTitan!,
-      passive: { type: 'xpPercent' as const, value: 0.5 },
+      passive: { type: 'xpPercent' as const, value: 50 },
     };
     expect(getCompanionXpMultiplier(overcapped)).toBe(1.15);
   });
@@ -57,10 +54,10 @@ describe('companionUtils', () => {
     const goblin = getCompanionDef('goblin');
     expect(goblin).toBeDefined();
 
-    expect(getCompanionPassiveAtLevel(goblin!, 1)).toBeNull();
-    expect(getCompanionPassiveAtLevel(goblin!, 10)).toEqual({ type: 'xpPercent', value: 0.05 });
-    expect(getCompanionPassiveAtLevel(goblin!, 25)).toEqual({ type: 'xpPercent', value: 0.05 });
-    expect(getCompanionPassiveAtLevel(goblin!, 50)).toEqual({ type: 'xpPercent', value: 0.05 });
+    expect(getCompanionPassiveAtLevel(goblin!, 1)).toEqual({ type: 'xpPercent', value: 5 });
+    expect(getCompanionPassiveAtLevel(goblin!, 10)).toEqual({ type: 'xpPercent', value: 5 });
+    expect(getCompanionPassiveAtLevel(goblin!, 25)).toEqual({ type: 'xpPercent', value: 5 });
+    expect(getCompanionPassiveAtLevel(goblin!, 50)).toEqual({ type: 'xpPercent', value: 5 });
 
     const wolf = getCompanionDef('wolf');
     expect(getCompanionPassiveAtLevel(wolf!, 10)?.type).toBe('dodgeFirstHit');

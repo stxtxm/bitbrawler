@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ActionPanel } from '../components/arena/ActionPanel';
 import { ArenaHeader } from '../components/arena/ArenaHeader';
@@ -57,7 +57,9 @@ const Arena = () => {
     essence,
     salvageItems,
     upgradeItem,
+    purchaseIdleBoost,
   } = useGame();
+  const [idleBoostPurchasing, setIdleBoostPurchasing] = useState(false);
   const { ensureConnection, openModal, closeModal, connectionModal } = useConnectionGate();
   const { play, enabled, setEnabled } = useSound();
   const navigate = useNavigate();
@@ -208,6 +210,33 @@ const Arena = () => {
   }, [enabled, setEnabled]);
 
   const surgeBiome = useMemo(() => getSurgeBiome(new Date()), []);
+  const idleBoostActive = useMemo(() => {
+    if (!activeCharacter?.idleBoostUntil || !activeCharacter?.idleBoostMult || activeCharacter.idleBoostMult <= 1) return null;
+    const until = new Date(activeCharacter.idleBoostUntil).getTime();
+    if (!Number.isFinite(until) || until <= Date.now()) return null;
+    return {
+      id: (activeCharacter.idleBoostId ?? 'surge') as 'surge' | 'overdrive',
+      xpMult: activeCharacter.idleBoostMult,
+      until,
+    };
+  }, [activeCharacter?.idleBoostUntil, activeCharacter?.idleBoostMult, activeCharacter?.idleBoostId]);
+
+  const handlePurchaseIdleBoost = useCallback(async (boostId: 'surge' | 'overdrive') => {
+    if (idleBoostPurchasing) return;
+    setIdleBoostPurchasing(true);
+    try {
+      const result = await purchaseIdleBoost(boostId);
+      if (!result) {
+        openModal('Not enough essence or boost already active.');
+      } else {
+        play('purchase');
+      }
+    } catch (error: unknown) {
+      openModal(error instanceof Error ? error.message : connectionMessage);
+    } finally {
+      setIdleBoostPurchasing(false);
+    }
+  }, [idleBoostPurchasing, purchaseIdleBoost, openModal, play]);
   const comebackCharacterId = activeCharacter?.id ?? activeCharacter?.seed ?? '';
   const consecutiveLosses = useMemo(
     () => getConsecutiveLosses(activeCharacter?.fightHistory),
@@ -278,6 +307,10 @@ const Arena = () => {
               onOpenInventory={inventory.openInventoryFiltered}
               pvpHistory={settings.combinedHistory}
               onViewHallOfFame={() => navigate('/rankings')}
+              essence={essence}
+              idleBoostActive={idleBoostActive}
+              idleBoostPurchasing={idleBoostPurchasing}
+              onPurchaseIdleBoost={handlePurchaseIdleBoost}
             />
           </>
         )}

@@ -10,6 +10,7 @@ import { simulateCombat, calculateCombatStats } from '../utils/combatUtils'
 import { gainXp, getXpProgress } from '../utils/xpUtils'
 import { GAME_RULES } from '../config/gameRules'
 import { calculateIdleXp, calculateOfflineIdleXp, calculateIdleEssence } from '../utils/idleXpUtils'
+import { applyIdleBoost } from '../utils/idleBoostUtils'
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils'
 import { COMBAT_BALANCE } from '../config/combatBalance'
 import {
@@ -213,7 +214,8 @@ export function useIdleCombat({
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
         )
-        const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
+        const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
+        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
         const essenceGain = calculateIdleEssence(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
         totalEssenceGain += essenceGain
@@ -577,7 +579,8 @@ export function useIdleCombat({
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
         )
-        const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
+        const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
+        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
         setLastCombatResult(won ? 'win' : 'lose')
         setLastCombatXp(finalXp)
@@ -794,7 +797,8 @@ export function useIdleCombat({
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
         )
-        const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
+        const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
+        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
         const essenceGain = calculateIdleEssence(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
         totalEssenceGain += essenceGain
