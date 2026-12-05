@@ -144,6 +144,9 @@ export const GAME_RULES = {
         DAILY_LOGIN_ESSENCE: 5,
         WELCOME_ESSENCE: 20,
     },
+    FIRST_SESSION_GUARANTEE: {
+        ENABLED: true,
+    },
     ESSENCE_FAUCET: {
         ACTIVE: {
             BASE: 1,
