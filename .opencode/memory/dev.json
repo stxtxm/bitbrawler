@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-03T21:43:30Z",
+  "last_session": "2026-12-05T04:49:02Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1342: xp_by_fight_type.boss doit utiliser bossXpCaptureFights (fight_type===\"boss\") et non bossFights (isBossFight) — les records pve VOID TITAN legacy portent ~574 XP de défaite et faussaient loss_avg. Même périmètre que #1340 pour pve_analysis; boss_fights/win_rate restent sur isBossFight.",
-      "issue": "#1342",
-      "date": "2026-10-29"
-    },
     {
       "lesson": "QA bot #1344: equip action requires selecting the inventory item first (button[aria-label=\"View <name>\"]) before the EQUIP button appears; forge salvage excludes equipped item names passed from final_equipment + lootbox_equipment.",
       "issue": "#1344",
@@ -189,6 +184,11 @@
       "lesson": "Issue #1536: (1) cible TS du projet sans ES2022 → Array.prototype.at() interdit même dans les tests (TS2550 au build) : utiliser calls[calls.length - 1]. (2) useCompanion: normaliser un pity NaN avant de passer le companion à feedCompanion, sinon le NaN se propage dans la progression et l'UI ; miroir de garde aussi dans CompanionPanel. (3) test de hook: mock GameContext via vi.hoisted + renderHook/act, les handlers useCallback restent stables au rerender.",
       "issue": "#1536",
       "date": "2026-12-03"
+    },
+    {
+      "lesson": "Issue #1679 : un agent ne peut PAS modifier .github/workflows/*.yml (reviewer.yml/opencode.yml). Les tests d'intégrité qui assertent sur le contenu de ces fichiers sont donc insatisfiables : les retirer ou les limiter aux fichiers in-scope (scripts/pr-impact.mjs, docs) au lieu de toucher aux workflows. Le verdict `empty` est testé dans pr-impact.test.ts, pas dans workflow-integrity.test.ts.",
+      "issue": "#1679",
+      "date": "2026-12-05"
     }
   ]
 }
