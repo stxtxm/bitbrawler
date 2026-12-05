@@ -107,6 +107,58 @@ describe('getDefeatDebrief', () => {
       matchType: 'balanced',
     });
     expect(debrief).toContain('% de tes attaques ont raté');
+    expect(debrief).toContain('DEX');
+    expect(debrief).toContain('FOCUS');
+  });
+
+  it('returns miss debrief from details when events are absent', () => {
+    const debrief = getDefeatDebrief({
+      combatResult: makeResult({
+        winner: 'defender',
+        details: ['Round 1: Hero missed!', 'Round 2: Hero hit 10 DMG', 'Round 3: Hero missed!'],
+      }),
+      player: makeCharacter(),
+      opponent: makeCharacter({ name: 'Enemy' }),
+      matchType: 'pve',
+    });
+    expect(debrief).toContain('% de tes attaques ont raté');
+  });
+
+  it('falls back to details when events is an empty array', () => {
+    const debrief = getDefeatDebrief({
+      combatResult: makeResult({
+        winner: 'defender',
+        events: [],
+        details: ['Round 1: Hero missed!', 'Round 2: Hero missed!', 'Round 3: Hero hit 4 DMG'],
+      }),
+      player: makeCharacter(),
+      opponent: makeCharacter({ name: 'Enemy' }),
+      matchType: 'balanced',
+    });
+    expect(debrief).toContain('% de tes attaques ont raté');
+  });
+
+  it('still reports boss pool when the boss survives below half pool', () => {
+    const debrief = getDefeatDebrief({
+      combatResult: makeResult({
+        winner: 'defender',
+        timeline: [{ attackerHp: 100, defenderHp: 1000 }, { attackerHp: 0, defenderHp: 300 }],
+      }),
+      player: makeCharacter(),
+      opponent: makeCharacter({ name: 'Boss', maxHp: 1000, hp: 1000 }),
+      matchType: 'boss',
+    });
+    expect(debrief).toContain('30% de son pool');
+  });
+
+  it('returns generic fallback without timeline or events', () => {
+    const debrief = getDefeatDebrief({
+      combatResult: makeResult({ winner: 'defender' }),
+      player: makeCharacter(),
+      opponent: makeCharacter({ name: 'Enemy' }),
+      matchType: 'pve',
+    });
+    expect(debrief).toBe('Reviens avec 1 niveau de plus et réessaie.');
   });
 
   it('returns generic fallback when no specific rule matches', () => {
