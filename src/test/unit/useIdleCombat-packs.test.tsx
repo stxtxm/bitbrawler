@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useIdleCombat } from '../../hooks/useIdleCombat';
 import { Character } from '../../types/Character';
+import { getIdleWinEssence } from '../../config/gameRules';
+import { calculateIdleEssence } from '../../utils/idleXpUtils';
+import { applyEquipmentToCharacter } from '../../utils/equipmentUtils';
+import { calculateCombatStats } from '../../utils/combatUtils';
+import { getReferenceMonster } from '../../utils/monsterUtils';
+import { computeEfficiency } from '../../utils/idleEfficiencyUtils';
 
 const { generateMock, simMock } = vi.hoisted(() => ({
   generateMock: vi.fn(),
@@ -39,6 +45,15 @@ vi.mock('../../data/liveOps', async (importOriginal) => {
     isBurstActive: () => false,
   };
 });
+
+vi.mock('../../utils/biomeSurge', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/biomeSurge')>();
+  return {
+    ...actual,
+    getSurgeEssenceMultiplier: () => 1,
+  };
+});
+
 
 const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
   id: 'hero-id',
@@ -84,9 +99,10 @@ describe('useIdleCombat packs', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  function setup(script: Array<'win' | 'lose'>, monsterIds: string[]) {
+  function setup(script: Array<'win' | 'lose'>, monsterIds: string[], characterOverrides: Partial<Character> = {}) {
     let genCall = 0;
     let simCall = 0;
     const ids = [...monsterIds];
@@ -108,7 +124,7 @@ describe('useIdleCombat packs', () => {
     const onLevelUp = vi.fn();
     const { result } = renderHook(() =>
       useIdleCombat({
-        character: makeCharacter(),
+        character: makeCharacter(characterOverrides),
         isPaused: false,
         onCharacterUpdate,
         onSyncCharacter,
@@ -117,6 +133,15 @@ describe('useIdleCombat packs', () => {
     );
     return { result, onCharacterUpdate };
   }
+
+  const neutralStats: Partial<Character> = {
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+  };
 
   function advanceUntilQuiescent(result: { current: { combatLog: unknown[]; currentMonster: unknown; packInfo: unknown } }, targetLog: number, maxSteps = 1500) {
     for (let i = 0; i < maxSteps; i++) {
@@ -293,5 +318,90 @@ describe('useIdleCombat packs', () => {
     const prev24 = snaps[idx24 - 1].essence ?? 0;
     expect(kill24.level).toBe(kill23.level);
     expect((kill24.essence ?? 0) - prev24).toBeCloseTo(((kill23.essence ?? 0) - prev23) * 2, 6);
+  });
+
+  describe('essence faucet', () => {
+    function expectedEssence(level: number) {
+      const effectiveChar = applyEquipmentToCharacter(makeCharacter({ level, ...neutralStats }));
+      const playerStats = calculateCombatStats(effectiveChar);
+      const monsterStats = calculateCombatStats(getReferenceMonster(effectiveChar.level));
+      const eff = computeEfficiency(playerStats, monsterStats, effectiveChar.dexterity ?? 10);
+      const perWin = getIdleWinEssence(true, level) * eff.xpBonusMultiplier;
+      const perMinute = Math.round(perWin * (60000 / eff.effectiveInterval) * 100) / 100;
+      return { perWin, perMinute, xpBonus: eff.xpBonusMultiplier };
+    }
+
+    it.each([
+      [1, 0.52],
+      [20, 0.9],
+      [50, 1.5],
+      [60, 1.5],
+    ])('credits the idle win faucet at level %i (%f before multipliers)', (level, base) => {
+      expect(getIdleWinEssence(true, level)).toBe(base);
+      const { result, onCharacterUpdate } = setup(['win'], ['goblin'], { level, ...neutralStats });
+      advanceUntilQuiescent(result, 1);
+      const update = onCharacterUpdate.mock.calls[0][0] as Character;
+      expect(update.essence).toBeCloseTo(expectedEssence(level).perWin, 6);
+      expect(update.essence).toBeGreaterThanOrEqual(base);
+    });
+
+    it('keeps the legacy loss essence instead of the win faucet on defeat', () => {
+      const { result, onCharacterUpdate } = setup(['lose'], ['goblin'], { level: 20, ...neutralStats });
+      advanceUntilQuiescent(result, 1);
+      const update = onCharacterUpdate.mock.calls[0][0] as Character;
+      expect(update.essence).toBeCloseTo(
+        calculateIdleEssence(false, 20, 10, 10) * expectedEssence(20).xpBonus,
+        6,
+      );
+      expect(update.essence).toBeLessThan(getIdleWinEssence(true, 20));
+    });
+
+    it('reflects the win faucet in the displayed essence per minute', () => {
+      const { result } = setup(['win'], ['goblin'], { level: 20, ...neutralStats });
+      expect(result.current.efficiencyData?.essencePerMinute).toBeCloseTo(
+        expectedEssence(20).perMinute,
+        2,
+      );
+    });
+
+    it('never regresses a fresher essence when the local catch-up credits offline gains', async () => {
+      let rejectFetch: (err: Error) => void = () => {};
+      vi.stubGlobal('fetch', vi.fn(() => new Promise((_resolve, reject) => {
+        rejectFetch = reject;
+      })));
+      generateMock.mockImplementation(() => weakMonster('goblin', 'goblin'));
+      simMock.mockImplementation(() => ({
+        winner: 'attacker',
+        timeline: [{ attackerHp: 95, defenderHp: 0 }],
+      }));
+
+      const away = Date.now() - 60 * 60_000;
+      const stale = makeCharacter({ level: 25, essence: 0, lastActive: away, lastIdleCheck: away });
+      const fresher: Character = { ...stale, essence: 100 };
+      const onCharacterUpdate = vi.fn();
+      const { rerender } = renderHook(
+        ({ character }: { character: Character }) =>
+          useIdleCombat({
+            character,
+            isPaused: true,
+            onCharacterUpdate,
+            onSyncCharacter: vi.fn(),
+            onLevelUp: vi.fn(),
+          }),
+        { initialProps: { character: stale } },
+      );
+
+      rerender({ character: fresher });
+      await act(async () => {
+        rejectFetch(new Error('offline'));
+      });
+      await act(async () => {});
+
+      const updates = onCharacterUpdate.mock.calls.map(([c]) => c as Character);
+      expect(updates.length).toBeGreaterThan(0);
+      const last = updates[updates.length - 1];
+      expect(last.essence).toBeGreaterThanOrEqual(100);
+      expect(last.essence).toBeGreaterThanOrEqual(0);
+    });
   });
 });

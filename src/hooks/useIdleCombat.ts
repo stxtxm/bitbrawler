@@ -8,7 +8,7 @@ import { isBurstActive } from '../data/liveOps'
 import { generateMonsterForPlayer, getReferenceMonster, generateMonster, getMonsterElement } from '../utils/monsterUtils'
 import { simulateCombat, calculateCombatStats } from '../utils/combatUtils'
 import { gainXp, getXpProgress } from '../utils/xpUtils'
-import { GAME_RULES } from '../config/gameRules'
+import { GAME_RULES, getIdleWinEssence } from '../config/gameRules'
 import { calculateIdleXp, calculateOfflineIdleXp, calculateIdleEssence } from '../utils/idleXpUtils'
 import { applyIdleBoost } from '../utils/idleBoostUtils'
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils'
@@ -70,6 +70,17 @@ function rollPackSize(level: number, visits: number): number {
   if (visits % period !== 0) return 1
   const size = level >= 20 && visits % 2 === 0 ? 3 : 2
   return Math.min(size, IDLE_CONFIG.PACK.MAX_SIZE)
+}
+
+function idleEssenceForFight(
+  won: boolean,
+  level: number,
+  intelligence: number,
+  focus: number,
+): number {
+  if (!won) return calculateIdleEssence(false, level, intelligence, focus)
+  const burstMult = isBurstActive() ? IDLE_CONFIG.BURST.ESSENCE_MULT : 1
+  return getIdleWinEssence(true, level) * calculateStatEssenceMultiplier(intelligence, focus) * burstMult
 }
 
 export function useIdleCombat({
@@ -218,7 +229,7 @@ export function useIdleCombat({
         const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
         const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
-        const essenceGain = calculateIdleEssence(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
+        const essenceGain = idleEssenceForFight(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
         totalEssenceGain += essenceGain
         if (won && monster.def.id) incrementBountyProgress(monster.def.id)
 
@@ -244,9 +255,10 @@ export function useIdleCombat({
 
     const now = Date.now()
     const levelsGained = (char.level ?? 1) - (currentChar.level ?? 1)
+    const freshest = charRef.current ?? currentChar
     const updatedChar: Character = {
       ...char,
-      essence: (currentChar.essence ?? 0) + totalEssenceGain,
+      essence: Math.max(freshest.essence ?? 0, currentChar.essence ?? 0) + totalEssenceGain,
       idleStreak: streak,
       idleMaxStreak: Math.max(streak, char.idleMaxStreak ?? 0),
       idleTotalKills: kills,
@@ -422,7 +434,7 @@ export function useIdleCombat({
     xpBonusRef.current = eff.xpBonusMultiplier
     const biomeReward = getBiomeRewardMultiplier(activeBiomeId)
     const avgXp = calculateIdleXp(true, effectiveChar.level) * biomeReward
-    const avgEssencePerKill = calculateIdleEssence(true, effectiveChar.level, effectiveChar.intelligence, effectiveChar.focus) * eff.xpBonusMultiplier * biomeReward
+    const avgEssencePerKill = idleEssenceForFight(true, effectiveChar.level, effectiveChar.intelligence, effectiveChar.focus) * eff.xpBonusMultiplier * biomeReward
     const fightsPerMinute = 60000 / eff.effectiveInterval
     const essencePerMinute = Math.round(avgEssencePerKill * fightsPerMinute * 100) / 100
     const speedEfficiency = calculateSpeedEfficiency(playerStats, monsterStats)
@@ -601,7 +613,7 @@ export function useIdleCombat({
 
         // Accumulate essence per kill (scales with power ratio + stats, like XP).
         // Enraged elites pay double essence (live-only spectacle bonus).
-        const essenceGain = calculateIdleEssence(won, running.level, running.intelligence, running.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(member.def.id) * (member.elite ? IDLE_CONFIG.ELITE.ESSENCE_MULT : 1) * biomeRewardRef.current
+        const essenceGain = idleEssenceForFight(won, running.level, running.intelligence, running.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(member.def.id) * (member.elite ? IDLE_CONFIG.ELITE.ESSENCE_MULT : 1) * biomeRewardRef.current
         if (won) incrementBountyProgress(member.def.id)
 
         // Apply XP with updated idle stats and watermarks
@@ -612,7 +624,7 @@ export function useIdleCombat({
         // its fields prevents the idle write-back from reverting them — e.g.
         // reverting lastLootRoll would let the daily lootbox be claimed twice.
         const latest = charRef.current ?? currentChar
-        const updatedEssence = (latest.essence ?? running.essence ?? 0) + essenceGain
+        const updatedEssence = Math.max(latest.essence ?? 0, running.essence ?? 0) + essenceGain
         const updatedChar: Character = {
           ...xpResult.updatedCharacter,
           inventory: latest.inventory,
@@ -805,7 +817,7 @@ export function useIdleCombat({
         const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
         const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
 
-        const essenceGain = calculateIdleEssence(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
+        const essenceGain = idleEssenceForFight(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
         totalEssenceGain += essenceGain
         if (won) incrementBountyProgress(monster.def.id)
 
@@ -836,9 +848,10 @@ export function useIdleCombat({
     }
 
     const now = Date.now()
+    const freshest = charRef.current ?? currentChar
     const updatedChar: Character = {
       ...char,
-      essence: (currentChar.essence ?? 0) + totalEssenceGain,
+      essence: Math.max(freshest.essence ?? 0, currentChar.essence ?? 0) + totalEssenceGain,
       idleStreak: streak,
       idleMaxStreak: Math.max(streak, char.idleMaxStreak ?? 0),
       idleTotalKills: kills,
@@ -849,7 +862,6 @@ export function useIdleCombat({
 
     // Same progress guard as runCombatTick: catch-up ran from a snapshot;
     // never regress fresher charRef progress (level/exp/hp/essence).
-    const freshest = charRef.current
     if (freshest && freshest !== currentChar) {
       const fExp = freshest.experience ?? 0
       if (fExp > (updatedChar.experience ?? 0)) {
