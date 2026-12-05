@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.30.0',
+    date: '2026-12-05',
+    title: 'feat: Eclipse Gateway — sélecteur du sentinelle dans l\'arène (boss-screen) (PR #1627)',
+    changes: [
+      '✅ feat: Eclipse Gateway — sélecteur du sentinelle dans l\'arène (boss-screen) — livré automatiquement apres le merge de la PR #1627.',
+    ],
+  },
+  {
     version: '5.29.5',
     date: '2026-12-05',
     title: 'chore: Eclipse Gateway — mesure QA eclipse_unlocked_runs et fraîcheur sentinelle (PR #1639)',
