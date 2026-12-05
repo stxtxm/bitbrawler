@@ -29,9 +29,11 @@ import {
   convertToSupabase,
   isMissingMonsterCounterColumn,
   isMissingDailyEssenceClaimColumn,
+  isMissingLootboxColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
   SERVER_MERGE_SELECT_COLUMNS,
+  SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX,
   LEGACY_SERVER_MERGE_SELECT_COLUMNS,
 } from '../utils/supabaseUtils';
 import {
@@ -267,6 +269,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
     const mergedVoid = mergedProgresses.void_titan;
     const mergedAbyss = mergedProgresses.abyssal_monarch;
+    const serverLastLootRoll = typeof freshRow?.last_loot_roll === 'number' ? freshRow.last_loot_roll : 0;
+    const localLastLootRoll = local.lastLootRoll ?? 0;
+    const takeServerLootbox = serverLastLootRoll > localLastLootRoll;
     return normalizeCharacter({
       ...local,
       ...xpSource,
@@ -280,6 +285,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       statPoints: Math.max(local.statPoints ?? 0, freshRow?.stat_points ?? 0),
       monsterKills: mergeMonsterCounters(local.monsterKills, freshRow?.monster_kills),
       monsterEncounters: mergeMonsterCounters(local.monsterEncounters, freshRow?.monster_encounters),
+      lastLootRoll: takeServerLootbox ? serverLastLootRoll : localLastLootRoll,
+      lootboxStreak: takeServerLootbox
+        ? (typeof freshRow?.lootbox_streak === 'number' ? freshRow.lootbox_streak : (local.lootboxStreak ?? 0))
+        : (local.lootboxStreak ?? 0),
       bossProgress: mergedVoid ?? (local as any).bossProgress ?? undefined,
       bossProgresses: Object.keys(mergedProgresses).length > 0 ? mergedProgresses : undefined,
       abyssalBossProgress: mergedAbyss ?? (local as any).abyssalBossProgress ?? undefined,
@@ -293,9 +302,13 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       .eq('id', characterId)
       .single()
     const { data, error } = await query(SERVER_MERGE_SELECT_COLUMNS)
-    if (error && (error.code === '42703' || isMissingMonsterCounterColumn(error))) {
-      const legacy = await query(LEGACY_SERVER_MERGE_SELECT_COLUMNS)
-      return legacy.data
+    if (error && (error.code === '42703' || isMissingMonsterCounterColumn(error) || isMissingLootboxColumn(error) || isMissingDailyEssenceClaimColumn(error))) {
+      const fallback = await query(SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX)
+      if (fallback.error && (fallback.error.code === '42703' || isMissingMonsterCounterColumn(fallback.error) || isMissingDailyEssenceClaimColumn(fallback.error))) {
+        const legacy = await query(LEGACY_SERVER_MERGE_SELECT_COLUMNS)
+        return legacy.data
+      }
+      return fallback.data
     }
     return data
   }, [])
@@ -1391,14 +1404,16 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     // Re-fetch from server to get the actual last_loot_roll (cross-tab guard)
     let serverLastRoll: number | null = null;
+    let serverLootboxStreak: number | null = null;
     try {
       const { data, error } = await supabase
         .from('characters')
-        .select('last_loot_roll')
+        .select('last_loot_roll, lootbox_streak')
         .eq('id', char.id)
         .single();
-      if (!error && data && typeof data.last_loot_roll === 'number') {
-        serverLastRoll = data.last_loot_roll;
+      if (!error && data) {
+        if (typeof data.last_loot_roll === 'number') serverLastRoll = data.last_loot_roll;
+        if (typeof data.lootbox_streak === 'number') serverLootboxStreak = data.lootbox_streak;
       }
     } catch {
       // Server unavailable — fall through to use local value
@@ -1415,7 +1430,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       throw new Error('Inventory is full.');
     }
 
-    const currentStreak = char.lootboxStreak ?? 0;
+    const currentStreak = serverLootboxStreak ?? char.lootboxStreak ?? 0;
     const newStreak = computeNextStreak(effectiveLastRoll, currentStreak, now);
     const claimedMilestones = loadClaimedStreakMilestones(char.id);
     const newMilestones = getNewlyReachedMilestones(newStreak, claimedMilestones);

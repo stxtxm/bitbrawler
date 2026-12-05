@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   canRollLootbox,
+  computeNextStreak,
   getEligibleLootboxItems,
   getEpicBoostBonus,
   getEpicPityRemaining,
@@ -26,6 +27,31 @@ describe('lootboxUtils', () => {
     expect(canRollLootbox(undefined, now)).toBe(true);
     expect(canRollLootbox(sameDay, now)).toBe(false);
     expect(canRollLootbox(previousDay, now)).toBe(true);
+  });
+
+  it('computeNextStreak progresses over consecutive Paris days and stays stable on same day', () => {
+    const day1 = Date.UTC(2025, 0, 1, 23, 1, 0); // 00:01 Paris
+    const day2 = Date.UTC(2025, 0, 2, 23, 1, 0); // 00:01 Paris next day
+    const day3 = Date.UTC(2025, 0, 3, 23, 1, 0); // 00:01 Paris day 3
+    const day3Later = Date.UTC(2025, 0, 4, 2, 1, 0); // 03:01 Paris same day as day3 roll
+
+    const s1 = computeNextStreak(null, 0, day1);
+    expect(s1).toBe(1);
+
+    const s2 = computeNextStreak(day1, s1, day2);
+    expect(s2).toBe(2);
+
+    const s3 = computeNextStreak(day2, s2, day3);
+    expect(s3).toBe(3);
+
+    const sameDay = computeNextStreak(day3, s3, day3Later);
+    expect(sameDay).toBe(3);
+  });
+
+  it('treats 0 last roll as never rolled', () => {
+    const now = Date.UTC(2025, 0, 2, 0, 30, 0);
+    expect(canRollLootbox(0, now)).toBe(true);
+    expect(computeNextStreak(0, 0, now)).toBe(1);
   });
 
   it('rolls a common item for low random values', () => {
