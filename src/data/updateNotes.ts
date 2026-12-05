@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.25.0',
+    date: '2026-12-05',
+    title: 'feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur (PR #1656)',
+    changes: [
+      '✅ feat: Pixel Companion — mapping Supabase tolérant + XP idle serveur — livré automatiquement apres le merge de la PR #1656.',
+    ],
+  },
+  {
     version: '5.24.0',
     date: '2026-12-05',
     title: 'feat: Pixel Companion — progression XP, passifs et journal (utils purs) (PR #1658)',
