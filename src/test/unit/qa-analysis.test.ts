@@ -7105,6 +7105,90 @@ describe('character_build_valid (#1432)', () => {
   })
 })
 
+describe('comeback_analysis (#1463)', () => {
+  const baseRun = (overrides: Record<string, unknown> = {}): QARunRecord => ({
+    run: 'r1',
+    character: 'QA-FRESH',
+    date: '2026-10-30T10:00:00.000Z',
+    initial_level: 5,
+    initial_essence: 100,
+    final_essence: 110,
+    final_stats: { level: 5, xp: 0, wins: 0, losses: 1 },
+    fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }],
+    errors: [],
+    ...overrides,
+  } as unknown as QARunRecord)
+
+  it('retrocompat: stats sans comeback => runs_with_data 0 et taux null', () => {
+    const report = analyze([baseRun(), baseRun({ run: 'r2' }), baseRun({ run: 'r3' })])
+    expect(report.comeback_analysis).toEqual({
+      runs_with_data: 0,
+      runs_with_defeats: 0,
+      avg_second_wind_per_defeat: null,
+      quest_trigger_rate: null,
+      quest_claim_rate: null,
+      avg_essence_gained_per_run: null,
+    })
+  })
+
+  it('ignore runs sans données comeback et ne conclut pas sous 3 runs', () => {
+    const report = analyze([
+      baseRun({ comeback: { second_wind_essence: 5, recovery_quest_active: false, recovery_claimed: null } }),
+      baseRun({ run: 'r2', comeback: { second_wind_essence: 10, recovery_quest_active: true, recovery_claimed: null } }),
+      baseRun({ run: 'r3' }),
+    ])
+    expect(report.comeback_analysis.runs_with_data).toBe(2)
+    expect(report.comeback_analysis.avg_second_wind_per_defeat).toBeNull()
+    expect(report.comeback_analysis.quest_trigger_rate).toBeNull()
+    expect(report.comeback_analysis.quest_claim_rate).toBeNull()
+    expect(report.comeback_analysis.avg_essence_gained_per_run).toBeNull()
+  })
+
+  it('calcule les métriques sur la fenêtre récente avec >= 3 runs observés', () => {
+    const report = analyze([
+      baseRun({
+        run: 'r1',
+        initial_essence: 100,
+        final_essence: 115,
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }, { result: 'victory', xp: 100, fight_duration_ms: 1000 }],
+        comeback: { second_wind_essence: 5, recovery_quest_active: false, recovery_claimed: false },
+      }),
+      baseRun({
+        run: 'r2',
+        initial_essence: 100,
+        final_essence: 120,
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }],
+        comeback: { second_wind_essence: 10, recovery_quest_active: true, recovery_claimed: false },
+      }),
+      baseRun({
+        run: 'r3',
+        initial_essence: 100,
+        final_essence: 140,
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 1000 }, { result: 'defeat', xp: 25, fight_duration_ms: 1000 }],
+        comeback: { second_wind_essence: 15, recovery_quest_active: true, recovery_claimed: true },
+      }),
+    ])
+
+    expect(report.comeback_analysis.runs_with_data).toBe(3)
+    expect(report.comeback_analysis.runs_with_defeats).toBe(3)
+    expect(report.comeback_analysis.avg_second_wind_per_defeat).toBe(10)
+    expect(report.comeback_analysis.quest_trigger_rate).toBeCloseTo(2 / 3, 3)
+    expect(report.comeback_analysis.quest_claim_rate).toBeCloseTo(1 / 3, 3)
+    expect(report.comeback_analysis.avg_essence_gained_per_run).toBe(25)
+  })
+
+  it('ne compte pas quest_claim_rate quand recovery_claimed est inconnu', () => {
+    const report = analyze([
+      baseRun({ run: 'r1', comeback: { second_wind_essence: 5, recovery_quest_active: true, recovery_claimed: null } }),
+      baseRun({ run: 'r2', comeback: { second_wind_essence: 10, recovery_quest_active: true, recovery_claimed: null } }),
+      baseRun({ run: 'r3', comeback: { second_wind_essence: 15, recovery_quest_active: false, recovery_claimed: null } }),
+    ])
+    expect(report.comeback_analysis.runs_with_data).toBe(3)
+    expect(report.comeback_analysis.quest_trigger_rate).toBeCloseTo(2 / 3, 3)
+    expect(report.comeback_analysis.quest_claim_rate).toBeNull()
+  })
+})
+
 describe('QA Eclipse Gateway (#1467)', () => {
   const NOW = new Date('2026-12-03T12:00:00Z')
 
