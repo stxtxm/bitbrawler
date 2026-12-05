@@ -54,6 +54,8 @@ import {
   type ShopOffer,
   type ShopPurchase,
 } from '../utils/shopUtils';
+import { canPurchaseBoost, purchaseBoost } from '../utils/idleBoostUtils';
+import type { IdleBoostId } from '../config/idleBoostConfig';
 import { completeRecoveryQuest, getConsecutiveLosses, getSecondWindEssence, recordRecovery, startRecoveryQuest } from '../utils/comebackUtils';
 import { claimDailyLoginEssence } from '../utils/dailyEssenceUtils';
 import { getDailyResetKey } from '../utils/dailyReset';
@@ -110,6 +112,7 @@ interface GameContextType {
   upgradeItem: (itemId: string) => Promise<Character | null>;
   buyShopOffer: (index: number) => Promise<ShopPurchase | null>;
   rerollShopOffers: () => Promise<ShopOffer[] | null>;
+  purchaseIdleBoost: (boostId: IdleBoostId) => Promise<Character | null>;
   lastUnlockedMedal: MedalDef | null;
   clearMedalNotification: () => void;
   pityCount: number;
@@ -1878,6 +1881,39 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [activeCharacter, handleDbError, persistCharacter]);
 
+  const purchaseIdleBoostAction = useCallback(async (boostId: IdleBoostId): Promise<Character | null> => {
+    if (!activeCharacter?.id) return null;
+
+    await syncIdleBeforeAction();
+    const baseChar = charRef.current ?? activeCharacter;
+    const check = canPurchaseBoost(baseChar, boostId);
+    if (!check.ok) return null;
+
+    const updatedChar = purchaseBoost(baseChar, boostId);
+    if (updatedChar === baseChar) return null;
+
+    const normalized = normalizeCharacter(updatedChar);
+    try {
+      const { error } = await supabase
+        .from('characters')
+        .update({
+          essence: normalized.essence,
+        })
+        .eq('id', baseChar.id!);
+      if (error) throw error;
+      persistCharacter(normalized);
+      pendingSyncCharRef.current = null;
+      if (syncToBackendTimeoutRef.current !== null) {
+        clearTimeout(syncToBackendTimeoutRef.current);
+        syncToBackendTimeoutRef.current = null;
+      }
+      return normalized;
+    } catch (error: unknown) {
+      handleDbError(error, 'idle-boost');
+      throw new Error('Connection error - boost not saved.');
+    }
+  }, [activeCharacter, handleDbError, persistCharacter]);
+
   // Auto-retry DB connection when user returns to the page after being in background.
   // Prevents the app getting stuck in offline mode after transient network blips.
   // Android restores network a beat AFTER unlock: the first retry (and any
@@ -1945,6 +1981,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     upgradeItem,
     buyShopOffer: buyShopOfferAction,
     rerollShopOffers: rerollShopOffersAction,
+    purchaseIdleBoost: purchaseIdleBoostAction,
     lastUnlockedMedal,
     clearMedalNotification,
     pityCount: lootboxPityCount,

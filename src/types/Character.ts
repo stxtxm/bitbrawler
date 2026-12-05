@@ -181,6 +181,11 @@ export interface Character {
   // Ascension opt-in level (0-10), unlocked at level 30+
   ascensionLevel?: number;
 
+  // Idle investment boost (optional, local-first until migration)
+  idleBoostUntil?: string;
+  idleBoostMult?: number;
+  idleBoostId?: 'surge' | 'overdrive';
+
   // Medal / Achievement system
   medalProgress?: Record<string, { completed: boolean; progress: number; unlockedAt?: number }>;
   medalInventoryBonus?: number; // Extra inventory slots from medal rewards
