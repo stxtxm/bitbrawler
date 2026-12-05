@@ -8,13 +8,21 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
-    version: '5.33.0',
+    version: '5.34.0',
     date: '2026-12-04',
     title: 'Tactical Intel — read your opponent before the fight',
     changes: [
       'New pre-fight Intel card in PvP: see your opponent\'s archetype (Brute, Fast, Crit, Tank…) and a quick tip before you commit.',
       'One-tap “Suggested counter” highlights the best counter item you already own (from your inventory) — no forced equip, no penalty for ignoring it.',
       'PvP fights stay fully auto and fast; Intel is a read-only prep tool with zero balance changes.',
+    ],
+  },
+  {
+    version: '5.33.0',
+    date: '2026-12-05',
+    title: 'feat: arena midday refill - ActionPanel/UI consumption (PR #1648)',
+    changes: [
+      '✅ feat: arena midday refill - ActionPanel/UI consumption — livré automatiquement apres le merge de la PR #1648.',
     ],
   },
   {
