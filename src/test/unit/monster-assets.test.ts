@@ -5,7 +5,7 @@ import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
   it('defines exactly 23 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(23);
+    expect(MONSTER_ASSETS.length).toBe(25);
   });
 
   it('has unique IDs', () => {
@@ -79,7 +79,7 @@ describe('Monster assets', () => {
 
   it('new monsters have valid level restrictions', () => {
     const restricted = MONSTER_ASSETS.filter(m =>
-      ['slime', 'wolf', 'skeleton', 'chimera', 'dragon_spawn', 'cinder_imp', 'lava_hound', 'magma_golem', 'crystal_stag', 'void_mantis', 'stormrook', 'mire_lurker', 'cinderviper', 'barkshell'].includes(m.id)
+      ['slime', 'wolf', 'skeleton', 'chimera', 'dragon_spawn', 'cinder_imp', 'lava_hound', 'magma_golem', 'crystal_stag', 'void_mantis', 'stormrook', 'mire_lurker', 'cinderviper', 'barkshell', 'siren', 'earth_elemental'].includes(m.id)
     );
     restricted.forEach(m => {
       expect(m.minLevel).toBeDefined();

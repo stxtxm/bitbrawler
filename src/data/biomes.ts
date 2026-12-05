@@ -3,7 +3,7 @@ import { MONSTER_ASSETS, MonsterId } from './monsterAssets';
 
 export type BiomeId = 'plains' | 'volcanic' | 'mountain' | 'abyssal' | 'eclipse';
 
-const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook'];
+const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook', 'earth_elemental'];
 
 export type BiomeDef = {
   id: BiomeId;

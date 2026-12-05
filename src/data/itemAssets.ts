@@ -1466,6 +1466,28 @@ const ITEM_TIERS: ItemTier[] = [
       [5,5,5,5,5,5,5,5],[0,5,5,4,4,5,5,0],[0,0,5,5,5,5,0,0],[0,0,0,5,5,0,0,0],
     ]},
   ]},
+  { level: 35, items: [
+    { id: 'trident_depths', name: 'Trident of the Depths', slot: 'weapon', rarity: 'rare', stats: { strength: 2 }, element: 'water', pixels: [
+      [0,0,7,0,0,7,0,0],[0,0,7,0,0,7,0,0],[0,0,7,7,7,7,0,0],[0,0,0,2,2,0,0,0],
+      [0,0,0,2,2,0,0,0],[0,0,0,2,2,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+    { id: 'embrace_terra', name: 'Embrace of Terra', slot: 'accessory', rarity: 'uncommon', stats: { vitality: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,3,3,3,3,0,0],[0,3,9,6,6,9,3,0],[0,3,6,3,3,6,3,0],
+      [0,3,6,3,3,6,3,0],[0,0,3,6,6,3,0,0],[0,0,0,3,3,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'runic_shield', name: 'Runic Shield', slot: 'armor', rarity: 'uncommon', stats: { vitality: 2 }, element: 'light', pixels: [
+      [0,0,2,2,2,2,0,0],[0,2,8,8,8,8,2,0],[2,8,8,4,4,8,8,2],[2,8,4,4,4,4,8,2],
+      [2,8,8,4,4,8,8,2],[0,2,8,8,8,8,2,0],[0,0,2,8,8,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+    { id: 'solar_crest', name: 'Solar Crest', slot: 'accessory', rarity: 'rare', stats: { focus: 2 }, element: 'light', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,7,7,4,4,0],[4,4,7,7,7,7,4,4],
+      [4,4,7,7,7,7,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+    { id: 'stoneheart_amulet', name: 'Stoneheart Amulet', slot: 'accessory', rarity: 'common', stats: { strength: 1 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,3,3,0,0,0],[0,0,3,2,2,3,0,0],[0,3,2,2,2,2,3,0],
+      [0,3,2,2,2,2,3,0],[0,0,3,2,2,3,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 40, items: [
     { id: 'golden_talisman', name: 'Golden Talisman', slot: 'accessory', rarity: 'rare', stats: { luck: 6, focus: 4 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,4,4,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,4,4,4,4,0],
