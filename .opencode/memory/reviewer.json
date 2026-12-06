@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-06T10:04:43Z",
+  "last_session": "2026-12-06T10:27:56Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Revue d une PR de consolidation (multi-PR) : verifier l interaction entre le nouveau cablage UI et la logique d une autre PR mergee dans la meme consolidateur — ex. Session Wrap lit fightsLeft (jauge PvP) alors que Field Ops consomme pveFightsLeft, d ou un panneau qui ne s ouvre jamais. Exiger un test d integration pour chaque mode (pvp/pve field_ops/boss).",
-      "issue": "PR #1726"
+      "lesson": "Le gate de merge filtre les reviews CHANGES_REQUESTED par commit_id == HEAD_SHA et submitted_at >= REVIEW_START : une review obsolète portant un commit antérieur ne bloque pas le merge, pas de dismiss necessaire (PR #1726).",
+      "issue": "#1726"
     }
   ]
 }
