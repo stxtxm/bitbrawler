@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T20:41:39Z",
+  "last_session": "2026-12-06T20:43:04Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1536: (1) cible TS du projet sans ES2022 → Array.prototype.at() interdit même dans les tests (TS2550 au build) : utiliser calls[calls.length - 1]. (2) useCompanion: normaliser un pity NaN avant de passer le companion à feedCompanion, sinon le NaN se propage dans la progression et l'UI ; miroir de garde aussi dans CompanionPanel. (3) test de hook: mock GameContext via vi.hoisted + renderHook/act, les handlers useCallback restent stables au rerender.",
-      "issue": "#1536",
-      "date": "2026-12-03"
-    },
     {
       "lesson": "Issue #1679 : un agent ne peut PAS modifier .github/workflows/*.yml (reviewer.yml/opencode.yml). Les tests d'intégrité qui assertent sur le contenu de ces fichiers sont donc insatisfiables : les retirer ou les limiter aux fichiers in-scope (scripts/pr-impact.mjs, docs) au lieu de toucher aux workflows. Le verdict `empty` est testé dans pr-impact.test.ts, pas dans workflow-integrity.test.ts.",
       "issue": "#1679",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1543 Web Push: l'infra existe déjà (utils/pushNotifications.ts, usePushReminders.ts, reminderScheduler.ts, script push-notifier.ts lisant characters.push_endpoint/push_keys). La table push_subscriptions (#1540) stocke subscription_token = JSON(endpoint,p256dh,auth) + opt_in_status via upsert, sans toucher au schéma. Anti-spam: réutiliser bitbrawler_last_push_sent + push_keys.lastPushDay du notificateur serveur pour éviter double ping. Composant laissé non monté dans App.tsx (hors périmètre 2 fichiers) : câblage + arbitrage avec PushOptInBanner existant à faire en suivi.",
       "issue": "#1543",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1508 ascension PvE: (1) les fixtures de test makePlayer/buildCharacter doivent recopier ascensionLevel depuis les overrides, sinon les tests passent en silence au palier 0. (2) La recovery quest est gardée en mémoire module (questMemory) par character.id : réutiliser le même id entre tests verse +40 essence parasite. (3) api/idle-processor et scripts/idle-processor ne connaissent pas encore ascension_level : le gain idle serveur diverge du client aux paliers > 0 (suivi suggéré, hors périmètre).",
+      "issue": "#1508",
       "date": "2026-12-06"
     }
   ]
