@@ -936,8 +936,13 @@
     animation: fadeIn 0.18s ease both;
 }
 
+.inventory-cosmetic-tab {
+    animation: fadeIn 0.18s ease both;
+}
+
 .inventory-shop-tab,
-.inventory-fusion-tab {
+.inventory-fusion-tab,
+.inventory-cosmetic-tab {
     flex: 1;
     min-height: 0;
     overflow-y: auto;

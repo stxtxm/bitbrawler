@@ -650,6 +650,7 @@ body {
             // .inv-body-content / shop / fusion sont déjà les propriétaires
             // de scroll : ne pas empiler un scroll sur .inventory-body.
             .inventory-shop-tab,
+            .inventory-cosmetic-tab,
             .inventory-fusion-tab,
             .settings-body {
                 flex: 1 1 auto;
