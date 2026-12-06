@@ -2,18 +2,31 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const perf = { low: false };
+const idleCapture = vi.hoisted(() => ({ appearance: undefined as unknown }));
+const spriteCapture = vi.hoisted(() => ({ appearance: undefined as unknown }));
 
 vi.mock('../../hooks/useLowPerformanceMode', () => ({
   useLowPerformanceMode: () => perf.low,
 }));
 
 vi.mock('../../components/IdleRunnerScene', () => ({
-  IdleRunnerScene: () => <div data-testid="idle-runner-scene">IDLE SCENE</div>,
+  IdleRunnerScene: (props: { appearance?: unknown }) => {
+    idleCapture.appearance = props.appearance;
+    return <div data-testid="idle-runner-scene">IDLE SCENE</div>;
+  },
+}));
+
+vi.mock('../../components/sprite/SpriteCanvas', () => ({
+  SpriteCanvas: (props: { appearance?: unknown }) => {
+    spriteCapture.appearance = props.appearance;
+    return <div className="pixel-character" data-testid="sprite-canvas" />;
+  },
 }));
 
 import { BIOME_LIGHTING } from '../../components/arena/sceneLighting';
 import { SceneBox } from '../../components/arena/SceneBox';
 import type { ArenaIdleViewModel } from '../../components/arena/arenaTypes';
+import { clearCosmetics, equipCosmetic, grantCosmetic } from '../../utils/cosmeticStorage';
 import type { Character } from '../../types/Character';
 
 const baseCharacter: Character = {
@@ -35,6 +48,17 @@ const baseCharacter: Character = {
   losses: 1,
   fightsLeft: 3,
   lastFightReset: 0,
+};
+
+const styledCharacter: Character = {
+  ...baseCharacter,
+  appearance: {
+    skinColor: '#f0c090',
+    hairColor: '#111111',
+    shirtColor: '#222222',
+    pantsColor: '#333333',
+    eyeColor: '#000000',
+  },
 };
 
 const bossSlayer: Character = {
@@ -110,6 +134,10 @@ const getBox = (container: HTMLElement) => {
 describe('SceneBox v2 — ombre portée + éclairage biome', () => {
   beforeEach(() => {
     perf.low = false;
+    clearCosmetics();
+    localStorage.clear();
+    idleCapture.appearance = undefined;
+    spriteCapture.appearance = undefined;
   });
 
   it('se rend sans GameProvider (composant props-only)', () => {
@@ -226,5 +254,85 @@ describe('SceneBox v2 — ombre portée + éclairage biome', () => {
     expect(pveNodeAfter).toBe(pveNodeBefore);
     expect(ui.container.querySelector('.scene-ground-shadow')).toBeNull();
     expect(ui.container.querySelector('.scene-layer-pve')?.classList.contains('is-active')).toBe(true);
+  });
+
+  it('ne change rien au rendu quand aucun cosmétique n’est équipé', () => {
+    const { container } = render(
+      <SceneBox
+        character={styledCharacter}
+        effectiveCharacter={styledCharacter}
+        pveMode={false}
+        idle={idle}
+      />,
+    );
+
+    const wrap = container.querySelector('.fighter-character-wrap');
+    expect(wrap).not.toBeNull();
+    expect(wrap?.classList.contains('cosmetic-frame')).toBe(false);
+    expect(wrap?.hasAttribute('data-cosmetic-frame')).toBe(false);
+    expect(spriteCapture.appearance).toEqual(styledCharacter.appearance);
+  });
+
+  it('surcharge l’apparence PvP avec la palette d’avatar équipée en conservant les autres couleurs', () => {
+    grantCosmetic('hero-id', 'avatar_ember');
+    equipCosmetic('hero-id', 'avatar_ember');
+
+    render(
+      <SceneBox
+        character={styledCharacter}
+        effectiveCharacter={styledCharacter}
+        pveMode={false}
+        idle={idle}
+      />,
+    );
+
+    expect(spriteCapture.appearance).toEqual({
+      skinColor: '#f0c090',
+      hairColor: '#c0392b',
+      shirtColor: '#b03a3a',
+      pantsColor: '#2f3b4a',
+      eyeColor: '#000000',
+    });
+  });
+
+  it('applique la même palette d’avatar au runner PvE', () => {
+    grantCosmetic('hero-id', 'avatar_frost');
+    equipCosmetic('hero-id', 'avatar_frost');
+
+    render(
+      <SceneBox
+        character={styledCharacter}
+        effectiveCharacter={styledCharacter}
+        pveMode
+        idle={idle}
+      />,
+    );
+
+    expect(idleCapture.appearance).toMatchObject({
+      skinColor: '#f0c090',
+      hairColor: '#a8d8ea',
+      shirtColor: '#3f6f9f',
+      pantsColor: '#2b2f3a',
+      eyeColor: '#000000',
+    });
+  });
+
+  it('applique le cadre de nom équipé via une classe CSS dédiée', () => {
+    grantCosmetic('hero-id', 'frame_gold');
+    equipCosmetic('hero-id', 'frame_gold');
+
+    const { container } = render(
+      <SceneBox
+        character={styledCharacter}
+        effectiveCharacter={styledCharacter}
+        pveMode={false}
+        idle={idle}
+      />,
+    );
+
+    const wrap = container.querySelector('.fighter-character-wrap');
+    expect(wrap?.classList.contains('cosmetic-frame')).toBe(true);
+    expect(wrap?.classList.contains('cosmetic-frame-epic')).toBe(true);
+    expect(wrap).toHaveAttribute('data-cosmetic-frame', 'frame_gold');
   });
 });
