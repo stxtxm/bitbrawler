@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T12:08:36Z",
+  "last_session": "2026-12-06T12:09:25Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,30 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "session": "2026-11-23T00:00:00Z",
-      "parent_issue": 1403,
-      "title": "QA fleet rotation + level bands (campaign-1403)",
-      "sub_issues_created": [
-        1405,
-        1406,
-        1407,
-        1408
-      ],
-      "sub_issues_dispatched": [
-        1405
-      ],
-      "lessons_learned": [
-        "Rotation must stay primary and band only a tie-break: a strict band filter starves out-of-band members (QA-MID lvl5, QA-END lvl2) so they never climb back to their band, breaking the 9-runs->3/3/3 criterion",
-        "Never put depends-on on the parent issue: the parent stays open until supervisor, so reviewer.yml DAG gate would block the merge forever",
-        "qa/state.json date-only last_run stays lexicographically comparable with ISO timestamps, so no state migration is needed",
-        "Band guard + generation/persistent_generation alignment were grouped in one sub-issue because both touch qa/qa-bot.mjs fleet state (avoids same-file sequential conflicts)",
-        "github-actions is not an assignable user in this repo (only stxtxm) -> skipped --assignee"
-      ],
-      "issues_encountered": [
-        "gh issue list showed #1408 with a short lag after creation (eventual consistency); direct gh issue view confirmed it"
-      ]
-    },
     {
       "lesson": "Issue #1405 follow-up: le commit 160ceef9 a renommé l étape tech-lead en « Dispatch OpenCode for /oc issues (any author, any age) » et supprimé la fenêtre since=, mais workflow-integrity.test.ts gardait 3 références à l ancien nom + une assertion since= et un cas 9009 contenant un vrai /oc. Toujours grep le nom d étape après un renommage de workflow.",
       "issue": "#1405",
@@ -218,6 +194,11 @@
     {
       "lesson": "Issue #1609 Pixel Rebirth: la config canonique vit dans src/data/rebirth.ts — REBIRTH_CONFIG.CURVE (LEVEL_WEIGHT 100, LIFETIME_XP_WEIGHT 1, BOSS_KILL_WEIGHT 5000, LEGENDARY_WEIGHT 2000, DIVISOR 10000), score sqrt(score/diviseur) => 4 Embers au lvl 40 (prestige floor garanti) et ~4x progression pour doubler les Embers. Toujours passer les signaux par un helper positive() avec typeof + Number.isFinite + >0 : Infinity contaminait le sqrt et renvoyait Infinity. canRebirth accepte un structural { level?: number|null } (optionnel-first, compatible Character avant migration) et refuse NaN/Infinity. Ancien prestigeUtils.ts ('Faith') laissé intact.",
       "issue": "#1609",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1482 : quand Arena consomme useNotification(), les 4 tests d'intégration qui montent la page sans NotificationProvider (arena-auto-levelup, arena-offline, arena-settings, arena-stats-icons) doivent ajouter un vi.mock('../../hooks/useNotification'). Dans arena-components.test.tsx, un vi.mock global d'un composant importé directement par le fichier (ex. CharacterDisplay) écrase aussi l'import local -> limiter les mocks aux composants non importés dans ce fichier.",
+      "issue": "#1482",
       "date": "2026-12-06"
     }
   ]
