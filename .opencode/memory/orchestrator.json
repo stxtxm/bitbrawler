@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-03T20:44:54Z",
+  "last_session": "2026-12-06T03:40:00Z",
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 1136,
@@ -42,6 +42,22 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-06T03:40:00Z",
+      "parent_issue": 1338,
+      "title": "Proposition: Backlog Decision Session — human arbitration, no code",
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Anti-duplication campaign-1338 -> 0 sub-issues; do NOT create /oc sub-issues for a ticket marked validation humaine / Effort 1 / aucun code",
+        "Premise stale: 26 open proposals (28/10) -> 4 (06/12); the 3 recommended winners #1326/#1318/#1278 all closed 04/12",
+        "This was the 5th orchestrator re-dispatch of #1338 in ~30h (labels dispatched, dev-retry-1): recommended closing the meta-issue to stop the loop"
+      ],
+      "issues_encountered": [
+        "Repeated automatic re-dispatch of a human-decision issue; no code deliverable to plan"
+      ],
+      "lesson": "An orchestrator cannot decide on behalf of a human: for validation-humaine proposals, post a status report and abstain from creating /oc sub-issues."
+    },
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
@@ -91,29 +107,6 @@
         "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
-    },
-    {
-      "session": "2026-12-03T20:35:00Z",
-      "parent_issue": 1163,
-      "title": "Proposition: Build Presets — 3 stances sauvegardées qui transforment le mur lvl 30+ en terrain d'expérimentation",
-      "sub_issues_created": [
-        1547,
-        1549,
-        1550
-      ],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Vérifier toujours les sub-issues existantes avant de créer une nouvelle campagne (anti-duplication) — campaign-1163 en possédait déjà 3 ouvertes",
-        "Ne pas recréer de sub-issues lorsque le parent en a déjà (label campaign-N + label sub-issue) : la politique 'ne jamais créer' s'applique",
-        "Les 3 sub-issues existantes (#1547, #1549, #1550) couvrent totalement le scope : types, persistance, utilities",
-        "Le graphe de dépendances est valide : #1547 (aucun dep) → #1549 + #1550 (tous deux dépendent de #1547)",
-        "Poster un rapport de progression sur le parent plutôt que de créer duplication est la bonne procédure"
-      ],
-      "issues_encountered": [
-        "3 sub-issues already existed under campaign-1163 — aucune création nouvelle nécessaire",
-        "Le label 'dispatched' était déjà présent sur le parent issue #1163"
-      ],
-      "lesson": "Lors d'une campagne qui possède déjà des sub-issues (ouvertes ou fermées), l'orchestrator doit poster un rapport de progression sur le parent et s'abstenir de créer de nouvelles sous-issues, sauf si le label force-replan est présent."
     }
   ]
 }
