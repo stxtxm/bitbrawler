@@ -35,6 +35,7 @@ import { canRollLootbox, rollLootbox } from '../../utils/lootboxUtils';
 import { ESSENCE_YIELD } from '../../data/forgeConstants';
 import { getBurstBonusKey, getMiddayRefillKey } from '../../data/liveOps';
 import { GAME_RULES, getActiveWinEssence } from '../../config/gameRules';
+import { calcSoulEmbers } from '../../data/rebirth';
 import { getSecondWindEssence } from '../../utils/comebackUtils';
 import { getDailyResetKey } from '../../utils/dailyReset';
 import { getLuckAllocationCap } from '../../utils/statUtils';
@@ -1299,6 +1300,220 @@ describe('GameContext Integration', () => {
       expect.objectContaining({ ascension_level: expect.anything() })
     );
     expect(result.current.activeCharacter?.ascensionLevel ?? 0).toBe(0);
+  });
+
+  it('refuses a rebirth below the minimum level', async () => {
+    const underLevel: Character = { ...mockCharacter, level: 39 };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(underLevel));
+    const builder = setupMockCharacter(underLevel);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    let ok: boolean | null = null;
+    await act(async () => {
+      ok = await result.current.performRebirth();
+    });
+
+    expect(ok).toBe(false);
+    expect(result.current.activeCharacter?.level).toBe(39);
+    expect(builder.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ rebirth_count: expect.anything() })
+    );
+  });
+
+  it('performs a rebirth, resets progression and persists it', async () => {
+    const ready: Character = {
+      ...mockCharacter,
+      level: 40,
+      experience: 250_000,
+      bossKills: 2,
+      legendaryLooted: 1,
+      lastIdleCheck: 1_000,
+    };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(ready));
+    const builder = setupMockCharacter(ready);
+    builder.update.mockReturnValue(builder);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    act(() => {
+      result.current.setCharacter({
+        ...result.current.activeCharacter!,
+        bossKills: 2,
+        legendaryLooted: 1,
+      });
+    });
+
+    const startedAt = Date.now();
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.performRebirth();
+    });
+
+    expect(ok).toBe(true);
+    const reborn = result.current.activeCharacter!;
+    expect(reborn.level).toBe(1);
+    expect(reborn.experience).toBe(0);
+    expect(reborn.rebirthCount).toBe(1);
+    expect(reborn.soulEmbers).toBeGreaterThan(0);
+    expect(reborn.bossKills).toBe(2);
+    expect(reborn.legendaryLooted).toBe(1);
+    expect(reborn.fightsLeft).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS);
+    expect(reborn.lastIdleCheck).toBeGreaterThanOrEqual(startedAt);
+
+    const payload = builder.update.mock.calls
+      .map((call: any[]) => call[0])
+      .find((callPayload: any) => callPayload && 'rebirth_count' in callPayload);
+    expect(payload).toBeDefined();
+    expect(payload.level).toBe(1);
+    expect(payload.experience).toBe(0);
+    expect(payload.rebirth_count).toBe(1);
+    expect(payload.soul_embers).toBe(reborn.soulEmbers);
+    expect(typeof payload.last_idle_check).toBe('string');
+  });
+
+  it('rebirths from the freshest snapshot instead of a stale render closure', async () => {
+    const ready: Character = {
+      ...mockCharacter,
+      level: 40,
+      experience: 250_000,
+      lastIdleCheck: 1_000,
+    };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(ready));
+    const builder = setupMockCharacter(ready);
+    builder.update.mockReturnValue(builder);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    const stalePerform = result.current.performRebirth;
+    act(() => {
+      result.current.setCharacter({ ...ready, experience: 400_000 });
+    });
+    const fresh = result.current.activeCharacter!;
+    const expectedEmbers = calcSoulEmbers({
+      level: fresh.level,
+      bossKills: fresh.bossKills ?? 0,
+      legendaryLooted: fresh.legendaryLooted ?? 0,
+      lifetimeXp: fresh.experience,
+    });
+
+    let ok = false;
+    await act(async () => {
+      ok = await stalePerform();
+    });
+
+    expect(ok).toBe(true);
+    expect(result.current.activeCharacter?.soulEmbers).toBe(expectedEmbers);
+  });
+
+  it('keeps charRef aligned after a rebirth so a stale callback cannot rebirth twice', async () => {
+    const ready: Character = {
+      ...mockCharacter,
+      level: 40,
+      experience: 250_000,
+    };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(ready));
+    const builder = setupMockCharacter(ready);
+    builder.update.mockReturnValue(builder);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    const stalePerform = result.current.performRebirth;
+    await act(async () => {
+      await result.current.performRebirth();
+    });
+    expect(result.current.activeCharacter?.rebirthCount).toBe(1);
+
+    let second = true;
+    await act(async () => {
+      second = await stalePerform();
+    });
+
+    expect(second).toBe(false);
+    expect(result.current.activeCharacter?.rebirthCount).toBe(1);
+    expect(result.current.activeCharacter?.level).toBe(1);
+  });
+
+  it('increments the local bossKills counter on a boss kill without persisting it', async () => {
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(mockCharacter));
+    const builder = setupMockCharacter(mockCharacter);
+    builder.update.mockReturnValue(builder);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.useBossFight(true, 0, 'VOID TITAN');
+    });
+
+    expect(result.current.activeCharacter?.bossKills).toBe(1);
+    expect(builder.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ boss_kills: expect.anything() })
+    );
+  });
+
+  it('increments the local legendaryLooted counter when the lootbox returns a legendary', async () => {
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(mockCharacter));
+    const builder = setupMockCharacter(mockCharacter);
+
+    const legendary: PixelItemAsset = {
+      id: 'legendary-item',
+      name: 'Legendary Item',
+      rarity: 'legendary',
+      slot: 'weapon',
+      stats: { strength: 5 },
+      pixels: [[1]],
+      requiredLevel: 1
+    };
+
+    (canRollLootbox as any).mockReturnValue(true);
+    (rollLootbox as any).mockReturnValue({ item: legendary, pityCount: 0, pityTriggered: false });
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.rollLootbox();
+    });
+
+    expect(result.current.activeCharacter?.legendaryLooted).toBe(1);
+    expect(builder.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ legendary_looted: expect.anything() })
+    );
   });
 });
 

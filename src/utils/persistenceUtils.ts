@@ -257,11 +257,13 @@ export function coerceMonotonicProgress<T extends {
   idleTotalXp?: number; idleTotalKills?: number;
   monsterKills?: Record<string, number>;
   monsterEncounters?: Record<string, number>;
+  rebirthCount?: number;
 }>(incoming: T, current?: T | null): T {
   // Identity guard: the monotonic rule only applies WITHIN one character.
   // A freshly created / newly logged-in character (different id) must never
   // inherit the previous character's progression.
   if (!current || !current.id || !incoming.id || incoming.id !== current.id) return incoming;
+  if ((incoming.rebirthCount ?? 0) > (current.rebirthCount ?? 0)) return incoming;
   if (typeof current.experience !== 'number') return incoming;
 
   const monsterKills = mergeMonsterCounters(current.monsterKills, incoming.monsterKills);
