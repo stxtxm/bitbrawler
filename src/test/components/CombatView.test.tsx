@@ -385,7 +385,7 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(3000); });
 
         expect(screen.getByText(`+${100 * GAME_RULES.PVE.XP_MODIFIER} XP`)).toBeInTheDocument();
-        expect(screen.getByText('CODEX — Goblin 3/25 ✦')).toBeInTheDocument();
+        expect(screen.getByText('CODEX — Goblin 4/25 ✦')).toBeInTheDocument();
 
         await act(async () => {
             fireEvent.click(screen.getByText('CONTINUE'));

@@ -714,9 +714,13 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
         if (phase !== 'result' || matchType !== 'pve' || !monsterId) return null;
         const monster = MONSTER_ASSETS.find((entry) => entry.id === monsterId);
         if (!monster) return null;
-        const kills = Math.max(0, Math.floor(player.monsterKills?.[monster.id] ?? 0));
+        // Le compteur n'est persisté qu'au CONTINUE (useFight) : pendant l'écran
+        // de résultat, on ajoute le kill de CE combat pour que le palier 25/25
+        // s'affiche au moment où il est atteint.
+        const stored = Math.max(0, Math.floor(player.monsterKills?.[monster.id] ?? 0));
+        const kills = stored + (combatResult?.winner === 'attacker' ? 1 : 0);
         return `CODEX — ${monster.name} ${Math.min(kills, CODEX_KILL_MILESTONE)}/${CODEX_KILL_MILESTONE} ✦`;
-    }, [phase, matchType, monsterId, player.monsterKills]);
+    }, [phase, matchType, monsterId, player.monsterKills, combatResult]);
 
     const playerMaxHp = player.maxHp || player.hp;
     const opponentMaxHp = opponent.maxHp || opponent.hp;

@@ -137,19 +137,24 @@ const Arena = () => {
   const sessionWrapStateRef = useRef({ shownDay: '', dismissed: false });
   const sessionWrapCountdownRef = useRef('');
   // Énergie affichée dans le panneau au moment de l'ouverture (0 après la
-  // dernière action) : PvP/PvE = fightsLeft, boss = attaques restantes.
+  // dernière action). Trois jauges distinctes : PvP = fightsLeft, Field Ops =
+  // pveFightsLeft, boss = attaques restantes.
   const sessionWrapEnergyRef = useRef({ left: 0, max: 5 });
   const quotaRef = useRef({
     fightsLeft: combat.fightsLeft,
+    pveFightsLeft: combat.pveFightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS,
     maxFights: combat.actionPanelProps.maxDailyFights ?? 5,
     attacksLeft: combat.bossAttacksLeft,
     boss: combat.combatData?.matchType === 'boss',
+    fieldOps: combat.mode === 'pve' && combat.pveSubMode === 'field_ops',
   });
   quotaRef.current = {
     fightsLeft: combat.actionPanelProps.fightsLeft ?? combat.fightsLeft,
+    pveFightsLeft: combat.pveFightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS,
     maxFights: combat.actionPanelProps.maxDailyFights ?? 5,
     attacksLeft: combat.bossScreenProps.attacksLeft ?? combat.bossAttacksLeft,
     boss: combat.combatData?.matchType === 'boss' || combat.mode === 'boss',
+    fieldOps: combat.mode === 'pve' && combat.pveSubMode === 'field_ops',
   };
 
   const openSessionWrap = useCallback(() => {
@@ -158,13 +163,21 @@ const Arena = () => {
     const today = getDailyResetKey(Date.now());
     if (state.shownDay === today) return;
     const quota = quotaRef.current;
-    const remaining = quota.boss ? quota.attacksLeft - 1 : quota.fightsLeft - 1;
+    const remaining = quota.boss
+      ? quota.attacksLeft - 1
+      : quota.fieldOps
+        ? quota.pveFightsLeft - 1
+        : quota.fightsLeft - 1;
     if (remaining > 0) return;
     state.shownDay = today;
     sessionWrapCountdownRef.current = formatResetCountdown(getNextDailyResetAt());
     sessionWrapEnergyRef.current = {
       left: Math.max(0, remaining),
-      max: quota.boss ? GAME_RULES.BOSS.MAX_DAILY_ATTACKS : quota.maxFights,
+      max: quota.boss
+        ? GAME_RULES.BOSS.MAX_DAILY_ATTACKS
+        : quota.fieldOps
+          ? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS
+          : quota.maxFights,
     };
     setSessionWrapOpen(true);
   }, []);

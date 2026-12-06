@@ -76,13 +76,15 @@ const setCombat = (overrides: Record<string, unknown> = {}) => {
   mockUseArenaCombat.mockReturnValue({
     mode: 'pvp',
     pveMode: false,
+    pveSubMode: 'field_ops',
     combatData: { opponent: character, matchType: 'pvp', candidates: [] },
     onCombatComplete,
     onCloseCombat: vi.fn(),
     fightsLeft: 1,
+    pveFightsLeft: 5,
     bossAttacksLeft: 3,
     bossProgress: undefined,
-    actionPanelProps: { fightsLeft: 1, canFight: true, onFight: vi.fn() },
+    actionPanelProps: { fightsLeft: 1, maxDailyFights: 5, canFight: true, onFight: vi.fn() },
     bossScreenProps: { attacksLeft: 3, canFight: true, onFight: vi.fn() },
     ...overrides,
   });
@@ -174,6 +176,38 @@ describe('Arena — session wrap en fin de quota', () => {
 
     await waitFor(() => expect(screen.getByText('SESSION COMPLETE')).toBeInTheDocument());
     expect(onCombatComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('s’ouvre après la dernière énergie Field Ops (PvE)', async () => {
+    setCombat({
+      mode: 'pve',
+      pveMode: true,
+      pveSubMode: 'field_ops',
+      pveFightsLeft: 1,
+      combatData: { opponent: character, matchType: 'pve', candidates: [] },
+      actionPanelProps: { fightsLeft: 5, maxDailyFights: 5, canFight: true, onFight: vi.fn() },
+    });
+    renderArena();
+
+    await resolveFight();
+
+    await waitFor(() => expect(screen.getByText('SESSION COMPLETE')).toBeInTheDocument());
+  });
+
+  it('ne s’ouvre pas quand il reste des combats Field Ops', async () => {
+    setCombat({
+      mode: 'pve',
+      pveMode: true,
+      pveSubMode: 'field_ops',
+      pveFightsLeft: 2,
+      combatData: { opponent: character, matchType: 'pve', candidates: [] },
+      actionPanelProps: { fightsLeft: 5, maxDailyFights: 5, canFight: true, onFight: vi.fn() },
+    });
+    renderArena();
+
+    await resolveFight();
+
+    expect(screen.queryByText('SESSION COMPLETE')).not.toBeInTheDocument();
   });
 
   it('ne s’ouvre pas quand il reste des combats', async () => {
