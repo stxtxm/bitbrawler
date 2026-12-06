@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T13:47:38Z",
+  "last_session": "2026-12-06T13:48:40Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1406 (depend de #1405 non mergee) : le helper selectFleetMember etait absent de src/utils/qa-bot-helpers.js, j'ai donc du l'implementer (JS + .d.ts + 9 tests) en plus du cablage qa/qa-bot.mjs, sinon l'import casse. qa-bot.mjs n'est pas type-check mais eslint . le parse. last_run = new Date().toISOString() aux 2 ecritures (persistQaState + sauvegarde finale), runKey conserve pour state.run. Echec pre-existant workflow-integrity.test.ts (4 tests, etape tech-lead renommee) sur master, non lie.",
-      "issue": "#1406",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "#1164 Weekly Streak Ladder: rank lootbox_streak par semaine ISO Europe/Paris, tiers percentile (10/25/50%), table streak_ladder avec fallback 42P01/PGRST205 + local, upsert gaté par (week,streak) et soumission App pour remplir sans ouvrir Rankings. Migration en .md manuelle. HEAD 160ceef9 avait 4 tests workflow-integrity obsolètes (étape renommée, fenêtre retirée, fixture avec /oc) : corrigés côté test seulement.",
       "issue": "#1164",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1622 Pixel Rebirth wiring: settings sub-views live in useSettings.ts (extend SettingsView + expose onOpenX) - do not add local view state in SettingsPanel. RebirthConfirmModal embeds its own ModalShell, so render it INSTEAD of the settings shell (early return after all hooks) to avoid nested focus traps/scroll locks. Modal-level pending state belongs to Arena (GameContext handler) and is passed down as props; close only on success.",
       "issue": "#1622",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1597 rewarded shop reroll: (1) grantRewardedReroll = consumeAd(shop_reroll) seul, sans toucher au compteur free reroll; le panneau régénère la vitrine via getShopOffers(char, ITEM_ASSETS, undefined, Math.random) car rerollShopOffers (GameContext) facturerait essence/free reroll. (2) Tests panneau: l état des pubs fuite entre tests -> clearExpiredAdState(charId, Date.now()+86400000) en beforeEach. (3) Régression offer.index: data-offer-index sur la carte + achat de la 2e carte après reroll pour prouver index config != position.",
+      "issue": "#1597",
       "date": "2026-12-06"
     }
   ]
