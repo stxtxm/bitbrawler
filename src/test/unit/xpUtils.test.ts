@@ -12,7 +12,11 @@ import { GAME_RULES } from '../../config/gameRules';
 import { Character } from '../../types/Character';
 
 // Helper to create a test character
-const createTestCharacter = (level: number, experience: number): Character => ({
+const createTestCharacter = (
+    level: number,
+    experience: number,
+    overrides: Partial<Character> = {}
+): Character => ({
     seed: 'test-seed',
     name: 'TestFighter',
     gender: 'male',
@@ -30,6 +34,7 @@ const createTestCharacter = (level: number, experience: number): Character => ({
     losses: 0,
     fightsLeft: 5,
     lastFightReset: Date.now(),
+    ...overrides,
 });
 
 describe('XP Utils', () => {
@@ -140,6 +145,58 @@ describe('XP Utils', () => {
 
             expect(result.updatedCharacter.level).toBe(maxLevel);
             expect(result.leveledUp).toBe(false);
+        });
+    });
+
+    describe('gainXp — Soul Embers multiplier', () => {
+        it('multiplies PvP, boss and idle gains by 10% per Ember', () => {
+            const char = () => createTestCharacter(1, 0, { soulEmbers: 5 });
+
+            expect(gainXp(char(), 100).updatedCharacter.experience).toBe(150);
+            expect(gainXp(char(), 200).updatedCharacter.experience).toBe(300);
+            expect(gainXp(char(), 40).updatedCharacter.experience).toBe(60);
+        });
+
+        it('caps the multiplier at 3x however many Embers are held', () => {
+            const huge = gainXp(createTestCharacter(1, 0, { soulEmbers: 10_000 }), 100);
+            const capped = gainXp(createTestCharacter(1, 0, { soulEmbers: 20 }), 100);
+
+            expect(huge.updatedCharacter.experience).toBe(300);
+            expect(capped.updatedCharacter.experience).toBe(300);
+        });
+
+        it('keeps the historical gain when soulEmbers is absent, NaN or negative', () => {
+            const gains = [
+                gainXp(createTestCharacter(1, 0), 50),
+                gainXp(createTestCharacter(1, 0, { soulEmbers: Number.NaN }), 50),
+                gainXp(createTestCharacter(1, 0, { soulEmbers: -5 }), 50),
+            ];
+
+            for (const gain of gains) {
+                expect(gain.updatedCharacter.experience).toBe(50);
+            }
+        });
+
+        it('applies the multiplier once to the medal bonus, not twice', () => {
+            const result = gainXp(
+                createTestCharacter(1, 0, { soulEmbers: 1, medalXpBonus: 20 }),
+                100
+            );
+
+            expect(result.updatedCharacter.experience).toBe(132);
+        });
+
+        it('levels up faster after rebirth', () => {
+            const xpNeeded = getXpRequiredForNextLevel(1);
+            const mortal = gainXp(createTestCharacter(1, xpNeeded - 60), 50);
+            const reborn = gainXp(createTestCharacter(1, xpNeeded - 60, { soulEmbers: 2 }), 50);
+
+            expect(mortal.leveledUp).toBe(false);
+            expect(reborn.leveledUp).toBe(true);
+        });
+
+        it('keeps the level curve unchanged', () => {
+            expect(getXpRequiredForNextLevel(1)).toBe(120);
         });
     });
 
