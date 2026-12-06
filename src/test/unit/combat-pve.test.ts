@@ -241,6 +241,21 @@ describe('Field Ops rewards (useFight)', () => {
     expect(result.current.activeCharacter?.fightsLeft).toBe(3);
   });
 
+  it('floors the PvE gauge at zero without consuming the PvP gauge', async () => {
+    const result = await setupProvider();
+
+    await act(async () => {
+      await result.current.useFight(false, 40, 'Goblin', '', {
+        characterOverride: buildCharacter({ pveFightsLeft: 0, fightsLeft: 2 }),
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    expect(result.current.activeCharacter?.pveFightsLeft).toBe(0);
+    expect(result.current.activeCharacter?.fightsLeft).toBe(2);
+  });
+
   it('credits the standard active-win essence but no second wind / recovery bonus on Field Ops', async () => {
     const result = await setupProvider();
     const lossHistory = [
