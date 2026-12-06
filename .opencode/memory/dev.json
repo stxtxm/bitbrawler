@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T00:51:55Z",
+  "last_session": "2026-12-06T01:01:20Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1378 xp_accounting: dans qa-analysis.test.ts les pure functions sont MIRRORÉES localement (pas d'import du script) ; ajouter progression_curve au RunRecord du test puis tester computeXpAccounting + source assertions. Vérifier le pourcentage attendu manuellement (gained/unaccounted) avant d'écrire l'assertion.",
-      "issue": "#1378",
-      "date": "2026-11-17"
-    },
     {
       "issue": "#1377",
       "date": "2026-11-19",
@@ -198,6 +193,11 @@
       "issues_encountered": [
         "Le label dispatched reste posé sur #1338 : chaque dispatch rejoue l'orchestrator sur une issue non-décomposable → penser à fermer la méta-issue quand le tri est fait"
       ]
+    },
+    {
+      "lesson": "#1338 est une méta-proposition d arbitrage humain (effort 1, aucun code) : ne jamais y créer de campagne /oc ni de sous-issues, même quand le dispatch est répété. Vérifier gh issue list --label campaign-1338 --state all (0 sous-issue) puis s abstenir et ne pas re-commenter si une analyse orchestrator du même jour existe déjà.",
+      "issue": "#1338",
+      "date": "2026-12-06"
     }
   ]
 }
