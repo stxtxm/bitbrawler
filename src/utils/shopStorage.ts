@@ -1,4 +1,5 @@
 import { SHOP_OFFER_COUNT } from '../data/shopConstants';
+import { consumeAd } from './rewardedAdUtils';
 
 const STORAGE_KEY = 'bitbrawler_shop_purchases';
 
@@ -144,6 +145,10 @@ export function consumeFreeReroll(characterId: string, dateStr?: string): boolea
   purchases[getFreeRerollKey(today)] = current - 1;
   saveShopPurchases(characterId, purchases);
   return true;
+}
+
+export function grantRewardedReroll(characterId: string, now: number = Date.now()): boolean {
+  return consumeAd('shop_reroll', characterId, now);
 }
 
 /**

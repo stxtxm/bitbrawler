@@ -7,7 +7,15 @@ import type { Character } from '../../types/Character';
 import { SHOP_OFFERS } from '../../data/shopConstants';
 import { getShopOffers } from '../../utils/shopUtils';
 import { ITEM_ASSETS } from '../../data/itemAssets';
-import { clearShopPurchases, markOfferPurchased, markRerollUsed } from '../../utils/shopStorage';
+import {
+  clearShopPurchases,
+  getFreeRerolls,
+  grantFreeReroll,
+  markOfferPurchased,
+  markRerollUsed,
+} from '../../utils/shopStorage';
+import { REWARDED_AD_DAILY_CAP } from '../../config/rewardedAdConfig';
+import { clearExpiredAdState, consumeAd, getAdsRemaining } from '../../utils/rewardedAdUtils';
 
 vi.mock('../../context/GameContext', () => ({
   useGame: vi.fn(),
@@ -72,6 +80,7 @@ describe('ShopPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearShopPurchases();
+    clearExpiredAdState('test-char', Date.now() + 86_400_000);
     setupNotify();
   });
 
@@ -513,6 +522,99 @@ describe('ShopPanel', () => {
       fireEvent.click(confirmBtn);
       await waitFor(() => {
         expect(screen.getByText('REROLLED')).toBeTruthy();
+      });
+    });
+  });
+
+  describe('rewarded reroll', () => {
+    const rewardedBtnName = /reroll offers with a rewarded ad/i;
+
+    it('renders the rewarded reroll button next to the essence reroll', () => {
+      setupGame();
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(screen.getByRole('button', { name: rewardedBtnName })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /reroll shop offers/i })).toBeTruthy();
+    });
+
+    it('disables the rewarded reroll when the daily ad cap is reached', () => {
+      for (let index = 0; index < REWARDED_AD_DAILY_CAP; index += 1) {
+        consumeAd('shop_reroll', 'test-char');
+      }
+      setupGame();
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(screen.getByRole('button', { name: rewardedBtnName })).toBeDisabled();
+    });
+
+    it('consumes exactly one ad and rerolls the offers', async () => {
+      setupGame();
+      render(<ShopPanel onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: rewardedBtnName }));
+      expect(screen.getByText('Confirm Reroll')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /confirm reroll/i }));
+      await waitFor(() => {
+        expect(getAdsRemaining('test-char')).toBe(REWARDED_AD_DAILY_CAP - 1);
+      });
+      expect(defaultNotify).toHaveBeenCalledWith(
+        expect.stringContaining('rerolled'),
+        'success',
+        expect.any(Number),
+      );
+    });
+
+    it('does not touch the free reroll counter', async () => {
+      grantFreeReroll('test-char');
+      setupGame();
+      render(<ShopPanel onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: rewardedBtnName }));
+      fireEvent.click(screen.getByRole('button', { name: /confirm reroll/i }));
+      await waitFor(() => {
+        expect(getAdsRemaining('test-char')).toBe(REWARDED_AD_DAILY_CAP - 1);
+      });
+      expect(getFreeRerolls('test-char')).toBe(1);
+    });
+
+    it('shows a clear error when the ad cap is reached during the flow', async () => {
+      setupGame();
+      render(<ShopPanel onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: rewardedBtnName }));
+      for (let index = 0; index < REWARDED_AD_DAILY_CAP; index += 1) {
+        consumeAd('shop_reroll', 'test-char');
+      }
+      fireEvent.click(screen.getByRole('button', { name: /confirm reroll/i }));
+      await waitFor(() => {
+        expect(defaultNotify).toHaveBeenCalledWith(
+          expect.stringContaining('Limite'),
+          'error',
+          expect.any(Number),
+        );
+      });
+      expect(getAdsRemaining('test-char')).toBe(0);
+    });
+
+    it('keeps offer.index after the rewarded reroll (epic replacement rule)', async () => {
+      const buyShopOffer = vi.fn().mockResolvedValue({
+        character: makeCharacter({ essence: 400 }),
+        grantedItem: null,
+      });
+      setupGame({
+        buyShopOffer,
+        activeCharacter: makeCharacter({ level: 14, essence: 500 }),
+        essence: 500,
+      });
+      render(<ShopPanel onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: rewardedBtnName }));
+      fireEvent.click(screen.getByRole('button', { name: /confirm reroll/i }));
+      await waitFor(() => {
+        expect(getAdsRemaining('test-char')).toBe(REWARDED_AD_DAILY_CAP - 1);
+      });
+
+      const cards = document.querySelectorAll('.shop-offer-card');
+      const secondCard = cards[1] as HTMLElement;
+      const expectedIndex = Number(secondCard.dataset.offerIndex);
+      fireEvent.click(secondCard.querySelector('.shop-buy-btn') as HTMLButtonElement);
+      fireEvent.click(screen.getByRole('button', { name: /confirm purchase/i }));
+      await waitFor(() => {
+        expect(buyShopOffer).toHaveBeenCalledWith(expectedIndex);
       });
     });
   });
