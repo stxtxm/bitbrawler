@@ -301,8 +301,45 @@ describe('Field Ops rewards (useFight)', () => {
     expect(result.current.activeCharacter?.essence).toBeCloseTo(beforeFieldOps + faucet, 5);
   });
 
-  it('keeps PvP essence and PvP energy behavior unchanged', async () => {
+  it('adds the ascension essence bonus to Field Ops wins only', async () => {
     const result = await setupProvider();
+    const ascended = buildCharacter({
+      ascensionLevel: GAME_RULES.ASCENSION.MAX_LEVEL,
+      essence: 0,
+    });
+
+    await act(async () => {
+      await result.current.useFight(true, 50, 'Goblin', '', {
+        characterOverride: ascended,
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    const faucet = getActiveWinEssence(true, ascended.level);
+    expect(result.current.activeCharacter?.essence).toBeCloseTo(faucet * 1.2, 5);
+  });
+
+  it('does not apply the ascension essence bonus to PvP wins', async () => {
+    const result = await setupProvider();
+    const ascended = buildCharacter({
+      id: 'pvp-ascension-id',
+      ascensionLevel: GAME_RULES.ASCENSION.MAX_LEVEL,
+      essence: 0,
+    });
+
+    await act(async () => {
+      await result.current.useFight(true, 50, 'Bot', 'opp-1', {
+        characterOverride: ascended,
+        opponentLevel: 9,
+      });
+    });
+
+    const faucet = getActiveWinEssence(true, ascended.level);
+    expect(result.current.activeCharacter?.essence).toBeCloseTo(faucet, 5);
+  });
+
+  it('keeps PvP essence and PvP energy behavior unchanged', async () => {    const result = await setupProvider();
 
     await act(async () => {
       await result.current.useFight(true, 50, 'Bot', 'opp-1', {

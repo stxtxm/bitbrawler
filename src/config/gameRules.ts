@@ -15,6 +15,9 @@ export const GAME_RULES = {
     ASCENSION: {
         UNLOCK_LEVEL: 30, // Endgame wall: ascension opt-in opens here
         MAX_LEVEL: 10, // Terminal palier (badge) — no bonus beyond
+        PVE_STAT_BONUS_PER_LEVEL: 0.15,
+        ESSENCE_BONUS_PER_LEVEL: 0.02,
+        ESSENCE_BONUS_CAP: 0.2,
     },
     COMBAT: {
         MAX_DAILY_FIGHTS: 5,

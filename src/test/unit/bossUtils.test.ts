@@ -37,6 +37,7 @@ const makePlayer = (overrides: Record<string, any> = {}): Character => ({
   losses: overrides.losses ?? 2,
   fightsLeft: 5,
   lastFightReset: Date.now(),
+  ascensionLevel: overrides.ascensionLevel ?? 0,
   equippedItems: { weapon: null, armor: null, accessory: null },
 });
 
@@ -85,6 +86,18 @@ describe('buildBossCharacter', () => {
     const boss = buildBossCharacter(player);
 
     expect(boss.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75));
+  });
+
+  it('scales the HP pool with the ascension level', () => {
+    const ascension = 5;
+    const player = makePlayer({ level: 65, ascensionLevel: ascension });
+    const boss = buildBossCharacter(player);
+    const ascensionMultiplier = 1 + ascension * GAME_RULES.ASCENSION.PVE_STAT_BONUS_PER_LEVEL;
+
+    expect(boss.maxHp).toBe(
+      Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * ascensionMultiplier),
+    );
+    expect(buildBossCharacter(makePlayer({ level: 65 })).maxHp).toBeLessThan(boss.maxHp);
   });
 
   it('fights at playerLevel + LEVEL_BOOST', () => {
@@ -290,6 +303,16 @@ describe('getBossKillXp / getBossRewards', () => {
     expect(getBossConsolationXp()).toBe(GAME_RULES.BOSS_TIERS.void_titan.CONSOLATION_XP);
     expect(getBossConsolationXp('abyssal_monarch')).toBeGreaterThan(0);
     expect(getBossConsolationXp('eclipse_warden')).toBe(GAME_RULES.BOSS_TIERS.eclipse_warden.CONSOLATION_XP);
+  });
+
+  it('applies the ascension essence bonus to kill rewards', () => {
+    const base = makePlayer({ level: 30 });
+    const ascended = makePlayer({ level: 30, ascensionLevel: GAME_RULES.ASCENSION.MAX_LEVEL });
+    const baseKill = getBossRewards(base, true);
+    const ascendedKill = getBossRewards(ascended, true);
+
+    expect(ascendedKill.essenceGained).toBe(Math.round(baseKill.essenceGained * 1.2));
+    expect(getBossRewards(ascended, false).essenceGained).toBe(getBossRewards(base, false).essenceGained);
   });
 });
 

@@ -65,7 +65,7 @@ import { canPurchaseBoost, purchaseBoost } from '../utils/idleBoostUtils';
 import type { IdleBoostId } from '../config/idleBoostConfig';
 import { completeRecoveryQuest, getConsecutiveLosses, getSecondWindEssence, recordRecovery, startRecoveryQuest } from '../utils/comebackUtils';
 import { claimDailyLoginEssence } from '../utils/dailyEssenceUtils';
-import { clampAscensionLevel, isAscensionUnlocked } from '../utils/ascensionUtils';
+import { clampAscensionLevel, getAscensionEssenceMultiplier, isAscensionUnlocked } from '../utils/ascensionUtils';
 import { getDailyResetKey } from '../utils/dailyReset';
 import { markOfferPurchased, markRerollUsed } from '../utils/shopStorage';
 import {
@@ -812,7 +812,12 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     // the player's level (#1318). Field Ops wins are active PvE wins, so they
     // use the same faucet — #1502's "zero essence" default was superseded by
     // the campaign #1318 payout shipped afterwards.
-    const activeWinEssence = won ? getActiveWinEssence(true, baseCharacter.level) : 0;
+    const ascensionEssenceMultiplier = isFieldOpsFight
+      ? getAscensionEssenceMultiplier(baseCharacter.ascensionLevel)
+      : 1;
+    const activeWinEssence = won
+      ? Math.round(getActiveWinEssence(true, baseCharacter.level) * ascensionEssenceMultiplier * 100) / 100
+      : 0;
 
     // Rewards are stored on the newest entry so the arena feed can show what
     // the attack actually paid out (not just the outcome).

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { generateMonster, getRandomMonsterId, getMonsterDef, generateMonsterForPlayer } from '../../utils/monsterUtils';
+import { generateMonster, getRandomMonsterId, getMonsterDef, generateMonsterForPlayer, getReferenceMonster } from '../../utils/monsterUtils';
 import { MONSTER_ASSETS, type MonsterId } from '../../data/monsterAssets';
 import { getBiomeMonsterPool } from '../../data/biomes';
+import { GAME_RULES } from '../../config/gameRules';
 
 function sweepMonsterIds(playerLevel: number, draws = 50): MonsterId[] {
   const randomSpy = vi.spyOn(Math, 'random');
@@ -159,6 +160,40 @@ describe('monsterUtils', () => {
 
   it('throws for unknown monster ID', () => {
     expect(() => generateMonster('unknown' as any, 1)).toThrow();
+  });
+
+  describe('ascension PvE scaling', () => {
+    it('scales monster stats and HP with the ascension level', () => {
+      const base = generateMonster('goblin', 10, 0);
+      const ascended = generateMonster('goblin', 10, 5);
+      expect(ascended.strength).toBeGreaterThan(base.strength);
+      expect(ascended.vitality).toBeGreaterThan(base.vitality);
+      expect(ascended.maxHp).toBeGreaterThan(base.maxHp);
+      expect(ascended.hp).toBe(ascended.maxHp);
+    });
+
+    it('keeps the default generation unscaled so PvP bots are unchanged', () => {
+      expect(generateMonster('goblin', 10)).toEqual(generateMonster('goblin', 10, 0));
+    });
+
+    it('caps the scaling at the max ascension level', () => {
+      expect(generateMonster('goblin', 10, GAME_RULES.ASCENSION.MAX_LEVEL)).toEqual(
+        generateMonster('goblin', 10, GAME_RULES.ASCENSION.MAX_LEVEL + 4),
+      );
+    });
+
+    it('scales the efficiency reference monster with ascension', () => {
+      expect(getReferenceMonster(10, 4).maxHp).toBeGreaterThan(getReferenceMonster(10, 0).maxHp);
+      expect(getReferenceMonster(10)).toEqual(getReferenceMonster(10, 0));
+    });
+
+    it('generateMonsterForPlayer forwards the ascension level', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const base = generateMonsterForPlayer(10, 'plains', 0);
+      const ascended = generateMonsterForPlayer(10, 'plains', 2);
+      expect(ascended.character.strength).toBeGreaterThan(base.character.strength);
+      expect(ascended.def.id).toBe(base.def.id);
+    });
   });
 
   describe('biome-filtered monster selection', () => {
