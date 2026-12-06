@@ -8,6 +8,17 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.35.0',
+    date: '2026-12-06',
+    title: 'Return Ritual, Boss Phasing, Defeat Debrief & Combat Essence',
+    changes: [
+      'Return Ritual — after 1h+ away, a full-screen “Pendant ton absence” recap celebrates offline fights, XP, essence and levels (capped at 8h) with animated counters, pixel confetti and a one-tap claim.',
+      'Boss Phasing — the raid boss HP bar is split into 3 segments; at ~67% and ~33% the boss enters PHASE 2 / PHASE 3 with flash, sprite bump and banner tells, slower but heavier hits, and one regeneration burst. Total HP and rewards unchanged.',
+      'Defeat Debrief — after a loss (PvP, PvE or boss), one line explains the dominant cause (missed attacks, damage outpacing defense, boss HP remaining) with one actionable tip (DEX/FOCUS, VIT/armor, level or equipment). Read-only, no extra tap.',
+      'Combat Essence Faucet — PvP and PvE victories now pay essence (1 + 0.35/level, max 20 per win) and idle victories pay 0.5 → 1.5, so combat funds the Shop and Forge alongside salvage.',
+    ],
+  },
+  {
     version: '5.34.1',
     date: '2026-12-05',
     title: 'docs: v5.24.0 patch notes for campaign #1124 (PR #1672)',

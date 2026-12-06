@@ -354,6 +354,151 @@ describe('CombatView Interface', () => {
         vi.restoreAllMocks();
     });
 
+    it('applies the PvE XP modifier and shows the Codex line after a Field Ops fight', async () => {
+        vi.useFakeTimers();
+
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+            winner: 'attacker',
+            rounds: 1,
+            details: ['Hero hits Goblin'],
+            timeline: [{ attackerHp: 100, defenderHp: 0 }]
+        });
+        vi.spyOn(xpUtils, 'calculateFightXp').mockReturnValue(100);
+
+        const onComplete = vi.fn();
+
+        render(
+            <CombatView
+                player={{ ...player, monsterKills: { goblin: 3 } }}
+                opponent={opponent}
+                matchType="pve"
+                monsterId="goblin"
+                onComplete={onComplete}
+                onClose={vi.fn()}
+            />
+        );
+
+        expect(screen.queryByText(/CODEX/)).toBeNull();
+
+        act(() => { vi.advanceTimersByTime(2500); });
+        act(() => { vi.advanceTimersByTime(2000); });
+        act(() => { vi.advanceTimersByTime(3000); });
+
+        expect(screen.getByText(`+${100 * GAME_RULES.PVE.XP_MODIFIER} XP`)).toBeInTheDocument();
+        expect(screen.getByText('CODEX — Goblin 4/25 ✦')).toBeInTheDocument();
+
+        await act(async () => {
+            fireEvent.click(screen.getByText('CONTINUE'));
+        });
+
+        expect(onComplete).toHaveBeenCalledWith(true, 100 * GAME_RULES.PVE.XP_MODIFIER, undefined);
+
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('shows the Codex line from the stored kill count after a Field Ops defeat', () => {
+        vi.useFakeTimers();
+
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+            winner: 'defender',
+            rounds: 1,
+            details: ['Goblin hits Hero'],
+            timeline: [{ attackerHp: 0, defenderHp: 80 }]
+        });
+
+        render(
+            <CombatView
+                player={{ ...player, monsterKills: { goblin: 12 } }}
+                opponent={opponent}
+                matchType="pve"
+                monsterId="goblin"
+                onComplete={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+
+        act(() => { vi.advanceTimersByTime(2500); });
+        act(() => { vi.advanceTimersByTime(2000); });
+        act(() => { vi.advanceTimersByTime(3000); });
+
+        expect(screen.getByText('CODEX — Goblin 12/25 ✦')).toBeInTheDocument();
+
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('does not show a Codex line for a boss fight', () => {
+        vi.useFakeTimers();
+
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+            winner: 'attacker',
+            rounds: 1,
+            details: ['Hero hits VOID TITAN'],
+            timeline: [{ attackerHp: 100, defenderHp: 0 }]
+        });
+
+        render(
+            <CombatView
+                player={player}
+                opponent={opponent}
+                matchType="boss"
+                monsterId="void_titan"
+                onComplete={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+
+        act(() => { vi.advanceTimersByTime(2500); });
+        act(() => { vi.advanceTimersByTime(2000); });
+        act(() => { vi.advanceTimersByTime(3000); });
+
+        expect(screen.queryByText(/CODEX/)).toBeNull();
+
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('keeps PvP XP and result layout unchanged', async () => {
+        vi.useFakeTimers();
+
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+            winner: 'attacker',
+            rounds: 1,
+            details: ['Hero hits Villain'],
+            timeline: [{ attackerHp: 100, defenderHp: 0 }]
+        });
+        vi.spyOn(xpUtils, 'calculateFightXp').mockReturnValue(100);
+
+        const onComplete = vi.fn();
+
+        render(
+            <CombatView
+                player={player}
+                opponent={opponent}
+                matchType="balanced"
+                onComplete={onComplete}
+                onClose={vi.fn()}
+            />
+        );
+
+        act(() => { vi.advanceTimersByTime(2500); });
+        act(() => { vi.advanceTimersByTime(2000); });
+        act(() => { vi.advanceTimersByTime(3000); });
+
+        expect(screen.getByText('+100 XP')).toBeInTheDocument();
+        expect(screen.queryByText(/CODEX/)).toBeNull();
+
+        await act(async () => {
+            fireEvent.click(screen.getByText('CONTINUE'));
+        });
+
+        expect(onComplete).toHaveBeenCalledWith(true, 100, undefined);
+
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
     it('shows boss consolation XP while under the daily cap', () => {
         vi.useFakeTimers();
 

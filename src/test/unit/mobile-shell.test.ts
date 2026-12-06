@@ -67,7 +67,7 @@ describe('mobile shell — couleur système', () => {
 
 describe('mobile shell — modales et transitions', () => {
   it('les grands panneaux sont des bottom-sheets pleine largeur', () => {
-    for (const overlay of ['.inventory-overlay', '.settings-overlay', '.home-notes-overlay']) {
+    for (const overlay of ['.inventory-overlay', '.settings-overlay', '.home-notes-overlay', '.session-wrap-overlay']) {
       expect(SHELL).toContain(overlay);
     }
     expect(SHELL).toMatch(/align-items:\s*flex-end/);
@@ -158,13 +158,18 @@ describe('mobile shell — géométrie des dialogs', () => {
     expect(SHELL).toMatch(/\.combat-overlay\s*\{[^}]*padding:/);
   });
 
-  it('le popup retour en jeu s’ancre aux bords de la scène sur mobile (jamais 80vw)', () => {
+  it('le popup retour en jeu est un dialog viewport borné par --app-h (jamais 80vw)', () => {
     const idle = read('src/styles/components/_idle-runner.scss');
-    const fromPopup = idle.slice(idle.indexOf('.idle-offline-notification'));
-    const mobileBlock = fromPopup.match(/@include mobile \{([\s\S]*?)\n  \}/)?.[1] ?? '';
-    expect(mobileBlock).toContain('inset: 6px');
-    expect(mobileBlock).toContain('overflow-y: auto');
-    expect(mobileBlock).not.toMatch(/min-width:\s*80vw/);
+    const overlay = idle.slice(idle.indexOf('.offline-gains-overlay'));
+    const overlayHead = overlay.slice(0, overlay.indexOf('}'));
+    expect(overlayHead).toMatch(/position:\s*fixed/);
+    expect(overlayHead).toMatch(/inset:\s*0/);
+
+    const popup = idle.slice(idle.indexOf('.idle-offline-notification'));
+    const popupHead = popup.slice(0, popup.indexOf('}'));
+    expect(popupHead).toMatch(/max-height:\s*calc\(var\(--app-h, 100dvh\)/);
+    expect(popupHead).toContain('overflow-y: auto');
+    expect(popup).not.toMatch(/min-width:\s*80vw/);
   });
 
   it('le dialog retour en jeu passe au-dessus des FX de dégâts', () => {

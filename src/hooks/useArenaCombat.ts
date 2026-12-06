@@ -553,6 +553,7 @@ export const useArenaCombat = ({
     combatData,
     pveMonster,
     fightsLeft,
+    pveFightsLeft,
     maxDailyFights,
     burstActive,
     burstMutator,

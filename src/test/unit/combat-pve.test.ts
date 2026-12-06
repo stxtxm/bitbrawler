@@ -1,9 +1,38 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createElement, type ReactNode } from 'react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { simulateCombat } from '../../utils/combatUtils';
 import { generateMonster } from '../../utils/monsterUtils';
 import { calculateFightXp } from '../../utils/xpUtils';
-import { GAME_RULES } from '../../config/gameRules';
+import { GAME_RULES, getActiveWinEssence } from '../../config/gameRules';
 import { COMBAT_BALANCE } from '../../config/combatBalance';
+import { Character } from '../../types/Character';
+import { GameProvider, useGame } from '../../context/GameContext';
+import { createQueryBuilder } from '../utils/supabaseMock';
+
+const { mockSupabaseFrom } = vi.hoisted(() => ({
+  mockSupabaseFrom: vi.fn(),
+}));
+
+vi.mock('../../config/supabase', () => ({
+  supabase: { from: mockSupabaseFrom },
+  CharacterRow: {},
+}));
+
+vi.mock('../../utils/matchmakingUtils', () => ({
+  findOpponent: vi.fn(),
+}));
+
+vi.mock('../../utils/lootboxUtils', () => ({
+  canRollLootbox: vi.fn(),
+  computeNextStreak: vi.fn(() => 1),
+  getNewlyReachedMilestones: vi.fn(() => []),
+  loadClaimedStreakMilestones: vi.fn(() => []),
+  saveClaimedStreakMilestones: vi.fn(),
+  rollLootbox: vi.fn(),
+  loadEpicPityState: vi.fn(() => ({ epicPityCount: 0, commonStreak: 0 })),
+  saveEpicPityState: vi.fn(),
+}));
 
 const makePlayer = (overrides: Record<string, any> = {}) => ({
   seed: 'player-test',
@@ -116,5 +145,201 @@ describe('PvE combat', () => {
       expect(monster.level).toBe(level);
       expect(result.winner).toBeDefined();
     }
+  });
+});
+
+describe('Field Ops rewards (useFight)', () => {
+  const buildCharacter = (overrides: Partial<Character> = {}): Character => ({
+    id: 'field-ops-id',
+    seed: 'field-ops',
+    name: 'Field Hunter',
+    gender: 'male',
+    level: 7,
+    experience: 100,
+    strength: 12,
+    vitality: 12,
+    dexterity: 12,
+    luck: 12,
+    intelligence: 12,
+    focus: 12,
+    hp: 100,
+    maxHp: 100,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 3,
+    pveFightsLeft: 5,
+    lastFightReset: Date.now(),
+    fightHistory: [],
+    essence: 9,
+    monsterKills: {},
+    monsterEncounters: {},
+    ...overrides,
+  });
+
+  const Wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(GameProvider, null, children);
+
+  const setupProvider = async (builder = createQueryBuilder({ data: {}, error: null })) => {
+    mockSupabaseFrom.mockReturnValue(builder);
+    const { result } = renderHook(() => useGame(), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    return result;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(window, 'localStorage', {
+      value: {
+        getItem: vi.fn(() => null),
+        setItem: vi.fn(),
+        removeItem: vi.fn(),
+        clear: vi.fn(),
+      },
+      writable: true,
+    });
+  });
+
+  it('increments encounters on every fight and kills only on victory', async () => {
+    const result = await setupProvider();
+    const character = buildCharacter();
+
+    await act(async () => {
+      await result.current.useFight(true, 250, 'Goblin', '', {
+        characterOverride: character,
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    expect(result.current.activeCharacter?.monsterEncounters?.goblin).toBe(1);
+    expect(result.current.activeCharacter?.monsterKills?.goblin).toBe(1);
+
+    await act(async () => {
+      await result.current.useFight(false, 75, 'Goblin', '', {
+        characterOverride: result.current.activeCharacter ?? buildCharacter(),
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    expect(result.current.activeCharacter?.monsterEncounters?.goblin).toBe(2);
+    expect(result.current.activeCharacter?.monsterKills?.goblin).toBe(1);
+  });
+
+  it('decrements the PvE gauge and leaves the PvP gauge untouched', async () => {
+    const result = await setupProvider();
+
+    await act(async () => {
+      await result.current.useFight(true, 250, 'Goblin', '', {
+        characterOverride: buildCharacter(),
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    expect(result.current.activeCharacter?.pveFightsLeft).toBe(4);
+    expect(result.current.activeCharacter?.fightsLeft).toBe(3);
+  });
+
+  it('credits the standard active-win essence but no second wind / recovery bonus on Field Ops', async () => {
+    const result = await setupProvider();
+    const lossHistory = [
+      { date: Date.now(), opponentName: 'Foe', won: false },
+      { date: Date.now(), opponentName: 'Foe', won: false },
+      { date: Date.now(), opponentName: 'Foe', won: false },
+    ];
+
+    await act(async () => {
+      await result.current.useFight(false, 75, 'Goblin', '', {
+        characterOverride: buildCharacter({ fightHistory: lossHistory }),
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    expect(result.current.activeCharacter?.essence).toBe(9);
+
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        await result.current.useFight(false, 30, 'Bot', `opp-${i}`, {
+          characterOverride: result.current.activeCharacter ?? buildCharacter(),
+          opponentLevel: 9,
+        });
+      });
+    }
+
+    const beforeFieldOps = result.current.activeCharacter?.essence ?? 0;
+    const fieldOpsLevel = result.current.activeCharacter?.level ?? 1;
+
+    await act(async () => {
+      await result.current.useFight(true, 250, 'Goblin', '', {
+        characterOverride: result.current.activeCharacter ?? buildCharacter(),
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    // Campagne #1318 : un win actif (PvE inclus) verse le faucet standard.
+    // Le second wind / recovery quest restent neutralisés sur Field Ops.
+    const faucet = getActiveWinEssence(true, fieldOpsLevel);
+    expect(faucet).toBeGreaterThan(0);
+    expect(result.current.activeCharacter?.essence).toBeCloseTo(beforeFieldOps + faucet, 5);
+  });
+
+  it('keeps PvP essence and PvP energy behavior unchanged', async () => {
+    const result = await setupProvider();
+
+    await act(async () => {
+      await result.current.useFight(true, 50, 'Bot', 'opp-1', {
+        characterOverride: buildCharacter(),
+        opponentLevel: 9,
+      });
+    });
+
+    expect(result.current.activeCharacter?.essence).toBeGreaterThan(9);
+    expect(result.current.activeCharacter?.fightsLeft).toBe(2);
+    expect(result.current.activeCharacter?.pveFightsLeft).toBe(5);
+    expect(result.current.activeCharacter?.monsterEncounters?.goblin).toBeUndefined();
+  });
+
+  it('keeps counters locally when the monster counter columns are missing', async () => {
+    const primary = createQueryBuilder({ data: {}, error: null });
+    const missingColumn = createQueryBuilder({
+      data: null,
+      error: { code: '42703', message: 'column "monster_kills" does not exist' },
+    });
+    let updateCalls = 0;
+    primary.update = vi.fn(() => {
+      updateCalls += 1;
+      return updateCalls === 1 ? missingColumn : primary;
+    });
+    const result = await setupProvider(primary);
+
+    await act(async () => {
+      await result.current.useFight(true, 250, 'Goblin', '', {
+        characterOverride: buildCharacter(),
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    expect(updateCalls).toBeGreaterThanOrEqual(2);
+    expect(result.current.activeCharacter?.monsterKills?.goblin).toBe(1);
+    expect(result.current.activeCharacter?.monsterEncounters?.goblin).toBe(1);
+  });
+
+  it('credits the PvE XP modifier exactly once from the combat result', async () => {
+    const result = await setupProvider();
+    const expectedXp = Math.round(calculateFightXp(true, 7, 7) * GAME_RULES.PVE.XP_MODIFIER);
+
+    await act(async () => {
+      await result.current.useFight(true, expectedXp, 'Goblin', '', {
+        characterOverride: buildCharacter(),
+        consumeEnergy: false,
+        pveMonsterId: 'goblin',
+      });
+    });
+
+    expect(result.current.activeCharacter?.experience).toBe(100 + expectedXp);
   });
 });
