@@ -1,4 +1,5 @@
 import { GAME_RULES } from '../config/gameRules';
+import { getRebirthXpMultiplier } from '../data/rebirth';
 import { Character } from '../types/Character';
 import { getHpForVitality } from './statUtils';
 
@@ -113,7 +114,9 @@ export function gainXp(character: Character, xpGained: number): {
 
     // Add medal/achievement XP bonus (from permanent medal rewards like "Veteran")
     const medalBonus = character.medalXpBonus ?? 0;
-    experience += xpGained + medalBonus;
+    // Soul Embers multiply the whole gain once (PvP, boss and idle all funnel here)
+    const rebirthMultiplier = getRebirthXpMultiplier(character.soulEmbers ?? 0);
+    experience += Math.floor((xpGained + medalBonus) * rebirthMultiplier);
 
     // Check for level ups
     while (level < MAX_LEVEL) {
