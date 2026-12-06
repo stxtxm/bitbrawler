@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-06T10:27:56Z",
+  "last_session": "2026-12-06T12:09:50Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Le gate de merge filtre les reviews CHANGES_REQUESTED par commit_id == HEAD_SHA et submitted_at >= REVIEW_START : une review obsolète portant un commit antérieur ne bloque pas le merge, pas de dismiss necessaire (PR #1726).",
-      "issue": "#1726"
+      "lesson": "Une proposition majeure marquee 'validation humaine requise, pas de /oc' (#1129, Effort 4, /proposal) ne doit jamais etre dispatchee au dev-agent : le dispatch erronne (labels dispatched + dev-retry-1) a produit la PR #1728, feat: auto-implement #1129 avec Closes #1129 mais une diff vide de 5 lignes de memoire — merger aurait ferme la proposition sans livrer la feature et court-circuite l'arbitrage humain (provider ads, comptes store, prix). Meme pattern que #1338. Verifier systematiquement que le contenu de la PR correspond au 'Closes' avant approbation : un impact:minor calcule sur la taille de la diff peut masquer un 'Closes' d'issue majeure. Note outil : le bot auteur de la PR ne peut pas poser de review request-changes sur sa propre PR (GraphQL refuse) ; fallback = commentaire de revue + /tmp/review-verdict.txt=CHANGES.",
+      "issue": "#1129"
     }
   ]
 }
