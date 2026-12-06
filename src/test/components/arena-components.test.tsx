@@ -567,6 +567,83 @@ describe('arena extracted components', () => {
     expect(screen.queryByText(/Biome Surge:/)).toBeNull();
   });
 
+  it('ArenaHeader hides the rebirth badge when soul embers are absent', () => {
+    render(
+      <ArenaHeader
+        characterName="Rebirth Hero"
+        level={7}
+        essence={99}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTitle(/Soul Embers/)).toBeNull();
+    expect(screen.queryByText('🔥')).toBeNull();
+  });
+
+  it('ArenaHeader hides the rebirth badge when soul embers are zero', () => {
+    render(
+      <ArenaHeader
+        characterName="Rebirth Hero"
+        level={7}
+        essence={99}
+        soulEmbers={0}
+        rebirthCount={3}
+        xpMultiplier={1.3}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTitle(/Soul Embers/)).toBeNull();
+    expect(screen.queryByText('🔥')).toBeNull();
+  });
+
+  it('ArenaHeader shows soul embers, rebirth count and XP bonus', () => {
+    render(
+      <ArenaHeader
+        characterName="Rebirth Hero"
+        level={7}
+        essence={99}
+        soulEmbers={12}
+        rebirthCount={2}
+        xpMultiplier={1.25}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const badge = screen.getByTitle('Soul Embers: 12 · Rebirths: 2 · Bonus XP: +25%');
+    expect(badge).toHaveClass('rebirth-badge');
+    expect(within(badge).getByText('12')).toBeInTheDocument();
+    expect(within(badge).getByText('R2')).toBeInTheDocument();
+    expect(within(badge).getByText('+25% XP')).toBeInTheDocument();
+  });
+
+  it('ArenaHeader exposes an accessible rebirth badge', () => {
+    render(
+      <ArenaHeader
+        characterName="Rebirth Hero"
+        level={7}
+        essence={99}
+        soulEmbers={8}
+        rebirthCount={1}
+        xpMultiplier={1.1}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const badge = screen.getByLabelText('Soul Embers: 8 · Rebirths: 1 · Bonus XP: +10%');
+    expect(badge).toHaveAttribute('title', 'Soul Embers: 8 · Rebirths: 1 · Bonus XP: +10%');
+    expect(within(badge).getByText('🔥')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   // ─── InventoryPanel Forge Integration ──────────────────────────────────────
 
   describe('InventoryPanel forge integration', () => {

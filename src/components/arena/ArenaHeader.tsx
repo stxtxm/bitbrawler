@@ -7,6 +7,9 @@ interface ArenaHeaderProps {
   level: number;
   essence: number;
   surgeBiome?: BiomeDef | null;
+  soulEmbers?: number;
+  rebirthCount?: number;
+  xpMultiplier?: number;
   onOpenSettings: () => void;
   onOpenInventory: () => void;
   onLogout: () => void;
@@ -21,15 +24,50 @@ const SURGE_EMOJI: Record<string, string> = {
   desert: '🏜️',
 };
 
+const formatEmbers = (value: number): string =>
+  Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, '');
+
+const getXpBonusPercent = (multiplier?: number): number | null => {
+  if (multiplier === undefined || !Number.isFinite(multiplier) || multiplier <= 1) return null;
+  const percent = Math.round((multiplier - 1) * 100);
+  return percent > 0 ? percent : null;
+};
+
 export const ArenaHeader = memo(function ArenaHeader({
   characterName,
   level,
   essence,
   surgeBiome,
+  soulEmbers,
+  rebirthCount,
+  xpMultiplier,
   onOpenSettings,
   onOpenInventory,
   onLogout,
 }: ArenaHeaderProps) {
+  const embers =
+    soulEmbers !== undefined && Number.isFinite(soulEmbers) && soulEmbers > 0 ? soulEmbers : 0;
+  const rebirths =
+    rebirthCount !== undefined && Number.isFinite(rebirthCount) && rebirthCount > 0
+      ? Math.floor(rebirthCount)
+      : 0;
+  const xpPercent = getXpBonusPercent(xpMultiplier);
+  const xpBonus = xpPercent === null ? null : `+${xpPercent}% XP`;
+  const rebirthBadge =
+    embers > 0
+      ? {
+          embers,
+          rebirths,
+          xpBonus,
+          title: [
+            `Soul Embers: ${formatEmbers(embers)}`,
+            rebirths > 0 ? `Rebirths: ${rebirths}` : null,
+            xpPercent === null ? null : `Bonus XP: +${xpPercent}%`,
+          ]
+            .filter((part): part is string => part !== null)
+            .join(' · '),
+        }
+      : null;
 
   return (
     <header className="arena-header">
@@ -40,6 +78,18 @@ export const ArenaHeader = memo(function ArenaHeader({
           <span className="lvl-chip">{level}</span>
           {essence > 0 && (
             <span className="essence-badge" title="Essence">💎 {essence.toFixed(2)}</span>
+          )}
+          {rebirthBadge && (
+            <span
+              className="essence-badge rebirth-badge"
+              title={rebirthBadge.title}
+              aria-label={rebirthBadge.title}
+            >
+              <span aria-hidden="true">🔥</span>
+              <span>{formatEmbers(rebirthBadge.embers)}</span>
+              {rebirthBadge.rebirths > 0 && <span>R{rebirthBadge.rebirths}</span>}
+              {rebirthBadge.xpBonus && <span>{rebirthBadge.xpBonus}</span>}
+            </span>
           )}
           {surgeBiome && (
             <span
