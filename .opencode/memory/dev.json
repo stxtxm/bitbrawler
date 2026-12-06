@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T13:48:40Z",
+  "last_session": "2026-12-06T13:54:58Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1164 Weekly Streak Ladder: rank lootbox_streak par semaine ISO Europe/Paris, tiers percentile (10/25/50%), table streak_ladder avec fallback 42P01/PGRST205 + local, upsert gaté par (week,streak) et soumission App pour remplir sans ouvrir Rankings. Migration en .md manuelle. HEAD 160ceef9 avait 4 tests workflow-integrity obsolètes (étape renommée, fenêtre retirée, fixture avec /oc) : corrigés côté test seulement.",
-      "issue": "#1164",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "QA analysis: les métriques de précision (combat yield, fight coverage, win-rate CI) doivent lire la fenêtre BRUTE (stats.slice(-30)), jamais stats.filter(isRunDataComplete) — le filtre supprime les runs à 0 combat et rend le yield tautologique à 100%. workflow-integrity: le faux gh logge $* ; un --body multi-ligne doit être aplati (${*//$\n/ }) sinon /oc disparaît du log et le test échoue.",
       "issue": "#1417",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1597 rewarded shop reroll: (1) grantRewardedReroll = consumeAd(shop_reroll) seul, sans toucher au compteur free reroll; le panneau régénère la vitrine via getShopOffers(char, ITEM_ASSETS, undefined, Math.random) car rerollShopOffers (GameContext) facturerait essence/free reroll. (2) Tests panneau: l état des pubs fuite entre tests -> clearExpiredAdState(charId, Date.now()+86400000) en beforeEach. (3) Régression offer.index: data-offer-index sur la carte + achat de la 2e carte après reroll pour prouver index config != position.",
       "issue": "#1597",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1599 cosmétiques: clé de stockage = character.id ?? character.seed (comme CosmeticShopPanel) sinon les cosmétiques équipés ne se retrouvent pas; tests composants: capturer les props via vi.hoisted si le composant enfant est mocké (scene-box), et spy ParticleSystem.prototype.emit avec fake timers pour les trails.",
+      "issue": "#1599",
       "date": "2026-12-06"
     }
   ]
