@@ -10,6 +10,7 @@ import type { ArenaMode } from './arenaTypes';
 import type { SettingsLogEntry } from '../../utils/arenaUtils';
 import { formatRelativeLogDate, formatSettingsLogDate } from '../../utils/arenaUtils';
 import { IDLE_BOOSTS, type IdleBoostId } from '../../config/idleBoostConfig';
+import { isAscensionUnlocked, nextAscensionLevel } from '../../utils/ascensionUtils';
 import { useEffect, useState } from 'react';
 
 interface ActionPanelProps {
@@ -39,6 +40,10 @@ interface ActionPanelProps {
   essence?: number;
   onPurchaseIdleBoost?: (boostId: IdleBoostId) => void;
   idleBoostPurchasing?: boolean;
+  characterLevel?: number;
+  ascensionLevel?: number;
+  ascensionUpdating?: boolean;
+  onAscensionChange?: (level: number) => void;
 }
 
 function formatBoostRemaining(ms: number): string {
@@ -80,6 +85,10 @@ export const ActionPanel = memo(function ActionPanel({
   essence = 0,
   onPurchaseIdleBoost,
   idleBoostPurchasing = false,
+  characterLevel = 1,
+  ascensionLevel = 0,
+  ascensionUpdating = false,
+  onAscensionChange,
 }: ActionPanelProps) {
   const isPve = pveMode ?? mode !== 'pvp';
   const [boostNow, setBoostNow] = useState(Date.now());
@@ -281,6 +290,28 @@ export const ActionPanel = memo(function ActionPanel({
             🏆 HALL OF FAME
           </button>
         </>
+      )}
+
+      {isAscensionUnlocked(characterLevel) && (
+        <div className="ascension-panel" role="group" aria-label="Ascension">
+          <div className="ascension-info">
+            <span className="ascension-title">ASCENSION</span>
+            <span className={`ascension-level ${ascensionLevel > 0 ? 'active' : ''}`}>
+              {ascensionLevel > 0
+                ? `${ascensionLevel} / ${GAME_RULES.ASCENSION.MAX_LEVEL}`
+                : 'OPT-IN'}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="button secondary ascension-plus"
+            aria-label="Increase ascension level"
+            disabled={ascensionLevel >= GAME_RULES.ASCENSION.MAX_LEVEL || ascensionUpdating || !onAscensionChange}
+            onClick={() => onAscensionChange?.(nextAscensionLevel(ascensionLevel))}
+          >
+            +
+          </button>
+        </div>
       )}
 
       <ArenaModeTabs mode={mode} onModeChange={onModeChange} />

@@ -1245,6 +1245,61 @@ describe('GameContext Integration', () => {
       expect.objectContaining({ auto_mode: false, is_bot: false })
     );
   });
+
+  it('should persist ascension level for a level 30+ character', async () => {
+    const veteran: Character = { ...mockCharacter, level: 35 };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(veteran));
+    const builder = setupMockCharacter(veteran);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.setAscensionLevel(3);
+    });
+
+    expect(result.current.activeCharacter?.ascensionLevel).toBe(3);
+    expect(builder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ ascension_level: 3 })
+    );
+
+    await act(async () => {
+      await result.current.setAscensionLevel(99);
+    });
+
+    expect(result.current.activeCharacter?.ascensionLevel).toBe(GAME_RULES.ASCENSION.MAX_LEVEL);
+    expect(builder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ ascension_level: GAME_RULES.ASCENSION.MAX_LEVEL })
+    );
+  });
+
+  it('should refuse ascension below level 30', async () => {
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(mockCharacter));
+    const builder = setupMockCharacter(mockCharacter);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      const updated = await result.current.setAscensionLevel(1);
+      expect(updated).toBeNull();
+    });
+
+    expect(builder.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ ascension_level: expect.anything() })
+    );
+    expect(result.current.activeCharacter?.ascensionLevel ?? 0).toBe(0);
+  });
 });
 
 describe('GameContext burst bonus matchmaking', () => {

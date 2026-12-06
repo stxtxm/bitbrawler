@@ -64,8 +64,10 @@ const Arena = () => {
     salvageItems,
     upgradeItem,
     purchaseIdleBoost,
+    setAscensionLevel,
   } = useGame();
   const [idleBoostPurchasing, setIdleBoostPurchasing] = useState(false);
+  const [ascensionUpdating, setAscensionUpdating] = useState(false);
   const { ensureConnection, openModal, closeModal, connectionModal } = useConnectionGate();
   const { play, enabled, setEnabled } = useSound();
   const { notify } = useNotification();
@@ -316,6 +318,22 @@ const Arena = () => {
       setIdleBoostPurchasing(false);
     }
   }, [idleBoostPurchasing, purchaseIdleBoost, openModal, play]);
+  const handleAscensionChange = useCallback(async (level: number) => {
+    if (ascensionUpdating) return;
+    setAscensionUpdating(true);
+    try {
+      const updated = await setAscensionLevel(level);
+      if (!updated) {
+        openModal(connectionMessage);
+        return;
+      }
+      play('levelup');
+    } catch (error: unknown) {
+      openModal(error instanceof Error ? error.message : connectionMessage);
+    } finally {
+      setAscensionUpdating(false);
+    }
+  }, [ascensionUpdating, setAscensionLevel, openModal, play]);
   const comebackCharacterId = activeCharacter?.id ?? activeCharacter?.seed ?? '';
   const consecutiveLosses = useMemo(
     () => getConsecutiveLosses(activeCharacter?.fightHistory),
@@ -400,6 +418,10 @@ const Arena = () => {
               idleBoostActive={idleBoostActive}
               idleBoostPurchasing={idleBoostPurchasing}
               onPurchaseIdleBoost={handlePurchaseIdleBoost}
+              characterLevel={activeCharacter.level}
+              ascensionLevel={activeCharacter.ascensionLevel ?? 0}
+              ascensionUpdating={ascensionUpdating}
+              onAscensionChange={handleAscensionChange}
             />
           </>
         )}

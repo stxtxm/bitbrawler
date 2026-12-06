@@ -3577,6 +3577,49 @@
     .idle-boost-cards { grid-template-columns: 1fr; }
 }
 
+// ─── Ascension opt-in (endgame lvl 30+) ────────────────────────────────────
+.ascension-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid #4a3a12;
+    background: linear-gradient(180deg, rgba(30, 22, 8, 0.95), rgba(14, 10, 6, 0.95));
+    font-family: $font-pixel;
+}
+
+.ascension-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ascension-title {
+    font-size: 0.5rem;
+    color: #f2c46d;
+    letter-spacing: 0.5px;
+}
+
+.ascension-level {
+    font-size: 0.42rem;
+    color: #a8a29a;
+
+    &.active {
+        color: #ffd27a;
+        text-shadow: 0 0 6px rgba(255, 210, 122, 0.4);
+    }
+}
+
+.ascension-plus {
+    min-width: 36px;
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
 
 // ─── Écran BOSS dédié ───────────────────────────────────────────────────────
 .boss-screen {
