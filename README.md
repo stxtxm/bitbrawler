@@ -55,6 +55,7 @@ See [AGENTS.md](AGENTS.md) for autonomous agent workflows and responsibilities.
 - **PvE Monster Battles** — fight 11 8-bit monsters (Goblin/Ogre/Wraith/Slime/Wolf/Skeleton/Chimera/Dragon Spawn + Magma Golem/Lava Hound/Cinder Imp from the volcanic biome) with separate energy pool (5 fights/day), idle combat scene with phase animations (monster appears → combat → result) and auto-resolve
 - **Auto level-up** — stat points auto-allocate by archetype weights (primary 3×, secondary 1.5×, others 0.5×) with in-scene gold glow FX + floating "⬆ LVL X!" text
 - **Strict same-level matchmaking** with power balancing, daily opponent rotation, and animated opponent scan
+- **Breathing Wall (PvP pacing)** — difficulty comes in waves: three normal levels, then one gentler "breather" level that picks a deterministically seeded weaker opponent, then a higher push; XP, essence, loot and combat stats are unchanged, with no extra taps
 - **Tactical Intel (PvP)** — before a PvP fight, see your opponent’s archetype (Brute/Fast/Crit/Tank) and a one-tap suggested counter from your own inventory; fights stay auto, no balance changes
 - **Defeat Debrief** — after a loss (PvP/PvE/boss), one line explains the dominant cause (missed attacks, damage outpacing defense, boss HP remaining) with one actionable tip (DEX/FOCUS, VIT/armor, level or equipment); read-only, no extra tap, no balance change
 - **Daily lootbox + inventory** — 140+ items across 3 slots (weapon/armor/accessory), 5 rarities (common→legendary), stat bonuses including HP
