@@ -117,6 +117,16 @@ describe('ReturnRitualModal', () => {
     expect(types).toContain('spark_burst');
   });
 
+  it('rend le dialogue dans un portail body (hors scène overflow:hidden)', () => {
+    const { container } = render(<ReturnRitualModal summary={summary()} onClaim={vi.fn()} />);
+
+    // La scène idle est un `container-type` + `overflow:hidden` : un overlay
+    // `position:fixed` monté dedans peut être rogné à la hauteur de la scène
+    // sur Pixel 9a. Le portail garantit un vrai dialog viewport.
+    expect(container).toBeEmptyDOMElement();
+    expect(document.body).toContainElement(screen.getByRole('dialog'));
+  });
+
   it('nettoie les particules et les animations au unmount', () => {
     const destroy = vi.spyOn(ParticleSystem.prototype, 'destroy');
     const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');

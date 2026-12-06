@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { ModalShell } from '../ui/ModalShell';
 import { ParticleSystem } from '../../utils/particleSystem';
 import type { ReturnRitualSummary } from '../../utils/returnRitualUtils';
@@ -55,15 +56,15 @@ function useCountUp(target: number): number {
   return value;
 }
 
-// Géométrie (hauteur, scroll, safe-areas) déléguée à `.return-ritual-modal`
+// Géométrie (hauteur, scroll, safe-areas) déléguée à `.return-ritual-*`
 // dans _mobile-shell.scss : le viewport mobile est piloté par --app-h
 // (visualViewport) et un `height: 100%` inline dépassait sous la barre d'URL.
+// Le panneau n'est plus un conteneur flex centré : sur petit écran, un enfant
+// plus haut que le parent centré débordait par le haut et devenait
+// inaccessible au scroll. L'overlay porte le scroll, le panneau `margin:auto`.
 const modalStyle: CSSProperties = {
   position: 'relative',
   width: '100%',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
   textAlign: 'center',
   border: '2px solid rgba(255, 204, 64, 0.5)',
   background:
@@ -181,7 +182,6 @@ const claimStyle: CSSProperties = {
   marginTop: '2px',
   fontSize: '0.68rem',
   letterSpacing: '1px',
-  animation: 'glowPulse 2.2s ease-in-out infinite',
 };
 
 interface RitualStatProps {
@@ -241,7 +241,7 @@ export function ReturnRitualModal({ summary, onClaim }: ReturnRitualModalProps) 
     };
   }, []);
 
-  return (
+  const modal = (
     <ModalShell
       dismissible={false}
       labelledBy="return-ritual-title"
@@ -301,4 +301,11 @@ export function ReturnRitualModal({ summary, onClaim }: ReturnRitualModalProps) 
       </div>
     </ModalShell>
   );
+
+  // Portal sur body : le panneau est monté dans `.idle-runner-box`
+  // (`container-type`) puis `.scene-box` (`overflow: hidden`). Un ancêtre qui
+  // crée un containing block pour `position: fixed` rogne l'overlay à la
+  // hauteur de la scène — même correctif que le popup WELCOME BACK.
+  // Hors DOM (SSR), rendu direct : pas de portail possible.
+  return typeof document === 'undefined' ? modal : createPortal(modal, document.body);
 }

@@ -530,13 +530,18 @@
 
 // Overlay plein écran : le dialogue de retour est un vrai dialog viewport.
 // Avant, il vivait dans la scène (courte sur Pixel 9a) et se faisait rogner.
+// L'overlay est le SEUL scroll : le panneau n'en porte pas, sinon le glow
+// absolu (200% × 200%) crée une zone scrollable fantôme et deux scrolls se
+// disputent le geste.
 .offline-gains-overlay {
   position: fixed;
   inset: 0;
   z-index: 950;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding:
     max(8px, var(--safe-top))
     max(8px, var(--safe-right))
@@ -553,8 +558,11 @@
   z-index: 40;
   width: min(92vw, 360px);
   min-width: 0;
-  max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px);
-  overflow-y: auto;
+  // `margin: auto` centre le panneau quand il tient, le colle en haut quand
+  // il dépasse : le scroll vit sur l'overlay, jamais sur le panneau.
+  margin: auto;
+  max-height: none;
+  overflow: hidden;
   overscroll-behavior: contain;
   background: linear-gradient(135deg, rgba(10, 10, 20, 0.97), rgba(20, 10, 5, 0.97));
   border: 2px solid $accent-gold;
@@ -692,10 +700,9 @@
     }
   }
 
-  // Mobile : le popup doit TOUJOURS tenir dans la scène (elle-même prioritaire).
-  // Plus de centrage par translate(-50%, -50%) + min-width 80vw qui débordait
-  // verticalement sur un écran court : on s'ancre aux 4 bords et le contenu
-  // scrolle s'il dépasse.
+  // Mobile : le panneau reste centré par `margin: auto` sur l'overlay, qui
+  // porte le scroll. Pas d'`overflow-y` ici : le glow absolu créerait un
+  // scroll fantôme (même bug que le Return Ritual).
   @include mobile {
     width: min(92vw, 360px);
     min-width: 0;
@@ -705,7 +712,8 @@
     justify-content: center;
     align-items: center;
     gap: 2px;
-    overflow-y: auto;
+    max-height: none;
+    overflow: hidden;
     overscroll-behavior: contain;
     animation-name: popInMobile;
 
