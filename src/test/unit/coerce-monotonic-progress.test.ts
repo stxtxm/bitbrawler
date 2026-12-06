@@ -80,6 +80,41 @@ describe('coerceMonotonicProgress (level-up FX loop root fix)', () => {
     const inc = makeChar({ level: 3, experience: 100 });
     expect(coerceMonotonicProgress(inc, null)).toBe(inc);
   });
+
+  it('lets an intentional rebirth reset through even when current owns more XP', () => {
+    const current = makeChar({
+      level: 40,
+      experience: 500_000,
+      rebirthCount: 0,
+      soulEmbers: 0,
+      monsterKills: { goblin: 10 },
+    });
+    const reborn = makeChar({
+      level: 1,
+      experience: 0,
+      hp: 100,
+      maxHp: 100,
+      rebirthCount: 1,
+      soulEmbers: 80,
+      monsterKills: { goblin: 1 },
+    });
+
+    const out = coerceMonotonicProgress(reborn, current);
+
+    expect(out.level).toBe(1);
+    expect(out.experience).toBe(0);
+    expect(out.rebirthCount).toBe(1);
+    expect(out.soulEmbers).toBe(80);
+    expect(out.monsterKills).toEqual({ goblin: 1 });
+  });
+
+  it('keeps the monotonic rule when rebirthCount is equal', () => {
+    const current = makeChar({ level: 6, experience: 700, rebirthCount: 1 });
+    const stale = makeChar({ level: 2, experience: 300, rebirthCount: 1 });
+    const out = coerceMonotonicProgress(stale, current);
+    expect(out.experience).toBe(700);
+    expect(out.level).toBe(6);
+  });
 });
 
 import { normalizeCharacter } from '../../utils/persistenceUtils';

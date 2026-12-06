@@ -23,6 +23,8 @@ import {
   setBossProgressForId,
 } from '../utils/bossUtils';
 import { ABYSSAL_BOSS_ID, BOSS_ID, BossId } from '../data/bossAssets';
+import { canRebirth } from '../data/rebirth';
+import { applyRebirth } from '../utils/rebirthUtils';
 import { getEffectiveFightsLeft, getMiddayRefillRemaining, isBurstActive, isBurstBonusUsed, markMiddayRefillUsed, unmarkMiddayRefillUsed } from '../data/liveOps';
 import { toFiniteTimestamp } from '../utils/timestampUtils';
 import {
@@ -109,6 +111,7 @@ interface GameContextType {
   startMatchmaking: () => Promise<MatchmakingResult | null>;
   setAutoMode: (enabled: boolean) => Promise<Character | null>;
   setAscensionLevel: (level: number) => Promise<Character | null>;
+  performRebirth: () => Promise<boolean>;
   deleteCharacter: () => Promise<boolean>;
   syncCharacterToBackend: (char: Character) => Promise<void>;
   essence: number;
@@ -1003,6 +1006,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     const finalBossHp = options?.bossHpLeft ?? baseProgress.bossHp;
     let updatedProgress: typeof baseProgress;
+    let bossKilled = false;
     if (shouldConsume) {
       const resolution = resolveBossAttack(
         xpResult.updatedCharacter,
@@ -1012,6 +1016,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         now,
       );
       updatedProgress = resolution.progress;
+      bossKilled = resolution.killed;
     } else {
       updatedProgress = baseProgress;
     }
@@ -1025,6 +1030,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       losses: baseCharacter.losses || 0,
       fightHistory: newHistory,
       statPoints: (baseCharacter.statPoints || 0) + pointsGained,
+      bossKills: (baseCharacter.bossKills ?? 0) + (bossKilled ? 1 : 0),
     } as any);
     updatedChar = setBossProgressForId(updatedChar, updatedProgress);
 
@@ -1541,6 +1547,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       lootboxEpicPityCount: nextEpicPity,
       lootboxCommonStreak: nextCommonStreak,
       essence: (char.essence ?? 0) + milestoneEssence,
+      legendaryLooted: (char.legendaryLooted ?? 0) + (result.item.rarity === 'legendary' ? 1 : 0),
     });
 
     try {
@@ -1653,6 +1660,34 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       throw new Error('Connection error - ascension level not saved.');
     }
   }, [activeCharacter, handleDbError, persistCharacter]);
+
+
+  const performRebirth = useCallback(async (): Promise<boolean> => {
+    const baseCharacter = charRef.current ?? activeCharacter;
+    if (!baseCharacter?.id) return false;
+    if (!canRebirth(baseCharacter)) return false;
+
+    const now = Date.now();
+    const reborn = applyRebirth(baseCharacter, now);
+    if (reborn === baseCharacter) return false;
+
+    pendingSyncCharRef.current = null;
+    if (syncToBackendTimeoutRef.current !== null) {
+      clearTimeout(syncToBackendTimeoutRef.current);
+      syncToBackendTimeoutRef.current = null;
+    }
+
+    const next = persistCharacter({ ...reborn, lastIdleCheck: now });
+
+    try {
+      const { error } = await writeServerProgress(baseCharacter.id, convertToSupabase(next));
+      if (error) throw error;
+      return true;
+    } catch (error: unknown) {
+      handleDbError(error, 'rebirth');
+      return false;
+    }
+  }, [activeCharacter, handleDbError, persistCharacter, writeServerProgress]);
 
 
   const deleteCharacter = useCallback(async () => {
@@ -2069,6 +2104,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     rollLootbox: rollLootboxForPlayer,
     setAutoMode,
     setAscensionLevel,
+    performRebirth,
     deleteCharacter,
     syncCharacterToBackend,
     essence: activeCharacter?.essence ?? 0,
