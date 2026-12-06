@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T13:41:47Z",
+  "last_session": "2026-12-06T13:47:38Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1403 QA fleet: last_run doit être un timestamp ISO (pas dateKey) sinon les 3 membres à égalité sont départagés alphabétiquement et QA-END monopolise la journée. Rotation = tri last_run puis in-band puis created_at puis index. Les membres de flotte stockent generation/created_at (pas persistent_generation/persistent_created_at) : resolvePersistentCharacter doit lire les deux. Attention: la suite workflow-integrity était déjà rouge sur master (références à l'ancien nom d'étape tech-lead), corrigée en même temps.",
-      "issue": "#1403",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "Issue #1406 (depend de #1405 non mergee) : le helper selectFleetMember etait absent de src/utils/qa-bot-helpers.js, j'ai donc du l'implementer (JS + .d.ts + 9 tests) en plus du cablage qa/qa-bot.mjs, sinon l'import casse. qa-bot.mjs n'est pas type-check mais eslint . le parse. last_run = new Date().toISOString() aux 2 ecritures (persistQaState + sauvegarde finale), runKey conserve pour state.run. Echec pre-existant workflow-integrity.test.ts (4 tests, etape tech-lead renommee) sur master, non lie.",
       "issue": "#1406",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1598 rewarded PvP fight: quota bonus local persisté dans localStorage (clé par characterId + getDailyResetKey) avec statut none/available/spent — 'spent' indispensable pour le cap 1/jour après consommation. GameContext.startMatchmaking refuse un base fightsLeft=0 → fallback via findPreviewOpponent (déjà option du hook) pour lancer le combat bonus sans modifier GameContext. Piège existant: l'effet preview de useArenaCombat s'annule lui-même (previewLoading dans les déps + cleanup cancelled) → previewOpponent ne se charge jamais, ne pas s'y fier dans les tests.",
       "issue": "#1598",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1622 Pixel Rebirth wiring: settings sub-views live in useSettings.ts (extend SettingsView + expose onOpenX) - do not add local view state in SettingsPanel. RebirthConfirmModal embeds its own ModalShell, so render it INSTEAD of the settings shell (early return after all hooks) to avoid nested focus traps/scroll locks. Modal-level pending state belongs to Arena (GameContext handler) and is passed down as props; close only on success.",
+      "issue": "#1622",
       "date": "2026-12-06"
     }
   ]
