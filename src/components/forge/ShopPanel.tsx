@@ -7,7 +7,9 @@ import { getItemStatEntries, ITEM_STAT_META } from '../../hooks/useInventory';
 import { SHOP_OFFERS, REROLL_COST } from '../../data/shopConstants';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import { getShopOffers, canBuyOffer, isOfferSoldOut, type ShopOffer } from '../../utils/shopUtils';
-import { getFreeRerolls, isRerollUsed } from '../../utils/shopStorage';
+import { getFreeRerolls, grantRewardedReroll, isRerollUsed } from '../../utils/shopStorage';
+import { getAdsRemaining } from '../../utils/rewardedAdUtils';
+import { REWARDED_AD_MESSAGES } from '../../config/rewardedAdConfig';
 import { PixelIcon } from '../PixelIcon';
 import { PixelItemIcon } from '../PixelItemIcon';
 import type { PixelItemAsset } from '../../types/Item';
@@ -27,11 +29,12 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
   const [soldOut, setSoldOut] = useState<boolean[]>(() => SHOP_OFFERS.map(() => false));
   const [purchasedIndex, setPurchasedIndex] = useState<number | null>(null);
   const [showItemGlow, setShowItemGlow] = useState(false);
-  const [showRerollConfirm, setShowRerollConfirm] = useState(false);
+  const [rerollMode, setRerollMode] = useState<'essence' | 'rewarded' | null>(null);
   const [rerolling, setRerolling] = useState(false);
   const [rerolledOffers, setRerolledOffers] = useState<ShopOffer[] | null>(null);
   const [rerollUsed, setRerollUsed] = useState(false);
   const [freeRerolls, setFreeRerolls] = useState(0);
+  const [adsRemaining, setAdsRemaining] = useState(0);
   const [revealItem, setRevealItem] = useState<PixelItemAsset | null>(null);
 
   const offers = useMemo<ShopOffer[]>(() => {
@@ -47,6 +50,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
     const charId = activeCharacter.id ?? activeCharacter.seed;
     setRerollUsed(isRerollUsed(charId));
     setFreeRerolls(getFreeRerolls(charId));
+    setAdsRemaining(getAdsRemaining(charId));
     // Reset rerolled offers if character changes
     setRerolledOffers(null);
   }, [activeCharacter]);
@@ -111,13 +115,41 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
       notify(`Not enough essence to reroll (${REROLL_COST} 💎).`, 'error', 3000);
       return;
     }
-    setShowRerollConfirm(true);
+    setRerollMode('essence');
   }, [rerolling, rerollUsed, freeRerolls, activeCharacter, notify, play]);
 
+  const handleRewardedRerollClick = useCallback(() => {
+    if (rerolling || adsRemaining <= 0) return;
+    setRerollMode('rewarded');
+  }, [rerolling, adsRemaining]);
+
   const handleRerollConfirm = useCallback(async () => {
-    if (rerolling) return;
+    if (rerolling || rerollMode === null) return;
     setRerolling(true);
     try {
+      if (rerollMode === 'rewarded') {
+        const character = activeCharacter;
+        const charId = character?.id ?? character?.seed;
+        if (!character || !charId) return;
+        const granted = grantRewardedReroll(charId);
+        const remaining = getAdsRemaining(charId);
+        setAdsRemaining(remaining);
+        if (!granted) {
+          play('error');
+          notify(
+            remaining === 0
+              ? REWARDED_AD_MESSAGES.dailyCapReached
+              : 'Rewarded ad unavailable. Try again.',
+            'error',
+            3000,
+          );
+          return;
+        }
+        setRerolledOffers(getShopOffers(character, ITEM_ASSETS, undefined, Math.random));
+        play('reroll');
+        notify('Shop offers rerolled! (rewarded ad)', 'success', 3000);
+        return;
+      }
       const newOffers = await rerollShopOffers();
       if (newOffers) {
         setRerolledOffers(newOffers);
@@ -135,20 +167,21 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
       notify('Failed to reroll. Try again.', 'error', 3000);
     } finally {
       setRerolling(false);
-      setShowRerollConfirm(false);
+      setRerollMode(null);
     }
-  }, [rerolling, rerollShopOffers, notify, play, activeCharacter, freeRerolls]);
+  }, [rerolling, rerollMode, rerollShopOffers, notify, play, activeCharacter, freeRerolls]);
 
   const handleRerollCancel = useCallback(() => {
-    setShowRerollConfirm(false);
+    setRerollMode(null);
   }, []);
 
   // Échap ferme la surcouche la plus haute sans démonter la modale inventaire.
   useEscapeKey(confirmIndex !== null, handleCancel);
-  useEscapeKey(showRerollConfirm, handleRerollCancel);
+  useEscapeKey(rerollMode !== null, handleRerollCancel);
   useEscapeKey(revealItem !== null, handleCloseReveal);
 
   const canReroll = !rerollUsed && !rerolling && (freeRerolls > 0 || (activeCharacter?.essence ?? 0) >= REROLL_COST);
+  const canRewardedReroll = !rerolling && adsRemaining > 0;
 
   if (!activeCharacter) return null;
 
@@ -217,6 +250,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
           return (
             <div
               key={index}
+              data-offer-index={index}
               className={`shop-offer-card forge-rarity-${offer.item?.rarity ?? 'common'} ${isSold ? 'shop-sold' : ''} ${purchasedIndex === index && showItemGlow ? 'shop-anim-purchased' : ''}`}
             >
               {/* Item preview area */}
@@ -285,7 +319,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
       </div>
 
       {/* Reroll button */}
-      <div className="shop-reroll-row">
+      <div className="shop-reroll-row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button
           className={`shop-reroll-btn ${rerollUsed ? 'shop-reroll-used' : ''}`}
           onClick={handleRerollClick}
@@ -295,18 +329,31 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
         >
           {rerollUsed ? 'REROLLED' : rerolling ? 'REROLLING...' : freeRerolls > 0 ? `RELANCE (FREE x${freeRerolls})` : `RELANCE (${REROLL_COST} 💎)`}
         </button>
+        <button
+          className="shop-reroll-btn"
+          onClick={handleRewardedRerollClick}
+          disabled={!canRewardedReroll}
+          title={adsRemaining <= 0 ? REWARDED_AD_MESSAGES.dailyCapReached : `Watch a short ad to reroll (${adsRemaining} left today)`}
+          aria-label="Reroll offers with a rewarded ad"
+        >
+          {rerolling && rerollMode === 'rewarded' ? 'PUB...' : 'REROLL AVEC PUB'}
+        </button>
       </div>
 
       {/* Reroll confirmation overlay */}
-      {showRerollConfirm && (
+      {rerollMode !== null && (
         <div className="forge-confirm-overlay" role="alertdialog" aria-modal="true" aria-label="Confirm reroll">
           <div className="forge-confirm-dialog">
             <div className="forge-confirm-title">Confirm Reroll</div>
             <div className="forge-confirm-item">
               <span className="forge-confirm-item-name">Refresh all offers</span>
-              <span className="forge-confirm-yield">{freeRerolls > 0 ? 'FREE' : `${REROLL_COST} 💎`}</span>
+              <span className="forge-confirm-yield">{rerollMode === 'rewarded' ? 'PUB' : freeRerolls > 0 ? 'FREE' : `${REROLL_COST} 💎`}</span>
             </div>
-            <div className="forge-confirm-warning">This will replace all 3 offers with new ones.</div>
+            <div className="forge-confirm-warning">
+              {rerollMode === 'rewarded'
+                ? 'Watch a short ad to replace all 3 offers with new ones.'
+                : 'This will replace all 3 offers with new ones.'}
+            </div>
             <div className="forge-confirm-actions">
               <button className="forge-confirm-cancel" onClick={handleRerollCancel}>Cancel</button>
               <button
