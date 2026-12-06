@@ -1,9 +1,20 @@
-import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Character } from '../../types/Character';
 import type { MatchmakingResult } from '../../utils/matchmakingUtils';
 import { MONSTER_ASSETS } from '../../data/monsterAssets';
+import { getEffectiveFightsLeft } from '../../data/liveOps';
 import { useArenaCombat } from '../../hooks/useArenaCombat';
+
+const { consumeAdMock, canWatchAdMock } = vi.hoisted(() => ({
+  consumeAdMock: vi.fn(),
+  canWatchAdMock: vi.fn(),
+}));
+
+vi.mock('../../utils/rewardedAdUtils', () => ({
+  canWatchAd: canWatchAdMock,
+  consumeAd: consumeAdMock,
+}));
 
 // We'll test the onCombatComplete logic directly via a simulated hook
 // that mirrors the production callback from useArenaCombat.ts
@@ -467,5 +478,182 @@ describe('useArenaCombat - FIELD OPS', () => {
       expect.objectContaining({ pveMonsterId: monsterId, consumeEnergy: false }),
     );
     expect(options.useBossFight).not.toHaveBeenCalled();
+  });
+});
+
+describe('useArenaCombat - rewarded fight bonus (#1598)', () => {
+  const DAY_ONE = Date.parse('2026-12-08T08:00:00Z');
+  const DAY_TWO = Date.parse('2026-12-09T08:00:00Z');
+
+  const makeCharacter = (fightsLeft: number): Character => ({
+    id: 'hero-id',
+    seed: 'hero-seed',
+    name: 'Hero',
+    gender: 'male',
+    level: 10,
+    experience: 0,
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+    hp: 100,
+    maxHp: 100,
+    wins: 0,
+    losses: 0,
+    fightsLeft,
+    lastFightReset: 0,
+    equippedItems: { weapon: null, armor: null, accessory: null },
+  });
+
+  const buildOptions = (fightsLeft: number) => ({
+    character: makeCharacter(fightsLeft),
+    isOfflineMode: false,
+    connectionMessage: 'offline',
+    ensureConnection: vi.fn().mockResolvedValue(true),
+    openModal: vi.fn(),
+    startMatchmaking: vi.fn().mockResolvedValue(null),
+    findPreviewOpponent: vi.fn().mockResolvedValue(null),
+    useFight: vi.fn().mockResolvedValue(null),
+    useBossFight: vi.fn().mockResolvedValue(null),
+    onLevelUp: vi.fn(),
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(DAY_ONE);
+    localStorage.clear();
+    vi.clearAllMocks();
+    canWatchAdMock.mockReturnValue(true);
+    consumeAdMock.mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
+  it('conserve le quota de base sans pub récompensée', () => {
+    const options = buildOptions(2);
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(2));
+    expect(result.current.actionPanelProps.fightsLeft).toBe(result.current.fightsLeft);
+    expect(options.character.fightsLeft).toBe(2);
+    expect(result.current.canClaimRewardedFight).toBe(false);
+    expect(consumeAdMock).not.toHaveBeenCalled();
+  });
+
+  it("n'ajoute un combat qu'après consommation réussie de la pub", async () => {
+    const options = buildOptions(0);
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0));
+    expect(result.current.canClaimRewardedFight).toBe(true);
+    expect(result.current.actionPanelProps.canClaimRewardedFight).toBe(true);
+
+    consumeAdMock.mockReturnValue(false);
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(false);
+    });
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0));
+
+    consumeAdMock.mockReturnValue(true);
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(true);
+    });
+    expect(consumeAdMock).toHaveBeenCalledWith('fight_bonus', 'hero-id');
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0) + 1);
+  });
+
+  it('consomme le bonus une seule fois à la première attaque PvP', async () => {
+    const opponent = makeCharacter(5);
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [] };
+    const options = {
+      ...buildOptions(0),
+      startMatchmaking: vi.fn().mockResolvedValue(match),
+    };
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(true);
+    });
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0) + 1);
+
+    act(() => {
+      result.current.actionPanelProps.onModeChange?.('pvp');
+    });
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData).toEqual(match);
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0));
+
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(false);
+    });
+    expect(consumeAdMock).toHaveBeenCalledTimes(1);
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0));
+  });
+
+  it('démarre le combat bonus quand le matchmaking refuse un quota à zéro', async () => {
+    const opponent = makeCharacter(5);
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [] };
+    const options = {
+      ...buildOptions(0),
+      findPreviewOpponent: vi.fn().mockResolvedValue(match),
+      startMatchmaking: vi.fn().mockResolvedValue(null),
+    };
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(true);
+    });
+    act(() => {
+      result.current.actionPanelProps.onModeChange?.('pvp');
+    });
+    await act(async () => {
+      await result.current.onFight();
+    });
+
+    expect(result.current.combatData).toEqual(match);
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0));
+    expect(options.findPreviewOpponent).toHaveBeenCalled();
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(false);
+    });
+    expect(consumeAdMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('remet le bonus à zéro au reset quotidien', async () => {
+    const options = buildOptions(0);
+    const { result, rerender } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(true);
+    });
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0) + 1);
+
+    vi.setSystemTime(DAY_TWO);
+    rerender();
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0));
+    expect(result.current.canClaimRewardedFight).toBe(true);
+
+    await act(async () => {
+      expect(result.current.claimRewardedFight()).toBe(true);
+    });
+    expect(consumeAdMock).toHaveBeenCalledTimes(2);
+    expect(result.current.fightsLeft).toBe(getEffectiveFightsLeft(0) + 1);
+  });
+
+  it('masque le bouton rewarded quand aucune pub n’est disponible', () => {
+    canWatchAdMock.mockReturnValue(false);
+    const options = buildOptions(0);
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    expect(result.current.canClaimRewardedFight).toBe(false);
+    expect(result.current.actionPanelProps.canClaimRewardedFight).toBe(false);
+    expect(canWatchAdMock).toHaveBeenCalledWith('fight_bonus', 'hero-id');
   });
 });

@@ -200,6 +200,61 @@ describe('ActionPanel', () => {
     expect(screen.getByRole('button', { name: 'Increase ascension level' })).toBeDisabled();
   });
 
+  it('affiche le bouton +1 COMBAT AVEC PUB seulement à court de combats avec une pub disponible', () => {
+    const onClaimRewardedFight = vi.fn();
+    renderPanel({
+      mode: 'pvp',
+      fightsLeft: 0,
+      canFight: false,
+      canClaimRewardedFight: true,
+      onClaimRewardedFight,
+    });
+
+    const claim = screen.getByRole('button', { name: /\+1 COMBAT AVEC PUB/ });
+    fireEvent.click(claim);
+    expect(onClaimRewardedFight).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'REST NOW' })).toBeInTheDocument();
+  });
+
+  it('masque le bouton rewarded quand des combats restent ou la pub est indisponible', () => {
+    const claimName = /\+1 COMBAT AVEC PUB/;
+    const { rerender } = render(
+      <ActionPanel
+        mode="pvp"
+        fightsLeft={1}
+        canClaimRewardedFight
+        onClaimRewardedFight={vi.fn()}
+        onFight={vi.fn()}
+        onModeChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: claimName })).not.toBeInTheDocument();
+
+    rerender(
+      <ActionPanel
+        mode="pvp"
+        fightsLeft={0}
+        canClaimRewardedFight={false}
+        onClaimRewardedFight={vi.fn()}
+        onFight={vi.fn()}
+        onModeChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: claimName })).not.toBeInTheDocument();
+
+    rerender(
+      <ActionPanel
+        mode="pve"
+        fightsLeft={0}
+        canClaimRewardedFight
+        onClaimRewardedFight={vi.fn()}
+        onFight={vi.fn()}
+        onModeChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: claimName })).not.toBeInTheDocument();
+  });
+
   it('transmet onSuggestCounter et onOpenInventory a TacticalIntelCard', () => {
     const onSuggestCounter = vi.fn();
     const onOpenInventory = vi.fn();

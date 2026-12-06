@@ -25,6 +25,8 @@ interface ActionPanelProps {
   maxDailyFights?: number;
   middayRefillActive?: boolean;
   middayRefillRemaining?: number;
+  canClaimRewardedFight?: boolean;
+  onClaimRewardedFight?: () => void;
   onModeChange?: (mode: ArenaMode) => void;
   onFight?: () => void;
   tacticalOpponent?: Character | null;
@@ -71,6 +73,8 @@ export const ActionPanel = memo(function ActionPanel({
   maxDailyFights = GAME_RULES.COMBAT.MAX_DAILY_FIGHTS,
   middayRefillActive = false,
   middayRefillRemaining = 0,
+  canClaimRewardedFight = false,
+  onClaimRewardedFight,
   onModeChange,
   onFight,
   tacticalOpponent,
@@ -280,6 +284,16 @@ export const ActionPanel = memo(function ActionPanel({
                       : fightsLeft > 0 ? 'FIGHT!' : 'REST NOW'}
             </button>
           </div>
+
+          {!isPve && fightsLeft === 0 && canClaimRewardedFight && onClaimRewardedFight ? (
+            <button
+              type="button"
+              className="button secondary rewarded-fight-btn"
+              onClick={onClaimRewardedFight}
+            >
+              📺 +1 COMBAT AVEC PUB
+            </button>
+          ) : null}
 
           <button
             type="button"

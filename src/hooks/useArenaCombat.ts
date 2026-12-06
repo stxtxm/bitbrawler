@@ -11,6 +11,8 @@ import { getIntelAdvice, getIntelArchetype, suggestCounterItem } from '../utils/
 import type { IntelCounterSuggestion } from '../utils/tacticalIntel';
 import { getEquippedItems, getInventoryItems } from '../utils/equipmentUtils';
 import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft, getMiddayRefillRemaining, getMiddayRefillBonus, markMiddayRefillUsed } from '../data/liveOps';
+import { getDailyResetKey } from '../utils/dailyReset';
+import { canWatchAd, consumeAd } from '../utils/rewardedAdUtils';
 import { BURST_MUTATORS, getStoredBurstMutator, setStoredBurstMutator } from '../utils/burstMutator';
 import type { BurstMutatorId } from '../utils/burstMutator';
 import type { ArenaMode } from '../components/arena/arenaTypes';
@@ -42,6 +44,32 @@ export type PveSubMode = 'field_ops' | 'raid_boss';
 
 const FIELD_OPS_MIN_LEVEL = 5;
 const FIELD_OPS_MAX_LEVEL = 29;
+
+type RewardedFightStatus = 'none' | 'available' | 'spent';
+
+const REWARDED_FIGHT_STORAGE_PREFIX = 'bitbrawler_rewarded_fight_';
+
+const getRewardedFightKey = (characterId: string, dayKey: string): string =>
+  `${REWARDED_FIGHT_STORAGE_PREFIX}${characterId}_${dayKey}`;
+
+const readRewardedFightStatus = (characterId: string, dayKey: string): RewardedFightStatus => {
+  try {
+    const raw = localStorage.getItem(getRewardedFightKey(characterId, dayKey));
+    return raw === '1' ? 'available' : raw === '2' ? 'spent' : 'none';
+  } catch {
+    return 'none';
+  }
+};
+
+const writeRewardedFightStatus = (characterId: string, dayKey: string, status: RewardedFightStatus): void => {
+  try {
+    const key = getRewardedFightKey(characterId, dayKey);
+    if (status === 'none') localStorage.removeItem(key);
+    else localStorage.setItem(key, status === 'available' ? '1' : '2');
+  } catch {
+    return;
+  }
+};
 
 type UseFight = (
   won: boolean,
@@ -107,12 +135,22 @@ export const useArenaCombat = ({
   const [suggestedCounter, setSuggestedCounter] = useState<IntelCounterSuggestion | null>(null);
   const lastIntelOpponentRef = useRef<string | null>(null);
 
+  const rewardedCharacterId = character?.id ?? character?.seed ?? 'default';
+  const todayKey = getDailyResetKey(Date.now());
+  const hasCharacter = !!character;
+  const [rewardedFightStatus, setRewardedFightStatus] = useState<RewardedFightStatus>(() =>
+    hasCharacter ? readRewardedFightStatus(rewardedCharacterId, todayKey) : 'none');
+  useEffect(() => {
+    setRewardedFightStatus(hasCharacter ? readRewardedFightStatus(rewardedCharacterId, todayKey) : 'none');
+  }, [rewardedCharacterId, todayKey, hasCharacter]);
+
   const burstActive = isBurstActive();
   const maxDailyFights = getMaxDailyFights();
   const baseFightsLeft = character?.fightsLeft ?? 0;
   const middayRefillRemaining = getMiddayRefillRemaining();
   const middayRefillActive = getMiddayRefillBonus() > 0;
-  const effectiveFightsLeft = getEffectiveFightsLeft(baseFightsLeft);
+  const rewardedFightsLeft = rewardedFightStatus === 'available' ? 1 : 0;
+  const effectiveFightsLeft = getEffectiveFightsLeft(baseFightsLeft) + rewardedFightsLeft;
   const fightsLeft = effectiveFightsLeft;
   const [burstMutator, setBurstMutator] = useState<BurstMutatorId | null>(() => getStoredBurstMutator());
   const [draftChoices, setDraftChoices] = useState<BurstMutatorId[] | null>(null);
@@ -169,6 +207,13 @@ export const useArenaCombat = ({
 
   const hasPendingFight = !!character?.pendingFight;
   const autoMode = !!character?.autoMode;
+  const canClaimRewardedFight = hasCharacter
+    && !isOfflineMode
+    && !hasPendingFight
+    && !autoMode
+    && fightsLeft === 0
+    && rewardedFightStatus === 'none'
+    && canWatchAd('fight_bonus', rewardedCharacterId);
 
   const pveMode = mode === 'pve' || mode === 'boss';
   const bossMode = mode === 'boss';
@@ -224,6 +269,20 @@ export const useArenaCombat = ({
     setSelectedBossId(bossId);
   }, [stoneBossVisible, nextBossVisible]);
 
+  const claimRewardedFight = useCallback((): boolean => {
+    if (!character || rewardedFightStatus !== 'none') return false;
+    if (!consumeAd('fight_bonus', rewardedCharacterId)) return false;
+    writeRewardedFightStatus(rewardedCharacterId, todayKey, 'available');
+    setRewardedFightStatus('available');
+    return true;
+  }, [character, rewardedCharacterId, rewardedFightStatus, todayKey]);
+
+  const consumeRewardedFight = useCallback(() => {
+    if (rewardedFightStatus !== 'available') return;
+    writeRewardedFightStatus(rewardedCharacterId, todayKey, 'spent');
+    setRewardedFightStatus('spent');
+  }, [rewardedCharacterId, rewardedFightStatus, todayKey]);
+
   const onFight = useCallback(async () => {
     if (!character || matchmaking || hasPendingFight || character.autoMode) return;
     if (mode === 'pve' && (!fieldOpsMode || pveFightsLeft <= 0)) return;
@@ -270,9 +329,27 @@ export const useArenaCombat = ({
 
     if (previewMatch) {
       setCombatData(previewMatch);
+      consumeRewardedFight();
       setPreviewMatch(null);
       setPreviewLoading(false);
       return;
+    }
+
+    if (mode === 'pvp' && baseFightsLeft <= 0 && rewardedFightsLeft > 0 && typeof findPreviewOpponent === 'function') {
+      try {
+        const match = await findPreviewOpponent();
+        if (match?.opponent) {
+          setCombatData(match);
+          consumeRewardedFight();
+          setPreviewMatch(null);
+          setPreviewLoading(false);
+          return;
+        }
+      } catch (error: unknown) {
+        console.error('Rewarded fight matchmaking failed:', error);
+        openModal(connectionMessage);
+        return;
+      }
     }
 
     setMatchmaking(true);
@@ -284,6 +361,7 @@ export const useArenaCombat = ({
         return;
       }
       setCombatData(match);
+      consumeRewardedFight();
     } catch (error: unknown) {
       console.error('Matchmaking failed:', error);
       openModal(connectionMessage);
@@ -291,9 +369,12 @@ export const useArenaCombat = ({
       setMatchmaking(false);
     }
   }, [
+    baseFightsLeft,
     character,
     connectionMessage,
+    consumeRewardedFight,
     ensureConnection,
+    findPreviewOpponent,
     hasPendingFight,
     matchmaking,
     openModal,
@@ -303,6 +384,7 @@ export const useArenaCombat = ({
     fieldOpsMode,
     mode,
     pveFightsLeft,
+    rewardedFightsLeft,
     startMatchmaking,
   ]);
 
@@ -464,6 +546,8 @@ export const useArenaCombat = ({
     maxDailyFights,
     middayRefillActive,
     middayRefillRemaining,
+    canClaimRewardedFight,
+    onClaimRewardedFight: claimRewardedFight,
     onFight,
     onModeChange,
     tacticalOpponent: previewOpponent,
@@ -473,7 +557,9 @@ export const useArenaCombat = ({
     onSuggestCounter,
   }), [
     autoMode,
+    canClaimRewardedFight,
     canFight,
+    claimRewardedFight,
     fightsLeft,
     hasPendingFight,
     isOfflineMode,
@@ -575,6 +661,8 @@ export const useArenaCombat = ({
     suggestedCounter,
     onSuggestCounter,
     previewLoading,
+    canClaimRewardedFight,
+    claimRewardedFight,
     onFight,
     onCombatComplete,
     onCloseCombat,
