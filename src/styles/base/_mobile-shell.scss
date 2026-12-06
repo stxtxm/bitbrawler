@@ -836,30 +836,51 @@ body {
 // La géométrie vit ici (et non en inline) pour suivre --app-h (visualViewport)
 // et les safe-areas : un `height: 100%` inline passait sous la barre d'URL et
 // coupait le bouton RÉCLAMER sur Pixel 9a.
+//
+// Un seul scroll : l'OVERLAY. Le panneau n'a ni max-height ni overflow-y —
+// sinon le glow décoratif (`inset: -20%`) crée une zone scrollable fantôme
+// (~78 px de vide qui coupe le titre) et deux scrolls se disputent le geste.
+// `margin: auto` centre le panneau quand il tient, le colle en haut sinon.
 .return-ritual-overlay {
+    align-items: flex-start;
     padding: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .return-ritual-modal {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
     width: 100%;
     max-width: 460px;
-    max-height: min(720px, calc(100dvh - 32px));
+    margin: auto;
     padding: 22px 16px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
+    max-height: none;
+}
+
+// Press Start 2P est une police bitmap : un text-shadow décalé se lit comme
+// un second mot (« RÉCLAMER » doublé sur Pixel 9a). Le CTA garde son relief
+// par la bordure + l'ombre pixel du bouton.
+.button.primary-btn.return-ritual-claim {
+    text-shadow: none;
 }
 
 @include mobile {
     .return-ritual-overlay {
         padding:
-            max(8px, var(--safe-top))
-            max(8px, var(--safe-right))
-            max(8px, var(--safe-bottom))
-            max(8px, var(--safe-left));
+            max(12px, var(--safe-top))
+            max(12px, var(--safe-right))
+            max(12px, var(--safe-bottom))
+            max(12px, var(--safe-left));
     }
 
     .return-ritual-modal {
-        max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px);
-        padding: 16px 12px calc(16px + var(--safe-bottom));
+        max-height: none;
+        overflow: hidden;
+        padding: 16px 12px;
     }
 }

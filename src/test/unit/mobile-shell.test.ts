@@ -158,18 +158,49 @@ describe('mobile shell — géométrie des dialogs', () => {
     expect(SHELL).toMatch(/\.combat-overlay\s*\{[^}]*padding:/);
   });
 
-  it('le popup retour en jeu est un dialog viewport borné par --app-h (jamais 80vw)', () => {
+  it('le popup retour en jeu est un dialog viewport sans double scroll', () => {
     const idle = read('src/styles/components/_idle-runner.scss');
     const overlay = idle.slice(idle.indexOf('.offline-gains-overlay'));
     const overlayHead = overlay.slice(0, overlay.indexOf('}'));
     expect(overlayHead).toMatch(/position:\s*fixed/);
     expect(overlayHead).toMatch(/inset:\s*0/);
+    // L'overlay porte le scroll : le panneau n'en crée pas un second.
+    expect(overlayHead).toContain('overflow-y: auto');
 
     const popup = idle.slice(idle.indexOf('.idle-offline-notification'));
     const popupHead = popup.slice(0, popup.indexOf('}'));
-    expect(popupHead).toMatch(/max-height:\s*calc\(var\(--app-h, 100dvh\)/);
-    expect(popupHead).toContain('overflow-y: auto');
+    expect(popupHead).toMatch(/margin:\s*auto/);
+    expect(popupHead).toContain('overflow: hidden');
+    expect(popupHead).not.toContain('overflow-y: auto');
+    expect(popupHead).not.toMatch(/max-height:\s*calc/);
     expect(popup).not.toMatch(/min-width:\s*80vw/);
+  });
+
+  it('le Return Ritual scrolle par l’overlay, jamais par le panneau', () => {
+    const block = SHELL.slice(SHELL.indexOf('.return-ritual-overlay'));
+    const overlayHead = block.slice(0, block.indexOf('}'));
+    expect(overlayHead).toContain('overflow-y: auto');
+    expect(overlayHead).toMatch(/align-items:\s*flex-start/);
+
+    const modal = block.slice(block.indexOf('.return-ritual-modal'));
+    const modalHead = modal.slice(0, modal.indexOf('}'));
+    expect(modalHead).toMatch(/margin:\s*auto/);
+    expect(modalHead).toContain('overflow: hidden');
+    expect(modalHead).not.toContain('overflow-y: auto');
+    expect(modalHead).not.toMatch(/max-height:\s*min/);
+  });
+
+  it('le CTA RÉCLAMER ne porte pas de text-shadow (police bitmap doublée)', () => {
+    expect(SHELL).toMatch(/\.button\.primary-btn\.return-ritual-claim\s*\{[^}]*text-shadow:\s*none/);
+  });
+
+  it('aucun @keyframes glowPulse concurrent (contour texte sur les CTA)', () => {
+    const intro = read('src/styles/components/_combat-intro.scss');
+    // `glowPulse` (box-shadow) vit dans base/_animations.scss. Un second
+    // keyframes du même nom dans _combat-intro.scss gagnait au cascade et
+    // appliquait un contour noir au bouton RÉCLAMER.
+    expect(intro).not.toMatch(/@keyframes\s+glowPulse\b/);
+    expect(intro).toMatch(/@keyframes\s+combatTitleGlowPulse\b/);
   });
 
   it('le dialog retour en jeu passe au-dessus des FX de dégâts', () => {

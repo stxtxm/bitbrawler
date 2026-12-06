@@ -295,7 +295,11 @@
         0 0 20px rgba(255, 215, 0, 0.5);
     margin: 1rem 0;
     letter-spacing: 2px;
-    animation: glowPulse 2s ease-in-out infinite;
+    // Nom dédié : `glowPulse` est déjà défini dans base/_animations.scss
+    // (box-shadow). Deux @keyframes homonymes = le dernier importé gagne et
+    // contamine tous les composants qui réutilisent `glowPulse` (bouton
+    // RÉCLAMER du Return Ritual → texte doublé par un contour noir).
+    animation: combatTitleGlowPulse 2s ease-in-out infinite;
 }
 
 .vs-container {
@@ -367,7 +371,7 @@
     100% { transform: scale(1); box-shadow: inset 0 0 16px rgba(78, 205, 196, 0.35); }
 }
 
-@keyframes glowPulse {
+@keyframes combatTitleGlowPulse {
     0%, 100% {
         text-shadow:
             3px 3px 0 #000,
