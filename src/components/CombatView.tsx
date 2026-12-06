@@ -15,7 +15,7 @@ import { BOSS_ID, BossId, BOSS_ASSETS, getBossDef } from '../data/bossAssets';
 import { getBossKillXp, getBossProgressForId, getBossRewards } from '../utils/bossUtils';
 import { ParticleSystem, type ParticleType } from '../utils/particleSystem';
 import { COMBAT_BALANCE } from '../config/combatBalance';
-import type { CombatSpeed } from '../config/gameRules';
+import { GAME_RULES, type CombatSpeed } from '../config/gameRules';
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode';
 import { SceneBackground } from './SceneBackground';
 
@@ -23,6 +23,8 @@ const HIT_STOP_DURATION: Record<string, number> = {
   crit: 130,
   ko: 130,
 };
+
+const CODEX_KILL_MILESTONE = 25;
 
 const HIT_FLASH_DURATION = 90;
 
@@ -696,7 +698,10 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
         }
         const wonFight = combatResult.winner === 'attacker';
         const baseXp = calculateFightXp(wonFight, player.level, opponent.level);
-        return Math.floor(baseXp * getActiveWinXpMultiplier(player, wonFight));
+        const activeXp = baseXp * getActiveWinXpMultiplier(player, wonFight);
+        return matchType === 'pve'
+            ? Math.floor(activeXp * GAME_RULES.PVE.XP_MODIFIER)
+            : Math.floor(activeXp);
     }, [player, combatResult, matchType, monsterId]);
 
     const defeatDebrief = useMemo(() => {
@@ -704,6 +709,14 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
         if (combatResult.winner !== 'defender') return null;
         return getDefeatDebrief({ combatResult, player, opponent, matchType });
     }, [combatResult, phase, player, opponent, matchType]);
+
+    const codexLine = useMemo(() => {
+        if (phase !== 'result' || matchType !== 'pve' || !monsterId) return null;
+        const monster = MONSTER_ASSETS.find((entry) => entry.id === monsterId);
+        if (!monster) return null;
+        const kills = Math.max(0, Math.floor(player.monsterKills?.[monster.id] ?? 0));
+        return `CODEX — ${monster.name} ${Math.min(kills, CODEX_KILL_MILESTONE)}/${CODEX_KILL_MILESTONE} ✦`;
+    }, [phase, matchType, monsterId, player.monsterKills]);
 
     const playerMaxHp = player.maxHp || player.hp;
     const opponentMaxHp = opponent.maxHp || opponent.hp;
@@ -996,6 +1009,7 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
                         {won && <><div className="result-badge victory">VICTORY!</div><div className="result-icon pixel victory"><PixelIcon type="trophy" size={80}/></div><div className="result-message"><div className="result-xp victory result-xp-popup">+{xpGained} XP</div><div className="result-sub">{matchType === 'boss' ? `You slew ${opponent.name}!` : `Victory over ${opponent.name}`}</div></div></>}
                         {!won && !draw && <><div className="result-badge defeat">DEFEAT</div><div className="result-icon pixel defeat"><PixelIcon type="skull" size={72}/></div><div className="result-message">{matchType === 'boss' ? <><div className="result-xp defeat result-xp-popup">{xpGained > 0 ? `+${xpGained} XP` : 'BOSS REMAINS'}</div><div className="result-sub">{opponent.name} survives — its HP persists for your next attack.</div></> : <><div className="result-xp defeat result-xp-popup">+{xpGained} XP</div><div className="result-sub">Defeated by {opponent.name}</div></>}{defeatDebrief ? <div className="result-debrief">{defeatDebrief}</div> : null}</div></>}
                         {draw && <><div className="result-badge draw">DRAW</div><div className="result-icon pixel draw"><PixelIcon type="swords" size={72}/></div><div className="result-message"><div className="result-xp draw result-xp-popup">+{xpGained} XP</div><div className="result-sub">Stalemate vs {opponent.name}</div></div></>}
+                        {codexLine ? <div className="result-sub codex-field-ops-line">{codexLine}</div> : null}
                         <button className="button primary-btn result-btn" onClick={handleFinish}>CONTINUE</button>
                     </div>
                 )}

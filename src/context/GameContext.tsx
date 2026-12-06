@@ -71,7 +71,7 @@ import {
   getDefaultMedalProgress,
 } from '../utils/medalUtils';
 import type { MedalDef, SpecialMedalContext } from '../utils/medalUtils';
-import { mergeMonsterCounters } from '../utils/bestiaryUtils';
+import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils';
 import { usePushReminders, type PushSubscriptionUpdate } from '../hooks/usePushReminders';
 import { setTelemetryLevel, trackEvent, trackFightOutcome } from '../utils/telemetry';
 
@@ -91,7 +91,7 @@ interface GameContextType {
     xpGained: number,
     opponentName: string,
     opponentId: string,
-    options?: { consumeEnergy?: boolean; characterOverride?: Character; opponentLevel?: number }
+    options?: { consumeEnergy?: boolean; characterOverride?: Character; opponentLevel?: number; pveMonsterId?: string }
   ) => Promise<{ xpGained: number; leveledUp: boolean; levelsGained: number; newLevel: number } | null>;
   useBossFight: (
     won: boolean,
@@ -758,8 +758,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     xpGained: number,
     opponentName: string,
     opponentId: string,
-    options?: { consumeEnergy?: boolean; characterOverride?: Character; opponentLevel?: number }
+    options?: { consumeEnergy?: boolean; characterOverride?: Character; opponentLevel?: number; pveMonsterId?: string }
   ): Promise<{ xpGained: number; leveledUp: boolean; levelsGained: number; newLevel: number } | null> => {
+    const pveMonsterId = options?.pveMonsterId;
+    const isFieldOpsFight = !!pveMonsterId;
     // Prefer charRef.current (always forced by every persistCharacter) over the
     // React state: a stale activeCharacter here would let a PvP fight write a
     // level/experience pair WITHOUT the latest idle ticks to Supabase — the
@@ -792,12 +794,12 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const existingPoints = baseCharacter.statPoints || 0;
     const shouldConsumeEnergy = options?.consumeEnergy ?? !baseCharacter.pendingFight;
     const consecutiveLosses = getConsecutiveLosses(newHistory);
-    const secondWindEssence = getSecondWindEssence(consecutiveLosses, won);
+    const secondWindEssence = isFieldOpsFight ? 0 : getSecondWindEssence(consecutiveLosses, won);
     const comebackKey = baseCharacter.id ?? baseCharacter.seed;
-    if (!won && consecutiveLosses >= GAME_RULES.COMEBACK.RECOVERY_QUEST_TRIGGER_LOSSES) {
+    if (!isFieldOpsFight && !won && consecutiveLosses >= GAME_RULES.COMEBACK.RECOVERY_QUEST_TRIGGER_LOSSES) {
       startRecoveryQuest(comebackKey, consecutiveLosses);
     }
-    const recoveryReward = won ? completeRecoveryQuest(comebackKey, true) : null;
+    const recoveryReward = !isFieldOpsFight && won ? completeRecoveryQuest(comebackKey, true) : null;
     if (recoveryReward) recordRecovery(baseCharacter);
     const comebackEssence = secondWindEssence + (recoveryReward?.essence ?? 0);
 
@@ -805,7 +807,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     // payout scales with the opponent's level and spikes when you beat someone
     // stronger — taking a risk is worth it.
     const opponentLevel = options?.opponentLevel;
-    const pvpWinEssence = won && opponentLevel !== undefined
+    const pvpWinEssence = !isFieldOpsFight && won && opponentLevel !== undefined
       ? Math.min(
           45,
           8
@@ -821,10 +823,24 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       ...existingHistory,
     ].slice(0, 20);
 
+    const monsterEncounters = isFieldOpsFight
+      ? incrementMonsterCounter(baseCharacter.monsterEncounters, pveMonsterId)
+      : baseCharacter.monsterEncounters;
+    const monsterKills = isFieldOpsFight && won
+      ? incrementMonsterCounter(baseCharacter.monsterKills, pveMonsterId)
+      : baseCharacter.monsterKills;
+
     let updatedChar: Character = normalizeCharacter({
       ...xpResult.updatedCharacter,
       essence: (xpResult.updatedCharacter.essence ?? baseCharacter.essence ?? 0) + comebackEssence + pvpWinEssence,
-      fightsLeft: Math.max(0, (baseCharacter.fightsLeft || 0) - (shouldConsumeEnergy ? 1 : 0)),
+      fightsLeft: isFieldOpsFight
+        ? (baseCharacter.fightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_FIGHTS)
+        : Math.max(0, (baseCharacter.fightsLeft || 0) - (shouldConsumeEnergy ? 1 : 0)),
+      pveFightsLeft: isFieldOpsFight
+        ? Math.max(0, (baseCharacter.pveFightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS) - 1)
+        : baseCharacter.pveFightsLeft,
+      monsterEncounters,
+      monsterKills,
       wins: won ? (baseCharacter.wins || 0) + 1 : (baseCharacter.wins || 0),
       losses: won ? (baseCharacter.losses || 0) : (baseCharacter.losses || 0) + 1,
       fightHistory: historyWithRewards,
@@ -844,30 +860,33 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       );
     }
 
-     try {
-        const { error } = await supabase
-         .from('characters')
-         .update({
-           fights_left: updatedChar.fightsLeft,
-           level: updatedChar.level,
-           experience: updatedChar.experience,
-           wins: updatedChar.wins,
-           losses: updatedChar.losses,
-           fight_history: updatedChar.fightHistory,
-           fought_today: updatedChar.foughtToday,
-           essence: updatedChar.essence,
-           stat_points: updatedChar.statPoints,
-           strength: updatedChar.strength,
-           vitality: updatedChar.vitality,
-           dexterity: updatedChar.dexterity,
-           luck: updatedChar.luck,
-           intelligence: updatedChar.intelligence,
-           focus: updatedChar.focus,
-           hp: updatedChar.hp,
-           max_hp: updatedChar.maxHp,
-           pending_fight: null
-         })
-         .eq('id', baseCharacter.id!);
+      try {
+        const fightPayload: Partial<CharacterRow> = {
+          fights_left: updatedChar.fightsLeft,
+          level: updatedChar.level,
+          experience: updatedChar.experience,
+          wins: updatedChar.wins,
+          losses: updatedChar.losses,
+          fight_history: updatedChar.fightHistory,
+          fought_today: updatedChar.foughtToday,
+          essence: updatedChar.essence,
+          stat_points: updatedChar.statPoints,
+          strength: updatedChar.strength,
+          vitality: updatedChar.vitality,
+          dexterity: updatedChar.dexterity,
+          luck: updatedChar.luck,
+          intelligence: updatedChar.intelligence,
+          focus: updatedChar.focus,
+          hp: updatedChar.hp,
+          max_hp: updatedChar.maxHp,
+          pending_fight: null
+        };
+        if (isFieldOpsFight) {
+          fightPayload.pve_fights_left = updatedChar.pveFightsLeft;
+          fightPayload.monster_encounters = updatedChar.monsterEncounters;
+          fightPayload.monster_kills = updatedChar.monsterKills;
+        }
+        const { error } = await writeServerProgress(baseCharacter.id!, fightPayload);
 
         if (error) throw error;
 
@@ -889,7 +908,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         }
       }).catch(() => {});
 
-      if (opponentId && opponentId !== baseCharacter.id) {
+      if (!isFieldOpsFight && opponentId && opponentId !== baseCharacter.id) {
         const defenderWon = !won;
         const attackerLevel = baseCharacter.level ?? 1;
         const defenseXp = defenderWon
@@ -950,7 +969,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       handleDbError(error, 'use-fight');
       throw new Error("Connection error - fight not counted. Please check your internet connection.");
     }
-  }, [activeCharacter, appendIncomingFightHistory, handleDbError, persistCharacter]);
+  }, [activeCharacter, appendIncomingFightHistory, handleDbError, persistCharacter, writeServerProgress]);
 
 
 
