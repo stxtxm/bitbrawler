@@ -26,6 +26,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   eclipse_herald: 1.45,
   dragon_spawn: 1.5,
   abyss_leviathan: 1.55,
+  frost_wyrm: 1.5,
+  void_reaper: 1.45,
 }
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {

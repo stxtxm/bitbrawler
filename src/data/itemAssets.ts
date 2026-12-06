@@ -1596,6 +1596,36 @@ const ITEM_TIERS: ItemTier[] = [
       [0,1,2,3,2,1,0,0],[0,0,1,2,1,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 62, items: [
+    { id: 'glacier_fang', name: 'Glacier Fang', slot: 'weapon', rarity: 'rare', stats: { dexterity: 5, strength: 2 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,7,0],[0,0,0,0,0,7,7,0],[0,0,0,0,7,7,0,0],[0,0,0,7,7,0,0,0],
+      [0,0,2,2,2,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 66, items: [
+    { id: 'frostbound_plate', name: 'Frostbound Plate', slot: 'armor', rarity: 'epic', stats: { vitality: 6, hp: 22, focus: 2 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,7,2,2,7,7,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 72, items: [
+    { id: 'ember_sigil', name: 'Ember Sigil', slot: 'accessory', rarity: 'epic', stats: { intelligence: 5, focus: 4, luck: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,5,5,4,4,0],[0,4,5,5,5,5,4,0],
+      [0,4,5,5,5,5,4,0],[0,4,4,5,5,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 78, items: [
+    { id: 'stormpiercer', name: 'Stormpiercer', slot: 'weapon', rarity: 'epic', stats: { dexterity: 7, strength: 3, luck: 2 }, element: 'wind', pixels: [
+      [0,0,0,0,6,0,0,0],[0,0,0,6,6,6,0,0],[0,0,0,0,6,0,0,0],[0,0,0,0,6,0,0,0],
+      [0,0,0,0,3,0,0,0],[0,0,1,1,1,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+  ]},
+  { level: 85, items: [
+    { id: 'void_crown', name: 'Void Crown', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, focus: 6, luck: 4, hp: 10 }, element: 'dark', pixels: [
+      [0,8,0,8,0,8,0,0],[0,8,8,8,8,8,0,0],[8,8,5,8,5,8,8,0],[8,8,8,5,8,8,8,0],
+      [0,8,8,8,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 70, items: [
     { id: 'hellfire_claymore', name: 'Hellfire Claymore', slot: 'weapon', rarity: 'rare', stats: { strength: 8, dexterity: 4 }, element: 'fire', pixels: [
       [0,0,0,5,0,0,0,0],[0,0,5,4,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,5,5,0,0,0,0],
