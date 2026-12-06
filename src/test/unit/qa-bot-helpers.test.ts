@@ -367,10 +367,10 @@ describe('qa-bot-helpers XP curve sync with xpUtils (#1290)', () => {
   })
 })
 
-describe('qa-bot-helpers result XP popup (#1312)', () => {
-  it('returns 0 when a boss defeat popup says BOSS REMAINS', () => {
-    expect(parseResultXpPopup('BOSS REMAINS')).toBe(0)
-    expect(parseResultXpPopup('  Boss remains  ')).toBe(0)
+describe('qa-bot-helpers result XP popup (#1312, #1716)', () => {
+  it('returns null when a boss defeat popup says BOSS REMAINS', () => {
+    expect(parseResultXpPopup('BOSS REMAINS')).toBeNull()
+    expect(parseResultXpPopup('  Boss remains  ')).toBeNull()
   })
 
   it('reads the result popup XP instead of a stale arena popup', () => {
@@ -380,17 +380,18 @@ describe('qa-bot-helpers result XP popup (#1312)', () => {
     expect(parseResultXpPopup(resultPopup)).toBe(160)
   })
 
-  it('accepts the exact +N XP format only', () => {
-    expect(parseResultXpPopup('+120 XP')).toBe(120)
+  it('parses +N XP with the fallback regex inside surrounding text', () => {
+    expect(parseResultXpPopup('+246 XP')).toBe(246)
     expect(parseResultXpPopup('+0 XP')).toBe(0)
-    expect(parseResultXpPopup('X +120 XP')).toBeNull()
-    expect(parseResultXpPopup('+120 XP BONUS')).toBeNull()
+    expect(parseResultXpPopup('X +120 XP')).toBe(120)
+    expect(parseResultXpPopup('+120 XP BONUS')).toBe(120)
     expect(parseResultXpPopup('+120')).toBeNull()
     expect(parseResultXpPopup('BATTLE ENERGY 5/5')).toBeNull()
   })
 
   it('returns null when the popup text is missing', () => {
     expect(parseResultXpPopup('')).toBeNull()
+    expect(parseResultXpPopup('   ')).toBeNull()
     expect(parseResultXpPopup(null)).toBeNull()
     expect(parseResultXpPopup(undefined)).toBeNull()
   })

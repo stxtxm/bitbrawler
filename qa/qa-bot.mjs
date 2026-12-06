@@ -885,6 +885,14 @@ function parseXpFromText(text) {
   return match ? { current: parseInt(match[1]), max: parseInt(match[2]) } : null
 }
 
+async function readResultXpGained(page) {
+  const popupText = await page.locator('.result-xp-popup').first().textContent({ timeout: 1000 }).catch(() => '')
+  const fromPopup = parseResultXpPopup(popupText)
+  if (fromPopup !== null) return fromPopup
+  const resultText = await page.locator('.combat-result').first().innerText({ timeout: 500 }).catch(() => '')
+  return parseResultXpPopup(resultText)
+}
+
 async function parseProgressionCurveFromPage(page, level) {
   try {
     const xpTextEl = page.locator('.xp-text').first()
@@ -2396,8 +2404,7 @@ async function captureBossFight(page, runKey, fightNumber) {
   const pageText = await page.locator('body').innerText()
   const isVictory = pageText.includes('VICTORY')
   const isDefeat = pageText.includes('DEFEAT')
-  const xpPopupText = await page.locator('.result-xp-popup').first().textContent({ timeout: 1000 }).catch(() => '')
-  const xpGained = parseResultXpPopup(xpPopupText)
+  const xpGained = await readResultXpGained(page)
 
   console.log(`   Boss result: ${isVictory ? '✅ VICTORY' : isDefeat ? '❌ DEFEAT' : '🤝 DRAW'} (${fightDuration}ms)`)
 
@@ -3013,8 +3020,7 @@ async function runFightSequence(page, runKey, runRecord) {
     const isVictory = pageText.includes('VICTORY')
     const isDefeat = pageText.includes('DEFEAT')
 
-    const xpPopupText = await page.locator('.result-xp-popup').first().textContent({ timeout: 1000 }).catch(() => '')
-    const xpGained = parseResultXpPopup(xpPopupText)
+    const xpGained = await readResultXpGained(page)
 
     // Fallback: try parsing monster name from the result screen if not already captured
     if (isPve && !monsterName) {
@@ -3765,6 +3771,7 @@ async function run() {
     initial_stats: null,
     initial_level: null,
     initial_xp: null,
+    final_xp: null,
     progression_curve: null,
     initial_max_hp: null,
     initial_equipment: null,
@@ -4124,13 +4131,15 @@ async function run() {
     const xpTotalMatch = finalText.match(/(\d+)\s*\/\s*\d+\s*XP/i)
     const recordMatch  = finalText.match(/W\s*(\d+)\s+L\s*(\d+)/i)
 
+    runRecord.final_xp = parseXpFromText(finalText)
+
     runRecord.final_stats = {
       level: levelMatch ? parseInt(levelMatch[1]) : null,
       xp: xpTotalMatch ? parseInt(xpTotalMatch[1]) : null,
       wins: recordMatch ? parseInt(recordMatch[1]) : null,
       losses: recordMatch ? parseInt(recordMatch[2]) : null,
     }
-    console.log('   Final stats:', JSON.stringify(runRecord.final_stats))
+    console.log('   Final stats:', JSON.stringify(runRecord.final_stats), 'final XP:', JSON.stringify(runRecord.final_xp))
 
     runRecord.final_character_stats = await parseCharacterStats(page)
     runRecord.final_max_hp = await parseMaxHp(page)

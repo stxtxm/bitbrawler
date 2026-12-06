@@ -308,8 +308,8 @@ export function parseResultXpPopup(text) {
   if (typeof text !== 'string') return null
   const trimmed = text.trim()
   if (trimmed.length === 0) return null
-  if (trimmed.toUpperCase().includes(BOSS_REMAINS_LABEL)) return 0
-  const match = trimmed.match(/^\+(\d+)\s*XP$/i)
+  if (trimmed.toUpperCase().includes(BOSS_REMAINS_LABEL)) return null
+  const match = trimmed.match(/\+(\d+)\s*XP/i)
   if (!match) return null
   const xp = parseInt(match[1], 10)
   return Number.isFinite(xp) ? xp : null
