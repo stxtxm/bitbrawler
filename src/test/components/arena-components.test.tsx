@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import Arena from '../../pages/Arena';
 import { ArenaHeader } from '../../components/arena/ArenaHeader';
 import { CharacterDisplay } from '../../components/arena/CharacterDisplay';
 import { ExperienceBar } from '../../components/arena/ExperienceBar';
@@ -12,19 +14,44 @@ import { ITEM_ASSETS } from '../../data/itemAssets';
 import { getSurgeBiome } from '../../data/liveOps';
 import { Character } from '../../types/Character';
 import { PixelItemAsset } from '../../types/Item';
-import { ITEM_STAT_META, getItemStatEntries } from '../../hooks/useInventory';
+import { ITEM_STAT_META, getItemStatEntries, useInventory } from '../../hooks/useInventory';
 import { ESSENCE_YIELD } from '../../data/forgeConstants';
+import { useGame } from '../../context/GameContext';
+import { useConnectionGate } from '../../hooks/useConnectionGate';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { useArenaCombat } from '../../hooks/useArenaCombat';
+import { useArenaLevelUp } from '../../hooks/useArenaLevelUp';
+import { useIdleCombat } from '../../hooks/useIdleCombat';
+import { useModalExitTransition } from '../../hooks/useModalExitTransition';
+import { useSettings } from '../../hooks/useSettings';
+import { useSound } from '../../hooks/useSound';
+import type { BossProgress } from '../../utils/bossUtils';
 
 vi.mock('../../components/IdleRunnerScene', () => ({
   IdleRunnerScene: () => <div data-testid="idle-runner-scene">IDLE SCENE</div>,
 }));
 
 vi.mock('../../context/GameContext', () => ({
-  useGame: () => ({
-    activeCharacter: { level: 10 },
-    essence: 100,
-  }),
+  useGame: vi.fn(() => ({ activeCharacter: { level: 10 }, essence: 100 })),
 }));
+vi.mock('../../hooks/useInventory', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../hooks/useInventory')>(),
+  useInventory: vi.fn(),
+}));
+vi.mock('../../hooks/useConnectionGate', () => ({ useConnectionGate: vi.fn() }));
+vi.mock('../../hooks/useOnlineStatus', () => ({ useOnlineStatus: vi.fn() }));
+vi.mock('../../hooks/useArenaCombat', () => ({ useArenaCombat: vi.fn() }));
+vi.mock('../../hooks/useArenaLevelUp', () => ({ useArenaLevelUp: vi.fn() }));
+vi.mock('../../hooks/useIdleCombat', () => ({ useIdleCombat: vi.fn() }));
+vi.mock('../../hooks/useModalExitTransition', () => ({ useModalExitTransition: vi.fn() }));
+vi.mock('../../hooks/useSettings', () => ({ useSettings: vi.fn() }));
+vi.mock('../../hooks/useSound', () => ({
+  useSound: vi.fn(() => ({ play: vi.fn(), enabled: true, setEnabled: vi.fn() })),
+}));
+vi.mock('../../components/CombatView', () => ({ CombatView: () => <div>COMBAT VIEW</div> }));
+vi.mock('../../components/arena/BossScreen', () => ({ BossScreen: () => <div>BOSS SCREEN</div> }));
+vi.mock('../../components/arena/ActionPanel', () => ({ ActionPanel: () => <div>ACTION PANEL</div> }));
+vi.mock('../../components/arena/ComebackPanel', () => ({ ComebackPanel: () => <div>COMEBACK PANEL</div> }));
 
 const { notifySpy } = vi.hoisted(() => ({ notifySpy: vi.fn() }));
 
@@ -1114,5 +1141,149 @@ describe('arena extracted components', () => {
 
       expect(screen.queryByTestId('equipment-comparison')).toBeNull();
     });
+  });
+});
+
+describe('Arena — bandeau Eclipse débloqué', () => {
+  const mockUseGame = useGame as unknown as ReturnType<typeof vi.fn>;
+  const mockUseConnectionGate = useConnectionGate as unknown as ReturnType<typeof vi.fn>;
+  const mockUseOnlineStatus = useOnlineStatus as unknown as ReturnType<typeof vi.fn>;
+  const mockUseArenaCombat = useArenaCombat as unknown as ReturnType<typeof vi.fn>;
+  const mockUseArenaLevelUp = useArenaLevelUp as unknown as ReturnType<typeof vi.fn>;
+  const mockUseIdleCombat = useIdleCombat as unknown as ReturnType<typeof vi.fn>;
+  const mockUseInventory = useInventory as unknown as ReturnType<typeof vi.fn>;
+  const mockUseSettings = useSettings as unknown as ReturnType<typeof vi.fn>;
+  const mockUseSound = useSound as unknown as ReturnType<typeof vi.fn>;
+  const mockUseModalExitTransition = useModalExitTransition as unknown as ReturnType<typeof vi.fn>;
+
+  const eclipseProgress = (totalKills: number): BossProgress => ({
+    bossId: 'eclipse_warden',
+    attacksLeft: 3,
+    lastAttackReset: 0,
+    bossHp: 100,
+    bossMaxHp: 100,
+    bossLevel: 80,
+    totalKills,
+    firstEncounterAt: 0,
+  });
+
+  const renderArena = (activeCharacter: Character) => {
+    mockUseGame.mockReturnValue({
+      activeCharacter,
+      logout: vi.fn(),
+      useFight: vi.fn(),
+      useBossFight: vi.fn(),
+      startMatchmaking: vi.fn(),
+      findOpponent: vi.fn(),
+      lastXpGain: null,
+      clearXpNotifications: vi.fn(),
+      dbAvailable: true,
+      saveStatAllocations: vi.fn(),
+      saveEquipment: vi.fn(),
+      rollLootbox: vi.fn(),
+      setAutoMode: vi.fn(),
+      deleteCharacter: vi.fn(),
+      setCharacter: vi.fn(),
+      syncCharacterToBackend: vi.fn(),
+      pityCount: 0,
+      epicPityCount: 0,
+      commonStreak: 0,
+      pityTriggered: false,
+      essence: 100,
+      salvageItems: vi.fn(),
+      upgradeItem: vi.fn(),
+      purchaseIdleBoost: vi.fn(),
+    });
+    return render(<MemoryRouter><Arena /></MemoryRouter>);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseOnlineStatus.mockReturnValue(true);
+    mockUseConnectionGate.mockReturnValue({
+      ensureConnection: vi.fn().mockResolvedValue(true),
+      openModal: vi.fn(),
+      closeModal: vi.fn(),
+      connectionModal: { open: false, message: '' },
+    });
+    mockUseArenaCombat.mockReturnValue({
+      mode: 'pve',
+      pveMode: true,
+      combatData: null,
+      fightsLeft: 3,
+      pveFightsLeft: 5,
+      bossAttacksLeft: 3,
+      actionPanelProps: { canFight: true, onFight: vi.fn() },
+      bossScreenProps: { attacksLeft: 3 },
+    });
+    mockUseIdleCombat.mockReturnValue({
+      currentMonster: null,
+      scenePhase: 'idle',
+      lastCombatResult: null,
+      lastCombatXp: 0,
+      offlineGains: null,
+      clearOfflineGains: vi.fn(),
+      currentStreak: 0,
+      idleFightsCount: 0,
+      totalKills: 0,
+      efficiencyData: null,
+      remainingSeconds: null,
+      activeBiomeId: 'plains',
+      selectedBiomeId: null,
+      unlockedBiomeIds: ['plains'],
+      biomeRewardMultiplier: 1,
+      selectBiome: vi.fn(),
+    });
+    mockUseArenaLevelUp.mockReturnValue({
+      xpBarAnimating: false,
+      showXpGain: false,
+      recentLevelUp: null,
+      queueLevelUp: vi.fn(),
+    });
+    mockUseInventory.mockReturnValue({
+      inventoryOpen: false,
+      inventoryFilterElement: undefined,
+      openInventory: vi.fn(),
+      openInventoryFiltered: vi.fn(),
+    });
+    mockUseSettings.mockReturnValue({
+      settingsOpen: false,
+      combinedHistory: [],
+      sessionWrapReminder: false,
+      onToggleSessionWrapReminder: vi.fn(),
+      soundEnabled: true,
+      combatSpeed: 1,
+    });
+    mockUseSound.mockReturnValue({ play: vi.fn(), enabled: true, setEnabled: vi.fn() });
+    mockUseModalExitTransition.mockReturnValue({ mounted: false, closing: false });
+  });
+
+  it('ne notifie pas sans victoire sur la sentinelle Eclipse', () => {
+    renderArena(character);
+    expect(notifySpy).not.toHaveBeenCalled();
+  });
+
+  it('notifie une seule fois quand la sentinelle Eclipse est vaincue', () => {
+    renderArena({ ...character, bossProgresses: { eclipse_warden: eclipseProgress(1) } });
+    expect(notifySpy).toHaveBeenCalledTimes(1);
+    expect(notifySpy).toHaveBeenCalledWith('Nouveau : Eclipse débloqué !', 'success', 3000);
+  });
+
+  it('ne re-notifie pas après plusieurs rendus du même personnage', () => {
+    const view = renderArena({ ...character, bossProgresses: { eclipse_warden: eclipseProgress(2) } });
+    view.rerender(<MemoryRouter><Arena /></MemoryRouter>);
+    view.rerender(<MemoryRouter><Arena /></MemoryRouter>);
+    expect(notifySpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('notifie à nouveau pour un autre personnage qui vient de débloquer Eclipse', () => {
+    const view = renderArena({ ...character, id: 'first-hero', bossProgresses: { eclipse_warden: eclipseProgress(1) } });
+    expect(notifySpy).toHaveBeenCalledTimes(1);
+    view.rerender(<MemoryRouter><Arena /></MemoryRouter>);
+    mockUseGame.mockReturnValue({
+      activeCharacter: { ...character, id: 'second-hero', bossProgresses: { eclipse_warden: eclipseProgress(1) } },
+    });
+    view.rerender(<MemoryRouter><Arena /></MemoryRouter>);
+    expect(notifySpy).toHaveBeenCalledTimes(2);
   });
 });

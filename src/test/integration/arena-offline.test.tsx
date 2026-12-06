@@ -19,6 +19,10 @@ vi.mock('../../hooks/useOnlineStatus', () => ({
   useOnlineStatus: vi.fn(),
 }))
 
+vi.mock('../../hooks/useNotification', () => ({
+  useNotification: () => ({ notify: vi.fn(), dismiss: vi.fn(), clear: vi.fn() }),
+}))
+
 const mockUseGame = useGame as unknown as ReturnType<typeof vi.fn>
 const mockUseConnectionGate = useConnectionGate as unknown as ReturnType<typeof vi.fn>
 const mockUseOnlineStatus = useOnlineStatus as unknown as ReturnType<typeof vi.fn>
