@@ -3620,6 +3620,37 @@
     line-height: 1;
 }
 
+.ascension-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    border: 1px solid #6b5518;
+    background: linear-gradient(90deg, rgba(48, 34, 10, 0.95), rgba(18, 13, 6, 0.95));
+    font-family: $font-pixel;
+}
+
+.ascension-badge-title {
+    font-size: 0.44rem;
+    color: #ffd27a;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 6px rgba(255, 210, 122, 0.35);
+}
+
+.ascension-badge-bonus {
+    font-size: 0.36rem;
+    color: #8be7ff;
+    white-space: nowrap;
+}
+
+.character-display:not([data-ascension='0']) {
+    .idle-character-slot canvas,
+    .fighter-character-wrap canvas {
+        filter: hue-rotate(var(--ascension-hue, 0deg)) saturate(1.15);
+    }
+}
+
 
 // ─── Écran BOSS dédié ───────────────────────────────────────────────────────
 .boss-screen {

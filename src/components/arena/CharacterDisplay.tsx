@@ -1,6 +1,8 @@
 import { memo, useMemo } from 'react';
+import type { CSSProperties } from 'react';
 import { Character } from '../../types/Character';
 import { formatXpDisplay, getMaxLevel, getXpProgress } from '../../utils/xpUtils';
+import { getAscensionEssenceMultiplier, getAscensionTitle } from '../../utils/ascensionUtils';
 import { ExperienceBar } from './ExperienceBar';
 import { SceneBox } from './SceneBox';
 import { StatsPanel } from './StatsPanel';
@@ -30,9 +32,19 @@ export const CharacterDisplay = memo(function CharacterDisplay({
   const xpProgress = useMemo(() => getXpProgress(character), [character]);
   const xpText = useMemo(() => formatXpDisplay(character), [character]);
   const isMaxLevel = character.level >= getMaxLevel();
+  const ascensionLevel = character.ascensionLevel ?? 0;
+  const ascensionTitle = getAscensionTitle(ascensionLevel);
+  const essenceBonusPct = Math.round((getAscensionEssenceMultiplier(ascensionLevel) - 1) * 100);
+  const ascensionStyle = { '--ascension-hue': `${ascensionLevel * 18}deg` } as CSSProperties;
 
   return (
-    <div className="character-display">
+    <div className="character-display" data-ascension={ascensionLevel} style={ascensionStyle}>
+      {ascensionTitle && (
+        <div className="ascension-badge" data-ascension={ascensionLevel}>
+          <span className="ascension-badge-title">{ascensionTitle}</span>
+          <span className="ascension-badge-bonus">+{essenceBonusPct}% PvE ESSENCE</span>
+        </div>
+      )}
       <SceneBox
         character={character}
         effectiveCharacter={effectiveCharacter}

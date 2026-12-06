@@ -317,7 +317,7 @@ export const useArenaCombat = ({
       try {
         const biomeId = getBiomeForCharacter(character).id;
         const monsterId = getRandomMonsterId(character.level, biomeId);
-        const monster = generateMonster(monsterId, character.level);
+        const monster = generateMonster(monsterId, character.level, character.ascensionLevel ?? 0);
         setPveMonster({ monsterId });
         setCombatData({ opponent: monster, matchType: 'pve', candidates: [] });
       } catch (error: unknown) {

@@ -116,7 +116,7 @@ describe('useIdleCombat — biome propagation', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'volcanic');
+    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'volcanic', 0);
   });
 
   it('runs the combat tick in the plains biome before the first boss kill', () => {
@@ -127,7 +127,7 @@ describe('useIdleCombat — biome propagation', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'plains');
+    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'plains', 0);
   });
 
   it('uses the current character biome during background catch-up fights', () => {

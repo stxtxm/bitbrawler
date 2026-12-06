@@ -3,6 +3,7 @@ import { GAME_RULES } from '../config/gameRules';
 import { ABYSSAL_BOSS_ID, BOSS_ID, BossId, getBossDef } from '../data/bossAssets';
 import { shouldResetDaily } from './dailyReset';
 import { simulateCombat } from './combatUtils';
+import { getAscensionEssenceMultiplier, getAscensionPveMultiplier } from './ascensionUtils';
 
 export interface BossProgress {
   bossId: string;
@@ -108,7 +109,8 @@ export function getBossEffectiveMultiplier(stacks: number, bossId: BossId = BOSS
 
 export function getBossEffectiveMaxHp(player: Character, pityStacks: number, bossId: BossId = BOSS_ID): number {
   const mult = getBossEffectiveMultiplier(pityStacks, bossId, player.level);
-  return Math.max(1, Math.round(player.maxHp * mult));
+  const ascensionMult = getAscensionPveMultiplier(player.ascensionLevel);
+  return Math.max(1, Math.round(player.maxHp * mult * ascensionMult));
 }
 
 export function getBossPityReductionPct(progress?: BossProgress, bossId: BossId = BOSS_ID): number {
@@ -316,7 +318,8 @@ export function getBossRewards(
     bossId = progress.bossId as BossId;
   }
   if (killed) {
-    return { xpGained: getBossKillXp(player, bossId), essenceGained: getBossKillEssence(player, bossId) };
+    const essence = Math.round(getBossKillEssence(player, bossId) * getAscensionEssenceMultiplier(player.ascensionLevel));
+    return { xpGained: getBossKillXp(player, bossId), essenceGained: essence };
   }
   const tier: any = getBossTier(bossId);
   const canGrant = progress ? canGrantConsolation(progress, now) : true;

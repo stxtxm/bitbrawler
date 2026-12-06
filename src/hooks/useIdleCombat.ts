@@ -222,7 +222,7 @@ export function useIdleCombat({
 
     for (let i = 0; i < numFights; i++) {
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0)
         const result = simulateCombat(char, monster.character)
         const won = result.winner === 'attacker'
 
@@ -433,7 +433,7 @@ export function useIdleCombat({
     if (!character) return
     const effectiveChar = applyEquipmentToCharacter(character)
     const playerStats = calculateCombatStats(effectiveChar)
-    const refMonster = getReferenceMonster(effectiveChar.level)
+    const refMonster = getReferenceMonster(effectiveChar.level, effectiveChar.ascensionLevel ?? 0)
     const monsterStats = calculateCombatStats(refMonster)
     const eff = computeEfficiency(playerStats, monsterStats, effectiveChar.dexterity)
     effIntervalRef.current = eff.effectiveInterval
@@ -538,7 +538,7 @@ export function useIdleCombat({
     const members: Array<{ character: Character; def: { id: MonsterId; name: string }; elite: boolean }> = []
     try {
       for (let i = 0; i < packSize; i++) {
-        const rolled = generateMonsterForPlayer(level, biomeId)
+        const rolled = generateMonsterForPlayer(level, biomeId, currentChar.ascensionLevel ?? 0)
         members.push({ ...rolled, elite: false })
       }
       if (eliteVisit && members.length > 0) {
@@ -548,6 +548,7 @@ export function useIdleCombat({
           character: generateMonster(
             lead.def.id,
             level + IDLE_CONFIG.ELITE.LEVEL_BOOST - GAME_RULES.PVE.LEVEL_BOOST,
+            currentChar.ascensionLevel ?? 0,
           ),
           elite: true,
         }
@@ -832,7 +833,7 @@ export function useIdleCombat({
         break
       }
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0)
         const result = simulateCombat(char, monster.character)
         const won = result.winner === 'attacker'
 

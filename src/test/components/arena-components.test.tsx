@@ -263,6 +263,47 @@ describe('arena extracted components', () => {
     expect(screen.getByText('LAST XP')).toBeInTheDocument();
   });
 
+  it('CharacterDisplay shows the ascension title, essence bonus, and sprite tint', () => {
+    const ascended: Character = { ...character, ascensionLevel: 5 };
+    const { container } = render(
+      <CharacterDisplay
+        character={ascended}
+        effectiveCharacter={ascended}
+        pveMode
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    expect(screen.getByText('Junkyard Veteran')).toBeInTheDocument();
+    expect(screen.getByText('+10% PvE ESSENCE')).toBeInTheDocument();
+    const root = container.querySelector('.character-display') as HTMLElement;
+    expect(root.getAttribute('data-ascension')).toBe('5');
+    expect(root.style.getPropertyValue('--ascension-hue')).toBe('90deg');
+  });
+
+  it('CharacterDisplay hides ascension cosmetics at level 0', () => {
+    const { container } = render(
+      <CharacterDisplay
+        character={character}
+        effectiveCharacter={character}
+        pveMode
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    expect(container.querySelector('.ascension-badge')).toBeNull();
+    const root = container.querySelector('.character-display') as HTMLElement;
+    expect(root.getAttribute('data-ascension')).toBe('0');
+  });
+
   it('InventoryPanel renders loadout, item preview, and callbacks', () => {
     const rustySword = getItem('rusty_sword');
     const wornBracers = getItem('worn_bracers');

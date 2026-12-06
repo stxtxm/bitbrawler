@@ -3,6 +3,7 @@ import { BiomeId, getBiomeMonsterPool } from '../data/biomes';
 import { Character } from '../types/Character';
 import { Element } from '../types/Item';
 import { GAME_RULES } from '../config/gameRules';
+import { getAscensionPveMultiplier } from './ascensionUtils';
 
 const MONSTER_IDS: MonsterId[] = MONSTER_ASSETS.map(m => m.id);
 
@@ -28,14 +29,15 @@ export function getRandomMonsterId(playerLevel: number, biomeId?: BiomeId, exclu
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-export function generateMonster(monsterId: MonsterId, playerLevel: number): Character {
+export function generateMonster(monsterId: MonsterId, playerLevel: number, ascensionLevel = 0): Character {
   const def = getMonsterDef(monsterId);
   if (!def) throw new Error(`Monster not found: ${monsterId}`);
 
   const level = Math.max(1, playerLevel + GAME_RULES.PVE.LEVEL_BOOST);
-  const stat = (base: number, growth: number) => Math.round((base + (level - 1) * growth) * GAME_RULES.PVE.STAT_MULTIPLIER);
+  const ascensionMultiplier = getAscensionPveMultiplier(ascensionLevel);
+  const stat = (base: number, growth: number) => Math.round((base + (level - 1) * growth) * GAME_RULES.PVE.STAT_MULTIPLIER * ascensionMultiplier);
 
-  const baseHp = Math.round((def.baseStats.hp + (level - 1) * def.growthRates.vitality * 8) * GAME_RULES.PVE.HP_MULTIPLIER);
+  const baseHp = Math.round((def.baseStats.hp + (level - 1) * def.growthRates.vitality * 8) * GAME_RULES.PVE.HP_MULTIPLIER * ascensionMultiplier);
 
   return {
     name: def.name,
@@ -60,15 +62,15 @@ export function generateMonster(monsterId: MonsterId, playerLevel: number): Char
   };
 }
 
-export function generateMonsterForPlayer(playerLevel: number, biomeId?: BiomeId): { character: Character; def: MonsterDef } {
+export function generateMonsterForPlayer(playerLevel: number, biomeId?: BiomeId, ascensionLevel = 0): { character: Character; def: MonsterDef } {
   const id = getRandomMonsterId(playerLevel, biomeId);
   const def = getMonsterDef(id)!;
-  return { character: generateMonster(id, playerLevel), def };
+  return { character: generateMonster(id, playerLevel, ascensionLevel), def };
 }
 
 /** Deterministic reference monster for stable efficiency calculation (same monster, same level → same stats). */
-export function getReferenceMonster(playerLevel: number): Character {
-  return generateMonster(MONSTER_IDS[0], playerLevel);
+export function getReferenceMonster(playerLevel: number, ascensionLevel = 0): Character {
+  return generateMonster(MONSTER_IDS[0], playerLevel, ascensionLevel);
 }
 
 export function getMonsterElement(monsterId: MonsterId): Element {
