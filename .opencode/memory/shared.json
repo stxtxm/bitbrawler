@@ -86,11 +86,6 @@
   ],
   "known_issues": [
     {
-      "id": "flush-downgrade-cron-gains",
-      "title": "Flush debounced/logout réécrivait le snapshot local et écrasait les gains cron serveur",
-      "status": "fixed"
-    },
-    {
       "id": "pvp-combo-idle-streak-leak",
       "title": "comboCount PvP héritait de la streak idle PvE",
       "status": "fixed"
