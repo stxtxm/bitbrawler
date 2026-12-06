@@ -6,6 +6,7 @@ import {
   type OnPushSubscriptionChange,
 } from '../../hooks/usePushNotifications';
 import { IDLE_CONFIG } from '../../config/idleConfig';
+import { PUSH_MODAL_DISMISS_KEY } from '../../utils/pushOptIn';
 import type { Character } from '../../types/Character';
 
 export interface PushNotificationManagerProps {
@@ -15,7 +16,7 @@ export interface PushNotificationManagerProps {
   onClose?: () => void;
 }
 
-const DISMISS_KEY = 'pushCapOptInDismissed';
+const DISMISS_KEY = PUSH_MODAL_DISMISS_KEY;
 
 const isDismissed = (): boolean => {
   try {
