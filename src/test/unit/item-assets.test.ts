@@ -2,8 +2,30 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 171 items', () => {
-    expect(ITEM_ASSETS.length).toBe(176);
+  it('defines 181 items', () => {
+    expect(ITEM_ASSETS.length).toBe(181);
+  });
+
+  it('includes the 61-99 endgame content items', () => {
+    const expected = [
+      { id: 'glacier_fang', name: 'Glacier Fang', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 62, stats: { dexterity: 5, strength: 2 } },
+      { id: 'frostbound_plate', name: 'Frostbound Plate', slot: 'armor', rarity: 'epic', element: 'water', requiredLevel: 66, stats: { vitality: 6, hp: 22, focus: 2 } },
+      { id: 'ember_sigil', name: 'Ember Sigil', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 72, stats: { intelligence: 5, focus: 4, luck: 2 } },
+      { id: 'stormpiercer', name: 'Stormpiercer', slot: 'weapon', rarity: 'epic', element: 'wind', requiredLevel: 78, stats: { dexterity: 7, strength: 3, luck: 2 } },
+      { id: 'void_crown', name: 'Void Crown', slot: 'accessory', rarity: 'legendary', element: 'dark', requiredLevel: 85, stats: { intelligence: 7, focus: 6, luck: 4, hp: 10 } },
+    ];
+    expected.forEach((entry) => {
+      const item = ITEM_ASSETS.find((candidate) => candidate.id === entry.id);
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(item?.stats).toEqual(entry.stats);
+    });
   });
 
   it('assigns unlock levels up to 99', () => {

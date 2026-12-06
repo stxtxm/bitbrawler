@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -255,6 +255,20 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
     5: '#7A4FD1',
     6: '#4FD1C5',
     7: '#ffffff',
+  },
+  frost_wyrm: {
+    0: 'transparent',
+    1: '#0b1d3a',
+    2: '#4fc3f7',
+    3: '#b3e5fc',
+    4: '#ffffff',
+  },
+  void_reaper: {
+    0: 'transparent',
+    1: '#111111',
+    2: '#1a0b2e',
+    3: '#7a4fd1',
+    4: '#ff4d6d',
   },
 };
 
@@ -959,7 +973,7 @@ export const MONSTER_ASSETS: MonsterDef[] = [
     maxLevel: 40,
     pixels: [
       [0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0],
-      [0,0,0,0,1,2,3,3,2,1,0,0,0,0,0,0],
+      [0,0,0,0,1,2,2,2,2,1,0,0,0,0,0,0],
       [0,0,0,1,2,3,4,4,3,2,1,0,0,0,0,0],
       [0,0,1,2,3,4,6,6,4,3,2,1,0,0,0,0],
       [0,0,1,2,3,3,4,4,3,3,2,1,0,0,0,0],
@@ -974,6 +988,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0],
       [0,0,0,1,1,2,2,2,2,1,1,0,0,0,0,0],
       [0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'frost_wyrm',
+    name: 'Frost Wyrm',
+    element: 'water',
+    specialty: 'Glacial Breath',
+    baseStats: { strength: 10, vitality: 14, dexterity: 8, luck: 5, intelligence: 12, focus: 10, hp: 130 },
+    growthRates: { strength: 1.2, vitality: 2.2, dexterity: 0.9, luck: 0.6, intelligence: 1.5, focus: 1.3 },
+    palette: MONSTER_PALETTES.frost_wyrm,
+    minLevel: 61,
+    maxLevel: 80,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,3,4,3,0,0,0,0,0,0,0,0,0,0],
+      [0,0,3,4,2,4,3,0,0,0,0,0,0,0,0,0],
+      [0,3,4,2,2,2,4,3,0,0,0,0,0,0,0,0],
+      [0,3,2,4,2,4,2,3,0,0,0,0,0,0,0,0],
+      [0,3,2,2,2,2,2,3,0,0,0,0,0,0,0,0],
+      [0,0,3,2,1,1,2,3,0,0,0,0,0,0,0,0],
+      [0,0,0,3,2,2,3,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,3,2,2,3,4,0,0,0,0,0,0,0],
+      [0,0,0,0,0,3,2,2,3,4,0,0,0,0,0,0],
+      [0,0,0,0,0,0,3,2,2,3,4,0,0,0,0,0],
+      [0,0,0,0,0,3,2,2,2,2,3,4,0,0,0,0],
+      [0,0,0,3,2,2,2,2,2,2,2,3,0,0,0,0],
+      [0,0,3,2,2,2,0,0,0,2,2,2,3,0,0,0],
+      [0,0,3,3,0,0,0,0,0,0,3,3,0,0,0,0],
+    ],
+  },
+  {
+    id: 'void_reaper',
+    name: 'Void Reaper',
+    element: 'dark',
+    specialty: 'Soul Harvest',
+    baseStats: { strength: 16, vitality: 9, dexterity: 12, luck: 6, intelligence: 8, focus: 12, hp: 110 },
+    growthRates: { strength: 2.2, vitality: 1.1, dexterity: 1.6, luck: 0.8, intelligence: 1.0, focus: 1.7 },
+    palette: MONSTER_PALETTES.void_reaper,
+    minLevel: 76,
+    maxLevel: 99,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,4,4,4,4,0,0,0,0],
+      [0,0,0,0,0,0,0,3,3,3,3,3,3,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,1,3,0,0,0],
+      [0,0,0,0,0,3,3,3,0,0,0,1,3,0,0,0],
+      [0,0,0,0,3,3,3,3,3,0,0,1,3,0,0,0],
+      [0,0,0,3,2,2,2,2,3,0,0,1,3,0,0,0],
+      [0,0,0,3,2,4,2,4,3,0,0,1,3,0,0,0],
+      [0,0,0,3,2,2,2,2,3,0,0,1,3,0,0,0],
+      [0,0,0,0,3,2,2,3,0,0,0,1,3,0,0,0],
+      [0,0,0,0,0,3,3,0,0,0,0,1,3,0,0,0],
+      [0,0,3,3,3,3,3,3,3,0,0,1,3,0,0,0],
+      [0,3,2,2,2,2,2,2,3,0,0,1,3,0,0,0],
+      [0,3,2,2,2,2,2,2,3,0,0,1,3,0,0,0],
+      [0,0,3,2,2,2,2,3,0,0,0,1,3,0,0,0],
+      [0,0,0,3,2,3,2,3,0,0,0,1,3,0,0,0],
     ],
   },
 ];

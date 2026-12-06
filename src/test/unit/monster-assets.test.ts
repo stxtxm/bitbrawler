@@ -4,8 +4,33 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 23 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(25);
+  it('defines exactly 27 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(27);
+  });
+
+  it('includes the endgame frost wyrm and void reaper', () => {
+    const frostWyrm = MONSTER_ASSETS.find((m) => m.id === 'frost_wyrm');
+    const voidReaper = MONSTER_ASSETS.find((m) => m.id === 'void_reaper');
+    expect(frostWyrm).toBeDefined();
+    expect(voidReaper).toBeDefined();
+    expect(frostWyrm).toMatchObject({
+      name: 'Frost Wyrm',
+      element: 'water',
+      specialty: 'Glacial Breath',
+      minLevel: 61,
+      maxLevel: 80,
+    });
+    expect(voidReaper).toMatchObject({
+      name: 'Void Reaper',
+      element: 'dark',
+      specialty: 'Soul Harvest',
+      minLevel: 76,
+      maxLevel: 99,
+    });
+    expect(frostWyrm!.minLevel!).toBeLessThanOrEqual(frostWyrm!.maxLevel!);
+    expect(voidReaper!.minLevel!).toBeLessThanOrEqual(voidReaper!.maxLevel!);
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_wyrm');
+    expect(getBiomeMonsterPool('eclipse')).toContain('void_reaper');
   });
 
   it('has unique IDs', () => {
