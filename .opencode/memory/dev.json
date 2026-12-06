@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T03:25:45Z",
+  "last_session": "2026-12-06T03:29:09Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1396 : quand un affichage de récompense doit refléter le gain réel, réutiliser la même fonction que le contexte (ici getBossRewards + getBossProgressForId) plutôt qu un helper brut (getBossConsolationXp) qui ignore les plafonds journaliers.",
-      "issue": "#1396",
-      "date": "2026-11-20"
-    },
     {
       "lesson": "Issue #1395 prime quotidienne autoritative serveur: (1) la migration SQL va dans supabase/migrations/*.md (les .sql déclenchent le gate reviewer), jamais exécutée par l'agent. (2) Pour qu'un nouveau champ serveur soit rétro-compatible, le SELECT serveur inclut la colonne puis retente sans elle sur 42703/PGRST204; côté client on distingue colonne absente (undefined) de null via `'col' in row`. (3) Ne stamper le claim dans le personnage client que si la colonne existe (sinon convertToSupabase enverrait un champ absent et casserait le flush).",
       "issue": "#1395",
@@ -209,6 +204,11 @@
     {
       "lesson": "SessionWrapPanel (#1497) : SessionWrapSummary ne porte pas l energie — le panneau recoit energyLeft/energyMax en props locales, le wiring #1499 doit passer character.fightsLeft + max du jour. Sortie animee via useModalExitTransition, mais en prefers-reduced-motion le panneau demonte immediatement (sinon il resterait visible 220ms sans classe closing).",
       "issue": "#1497",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Session Wrap #1499: la dep panneau #1497 etait encore ouverte (aucun fichier SessionWrapPanel dans master) — cablage Arena necessitait de creer le composant presentational pour garder tsc/build verts; verifier l état reel des dependances avant de supposer un import existant. Guard fin de quota = quotaRef - 1 apres await onCombatComplete + getDailyResetKey en ref, un seul useState (open).",
+      "issue": "#1499",
       "date": "2026-12-06"
     }
   ]
