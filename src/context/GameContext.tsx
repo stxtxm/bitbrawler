@@ -63,6 +63,7 @@ import { canPurchaseBoost, purchaseBoost } from '../utils/idleBoostUtils';
 import type { IdleBoostId } from '../config/idleBoostConfig';
 import { completeRecoveryQuest, getConsecutiveLosses, getSecondWindEssence, recordRecovery, startRecoveryQuest } from '../utils/comebackUtils';
 import { claimDailyLoginEssence } from '../utils/dailyEssenceUtils';
+import { clampAscensionLevel, isAscensionUnlocked } from '../utils/ascensionUtils';
 import { getDailyResetKey } from '../utils/dailyReset';
 import { markOfferPurchased, markRerollUsed } from '../utils/shopStorage';
 import {
@@ -107,6 +108,7 @@ interface GameContextType {
   rollLootbox: () => Promise<PixelItemAsset | null>;
   startMatchmaking: () => Promise<MatchmakingResult | null>;
   setAutoMode: (enabled: boolean) => Promise<Character | null>;
+  setAscensionLevel: (level: number) => Promise<Character | null>;
   deleteCharacter: () => Promise<boolean>;
   syncCharacterToBackend: (char: Character) => Promise<void>;
   essence: number;
@@ -1631,6 +1633,28 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   }, [activeCharacter, handleDbError, persistCharacter]);
 
 
+  const setAscensionLevel = useCallback(async (level: number): Promise<Character | null> => {
+    if (!activeCharacter?.id) return null;
+    if (!isAscensionUnlocked(activeCharacter.level)) return null;
+    const nextLevel = clampAscensionLevel(level);
+    if (nextLevel === (activeCharacter.ascensionLevel ?? 0)) return activeCharacter;
+    const updatedChar = normalizeCharacter({ ...activeCharacter, ascensionLevel: nextLevel });
+
+    try {
+      const { error } = await supabase
+        .from('characters')
+        .update({ ascension_level: nextLevel })
+        .eq('id', activeCharacter.id);
+      if (error) throw error;
+      persistCharacter(updatedChar);
+      return updatedChar;
+    } catch (error: any) {
+      handleDbError(error, 'ascension');
+      throw new Error('Connection error - ascension level not saved.');
+    }
+  }, [activeCharacter, handleDbError, persistCharacter]);
+
+
   const deleteCharacter = useCallback(async () => {
     if (!activeCharacter?.id) return false;
     try {
@@ -2044,6 +2068,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     saveEquipment,
     rollLootbox: rollLootboxForPlayer,
     setAutoMode,
+    setAscensionLevel,
     deleteCharacter,
     syncCharacterToBackend,
     essence: activeCharacter?.essence ?? 0,

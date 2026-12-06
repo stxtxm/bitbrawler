@@ -12,6 +12,10 @@ export const GAME_RULES = {
         BASE_VALUE: 10,
         POINTS_PER_LEVEL: 1, // Stat points per level-up
     },
+    ASCENSION: {
+        UNLOCK_LEVEL: 30, // Endgame wall: ascension opt-in opens here
+        MAX_LEVEL: 10, // Terminal palier (badge) — no bonus beyond
+    },
     COMBAT: {
         MAX_DAILY_FIGHTS: 5,
         MAX_DAILY_PVE_FIGHTS: 5,

@@ -169,6 +169,37 @@ describe('ActionPanel', () => {
     expect(screen.getByTestId('tactical-intel-card')).toBeInTheDocument();
   });
 
+  it("masque l'ascension sous le niveau 30", () => {
+    renderPanel({ mode: 'pve', characterLevel: 29, ascensionLevel: 0, onAscensionChange: vi.fn() });
+
+    expect(screen.queryByRole('group', { name: 'Ascension' })).not.toBeInTheDocument();
+  });
+
+  it("affiche l'opt-in d'ascension au niveau 30 et envoie le palier 1 depuis 0", () => {
+    const onAscensionChange = vi.fn();
+    renderPanel({ mode: 'pve', characterLevel: 30, ascensionLevel: 0, onAscensionChange });
+
+    expect(screen.getByRole('group', { name: 'Ascension' })).toBeInTheDocument();
+    expect(screen.getByText('OPT-IN')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Increase ascension level' }));
+    expect(onAscensionChange).toHaveBeenCalledWith(1);
+  });
+
+  it('affiche le palier courant et incrémente', () => {
+    const onAscensionChange = vi.fn();
+    renderPanel({ mode: 'pve', characterLevel: 45, ascensionLevel: 4, onAscensionChange });
+
+    expect(screen.getByText('4 / 10')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Increase ascension level' }));
+    expect(onAscensionChange).toHaveBeenCalledWith(5);
+  });
+
+  it('désactive le + au palier maximum', () => {
+    renderPanel({ mode: 'pve', characterLevel: 60, ascensionLevel: 10, onAscensionChange: vi.fn() });
+
+    expect(screen.getByRole('button', { name: 'Increase ascension level' })).toBeDisabled();
+  });
+
   it('transmet onSuggestCounter et onOpenInventory a TacticalIntelCard', () => {
     const onSuggestCounter = vi.fn();
     const onOpenInventory = vi.fn();
