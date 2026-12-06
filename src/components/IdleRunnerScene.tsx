@@ -11,6 +11,11 @@ import { ParticleSystem } from '../utils/particleSystem'
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { monsterScaleFor } from '../utils/monsterVisualScale'
+import { getAdsRemaining } from '../utils/rewardedAdUtils'
+import {
+  OFFLINE_DOUBLE_MESSAGES,
+  type OfflineDoubleResult,
+} from '../utils/rewardedIdleUtils'
 import type { Element } from '../types/Item'
 
 interface OfflineGainsData {
@@ -30,6 +35,7 @@ interface IdleRunnerSceneProps {
   lastCombatXp: number
   offlineGains: OfflineGainsData | null
   onClearOfflineGains: () => void
+  onDoubleOfflineGains?: () => OfflineDoubleResult | Promise<OfflineDoubleResult>
   recentLevelUp: { newLevel: number; isMilestone?: boolean; count?: number } | null
   currentStreak?: number
   streakMilestone?: number | null
@@ -65,6 +71,7 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   lastCombatXp,
   offlineGains,
   onClearOfflineGains,
+  onDoubleOfflineGains,
   currentStreak = 0,
   streakMilestone = null,
   eliteName = null,
@@ -423,6 +430,39 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     return () => document.removeEventListener('pointerdown', onPointerDown, true)
   }, [showLevelUpFx])
 
+  const [doubleState, setDoubleState] = useState<'idle' | 'claiming' | 'claimed'>('idle')
+  const [doubleError, setDoubleError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setDoubleState('idle')
+    setDoubleError(null)
+  }, [offlineGains])
+
+  const hasDoublableGains = Boolean(offlineGains && (offlineGains.xp > 0 || offlineGains.essence > 0))
+  const canOfferDouble = !paused && scenePhase === 'running'
+  const showDoubleCandidate = Boolean(onDoubleOfflineGains) && hasDoublableGains && canOfferDouble
+  const adsRemaining = showDoubleCandidate ? getAdsRemaining(character.id) : 0
+  const showDoubleButton = showDoubleCandidate && doubleState !== 'claimed'
+  const doubleDisabled = adsRemaining <= 0 || doubleState === 'claiming'
+
+  const handleDoubleOfflineGains = async () => {
+    if (!onDoubleOfflineGains || doubleDisabled) return
+    setDoubleState('claiming')
+    setDoubleError(null)
+    try {
+      const result = await Promise.resolve(onDoubleOfflineGains())
+      if (result.status === 'claimed') {
+        setDoubleState('claimed')
+      } else {
+        setDoubleState('idle')
+        setDoubleError(result.message)
+      }
+    } catch {
+      setDoubleState('idle')
+      setDoubleError(OFFLINE_DOUBLE_MESSAGES.claimFailed)
+    }
+  }
+
   const ritualSummary = offlineGains && shouldShowReturnRitual(offlineGains.timeAway)
     ? buildReturnRitualSummary(offlineGains)
     : null
@@ -543,13 +583,34 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
               </div>
             )}
           </div>
-          <button
-            type="button"
-            className="offline-claim-btn"
-            onClick={onClearOfflineGains}
-          >
-            CLAIM REWARDS
-          </button>
+          <div className="offline-claim-actions">
+            <button
+              type="button"
+              className="offline-claim-btn"
+              onClick={onClearOfflineGains}
+            >
+              CLAIM REWARDS
+            </button>
+            {showDoubleButton && (
+              <button
+                type="button"
+                className="offline-double-btn"
+                disabled={doubleDisabled}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  void handleDoubleOfflineGains()
+                }}
+              >
+                {doubleState === 'claiming' ? '…' : '×2 AVEC PUB'}
+              </button>
+            )}
+          </div>
+          {showDoubleButton && (
+            <span className="offline-double-note">cosmétique · rewarded · opt-in</span>
+          )}
+          {doubleError && (
+            <span className="offline-double-error" role="alert">{doubleError}</span>
+          )}
         </div>
         </div>,
         document.body,

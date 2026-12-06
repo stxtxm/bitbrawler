@@ -674,6 +674,16 @@
     }
   }
 
+  .offline-claim-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
   .offline-claim-btn {
     margin-top: 16px;
     padding: clamp(8px, 1.5vh, 12px) clamp(20px, 4vw, 36px);
@@ -698,6 +708,57 @@
     &:active {
       transform: translateY(1px);
     }
+  }
+
+  .offline-double-btn {
+    margin-top: 16px;
+    padding: clamp(8px, 1.5vh, 12px) clamp(14px, 3vw, 24px);
+    font-family: $font-pixel;
+    font-size: clamp(0.45rem, 1cqi, 0.68rem);
+    color: #f4ecff;
+    background: linear-gradient(180deg, #7b4bd0, #4a2585);
+    border: 2px solid #a678ff;
+    border-radius: 6px;
+    cursor: pointer;
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 0 6px rgba(#c9a6ff, 0.7);
+    box-shadow: 0 0 12px rgba(#8d5cff, 0.4);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.1s ease;
+
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(#a678ff, 0.65);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  }
+
+  .offline-double-note {
+    display: block;
+    margin-top: 6px;
+    font-size: clamp(0.3rem, 0.65cqi, 0.42rem);
+    color: #8f88a8;
+    letter-spacing: 0.5px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .offline-double-error {
+    display: block;
+    margin-top: 6px;
+    font-size: clamp(0.32rem, 0.7cqi, 0.45rem);
+    color: #ff8f8f;
+    position: relative;
+    z-index: 1;
   }
 
   // Mobile : le panneau reste centré par `margin: auto` sur l'overlay, qui
@@ -751,6 +812,26 @@
       margin-top: 6px;
       padding: 6px 14px;
       font-size: 0.42rem;
+    }
+
+    .offline-claim-actions {
+      gap: 4px;
+    }
+
+    .offline-double-btn {
+      margin-top: 6px;
+      padding: 6px 10px;
+      font-size: 0.36rem;
+    }
+
+    .offline-double-note {
+      font-size: 0.26rem;
+      margin-top: 3px;
+    }
+
+    .offline-double-error {
+      font-size: 0.28rem;
+      margin-top: 3px;
     }
   }
 }

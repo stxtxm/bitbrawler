@@ -246,4 +246,49 @@ describe('useIdleCombat — offline server merge keeps a coherent level/XP pair'
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('double les gains offline une seule fois via doubleOfflineGains', async () => {
+    localStorage.removeItem('bitbrawler_rewarded_ads_double-hero');
+    localStorage.removeItem('bitbrawler_offline_double_claims_double-hero');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        updated: { level: 5, experience: 4800, essence: 12, maxHp: 180, hp: 180 },
+        fights: 10,
+        xp: 200,
+        levels: 1,
+        essence: 1,
+      }),
+    }));
+
+    const onCharacterUpdate = vi.fn();
+    const onSyncCharacter = vi.fn();
+    const { result } = renderHook(() =>
+      useIdleCombat({
+        character: makeCharacter({ id: 'double-hero' }),
+        isPaused: true,
+        onCharacterUpdate,
+        onSyncCharacter,
+        onLevelUp: vi.fn(),
+      }),
+    );
+
+    await act(async () => {});
+    await act(async () => {});
+
+    expect(result.current.offlineGains).not.toBeNull();
+
+    let first: ReturnType<typeof result.current.doubleOfflineGains> | undefined;
+    act(() => { first = result.current.doubleOfflineGains(); });
+    act(() => { result.current.doubleOfflineGains(); });
+
+    expect(first?.status).toBe('claimed');
+    expect(result.current.offlineGains).toBeNull();
+    expect(onSyncCharacter).toHaveBeenCalledTimes(1);
+    const credited = onCharacterUpdate.mock.calls.find(
+      (call: unknown[]) => (call[0] as Character).essence === 13,
+    );
+    expect(credited).toBeTruthy();
+    expect((credited![0] as Character).experience).toBe(5000);
+  });
 });

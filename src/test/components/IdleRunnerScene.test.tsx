@@ -40,6 +40,12 @@ vi.mock('../../utils/monsterVisualScale', () => ({
   monsterScaleFor: () => 1,
 }))
 
+const ads = vi.hoisted(() => ({ remaining: 3 }))
+vi.mock('../../utils/rewardedAdUtils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/rewardedAdUtils')>()
+  return { ...actual, getAdsRemaining: () => ads.remaining }
+})
+
 describe('IdleRunnerScene', () => {
   const defaultProps = {
     character: {
@@ -81,6 +87,7 @@ describe('IdleRunnerScene', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     perf.low = false
+    ads.remaining = 3
     defaultProps.onClearOfflineGains.mockClear()
   })
 
@@ -293,6 +300,96 @@ describe('IdleRunnerScene', () => {
 
     expect(screen.getByText(/WELCOME BACK/i)).toBeInTheDocument()
     expect(defaultProps.onClearOfflineGains).not.toHaveBeenCalled()
+  })
+
+  const offlineGains = { fights: 12, xp: 500, levels: 2, essence: 3.5, timeAway: 1800000 }
+
+  it('propose le bouton ×2 AVEC PUB quand des pubs sont disponibles', () => {
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        offlineGains={offlineGains}
+        onDoubleOfflineGains={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /×2 avec pub/i })).toBeEnabled()
+    expect(screen.getByText(/cosmétique · rewarded · opt-in/i)).toBeInTheDocument()
+  })
+
+  it('désactive le bouton ×2 quand le cap de pubs est atteint', () => {
+    ads.remaining = 0
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        offlineGains={offlineGains}
+        onDoubleOfflineGains={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /×2 avec pub/i })).toBeDisabled()
+  })
+
+  it('ne propose jamais le ×2 en plein combat', () => {
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        scenePhase="combat"
+        offlineGains={offlineGains}
+        onDoubleOfflineGains={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: /×2 avec pub/i })).not.toBeInTheDocument()
+  })
+
+  it('double les gains une seule fois puis masque le bouton', async () => {
+    const onDouble = vi.fn(() => ({
+      status: 'claimed' as const,
+      character: defaultProps.character,
+      bonusXp: 500,
+      bonusEssence: 3.5,
+      bonusLevels: 0,
+    }))
+
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        offlineGains={offlineGains}
+        onDoubleOfflineGains={onDouble}
+      />,
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /×2 avec pub/i }))
+    })
+
+    expect(onDouble).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /×2 avec pub/i })).not.toBeInTheDocument()
+    expect(defaultProps.onClearOfflineGains).not.toHaveBeenCalled()
+  })
+
+  it('affiche l’erreur de doublement et laisse réessayer', async () => {
+    const onDouble = vi.fn(() => ({
+      status: 'error' as const,
+      error: 'ads_exhausted' as const,
+      message: 'Limite de 3 pubs récompensées atteinte pour aujourd’hui. Revenez demain !',
+    }))
+
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        offlineGains={offlineGains}
+        onDoubleOfflineGains={onDouble}
+      />,
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /×2 avec pub/i }))
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/limite de 3 pubs/i)
+    expect(screen.getByRole('button', { name: /×2 avec pub/i })).toBeInTheDocument()
   })
 
   const ritualGains = (timeAway: number): ReturnRitualGains => ({
