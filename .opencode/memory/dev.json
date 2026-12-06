@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T13:32:57Z",
+  "last_session": "2026-12-06T13:41:47Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1407: les sous-issues dépendantes (#1405/#1406) n'étaient pas mergées → branche 1407 basée sur master sans le helper selectFleetMember {member, bandViolation}. Solution: extraction compatible des deux signatures ('member' in selection) + calcul local de bandViolation, donc le code marche avant ET après le merge de #1406. resolvePersistentCharacter lit désormais persistent_* ?? generation/created_at et n'accepte plus le reset âge/reset_ready sous minLevel. master était déjà rouge sur workflow-integrity (HEAD 160ceef9 avait renommé l'étape tech-lead sans mettre à jour 3 références + fixture 9009 contenait un /oc valide) : corrigé côté test uniquement, jamais le workflow.",
-      "issue": "#1407",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "Issue #1403 QA fleet: last_run doit être un timestamp ISO (pas dateKey) sinon les 3 membres à égalité sont départagés alphabétiquement et QA-END monopolise la journée. Rotation = tri last_run puis in-band puis created_at puis index. Les membres de flotte stockent generation/created_at (pas persistent_generation/persistent_created_at) : resolvePersistentCharacter doit lire les deux. Attention: la suite workflow-integrity était déjà rouge sur master (références à l'ancien nom d'étape tech-lead), corrigée en même temps.",
       "issue": "#1403",
@@ -199,6 +194,11 @@
     {
       "lesson": "Ajout d onglet inventaire: etendre InventoryTab, mais NE PAS inserer le nouveau selecteur dans la regle groupee fadeIn (.inventory-body,.inventory-shop-tab,.inventory-fusion-tab) car mobile-feel-animations.test la matche verbatim -> ajouter une regle separee. Icone/label d onglet = role tab accessible.",
       "issue": "#1595",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1598 rewarded PvP fight: quota bonus local persisté dans localStorage (clé par characterId + getDailyResetKey) avec statut none/available/spent — 'spent' indispensable pour le cap 1/jour après consommation. GameContext.startMatchmaking refuse un base fightsLeft=0 → fallback via findPreviewOpponent (déjà option du hook) pour lancer le combat bonus sans modifier GameContext. Piège existant: l'effet preview de useArenaCombat s'annule lui-même (previewLoading dans les déps + cleanup cancelled) → previewOpponent ne se charge jamais, ne pas s'y fier dans les tests.",
+      "issue": "#1598",
       "date": "2026-12-06"
     }
   ]
