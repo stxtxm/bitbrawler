@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App'
 import { useGame } from '../../context/GameContext'
+import { NotificationProvider } from '../../context/NotificationContext'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 
 vi.mock('../../context/GameContext', () => ({
@@ -31,7 +32,9 @@ describe('Daily reset UI gating', () => {
 
     const { queryByText, container } = render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <App />
+        <NotificationProvider>
+          <App />
+        </NotificationProvider>
       </MemoryRouter>
     )
 

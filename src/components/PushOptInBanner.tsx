@@ -7,12 +7,14 @@ import {
   serializeSubscription,
 } from '../utils/pushNotifications';
 import type { SerializedPushSubscription } from '../utils/pushNotifications';
+import { PUSH_BANNER_DISMISS_KEY } from '../utils/pushOptIn';
 import '../styles/components/_push-optin.scss';
 
-const DISMISS_KEY = 'pushOptInDismissed';
+const DISMISS_KEY = PUSH_BANNER_DISMISS_KEY;
 
 interface PushOptInBannerProps {
   onSubscribe?: (subscription: SerializedPushSubscription) => void;
+  onDismiss?: () => void;
 }
 
 function isDismissed(): boolean {
@@ -31,7 +33,7 @@ function persistDismissed(): void {
   }
 }
 
-export function PushOptInBanner({ onSubscribe }: PushOptInBannerProps) {
+export function PushOptInBanner({ onSubscribe, onDismiss }: PushOptInBannerProps) {
   const { notify } = useNotification();
   const [hidden, setHidden] = useState<boolean>(() => isDismissed());
   const [busy, setBusy] = useState<boolean>(false);
@@ -45,6 +47,7 @@ export function PushOptInBanner({ onSubscribe }: PushOptInBannerProps) {
   const dismiss = () => {
     persistDismissed();
     setHidden(true);
+    onDismiss?.();
   };
 
   const handleSubscribe = async () => {

@@ -1,5 +1,5 @@
-import { Suspense, useEffect } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Suspense, useEffect, useState } from 'react'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useGame } from './context/GameContext'
 import { useAppHeight } from './hooks/useAppHeight'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
@@ -9,9 +9,11 @@ import { HomePage, CharacterCreation, Rankings, Login, Arena, NotFound, Achievem
 import LoadingScreen from './components/LoadingScreen'
 import { MedalUnlockToast } from './components/MedalUnlockToast'
 import { PushOptInBanner } from './components/PushOptInBanner'
+import { PushNotificationManager } from './components/push/PushNotificationManager'
 import { buildPushSubscriptionUpdate } from './hooks/usePushReminders'
 import type { SerializedPushSubscription } from './utils/pushNotifications'
 import { isPushSupported } from './utils/pushNotifications'
+import { readPushInvitationDismissed, resolvePushInvitation } from './utils/pushOptIn'
 import { initTelemetry, setTelemetryLevel } from './utils/telemetry'
 
 function App() {
@@ -21,6 +23,8 @@ function App() {
   const { activeCharacter, loading, dbAvailable, lastUnlockedMedal, clearMedalNotification, updatePushSubscription } = useGame()
   useStreakLadderSubmission()
   const isOnline = useOnlineStatus()
+  const { pathname } = useLocation()
+  const [pushInvitationDismissed, setPushInvitationDismissed] = useState(readPushInvitationDismissed)
 
   // Anonymous retention telemetry (#1230): one session_start per page load,
   // and the player's level attached to every event. Inert until the character
@@ -40,9 +44,19 @@ function App() {
     return scheduleIdlePrefetch()
   }, [loading])
 
-  const handlePushSubscribe = (subscription: SerializedPushSubscription) => {
+  const handlePushSubscribe = (subscription: SerializedPushSubscription | null) =>
     updatePushSubscription(buildPushSubscriptionUpdate(subscription))
-  }
+
+  const handlePushInvitationDismiss = () => setPushInvitationDismissed(true)
+
+  const pushInvitation = resolvePushInvitation({
+    hasCharacter: !!activeCharacter,
+    supported: isPushSupported(),
+    permission: typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
+    subscribed: !!activeCharacter?.pushSubscribed,
+    dismissed: pushInvitationDismissed,
+    inArena: pathname === '/arena',
+  })
 
   if (loading) {
     return <LoadingScreen />
@@ -87,9 +101,19 @@ function App() {
         </Routes>
       </Suspense>
 
-      {activeCharacter && isPushSupported() && (
-        <PushOptInBanner onSubscribe={handlePushSubscribe} />
+      {pushInvitation === 'banner' && (
+        <PushOptInBanner
+          onSubscribe={handlePushSubscribe}
+          onDismiss={handlePushInvitationDismiss}
+        />
       )}
+
+      <PushNotificationManager
+        character={activeCharacter}
+        onSubscriptionChange={handlePushSubscribe}
+        open={pushInvitation === 'modal'}
+        onClose={handlePushInvitationDismiss}
+      />
 
       {lastUnlockedMedal && (
         <MedalUnlockToast

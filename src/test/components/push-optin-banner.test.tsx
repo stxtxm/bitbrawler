@@ -118,6 +118,27 @@ describe('PushOptInBanner', () => {
     expect(window.localStorage.getItem(DISMISS_KEY)).toBe('1');
   });
 
+  it('prévient le parent quand l’invitation est écartée', () => {
+    const onDismiss = vi.fn();
+    render(<PushOptInBanner onSubscribe={vi.fn()} onDismiss={onDismiss} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('prévient le parent après une souscription réussie', async () => {
+    mockRequestPermission.mockResolvedValue('granted');
+    Object.defineProperty(window.navigator, 'serviceWorker', {
+      configurable: true,
+      value: { ready: Promise.resolve({}) },
+    });
+    const onDismiss = vi.fn();
+    render(<PushOptInBanner onSubscribe={vi.fn()} onDismiss={onDismiss} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Se rappeler de moi/ }));
+
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
+  });
+
   it('requests permission and reports the subscription on accept', async () => {
     mockRequestPermission.mockResolvedValue('granted');
     const ready = { done: true };
