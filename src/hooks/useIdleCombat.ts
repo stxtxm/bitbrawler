@@ -27,6 +27,11 @@ import { getSurgeEssenceMultiplier, incrementBountyProgress } from '../utils/bio
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils'
 import { toFiniteTimestamp } from '../utils/timestampUtils'
 import { applyCompanionIdleXp, mergeCompanionState } from '../utils/companionUtils'
+import {
+  claimOfflineDouble,
+  OFFLINE_DOUBLE_MESSAGES,
+  type OfflineDoubleResult,
+} from '../utils/rewardedIdleUtils'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -47,6 +52,7 @@ interface UseIdleCombatReturn {
   idleFightsCount: number
   offlineGains: { fights: number; xp: number; levels: number; essence: number; timeAway: number } | null
   clearOfflineGains: () => void
+  doubleOfflineGains: () => OfflineDoubleResult
   currentStreak: number
   totalKills: number
   idleTotalXp: number
@@ -480,6 +486,28 @@ export function useIdleCombat({
   const clearOfflineGains = useCallback(() => {
     setOfflineGains(null)
   }, [])
+
+  const doubleOfflineGains = useCallback((): OfflineDoubleResult => {
+    const currentChar = charRef.current
+    if (!currentChar || !offlineGains) {
+      return {
+        status: 'error',
+        error: 'no_gains',
+        message: OFFLINE_DOUBLE_MESSAGES.noGains,
+      }
+    }
+    const result = claimOfflineDouble({
+      character: currentChar,
+      gains: offlineGains,
+      characterId: currentChar.id,
+    })
+    if (result.status === 'claimed') {
+      setOfflineGains(null)
+      onCharacterUpdate(result.character)
+      onSyncCharacter?.(result.character)
+    }
+    return result
+  }, [offlineGains, onCharacterUpdate, onSyncCharacter])
 
   const lastTickAtRef = useRef(Date.now())
 
@@ -966,6 +994,7 @@ export function useIdleCombat({
     idleFightsCount: combatLog.length,
     offlineGains,
     clearOfflineGains,
+    doubleOfflineGains,
     currentStreak,
     totalKills,
     idleTotalXp,

@@ -3,6 +3,7 @@ import type { BiomeId } from '../../data/biomes';
 import type { IdleEfficiencyData, ScenePhase, IdlePackInfo } from '../../types/IdleCombat';
 import type { ItemStats, Element } from '../../types/Item';
 import type { StatKey } from '../../utils/statUtils';
+import type { OfflineDoubleResult } from '../../utils/rewardedIdleUtils';
 
 export type StatIconType = StatKey;
 
@@ -25,6 +26,7 @@ export interface ArenaIdleViewModel {
   lastCombatXp: number;
   offlineGains: { fights: number; xp: number; levels: number; essence: number; timeAway: number } | null;
   clearOfflineGains: () => void;
+  doubleOfflineGains?: () => OfflineDoubleResult;
   recentLevelUp: { newLevel: number } | null;
   currentStreak: number;
   streakMilestone: number | null;
