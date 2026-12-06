@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T13:54:58Z",
+  "last_session": "2026-12-06T20:36:53Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "QA analysis: les métriques de précision (combat yield, fight coverage, win-rate CI) doivent lire la fenêtre BRUTE (stats.slice(-30)), jamais stats.filter(isRunDataComplete) — le filtre supprime les runs à 0 combat et rend le yield tautologique à 100%. workflow-integrity: le faux gh logge $* ; un --body multi-ligne doit être aplati (${*//$\n/ }) sinon /oc disparaît du log et le test échoue.",
-      "issue": "#1417",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "Issue #1418 qa-bot CTA PvE visible/disabled: helper pur shouldFallbackToPvpAfterPveCta dans src/utils/qa-bot-helpers.js (+ .d.ts). Branchement DANS le bloc !isAttackableArenaStatus AVANT le break, reutilise forcedPvpIndexes comme garde anti-boucle + i--/continue. Un test workflow-integrity pre-existant echoue sur master (tech-lead /oc body) — hors perimetre, ne pas y toucher.",
       "issue": "#1418",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1599 cosmétiques: clé de stockage = character.id ?? character.seed (comme CosmeticShopPanel) sinon les cosmétiques équipés ne se retrouvent pas; tests composants: capturer les props via vi.hoisted si le composant enfant est mocké (scene-box), et spy ParticleSystem.prototype.emit avec fake timers pour les trails.",
       "issue": "#1599",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1502 deja livree sur master via la consolidation #1726 (commit 3aded5ed) : avant d'implementer une vieille sous-issue campaign-N, verifier git log -S <symbole> / gh pr view <numero> - le travail peut deja etre merge sous un autre numero de PR. Ne jamais regresser un comportement plus recent (ici le faucet essence #1318 a remplace le zero-essence de #1502).",
+      "issue": "#1502",
       "date": "2026-12-06"
     }
   ]
