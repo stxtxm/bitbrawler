@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T13:09:52Z",
+  "last_session": "2026-12-06T13:32:57Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1408: analyze-qa-stats.ts teste via miroirs purs dans qa-analysis.test.ts (pas d'export). Ajout section fleet (runs_with_fleet/members/fleet_band_violations mappés snake_case) + suggestion par membre. master 160ceef9 avait workflow-integrity.test.ts rouge (ancien nom d'étape 'Dispatch OpenCode for bot issues created in the last 48h' + fenêtre since= supprimée) : corrigé en même temps, sans toucher aux workflows.",
-      "issue": "#1408",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "Issue #1407: les sous-issues dépendantes (#1405/#1406) n'étaient pas mergées → branche 1407 basée sur master sans le helper selectFleetMember {member, bandViolation}. Solution: extraction compatible des deux signatures ('member' in selection) + calcul local de bandViolation, donc le code marche avant ET après le merge de #1406. resolvePersistentCharacter lit désormais persistent_* ?? generation/created_at et n'accepte plus le reset âge/reset_ready sous minLevel. master était déjà rouge sur workflow-integrity (HEAD 160ceef9 avait renommé l'étape tech-lead sans mettre à jour 3 références + fixture 9009 contenait un /oc valide) : corrigé côté test uniquement, jamais le workflow.",
       "issue": "#1407",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1594 (réouverte après PR vide #1662) : garde-fou rewarded ads livré en 3 fichiers. API volontairement souple : canWatchAd/startAd/consumeAd acceptent placement OU personnage en premier argument, consumeAd accepte aussi un jeton de réservation ; canWatchRewardedAd est exporté car cité par #1596/#1597/#1598. État localStorage par personnage + getDailyResetKey (Paris) ; réservation comptée immédiatement, consommation idempotente. TDD 19 tests, lint + 3626 tests + build verts. Leçon : vérifier que les issues dépendantes nomment l'API attendue avant de figer les signatures.",
       "issue": "#1594",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Ajout d onglet inventaire: etendre InventoryTab, mais NE PAS inserer le nouveau selecteur dans la regle groupee fadeIn (.inventory-body,.inventory-shop-tab,.inventory-fusion-tab) car mobile-feel-animations.test la matche verbatim -> ajouter une regle separee. Icone/label d onglet = role tab accessible.",
+      "issue": "#1595",
       "date": "2026-12-06"
     }
   ]
