@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-06T03:36:06Z",
+  "last_session": "2026-12-06T10:04:43Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Sur les PR auto-générées (author app/github-actions), gh pr review --request-changes échoue avec Review Can not request changes on your own pull request : publier le feedback bloquant via gh pr comment --body-file puis écrire CHANGES dans /tmp/review-verdict.txt. Écrire le body via node fs.writeFileSync (tableau de lignes) pour éviter les erreurs de quoting shell avec backticks/apostrophes.",
-      "issue": "#1722"
+      "lesson": "Revue d une PR de consolidation (multi-PR) : verifier l interaction entre le nouveau cablage UI et la logique d une autre PR mergee dans la meme consolidateur — ex. Session Wrap lit fightsLeft (jauge PvP) alors que Field Ops consomme pveFightsLeft, d ou un panneau qui ne s ouvre jamais. Exiger un test d integration pour chaque mode (pvp/pve field_ops/boss).",
+      "issue": "PR #1726"
     }
   ]
 }
