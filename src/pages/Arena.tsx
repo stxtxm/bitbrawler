@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ActionPanel } from '../components/arena/ActionPanel';
 import { ArenaHeader } from '../components/arena/ArenaHeader';
@@ -17,12 +17,14 @@ import { useConnectionGate } from '../hooks/useConnectionGate';
 import { useIdleCombat } from '../hooks/useIdleCombat';
 import { useInventory } from '../hooks/useInventory';
 import { useModalExitTransition } from '../hooks/useModalExitTransition';
+import { useNotification } from '../hooks/useNotification';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useSettings } from '../hooks/useSettings';
 import { useSound } from '../hooks/useSound';
 import { formatResetCountdown, getDailyResetKey, getNextDailyResetAt } from '../utils/dailyReset';
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils';
 import { GAME_RULES } from '../config/gameRules';
+import { isBiomeUnlocked } from '../data/biomes';
 import { getSurgeBiome } from '../data/liveOps';
 import {
   getConsecutiveLosses,
@@ -66,6 +68,7 @@ const Arena = () => {
   const [idleBoostPurchasing, setIdleBoostPurchasing] = useState(false);
   const { ensureConnection, openModal, closeModal, connectionModal } = useConnectionGate();
   const { play, enabled, setEnabled } = useSound();
+  const { notify } = useNotification();
   const navigate = useNavigate();
   const isOnline = useOnlineStatus();
   const isOfflineMode = !isOnline || !dbAvailable;
@@ -334,6 +337,16 @@ const Arena = () => {
     }
     return null;
   }, [comebackCharacterId, activeCharacter?.fightHistory]);
+
+  const eclipseNotifiedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!activeCharacter || !isBiomeUnlocked(activeCharacter, 'eclipse')) return;
+    const characterKey = activeCharacter.id ?? activeCharacter.seed ?? 'local';
+    if (eclipseNotifiedRef.current === characterKey) return;
+    eclipseNotifiedRef.current = characterKey;
+    notify('Nouveau : Eclipse débloqué !', 'success', 3000);
+  }, [activeCharacter, notify]);
 
   if (!activeCharacter || !effectiveCharacter) {
     return <Navigate to="/" replace />;
