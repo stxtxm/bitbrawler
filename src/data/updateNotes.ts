@@ -8,6 +8,17 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.35.0',
+    date: '2026-12-06',
+    title: 'Combat Essence Faucet — essence on wins (PvP, PvE, idle)',
+    changes: [
+      'PvP and PvE victories now pay essence: 1 at level 1, +0.35 per level, up to 20 per win. Defeats pay nothing.',
+      'Idle victories also pay essence on top of XP: 0.5 per fight at level 1, up to 1.5 at high level.',
+      'The existing 5-fights-a-day quota caps the faucet, so combat rewards stay balanced with salvage and the Shop.',
+      'Shared, unit-tested helpers keep the active and idle payouts consistent.',
+    ],
+  },
+  {
     version: '5.34.1',
     date: '2026-12-05',
     title: 'docs: v5.24.0 patch notes for campaign #1124 (PR #1672)',
