@@ -831,3 +831,35 @@ body {
         opacity: 1;
     }
 }
+
+// ── Return Ritual — dialogue de retour (absence ≥ 1 h) ───────────────────────
+// La géométrie vit ici (et non en inline) pour suivre --app-h (visualViewport)
+// et les safe-areas : un `height: 100%` inline passait sous la barre d'URL et
+// coupait le bouton RÉCLAMER sur Pixel 9a.
+.return-ritual-overlay {
+    padding: 16px;
+}
+
+.return-ritual-modal {
+    width: 100%;
+    max-width: 460px;
+    max-height: min(720px, calc(100dvh - 32px));
+    padding: 22px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@include mobile {
+    .return-ritual-overlay {
+        padding:
+            max(8px, var(--safe-top))
+            max(8px, var(--safe-right))
+            max(8px, var(--safe-bottom))
+            max(8px, var(--safe-left));
+    }
+
+    .return-ritual-modal {
+        max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - var(--safe-bottom) - 16px);
+        padding: 16px 12px calc(16px + var(--safe-bottom));
+    }
+}

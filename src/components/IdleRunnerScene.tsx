@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Character } from '../types/Character'
 import { MonsterId } from '../data/monsterAssets'
 import { ScenePhase } from '../types/IdleCombat'
@@ -496,12 +497,12 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
         />
       )}
 
-      {offlineGains && !ritualSummary && (
+      {offlineGains && !ritualSummary && typeof document !== 'undefined' && createPortal(
+        <div className="offline-gains-overlay" onClick={onClearOfflineGains}>
         <div
           className="idle-offline-notification"
           role="dialog"
           aria-label="Offline idle summary"
-          onClick={onClearOfflineGains}
         >
           <div className="offline-glow" />
           <div className="offline-title">
@@ -550,6 +551,8 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
             CLAIM REWARDS
           </button>
         </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

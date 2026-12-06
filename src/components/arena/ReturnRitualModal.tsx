@@ -55,19 +55,15 @@ function useCountUp(target: number): number {
   return value;
 }
 
+// Géométrie (hauteur, scroll, safe-areas) déléguée à `.return-ritual-modal`
+// dans _mobile-shell.scss : le viewport mobile est piloté par --app-h
+// (visualViewport) et un `height: 100%` inline dépassait sous la barre d'URL.
 const modalStyle: CSSProperties = {
   position: 'relative',
   width: '100%',
-  maxWidth: '460px',
-  height: '100%',
-  maxHeight: '720px',
-  minHeight: 0,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  padding: '22px 16px',
-  overflowY: 'auto',
-  overscrollBehavior: 'contain',
   textAlign: 'center',
   border: '2px solid rgba(255, 204, 64, 0.5)',
   background:
