@@ -196,6 +196,8 @@ export function convertFromSupabase(row: CharacterRow): Character {
     ...('companion' in row ? { companion: (row.companion as Character['companion']) ?? undefined } : {}),
     crewId: row.crew_id ?? undefined,
     crewContrib: row.crew_contrib ?? undefined,
+    rebirthCount: 'rebirth_count' in row ? (row.rebirth_count ?? 0) : 0,
+    soulEmbers: 'soul_embers' in row ? (row.soul_embers ?? 0) : 0,
   } as any;
 }
 
@@ -280,6 +282,8 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     ...(character.companion !== undefined ? { companion: character.companion } : {}),
     ...(character.crewId != null ? { crew_id: character.crewId } : {}),
     ...(character.crewContrib != null ? { crew_contrib: character.crewContrib } : {}),
+    ...(character.rebirthCount !== undefined ? { rebirth_count: character.rebirthCount } : {}),
+    ...(character.soulEmbers !== undefined ? { soul_embers: character.soulEmbers } : {}),
   };
   if (fields) {
     const filtered = Object.fromEntries(
