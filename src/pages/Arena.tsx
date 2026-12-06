@@ -34,6 +34,7 @@ import {
   getComebackBadge,
 } from '../utils/comebackUtils';
 import { buildSessionWrapSummary } from '../utils/sessionWrapUtils';
+import { getRebirthPreview } from '../utils/rebirthUtils';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
@@ -65,9 +66,11 @@ const Arena = () => {
     upgradeItem,
     purchaseIdleBoost,
     setAscensionLevel,
+    performRebirth,
   } = useGame();
   const [idleBoostPurchasing, setIdleBoostPurchasing] = useState(false);
   const [ascensionUpdating, setAscensionUpdating] = useState(false);
+  const [rebirthPending, setRebirthPending] = useState(false);
   const { ensureConnection, openModal, closeModal, connectionModal } = useConnectionGate();
   const { play, enabled, setEnabled } = useSound();
   const { notify } = useNotification();
@@ -137,6 +140,22 @@ const Arena = () => {
   // classe `closing` le temps que l'animation CSS se joue.
   const inventoryTransition = useModalExitTransition(inventory.inventoryOpen);
   const settingsTransition = useModalExitTransition(settings.settingsOpen);
+
+  const rebirthPreview = useMemo(
+    () => (activeCharacter ? getRebirthPreview(activeCharacter) : null),
+    [activeCharacter],
+  );
+
+  const handlePerformRebirth = useCallback(async () => {
+    if (rebirthPending) return;
+    setRebirthPending(true);
+    try {
+      const success = await performRebirth();
+      if (success) settings.onReturnToMain();
+    } finally {
+      setRebirthPending(false);
+    }
+  }, [performRebirth, rebirthPending, settings.onReturnToMain]);
 
   const [sessionWrapOpen, setSessionWrapOpen] = useState(false);
   const sessionWrapStateRef = useRef({ shownDay: '', dismissed: false });
@@ -377,6 +396,9 @@ const Arena = () => {
         level={activeCharacter.level}
         essence={essence}
         surgeBiome={surgeBiome}
+        soulEmbers={activeCharacter.soulEmbers ?? 0}
+        rebirthCount={activeCharacter.rebirthCount ?? 0}
+        xpMultiplier={rebirthPreview?.multiplierBefore}
         onOpenSettings={settings.openSettings}
         onOpenInventory={inventory.openInventory}
         onLogout={handleLogout}
@@ -452,6 +474,11 @@ const Arena = () => {
           soundEnabled={enabled}
           onToggleSound={handleToggleSound}
           medalProgress={activeCharacter?.medalProgress}
+          characterLevel={activeCharacter.level}
+          rebirthPreview={rebirthPreview}
+          rebirthPending={rebirthPending}
+          onConfirmRebirth={handlePerformRebirth}
+          onCancelRebirth={settings.onReturnToMain}
         />
       )}
 

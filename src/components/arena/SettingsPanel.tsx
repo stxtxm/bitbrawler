@@ -5,7 +5,10 @@ import { CompendiumPanel } from '../compendium/CompendiumPanel';
 import { CompanionPanel } from '../companion/CompanionPanel';
 import { PatchNotesContent } from '../PatchNotesContent';
 import { PassTrack } from '../pass/PassTrack';
+import { RebirthConfirmModal } from '../prestige/RebirthConfirmModal';
 import { SettingsLogEntry, formatSettingsLogDate } from '../../utils/arenaUtils';
+import type { RebirthPreview } from '../../utils/rebirthUtils';
+import { canRebirth } from '../../data/rebirth';
 import { getMedalsByCategory, getUnlockedCount, getTotalMedalCount } from '../../utils/medalUtils';
 import type { MedalCategory, MedalProgressMap } from '../../utils/medalUtils';
 import { GAME_RULES, type CombatSpeed } from '../../config/gameRules';
@@ -25,8 +28,10 @@ const CATEGORY_LABELS: Record<MedalCategory, string> = {
 
 const CATEGORY_ORDERS: MedalCategory[] = ['combat', 'loot', 'progression', 'special', 'pve'];
 
+const noop = () => {};
+
 interface SettingsPanelProps {
-  settingsView: 'main' | 'logs' | 'medals' | 'compendium' | 'pass' | 'companion' | 'notes';
+  settingsView: 'main' | 'logs' | 'medals' | 'compendium' | 'pass' | 'companion' | 'notes' | 'rebirth';
   autoModeEnabled: boolean;
   autoModeUpdating: boolean;
   soundEnabled: boolean;
@@ -37,6 +42,9 @@ interface SettingsPanelProps {
   medalProgress?: MedalProgressMap;
   combatSpeed: CombatSpeed;
   telemetryEnabled: boolean;
+  characterLevel?: number;
+  rebirthPreview?: RebirthPreview | null;
+  rebirthPending?: boolean;
   onSelectCombatSpeed: (speed: CombatSpeed) => void;
   onClose: () => void;
   onToggleAutoMode: () => void;
@@ -49,6 +57,9 @@ interface SettingsPanelProps {
   onOpenPass: () => void;
   onOpenCompanion: () => void;
   onOpenNotes: () => void;
+  onOpenRebirth?: () => void;
+  onConfirmRebirth?: () => void;
+  onCancelRebirth?: () => void;
   onReturnToMain: () => void;
   onSetDeleteStep: (step: 'idle' | 'confirm') => void;
   closing?: boolean;
@@ -96,9 +107,13 @@ export const SettingsPanel = memo(function SettingsPanel({
   deleteStep, deletePending, combinedHistory, isOfflineMode, medalProgress,
   combatSpeed,
   telemetryEnabled,
+  characterLevel,
+  rebirthPreview,
+  rebirthPending,
   onSelectCombatSpeed,
   onClose, onToggleAutoMode, onToggleSound, onToggleTelemetry, onDeleteCharacter,
-  onOpenLogs, onOpenMedals, onOpenCompendium, onOpenPass, onOpenCompanion, onOpenNotes, onReturnToMain, onSetDeleteStep,
+  onOpenLogs, onOpenMedals, onOpenCompendium, onOpenPass, onOpenCompanion, onOpenNotes,
+  onOpenRebirth, onConfirmRebirth, onCancelRebirth, onReturnToMain, onSetDeleteStep,
   closing = false,
 }: SettingsPanelProps) {
   const groupedMedals = useMemo(() => getMedalsByCategory(), []);
@@ -127,7 +142,23 @@ export const SettingsPanel = memo(function SettingsPanel({
     settingsView === 'compendium' ? 'COMPENDIUM' :
     settingsView === 'pass' ? 'SEASON PASS' :
     settingsView === 'companion' ? 'COMPANION' :
+    settingsView === 'rebirth' ? 'REBIRTH' :
     settingsView === 'notes' ? 'PATCH NOTES' : 'SETTINGS';
+
+  const rebirthAvailable = canRebirth({ level: characterLevel });
+
+  if (settingsView === 'rebirth' && rebirthPreview) {
+    return (
+      <RebirthConfirmModal
+        preview={rebirthPreview}
+        level={characterLevel}
+        pending={rebirthPending}
+        closing={closing}
+        onConfirm={onConfirmRebirth ?? noop}
+        onCancel={onCancelRebirth ?? onReturnToMain}
+      />
+    );
+  }
 
   return (
     <ModalShell
@@ -395,6 +426,29 @@ export const SettingsPanel = memo(function SettingsPanel({
               </div>
 
               <div className="settings-divider" />
+
+              {rebirthAvailable && (
+                <>
+                  <div className="settings-section">
+                    <div className="settings-row">
+                      <div className="settings-label">
+                        <span>PIXEL REBIRTH</span>
+                        <span className="settings-sub">Restart at level 1 and keep permanent rewards.</span>
+                      </div>
+                      <button
+                        className="button settings-link"
+                        onClick={onOpenRebirth}
+                        aria-label="Pixel Rebirth"
+                      >
+                        <PixelIcon type="levels" size={14} />
+                        REBIRTH
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="settings-divider" />
+                </>
+              )}
 
               <div className="settings-section">
                 <div className="settings-row">

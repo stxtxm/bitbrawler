@@ -318,3 +318,131 @@ describe('Arena settings modal', () => {
     expect(screen.getByTestId('companion-panel')).toBeInTheDocument()
   })
 })
+
+describe('Arena settings modal — Pixel Rebirth', () => {
+  const mockGame = (overrides: Record<string, unknown> = {}) => ({
+    activeCharacter: mockCharacter,
+    logout: vi.fn(),
+    useFight: vi.fn(),
+    useBossFight: vi.fn(),
+    findOpponent: vi.fn(),
+    lastXpGain: null,
+    clearXpNotifications: vi.fn(),
+    dbAvailable: true,
+    rollLootbox: vi.fn(),
+    startMatchmaking: vi.fn(),
+    setAutoMode: vi.fn().mockResolvedValue(mockCharacter),
+    deleteCharacter: vi.fn().mockResolvedValue(true),
+    setCharacter: vi.fn(),
+    saveStatAllocations: vi.fn(),
+    saveEquipment: vi.fn(),
+    syncCharacterToBackend: vi.fn(),
+    performRebirth: vi.fn().mockResolvedValue(true),
+    ...overrides,
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    mockUseOnlineStatus.mockReturnValue(true)
+    mockUseConnectionGate.mockReturnValue({
+      ensureConnection: vi.fn().mockResolvedValue(true),
+      openModal: vi.fn(),
+      closeModal: vi.fn(),
+      connectionModal: { open: false, message: '' },
+    })
+    mockUseGame.mockReturnValue(mockGame())
+  })
+
+  it('masque Pixel Rebirth sous le niveau 40', () => {
+    mockUseGame.mockReturnValue(
+      mockGame({ activeCharacter: { ...mockCharacter, level: 39 } }),
+    )
+    const { getByLabelText } = renderWithRouter(<Arena />)
+
+    fireEvent.click(getByLabelText('Settings'))
+
+    expect(screen.queryByRole('button', { name: 'Pixel Rebirth' })).not.toBeInTheDocument()
+  })
+
+  it('affiche les Soul Embers, les rebirths et le bonus XP dans le header', () => {
+    mockUseGame.mockReturnValue(
+      mockGame({
+        activeCharacter: { ...mockCharacter, level: 40, soulEmbers: 8, rebirthCount: 2 },
+      }),
+    )
+    renderWithRouter(<Arena />)
+
+    expect(
+      screen.getByTitle('Soul Embers: 8 · Rebirths: 2 · Bonus XP: +80%'),
+    ).toBeInTheDocument()
+  })
+
+  it('confirme un rebirth et revient aux réglages au succès', async () => {
+    const performRebirth = vi.fn().mockResolvedValue(true)
+    mockUseGame.mockReturnValue(
+      mockGame({ activeCharacter: { ...mockCharacter, level: 40 }, performRebirth }),
+    )
+    const { getByLabelText } = renderWithRouter(<Arena />)
+
+    fireEvent.click(getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'Pixel Rebirth' }))
+    fireEvent.click(screen.getByRole('button', { name: 'REBIRTH' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'CONFIRMER' }))
+    })
+
+    expect(performRebirth).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: 'REBIRTH' })).not.toBeInTheDocument()
+    expect(screen.getByText('SETTINGS')).toBeInTheDocument()
+  })
+
+  it('garde la confirmation ouverte quand le rebirth échoue', async () => {
+    const performRebirth = vi.fn().mockResolvedValue(false)
+    mockUseGame.mockReturnValue(
+      mockGame({ activeCharacter: { ...mockCharacter, level: 40 }, performRebirth }),
+    )
+    const { getByLabelText } = renderWithRouter(<Arena />)
+
+    fireEvent.click(getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'Pixel Rebirth' }))
+    fireEvent.click(screen.getByRole('button', { name: 'REBIRTH' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'CONFIRMER' }))
+    })
+
+    expect(performRebirth).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('dialog', { name: 'REBIRTH' })).toBeInTheDocument()
+  })
+
+  it('bloque une seconde confirmation pendant l’appel', async () => {
+    let resolveRebirth: (value: boolean) => void = () => {}
+    const performRebirth = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveRebirth = resolve
+        }),
+    )
+    mockUseGame.mockReturnValue(
+      mockGame({ activeCharacter: { ...mockCharacter, level: 40 }, performRebirth }),
+    )
+    const { getByLabelText } = renderWithRouter(<Arena />)
+
+    fireEvent.click(getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'Pixel Rebirth' }))
+    fireEvent.click(screen.getByRole('button', { name: 'REBIRTH' }))
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'CONFIRMER' }))
+    })
+
+    expect(performRebirth).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'CONFIRMER' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'CONFIRMER' }))
+    expect(performRebirth).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveRebirth(true)
+    })
+  })
+})
