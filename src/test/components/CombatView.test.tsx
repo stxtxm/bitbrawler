@@ -428,6 +428,37 @@ describe('CombatView Interface', () => {
         vi.restoreAllMocks();
     });
 
+    it('caps the Codex line at the 25-kill milestone', () => {
+        vi.useFakeTimers();
+
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+            winner: 'attacker',
+            rounds: 1,
+            details: ['Hero hits Goblin'],
+            timeline: [{ attackerHp: 100, defenderHp: 0 }]
+        });
+
+        render(
+            <CombatView
+                player={{ ...player, monsterKills: { goblin: 30 } }}
+                opponent={opponent}
+                matchType="pve"
+                monsterId="goblin"
+                onComplete={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+
+        act(() => { vi.advanceTimersByTime(2500); });
+        act(() => { vi.advanceTimersByTime(2000); });
+        act(() => { vi.advanceTimersByTime(3000); });
+
+        expect(screen.getByText('CODEX — Goblin 25/25 ✦')).toBeInTheDocument();
+
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
     it('does not show a Codex line for a boss fight', () => {
         vi.useFakeTimers();
 
