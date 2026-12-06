@@ -1,6 +1,8 @@
 import { supabase } from '../config/supabase';
 import { Character } from '../types/Character';
+import { getBreathingPhase } from './breathingWallUtils';
 import { calculateCombatStats } from './combatUtils';
+import { getSeedFromText, mulberry32 } from './randomUtils';
 import { convertFromMatchmakingRow, MATCHMAKING_SELECT_COLUMNS } from './supabaseUtils';
 
 export type MatchType = 'balanced' | 'similar' | 'pve' | 'boss';
@@ -37,6 +39,28 @@ function calculateTotalPower(character: Character): number {
     return calculateCombatStats(character).totalPower;
 }
 
+interface RankedCandidate {
+    character: Character;
+    power: number;
+    powerDiff: number;
+}
+
+function getWeakestCandidates(candidates: RankedCandidate[]): RankedCandidate[] {
+    const weakestPower = Math.min(...candidates.map(entry => entry.power));
+    return candidates.filter(entry => entry.power === weakestPower);
+}
+
+function selectBreatheCandidate(
+    topCandidates: RankedCandidate[],
+    playerPower: number,
+    level: number,
+): RankedCandidate {
+    const weakerCandidates = topCandidates.filter(entry => entry.power <= playerPower);
+    const pool = weakerCandidates.length > 0 ? weakerCandidates : getWeakestCandidates(topCandidates);
+    const random = mulberry32(getSeedFromText(`breathe-${Math.floor(level)}`));
+    return pool[Math.floor(random() * pool.length)];
+}
+
 /**
  * Find an opponent within a nearby level range, ordered by power proximity.
  */
@@ -70,14 +94,17 @@ async function findOpponentByPowerRange(player: Character): Promise<MatchmakingR
         const playerPower = calculateTotalPower(player);
 
         const sortedCandidates = candidates
-            .map(candidate => ({
-                character: candidate,
-                powerDiff: Math.abs(calculateTotalPower(candidate) - playerPower),
-            }))
+            .map(candidate => {
+                const power = calculateTotalPower(candidate);
+                return { character: candidate, power, powerDiff: Math.abs(power - playerPower) };
+            })
             .sort((a, b) => a.powerDiff - b.powerDiff);
 
         const topCandidates = sortedCandidates.slice(0, Math.min(5, sortedCandidates.length));
-        const selectedCandidate = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+        const { phase } = getBreathingPhase(player.level);
+        const selectedCandidate = phase === 'breathe'
+            ? selectBreatheCandidate(topCandidates, playerPower, player.level)
+            : topCandidates[Math.floor(Math.random() * topCandidates.length)];
 
         const matchType = selectedCandidate.powerDiff <= 5 ? 'balanced' : 'similar';
         const candidateList = sortedCandidates.map(entry => entry.character);
