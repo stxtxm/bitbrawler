@@ -5,7 +5,7 @@ import { gainXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../ut
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
 import { getCompanionXpMultiplier, mergeCompanionState } from '../utils/companionUtils';
 import { applyStatPoint, autoAllocateStatPoints, getHpForVitality, HP_PER_LEVEL, repairLuckOverflow, StatKey } from '../utils/statUtils';
-import { GAME_RULES } from '../config/gameRules';
+import { GAME_RULES, getActiveWinEssence } from '../config/gameRules';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { findOpponent, MatchmakingResult } from '../utils/matchmakingUtils';
 import { ITEM_ASSETS } from '../data/itemAssets';
@@ -801,29 +801,20 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     if (recoveryReward) recordRecovery(baseCharacter);
     const comebackEssence = secondWindEssence + (recoveryReward?.essence ?? 0);
 
-    // PvP victory essence: a real win should feel rewarding on its own. The
-    // payout scales with the opponent's level and spikes when you beat someone
-    // stronger — taking a risk is worth it.
-    const opponentLevel = options?.opponentLevel;
-    const pvpWinEssence = won && opponentLevel !== undefined
-      ? Math.min(
-          45,
-          8
-            + Math.floor(opponentLevel * 0.6)
-            + Math.max(0, opponentLevel - baseCharacter.level) * 2,
-        )
-      : 0;
+    // Active win essence faucet: shared by PvP and PvE victories and scaled on
+    // the player's level. The opponent level no longer feeds the payout.
+    const activeWinEssence = won ? getActiveWinEssence(true, baseCharacter.level) : 0;
 
     // Rewards are stored on the newest entry so the arena feed can show what
     // the attack actually paid out (not just the outcome).
     const historyWithRewards = [
-      { ...historyEntry, essenceGained: comebackEssence + pvpWinEssence },
+      { ...historyEntry, essenceGained: comebackEssence + activeWinEssence },
       ...existingHistory,
     ].slice(0, 20);
 
     let updatedChar: Character = normalizeCharacter({
       ...xpResult.updatedCharacter,
-      essence: (xpResult.updatedCharacter.essence ?? baseCharacter.essence ?? 0) + comebackEssence + pvpWinEssence,
+      essence: (xpResult.updatedCharacter.essence ?? baseCharacter.essence ?? 0) + comebackEssence + activeWinEssence,
       fightsLeft: Math.max(0, (baseCharacter.fightsLeft || 0) - (shouldConsumeEnergy ? 1 : 0)),
       wins: won ? (baseCharacter.wins || 0) + 1 : (baseCharacter.wins || 0),
       losses: won ? (baseCharacter.losses || 0) : (baseCharacter.losses || 0) + 1,

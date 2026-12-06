@@ -34,12 +34,13 @@ import { findOpponent } from '../../utils/matchmakingUtils';
 import { canRollLootbox, rollLootbox } from '../../utils/lootboxUtils';
 import { ESSENCE_YIELD } from '../../data/forgeConstants';
 import { getBurstBonusKey, getMiddayRefillKey } from '../../data/liveOps';
-import { GAME_RULES } from '../../config/gameRules';
+import { GAME_RULES, getActiveWinEssence } from '../../config/gameRules';
+import { getSecondWindEssence } from '../../utils/comebackUtils';
 import { getDailyResetKey } from '../../utils/dailyReset';
 import { getLuckAllocationCap } from '../../utils/statUtils';
 
 function setupMockCharacter(char: any, options?: { error?: any }) {
-  const row = characterToSupabaseRow(char);
+  const row = { ...characterToSupabaseRow(char), essence: char.essence ?? 0 };
   const builder = createQueryBuilder({ data: row, error: options?.error ?? null });
   mockSupabaseFrom.mockReturnValue(builder);
   return builder;
@@ -262,6 +263,129 @@ describe('GameContext Integration', () => {
 
     expect(result.current.activeCharacter?.fightsLeft).toBe(initialFights - 1);
     expect(result.current.activeCharacter?.experience).toBeGreaterThan(500);
+  });
+
+  it('credits the active win essence faucet on a PvP victory', async () => {
+    const fighter: Character = { ...mockCharacter, essence: 100, fightHistory: [] };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+    setupMockCharacter(fighter);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.useFight(true, 50, 'MOCK_FOE', 'opp-pvp', { opponentLevel: 60 });
+    });
+
+    const expected = getActiveWinEssence(true, fighter.level);
+    expect(result.current.activeCharacter?.essence).toBe(100 + expected);
+    expect(result.current.activeCharacter?.fightHistory?.[0]?.essenceGained).toBe(expected);
+  });
+
+  it('credits the active win essence faucet on a PvE victory without an opponent level', async () => {
+    const fighter: Character = { ...mockCharacter, essence: 40, fightHistory: [] };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+    setupMockCharacter(fighter);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.useFight(true, 80, 'GOBLIN', '', { consumeEnergy: false });
+    });
+
+    const expected = getActiveWinEssence(true, fighter.level);
+    expect(expected).toBeGreaterThan(0);
+    expect(result.current.activeCharacter?.essence).toBe(40 + expected);
+    expect(result.current.activeCharacter?.fightHistory?.[0]?.essenceGained).toBe(expected);
+  });
+
+  it('does not credit the win essence faucet on a defeat, only the second wind', async () => {
+    const fighter: Character = { ...mockCharacter, essence: 10, fightHistory: [] };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+    setupMockCharacter(fighter);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.useFight(false, 20, 'MOCK_FOE', 'opp-loss');
+    });
+
+    const secondWind = getSecondWindEssence(1, false);
+    expect(secondWind).toBeGreaterThan(0);
+    expect(result.current.activeCharacter?.essence).toBe(10 + secondWind);
+    expect(result.current.activeCharacter?.fightHistory?.[0]?.essenceGained).toBe(secondWind);
+  });
+
+  it('does not add the legacy opponent-level bonus on top of the faucet', async () => {
+    const fighter: Character = { ...mockCharacter, essence: 0, fightHistory: [] };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+    setupMockCharacter(fighter);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    const opponentLevel = 80;
+    await act(async () => {
+      await result.current.useFight(true, 50, 'MOCK_FOE', 'opp-strong', { opponentLevel });
+    });
+
+    const faucet = getActiveWinEssence(true, fighter.level);
+    const legacyBonus = Math.min(45, 8 + Math.floor(opponentLevel * 0.6) + Math.max(0, opponentLevel - fighter.level) * 2);
+    const gained = result.current.activeCharacter?.fightHistory?.[0]?.essenceGained;
+    expect(gained).toBe(faucet);
+    expect(gained).not.toBe(faucet + legacyBonus);
+  });
+
+  it('keeps DB payload, fight history and local state in sync for the faucet essence', async () => {
+    const fighter: Character = { ...mockCharacter, essence: 7, fightHistory: [] };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+    const builder = setupMockCharacter(fighter);
+    builder.update.mockReturnValue(builder);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.useFight(true, 50, 'MOCK_FOE', 'opp-db', { opponentLevel: 20 });
+    });
+
+    const expected = getActiveWinEssence(true, fighter.level);
+    const fightPayload = builder.update.mock.calls
+      .map((call: any[]) => call[0])
+      .find((payload: any) => payload && 'fight_history' in payload);
+
+    expect(fightPayload).toBeDefined();
+    expect(fightPayload.essence).toBe(7 + expected);
+    expect(fightPayload.fight_history[0].essenceGained).toBe(expected);
+    expect(result.current.activeCharacter?.essence).toBe(7 + expected);
+    expect(result.current.activeCharacter?.fightHistory?.[0]?.essenceGained).toBe(expected);
   });
 
   it('should restore full HP after a PvP fight, win or lose', async () => {
