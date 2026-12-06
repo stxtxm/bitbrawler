@@ -1456,6 +1456,44 @@
     image-rendering: pixelated;
 }
 
+.fighter-character-wrap.cosmetic-frame {
+    position: relative;
+    padding: 6px;
+}
+
+.fighter-character-wrap.cosmetic-frame::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 3px solid var(--cosmetic-frame-color, #cd7f32);
+    box-shadow:
+        0 0 0 2px rgba(0, 0, 0, 0.7),
+        inset 0 0 0 2px rgba(0, 0, 0, 0.7),
+        0 0 10px var(--cosmetic-frame-glow, rgba(205, 127, 50, 0.35));
+    pointer-events: none;
+    z-index: 3;
+}
+
+.cosmetic-frame-common {
+    --cosmetic-frame-color: #cd7f32;
+    --cosmetic-frame-glow: rgba(205, 127, 50, 0.35);
+}
+
+.cosmetic-frame-rare {
+    --cosmetic-frame-color: #c0c0c0;
+    --cosmetic-frame-glow: rgba(192, 192, 192, 0.35);
+}
+
+.cosmetic-frame-epic {
+    --cosmetic-frame-color: #ffcc00;
+    --cosmetic-frame-glow: rgba(255, 204, 0, 0.4);
+}
+
+.cosmetic-frame-legendary {
+    --cosmetic-frame-color: #b06cff;
+    --cosmetic-frame-glow: rgba(176, 108, 255, 0.45);
+}
+
 .scene-low-perf .scene-ground-shadow {
     height: 4px;
 }

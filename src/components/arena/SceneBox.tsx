@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { Character } from '../../types/Character';
+import type { CharacterAppearance } from '../../types/Character';
 import { IdleRunnerScene } from '../IdleRunnerScene';
 import { SpriteCanvas } from '../sprite/SpriteCanvas';
 import { ProceduralTerrain } from '../procedural/ProceduralTerrain';
@@ -7,6 +8,8 @@ import { BiomeTerrain } from '../procedural/BiomeTerrain';
 import { getBiomeForCharacter } from '../../data/biomes';
 import { useLowPerformanceMode } from '../../hooks/useLowPerformanceMode';
 import { useViewportSize } from '../../hooks/useViewportSize';
+import { getEquippedCosmetic } from '../../utils/cosmeticStorage';
+import type { CosmeticPalette } from '../../data/cosmeticCatalog';
 import { getBiomeLighting, sceneLightingStyle } from './sceneLighting';
 import type { ArenaIdleViewModel } from './arenaTypes';
 
@@ -15,6 +18,20 @@ interface SceneBoxProps {
   effectiveCharacter: Character;
   pveMode: boolean;
   idle: ArenaIdleViewModel;
+}
+
+function mergeCosmeticPalette(
+  appearance: CharacterAppearance | undefined,
+  palette: CosmeticPalette | undefined,
+): CharacterAppearance | undefined {
+  if (!palette) return appearance;
+  const merged: CharacterAppearance = { ...appearance };
+  if (palette.skinColor) merged.skinColor = palette.skinColor;
+  if (palette.hairColor) merged.hairColor = palette.hairColor;
+  if (palette.shirtColor) merged.shirtColor = palette.shirtColor;
+  if (palette.pantsColor) merged.pantsColor = palette.pantsColor;
+  if (palette.eyeColor) merged.eyeColor = palette.eyeColor;
+  return merged;
 }
 
 export const SceneBox = memo(function SceneBox({
@@ -39,6 +56,18 @@ export const SceneBox = memo(function SceneBox({
   const biome = getBiomeForCharacter(character);
   const activeBiomeId = idle.activeBiomeId ?? biome.id;
   const lighting = getBiomeLighting(activeBiomeId);
+
+  const characterId = character.id ?? character.seed;
+  const avatarCosmetic = getEquippedCosmetic(characterId, 'avatar');
+  const frameCosmetic = getEquippedCosmetic(characterId, 'frame');
+  const pvpAppearance = mergeCosmeticPalette(character.appearance, avatarCosmetic?.palette);
+  const pveAppearance = mergeCosmeticPalette(
+    effectiveCharacter.appearance,
+    avatarCosmetic?.palette,
+  );
+  const frameClassName = frameCosmetic
+    ? ` cosmetic-frame cosmetic-frame-${frameCosmetic.tier}`
+    : '';
 
   return (
     <div
@@ -77,7 +106,7 @@ export const SceneBox = memo(function SceneBox({
           >
             <IdleRunnerScene
               character={effectiveCharacter}
-              appearance={effectiveCharacter.appearance}
+              appearance={pveAppearance}
               currentMonster={idle.currentMonster}
               scenePhase={idle.scenePhase}
               lastCombatResult={idle.lastCombatResult}
@@ -96,11 +125,14 @@ export const SceneBox = memo(function SceneBox({
         {!pveMode && (
           <div className="scene-layer scene-layer-pvp is-active">
             <div className="scene-pvp-center">
-              <div className="fighter-character-wrap">
+              <div
+                className={`fighter-character-wrap${frameClassName}`}
+                data-cosmetic-frame={frameCosmetic?.id}
+              >
                 <SpriteCanvas
                   seed={character.seed}
                   gender={character.gender}
-                  appearance={character.appearance}
+                  appearance={pvpAppearance}
                   equippedItems={character.equippedItems}
                   scale={pvpScale}
                   animate="idle"
