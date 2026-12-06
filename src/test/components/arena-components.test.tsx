@@ -727,6 +727,42 @@ describe('arena extracted components', () => {
       expect(screen.getByText(/Combine 3 items of the same rarity/i)).toBeInTheDocument();
     });
 
+    it('opens the Pixel Boutique from its own tab with the anti-P2W badge', () => {
+      render(
+        <InventoryPanel
+          inventory={[]}
+          inventoryCapacity={20}
+          equippedItems={[]}
+          previewItem={null}
+          previewSlotLabel=""
+          previewStats={[]}
+          totalBonusEntries={[]}
+          lootboxResult={null}
+          lootboxRolling={false}
+          canRollDailyLoot
+          inventoryFull={false}
+          streak={0}
+          itemStatMeta={ITEM_STAT_META}
+          isOfflineMode={false}
+          onClose={vi.fn()}
+          onEquip={vi.fn()}
+          onUnequip={vi.fn()}
+          onLootboxRoll={vi.fn()}
+          onCloseLootboxResult={vi.fn()}
+          onSelectItem={vi.fn()}
+          onHoverItem={vi.fn()}
+          previewItemId={null}
+          itemUpgradeLevels={{}}
+          essence={100}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('tab', { name: /BOUTIQUE/ }));
+
+      expect(screen.getByText(/ZÉRO IMPACT COMBAT/)).toBeInTheDocument();
+      expect(screen.getByText('~ PIXEL BOUTIQUE ~')).toBeInTheDocument();
+    });
+
     it('renders salvage button in detail view when item is selected', async () => {
       const rustySword = getItem('rusty_sword');
       const onSalvage = vi.fn().mockResolvedValue(null);

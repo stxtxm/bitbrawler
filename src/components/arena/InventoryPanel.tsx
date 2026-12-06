@@ -17,6 +17,7 @@ import { PixelIcon } from '../PixelIcon';
 import { PixelItemIcon } from '../PixelItemIcon';
 import StreakIndicator from '../StreakIndicator';
 import { ShopPanel } from '../forge/ShopPanel';
+import { CosmeticShopPanel } from '../forge/CosmeticShopPanel';
 import { PROGRESSION_GATES } from '../../config/progressionConfig';
 import { LOOTBOX_PITY, PITY_THRESHOLD, getEpicBoostBonus, getEpicPityRemaining } from '../../utils/lootboxUtils';
 import { EQUIPMENT_SLOTS, getRarityFrameClass } from '../../utils/equipmentPresentation';
@@ -83,7 +84,7 @@ const SLOT_ICONS: Record<ItemSlot, string> = {
   accessory: '💍',
 };
 
-const INVENTORY_TABS: InventoryTab[] = ['inventory', 'shop', 'fusion'];
+const INVENTORY_TABS: InventoryTab[] = ['inventory', 'shop', 'fusion', 'cosmetic'];
 
 export const InventoryPanel = memo(function InventoryPanel({
   inventory,
@@ -291,6 +292,14 @@ export const InventoryPanel = memo(function InventoryPanel({
             title={fusionUnlocked ? 'Fusion' : `Unlocks at LVL ${PROGRESSION_GATES.FUSION_UNLOCK_LEVEL}`}
           >
             {fusionUnlocked ? '⚔️ FUSION' : `🔒 FUSION LVL ${PROGRESSION_GATES.FUSION_UNLOCK_LEVEL}`}
+          </button>
+          <button
+            type="button"
+            {...inventoryTabs.getTabProps('cosmetic')}
+            className={`inventory-tab ${activeTab === 'cosmetic' ? 'active' : ''}`}
+            title="Pixel Boutique"
+          >
+            🎨 BOUTIQUE
           </button>
         </div>
 
@@ -626,6 +635,10 @@ export const InventoryPanel = memo(function InventoryPanel({
         ) : activeTab === 'fusion' ? (
           <div className="inventory-fusion-tab" {...inventoryTabs.getPanelProps('fusion')}>
             <FusionPanel onClose={() => handleTabChange('inventory')} />
+          </div>
+        ) : activeTab === 'cosmetic' ? (
+          <div className="inventory-cosmetic-tab" {...inventoryTabs.getPanelProps('cosmetic')}>
+            <CosmeticShopPanel onClose={onClose} />
           </div>
         ) : shopUnlocked ? (
           <div className="inventory-shop-tab" {...inventoryTabs.getPanelProps('shop')}>

@@ -53,6 +53,15 @@ describe('useInventoryPanel hook', () => {
     expect(locked.result.current.activeTab).toBe('inventory');
   });
 
+  it('keeps the cosmetic boutique tab available at any level', () => {
+    levelState.value = 1;
+    const { result } = renderHook(() =>
+      useInventoryPanel({ inventory: [], equippedItems: [], previewItem: null }),
+    );
+    act(() => result.current.handleTabChange('cosmetic'));
+    expect(result.current.activeTab).toBe('cosmetic');
+  });
+
   it('derives the equipped counterpart and the stat comparison for the previewed item', () => {
     const { result } = renderHook(() =>
       useInventoryPanel({

@@ -10,7 +10,7 @@ import {
   type StatComparisonEntry,
 } from '../utils/equipmentPresentation';
 
-export type InventoryTab = 'inventory' | 'shop' | 'fusion';
+export type InventoryTab = 'inventory' | 'shop' | 'fusion' | 'cosmetic';
 
 export type GroupedInventory = Record<ItemSlot, PixelItemAsset[]>;
 
