@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T12:12:15Z",
+  "last_session": "2026-12-06T13:09:52Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1404: le commit HEAD 160ceef9 avait laissé workflow-integrity.test.ts rouge (ancien nom d'étape 'Dispatch OpenCode for bot issues created in the last 48h' + assertion since= + row 9009 contenant /oc). Corrigé le test (jamais le workflow) pour rendre la CI verte. Côté analyseur, delta loot comparé sur 2 fenêtres de 150 runs avec MIN_LOOT_SAMPLE=20 lootboxes; suggestions monstre-PvE gatées par !pveAnalysis.pve_shifted.",
-      "issue": "#1404",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "Issue #1408: analyze-qa-stats.ts teste via miroirs purs dans qa-analysis.test.ts (pas d'export). Ajout section fleet (runs_with_fleet/members/fleet_band_violations mappés snake_case) + suggestion par membre. master 160ceef9 avait workflow-integrity.test.ts rouge (ancien nom d'étape 'Dispatch OpenCode for bot issues created in the last 48h' + fenêtre since= supprimée) : corrigé en même temps, sans toucher aux workflows.",
       "issue": "#1408",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1507 ascension opt-in UI: constantes dans GAME_RULES.ASCENSION (UNLOCK_LEVEL 30, MAX_LEVEL 10), logique pure dans src/utils/ascensionUtils.ts, persistance via GameContext.setAscensionLevel (garde niveau 30 + clamp 0-10, update ascension_level) et ActionPanel reste props-only (characterLevel/ascensionLevel/ascensionUpdating/onAscensionChange).",
       "issue": "#1507",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1594 (réouverte après PR vide #1662) : garde-fou rewarded ads livré en 3 fichiers. API volontairement souple : canWatchAd/startAd/consumeAd acceptent placement OU personnage en premier argument, consumeAd accepte aussi un jeton de réservation ; canWatchRewardedAd est exporté car cité par #1596/#1597/#1598. État localStorage par personnage + getDailyResetKey (Paris) ; réservation comptée immédiatement, consommation idempotente. TDD 19 tests, lint + 3626 tests + build verts. Leçon : vérifier que les issues dépendantes nomment l'API attendue avant de figer les signatures.",
+      "issue": "#1594",
       "date": "2026-12-06"
     }
   ]
