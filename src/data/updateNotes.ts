@@ -8,6 +8,18 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.36.0',
+    date: '2026-12-06',
+    title: 'Eclipse Gateway — unlock the fifth biome at level 60',
+    changes: [
+      'Eclipse Gateway — a new endgame boss, the Eclipse Warden, awaits at level 60 after the Frostpeak Monarch. Five attacks a day, the usual defeat pity, and 120 essence + 7x XP for the kill.',
+      'Defeat the Warden once to unlock Eclipse, the fifth biome: its own terrain and monster pool (Chimera, Dragon Spawn, Wraith, Magma Golem, Void Mantis, Eclipse Herald, Abyss Leviathan, Void Reaper) and the best idle reward multiplier in the game (1.7x).',
+      'The boss screen shows the sentinel level and its lock state, and the Arena announces “Eclipse débloqué” the first time the biome opens.',
+      'The gate is earned, never bought: reaching level 60 and landing one boss kill are the only requirements.',
+      'QA reports now track eclipse_unlocked_runs and sentinel kills from fresh runs only, so balance never relies on frozen boss data.',
+    ],
+  },
+  {
     version: '5.35.0',
     date: '2026-12-06',
     title: 'Return Ritual, Boss Phasing, Defeat Debrief & Combat Essence',
