@@ -1,0 +1,67 @@
+@use '../variables' as *;
+
+.golden-wisp {
+  --sprite-box-h: 28px;
+  --wisp-travel: 100vw;
+  --wisp-top: 32%;
+
+  position: absolute;
+  top: var(--wisp-top);
+  left: 0;
+  z-index: 31;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $accent-gold;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: golden-wisp-traverse 9s linear infinite;
+
+  &:focus-visible {
+    outline: none;
+    border-radius: 50%;
+    box-shadow: $focus-ring;
+  }
+}
+
+.golden-wisp-aura {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 216, 74, 0.62) 0%,
+    rgba(255, 193, 0, 0.22) 45%,
+    transparent 72%
+  );
+  pointer-events: none;
+  animation: golden-wisp-glow 1.8s ease-in-out infinite;
+}
+
+.golden-wisp-sprite {
+  position: relative;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(255, 216, 74, 0.8));
+}
+
+.golden-wisp-low-perf .golden-wisp-aura {
+  animation: none;
+}
+
+@keyframes golden-wisp-traverse {
+  from { transform: translateX(-64px); }
+  to { transform: translateX(calc(var(--wisp-travel) + 64px)); }
+}
+
+@keyframes golden-wisp-glow {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
