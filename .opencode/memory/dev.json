@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T01:01:20Z",
+  "last_session": "2026-12-06T03:22:23Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "issue": "#1377",
-      "date": "2026-11-19",
-      "lesson": "Idle XP budget sans migration: plafonner par un debit (OFFLINE_FIGHTS_PER_DAY=120/24h) et non par invocation, sinon un cron toutes les 60s re-credite MAX_IDLE_FIGHTS en continu. IDLE_SWEEP_WINDOW_MS=12min cote serveur = 1 fight/sweep = 120/jour. Le client (idleEfficiencyUtils.calculateOfflineFights + useIdleCombat.runLocalCatchUp) et api/idle-processor doivent rester miroir (test idleVolumeBudget.test.ts). Bonus actif = derive de fightHistory (persiste, pas de migration), applique au point de calcul du XP (CombatView + resolution pending fight), PAS dans useFight sinon double application. Fixtures CombatView: 3 wins du jour pour garder les assertions XP de base."
-    },
     {
       "lesson": "Issue #1384 lucky archetype: getLuckAllocationCap() doit être dérivé de COMBAT_BALANCE (critCap/critChance puis inverse de scaleStat) et arrondi au floor pour que la LUK entière ne dépasse pas le cap. Le cap doit être appliqué à TOUS les archétypes dans allocateStatByArchetype (pas seulement lucky), avec redistribution du poids libéré sur la plus basse de STR/VIT. Test d'allocation = rng seedé (LCG) sinon flaky sur 31 points.",
       "issue": "#1384",
@@ -198,6 +193,23 @@
       "lesson": "#1338 est une méta-proposition d arbitrage humain (effort 1, aucun code) : ne jamais y créer de campagne /oc ni de sous-issues, même quand le dispatch est répété. Vérifier gh issue list --label campaign-1338 --state all (0 sous-issue) puis s abstenir et ne pas re-commenter si une analyse orchestrator du même jour existe déjà.",
       "issue": "#1338",
       "date": "2026-12-06"
+    },
+    {
+      "version": 1,
+      "agent": "orchestrator",
+      "last_session": "2026-12-06T00:00:00Z",
+      "parent_issue": 1338,
+      "sub_issues_created": [],
+      "sub_issues_dispatched": [],
+      "lessons_learned": [
+        "Une méta-proposition de triage backlog (décision humaine, Effort 1, 'pas de /oc') n'est pas décomposable en sous-issues de dev : ne pas créer de campagne /oc",
+        "Anti-duplication vérifiée : aucune sous-issue campaign-1338 ; deux analyses orchestrator précédentes (03/12, 06/12) ont déjà conclu la même chose",
+        "Le backlog est passé de 35 à 4 propositions ouvertes : la session de décision réclamée a eu lieu ; recommander la fermeture du méta-ticket",
+        "Les 4 propositions restantes (#1129, #1144, #1320, #1324) portent toutes 'validation humaine requise, pas de /oc' : aucune n'est décomposable en campagne en l'état"
+      ],
+      "issues_encountered": [
+        "Le label campaign-1338 n'existe pas dans le repo (aucune sous-issue de cette campagne)"
+      ]
     }
   ]
 }
