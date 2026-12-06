@@ -96,6 +96,8 @@ export type CharacterRow = {
   } | null;
   crew_id?: string | null;
   crew_contrib?: number | null;
+  rebirth_count?: number | null;
+  soul_embers?: number | null;
 }
 
 export type ServerTimeRow = {

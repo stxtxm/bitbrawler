@@ -235,6 +235,12 @@ export interface Character {
   // Crew Raids membership (optional, tolerant DB before migration)
   crewId?: string | null;
   crewContrib?: number | null;
+
+  // Pixel Rebirth (optional-first, tolerant DB before migration #1122)
+  rebirthCount?: number; // Persisted as rebirth_count
+  soulEmbers?: number; // Persisted as soul_embers
+  bossKills?: number; // Local counter only, not mapped to DB in v1
+  legendaryLooted?: number; // Local counter only, not mapped to DB in v1
 }
 
 export type CharacterBuild = 'slim' | 'standard' | 'broad';

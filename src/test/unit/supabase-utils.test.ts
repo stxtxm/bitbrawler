@@ -628,6 +628,72 @@ describe('crew fields conversion', () => {
   })
 })
 
+describe('Pixel Rebirth fields conversion', () => {
+  const baseRow = { id: 'x', name: 'Hero', gender: 'male', seed: 's' } as unknown as CharacterRow
+
+  it('maps rebirth_count and soul_embers from row to character', () => {
+    const char = convertFromSupabase({ ...baseRow, rebirth_count: 3, soul_embers: 125.5 })
+
+    expect(char.rebirthCount).toBe(3)
+    expect(char.soulEmbers).toBe(125.5)
+  })
+
+  it('defaults rebirth fields to 0 on a pre-migration row (no undefined/NaN)', () => {
+    const char = convertFromSupabase(baseRow)
+
+    expect(char.rebirthCount).toBe(0)
+    expect(char.soulEmbers).toBe(0)
+    expect(Number.isNaN(char.soulEmbers)).toBe(false)
+  })
+
+  it('defaults rebirth fields to 0 when the columns are null', () => {
+    const char = convertFromSupabase({ ...baseRow, rebirth_count: null, soul_embers: null })
+
+    expect(char.rebirthCount).toBe(0)
+    expect(char.soulEmbers).toBe(0)
+  })
+
+  it('round-trips rebirth fields through convertToSupabase', () => {
+    const char = convertFromSupabase({ ...baseRow, rebirth_count: 2, soul_embers: 40 })
+    const payload = convertToSupabase(char)
+
+    expect(payload.rebirth_count).toBe(2)
+    expect(payload.soul_embers).toBe(40)
+  })
+
+  it('round-trips a pre-migration row back to 0 columns', () => {
+    const char = convertFromSupabase(baseRow)
+    const payload = convertToSupabase(char)
+
+    expect(payload.rebirth_count).toBe(0)
+    expect(payload.soul_embers).toBe(0)
+  })
+
+  it('omits rebirth columns when the character fields are undefined (never nulls server data)', () => {
+    const payload = convertToSupabase({ name: 'Hero' } as Character)
+
+    expect(payload).not.toHaveProperty('rebirth_count')
+    expect(payload).not.toHaveProperty('soul_embers')
+  })
+
+  it('keeps explicit zero values', () => {
+    const payload = convertToSupabase({ rebirthCount: 0, soulEmbers: 0 } as Character)
+
+    expect(payload.rebirth_count).toBe(0)
+    expect(payload.soul_embers).toBe(0)
+  })
+
+  it('drops rebirth columns when a field projection excludes them', () => {
+    const payload = convertToSupabase(
+      { name: 'Hero', rebirthCount: 4, soulEmbers: 80 } as Character,
+      ['name'],
+    )
+
+    expect(payload).not.toHaveProperty('rebirth_count')
+    expect(payload).not.toHaveProperty('soul_embers')
+  })
+})
+
 describe('ascension level conversion', () => {
   const baseRow = { id: 'x', name: 'Hero', gender: 'male', seed: 's' } as unknown as CharacterRow
 
