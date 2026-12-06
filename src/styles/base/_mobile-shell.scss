@@ -593,7 +593,8 @@ body {
     .inventory-overlay,
     .settings-overlay,
     .home-notes-overlay,
-    .companion-overlay {
+    .companion-overlay,
+    .session-wrap-overlay {
         align-items: flex-end;
         background: rgba(4, 2, 6, 0.78);
         padding: 0;
@@ -696,7 +697,8 @@ body {
     .inventory-overlay > .retro-modal,
     .settings-overlay > .retro-modal,
     .home-notes-overlay > .retro-modal,
-    .companion-overlay > .retro-modal {
+    .companion-overlay > .retro-modal,
+    .session-wrap-overlay > .retro-modal {
         animation: none !important;
     }
 }

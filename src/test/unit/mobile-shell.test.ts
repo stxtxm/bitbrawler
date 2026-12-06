@@ -67,7 +67,7 @@ describe('mobile shell — couleur système', () => {
 
 describe('mobile shell — modales et transitions', () => {
   it('les grands panneaux sont des bottom-sheets pleine largeur', () => {
-    for (const overlay of ['.inventory-overlay', '.settings-overlay', '.home-notes-overlay']) {
+    for (const overlay of ['.inventory-overlay', '.settings-overlay', '.home-notes-overlay', '.session-wrap-overlay']) {
       expect(SHELL).toContain(overlay);
     }
     expect(SHELL).toMatch(/align-items:\s*flex-end/);

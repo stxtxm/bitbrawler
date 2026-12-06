@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ActionPanel } from '../components/arena/ActionPanel';
 import { ArenaHeader } from '../components/arena/ArenaHeader';
@@ -6,6 +6,7 @@ import { BossScreen } from '../components/arena/BossScreen';
 import { CharacterDisplay } from '../components/arena/CharacterDisplay';
 import { ComebackPanel } from '../components/arena/ComebackPanel';
 import { InventoryPanel } from '../components/arena/InventoryPanel';
+import { SessionWrapPanel } from '../components/arena/SessionWrapPanel';
 import { SettingsPanel } from '../components/arena/SettingsPanel';
 import ConnectionModal from '../components/ConnectionModal';
 import { CombatView } from '../components/CombatView';
@@ -19,6 +20,7 @@ import { useModalExitTransition } from '../hooks/useModalExitTransition';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useSettings } from '../hooks/useSettings';
 import { useSound } from '../hooks/useSound';
+import { formatResetCountdown, getDailyResetKey, getNextDailyResetAt } from '../utils/dailyReset';
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils';
 import { getSurgeBiome } from '../data/liveOps';
 import {
@@ -28,6 +30,7 @@ import {
   loadRecoveries,
   getComebackBadge,
 } from '../utils/comebackUtils';
+import { buildSessionWrapSummary } from '../utils/sessionWrapUtils';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
@@ -128,6 +131,57 @@ const Arena = () => {
   // classe `closing` le temps que l'animation CSS se joue.
   const inventoryTransition = useModalExitTransition(inventory.inventoryOpen);
   const settingsTransition = useModalExitTransition(settings.settingsOpen);
+
+  const [sessionWrapOpen, setSessionWrapOpen] = useState(false);
+  const sessionWrapStateRef = useRef({ shownDay: '', dismissed: false });
+  const sessionWrapCountdownRef = useRef('');
+  const sessionWrapTransition = useModalExitTransition(sessionWrapOpen);
+  const quotaRef = useRef({
+    fightsLeft: combat.fightsLeft,
+    attacksLeft: combat.bossAttacksLeft,
+    boss: combat.combatData?.matchType === 'boss',
+  });
+  quotaRef.current = {
+    fightsLeft: combat.actionPanelProps.fightsLeft,
+    attacksLeft: combat.bossScreenProps.attacksLeft,
+    boss: combat.combatData?.matchType === 'boss' || combat.mode === 'boss',
+  };
+
+  const openSessionWrap = useCallback(() => {
+    const state = sessionWrapStateRef.current;
+    if (state.dismissed) return;
+    const today = getDailyResetKey(Date.now());
+    if (state.shownDay === today) return;
+    const quota = quotaRef.current;
+    const remaining = quota.boss ? quota.attacksLeft - 1 : quota.fightsLeft - 1;
+    if (remaining > 0) return;
+    state.shownDay = today;
+    sessionWrapCountdownRef.current = formatResetCountdown(getNextDailyResetAt());
+    setSessionWrapOpen(true);
+  }, []);
+
+  const closeSessionWrap = useCallback(() => {
+    sessionWrapStateRef.current.dismissed = true;
+    setSessionWrapOpen(false);
+  }, []);
+
+  const handleCombatComplete = useCallback(async (
+    won: boolean,
+    xpGained: number,
+    bossHpLeft?: number,
+  ) => {
+    await combat.onCombatComplete(won, xpGained, bossHpLeft);
+    openSessionWrap();
+  }, [combat.onCombatComplete, openSessionWrap]);
+
+  const sessionWrapSummary = useMemo(() => activeCharacter
+    ? buildSessionWrapSummary({
+        character: activeCharacter,
+        fightHistory: activeCharacter.fightHistory,
+        lastXpGain,
+        bossProgress: combat.bossProgress ?? undefined,
+      })
+    : null, [activeCharacter, lastXpGain, combat.bossProgress]);
 
   const effectiveCharacter = useMemo(
     () => activeCharacter ? applyEquipmentToCharacter(activeCharacter) : null,
@@ -344,6 +398,18 @@ const Arena = () => {
         />
       )}
 
+      {sessionWrapTransition.mounted && sessionWrapSummary && (
+        <SessionWrapPanel
+          summary={sessionWrapSummary}
+          countdown={sessionWrapCountdownRef.current}
+          open={sessionWrapOpen}
+          closing={sessionWrapTransition.closing}
+          onClose={closeSessionWrap}
+          sessionWrapReminder={!!settings.sessionWrapReminder}
+          onToggleSessionWrapReminder={settings.onToggleSessionWrapReminder ?? (() => {})}
+        />
+      )}
+
       {combat.combatData && combatOpponent && (
         <CombatView
           player={effectiveCharacter}
@@ -356,7 +422,7 @@ const Arena = () => {
           comboCount={combat.combatData.matchType === 'balanced' || combat.combatData.matchType === 'similar'
             ? 0
             : idle.currentStreak}
-          onComplete={combat.onCombatComplete}
+          onComplete={handleCombatComplete}
           onClose={combat.onCloseCombat}
           combatSpeed={settings.combatSpeed}
           onToggleCombatSpeed={settings.onToggleCombatSpeed}
