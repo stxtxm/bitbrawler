@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T12:09:25Z",
+  "last_session": "2026-12-06T12:12:15Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1405 follow-up: le commit 160ceef9 a renommé l étape tech-lead en « Dispatch OpenCode for /oc issues (any author, any age) » et supprimé la fenêtre since=, mais workflow-integrity.test.ts gardait 3 références à l ancien nom + une assertion since= et un cas 9009 contenant un vrai /oc. Toujours grep le nom d étape après un renommage de workflow.",
-      "issue": "#1405",
-      "date": "2026-11-23"
-    },
     {
       "lesson": "Issue #1404: le commit HEAD 160ceef9 avait laissé workflow-integrity.test.ts rouge (ancien nom d'étape 'Dispatch OpenCode for bot issues created in the last 48h' + assertion since= + row 9009 contenant /oc). Corrigé le test (jamais le workflow) pour rendre la CI verte. Côté analyseur, delta loot comparé sur 2 fenêtres de 150 runs avec MIN_LOOT_SAMPLE=20 lootboxes; suggestions monstre-PvE gatées par !pveAnalysis.pve_shifted.",
       "issue": "#1404",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1482 : quand Arena consomme useNotification(), les 4 tests d'intégration qui montent la page sans NotificationProvider (arena-auto-levelup, arena-offline, arena-settings, arena-stats-icons) doivent ajouter un vi.mock('../../hooks/useNotification'). Dans arena-components.test.tsx, un vi.mock global d'un composant importé directement par le fichier (ex. CharacterDisplay) écrase aussi l'import local -> limiter les mocks aux composants non importés dans ce fichier.",
       "issue": "#1482",
+      "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1507 ascension opt-in UI: constantes dans GAME_RULES.ASCENSION (UNLOCK_LEVEL 30, MAX_LEVEL 10), logique pure dans src/utils/ascensionUtils.ts, persistance via GameContext.setAscensionLevel (garde niveau 30 + clamp 0-10, update ascension_level) et ActionPanel reste props-only (characterLevel/ascensionLevel/ascensionUpdating/onAscensionChange).",
+      "issue": "#1507",
       "date": "2026-12-06"
     }
   ]
