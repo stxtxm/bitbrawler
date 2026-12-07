@@ -690,6 +690,70 @@ function buildCandidate(
   }
 }
 
+// ─────────────────────────────────────────────────────────────
+// Batched idle writes (one round-trip per sweep)
+// ─────────────────────────────────────────────────────────────
+
+/** One row of the apply_idle_updates payload. */
+export interface IdleBatchUpdate extends Record<string, unknown> {
+  id: string
+  /** Value read by the sweep: the RPC refuses the row if the column moved. */
+  expected_last_check: string | null
+}
+
+/**
+ * Detects a project where the apply_idle_updates RPC is not installed yet.
+ * PostgREST answers PGRST202 (schema cache) or Postgres 42883 (undefined
+ * function) while the migration issue is pending.
+ */
+export function isMissingIdleBatchFunction(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false
+  if (error.code === 'PGRST202' || error.code === '42883') return true
+  const message = error.message ?? ''
+  return /apply_idle_updates/.test(message) && /(schema cache|does not exist)/i.test(message)
+}
+
+/**
+ * Computes one cron write without any network round-trip. Returns null when the
+ * character has nothing to persist (no fight, no daily claim), which is rare
+ * for the 12-minute sweep but keeps an idle sweep from writing no-op rows.
+ */
+export function buildIdleBatchUpdate(
+  candidate: { id: string; char: Character; lastCheck: number; dailyTrackingAvailable: boolean },
+  essenceBaseRate: number,
+  nowMs: number,
+): IdleBatchUpdate | null {
+  const idleMs = nowMs - candidate.lastCheck
+  const result = idleMs > 30_000 ? simulateIdleGains(candidate.char, idleMs, essenceBaseRate) : null
+  const { character: claimedChar, claimed } = applyDailyLoginClaim(
+    result?.updated ?? candidate.char,
+    candidate.dailyTrackingAvailable,
+    nowMs,
+  )
+  const expectedLastCheck = candidate.lastCheck > 0
+    ? new Date(candidate.lastCheck).toISOString()
+    : null
+
+  if (!result) {
+    // No fight budget elapsed: only the daily login claim can still be due.
+    if (claimed <= 0) return null
+    return {
+      id: candidate.id,
+      expected_last_check: expectedLastCheck,
+      essence: claimedChar.essence,
+      last_daily_essence_claim: claimedChar.lastDailyEssenceClaim,
+    }
+  }
+
+  return {
+    ...toSupabaseUpdates(claimedChar, new Date(nowMs).toISOString()),
+    id: candidate.id,
+    expected_last_check: expectedLastCheck,
+  }
+}
+
 function readBody(req: IncomingMessage): Promise<any> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = []
@@ -803,10 +867,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   // ── Cron mode ──
-  // Small batches: each candidate does an anti-conflict read + simulate + write.
-  // Cloudflare Pages Functions have a tight wall-clock budget; processing 500 at
-  // once made the endpoint hang (0-byte timeout) so cron never granted offline XP.
-  // Cron-job.org runs every minute — 25/run catches up without exceeding the limit.
+  // Cloudflare Pages Functions have a tight wall-clock budget; processing every
+  // eligible character at once made the endpoint hang (0-byte timeout) so cron
+  // never granted offline XP. cron-job.org runs every 12 minutes — the value of
+  // IDLE_SWEEP_WINDOW_MS — so a faster cron would only multiply Supabase
+  // API-gateway log lines (Logs Ingest quota) with no extra reward.
+  //
+  // One RPC (apply_idle_updates) replaces the per-character read+write pair:
+  // the simulation stays in TypeScript (no game formula duplicated in SQL), the
+  // function only applies the precomputed rows, and its WHERE clause keeps the
+  // anti-conflict guarantee (last_idle_check must still match what the sweep
+  // read). Falls back to the legacy per-character loop until the migration
+  // issue is executed (deploy-before-migrate).
   const cronLimit = 25
   const cronBatchSize = 5
   const cutoff = new Date(Date.now() - IDLE_WINDOW_MS).toISOString()
@@ -849,13 +921,52 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     buildCandidate(row, dailyTrackingAvailable, companionTrackingAvailable),
   )
 
+  const nowMs = Date.now()
+  const rows = candidates
+    .map((candidate) => buildIdleBatchUpdate(candidate, essenceBaseRate, nowMs))
+    .filter((row): row is IdleBatchUpdate => row !== null)
+
+  if (rows.length > 0) {
+    const { data: appliedCount, error: writeError } = await supabase
+      .rpc('apply_idle_updates', { p_updates: rows })
+
+    if (!writeError) {
+      const applied = typeof appliedCount === 'number' ? appliedCount : rows.length
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({
+        processed: candidates.length,
+        applied,
+        batch_limit: cronLimit,
+        mode: 'batch',
+      }))
+      return
+    }
+
+    if (!isMissingIdleBatchFunction(writeError)) {
+      console.error('[IdleProcessor] Batch write failed:', writeError.message)
+      res.writeHead(500, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ error: writeError.message }))
+      return
+    }
+    console.warn('[IdleProcessor] apply_idle_updates missing — falling back to per-character writes')
+  } else {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({
+      processed: candidates.length,
+      applied: 0,
+      batch_limit: cronLimit,
+      mode: 'batch',
+    }))
+    return
+  }
+
+  // Legacy path while the migration issue is pending: one round-trip per character.
   let processed = 0
   for (let i = 0; i < candidates.length; i += cronBatchSize) {
     const batch = candidates.slice(i, i + cronBatchSize)
-    await Promise.all(batch.map(c => processCharacter(c, supabase, essenceBaseRate)))
+    await Promise.all(batch.map((c) => processCharacter(c, supabase, essenceBaseRate)))
     processed += batch.length
   }
-
   res.writeHead(200, { 'Content-Type': 'application/json' })
-  res.end(JSON.stringify({ processed, batch_limit: cronLimit }))
+  res.end(JSON.stringify({ processed, applied: processed, batch_limit: cronLimit, mode: 'legacy' }))
 }

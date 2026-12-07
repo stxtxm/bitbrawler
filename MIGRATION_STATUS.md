@@ -18,6 +18,7 @@ sous-domaine réellement embarqué dans le bundle live (cf. runbook AGENTS.md).
 - [x] Bootstrap complet (`characters` + `maintenance` + `server_time` + indexes + RLS anon)
 - [x] **`essence ALTER TYPE double precision`** — les gains fractionnaires rejetaient l'UPDATE entier en 22P02
 - [ ] `appearance` column — voir `supabase/migrations/20261011_add_appearance_column.md` (**à exécuter manuellement** dans Supabase Dashboard > SQL Editor)
+- [ ] **RPC `apply_idle_updates`** — voir `supabase/migrations/20261205_apply_idle_updates_rpc.md` (**à exécuter manuellement**). Le cron idle écrit alors tous ses personnages en **une seule requête** au lieu de 2 par personnage (quota **Logs Ingest**, cf. [docs/LOGS_QUOTA.md](docs/LOGS_QUOTA.md)). Sans la migration, le code retombe sur l'ancien chemin (`mode: 'legacy'`).
 - ⚠️ Toute future migration SQL = issue dédiée SANS `/oc`, exécutée manuellement (guard reviewer bloque les PR contenant du DDL)
 
 ## ✅ Executed migrations (recent, ancien compte — historique)

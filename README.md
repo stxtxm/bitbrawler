@@ -490,7 +490,7 @@ The idle system uses an external free cron service to process inactive character
 | Method | `POST` |
 | Content-Type | `application/json` |
 | Body | `{}` |
-| Frequency | Every 1 minute |
+| Frequency | Every 12 minutes |
 | Timeout | 30s |
 
 ### How it works
@@ -501,6 +501,12 @@ The idle system uses an external free cron service to process inactive character
 ### ⚠️ Important
 
 - Reconfigure cron-job.org after each hosting URL change
+- Keep the frequency at **12 minutes**, never 1: it is `IDLE_SWEEP_WINDOW_MS`, so a faster
+  cron grants exactly the same offline XP while multiplying Supabase API-gateway log lines
+  by the same factor. Every REST request is one log line, and Logs Ingest is metered
+  (1 GB included on Free, 20 GB on Pro, billed per byte).
+- The cron writes all candidates through a single RPC (`apply_idle_updates`) when the
+  migration is installed, and falls back to one SELECT+UPDATE per character otherwise.
 - The cron is a fallback — idle gains are processed instantly when the player reconnects
 - The `/api/idle-processor` cron mode only picks up characters with `last_idle_check` older than 12 minutes (`IDLE_SWEEP_WINDOW_MS`), preventing double-processing
 

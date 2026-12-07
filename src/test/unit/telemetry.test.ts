@@ -11,6 +11,7 @@ import {
   __setTelemetryAvailableForTests,
   __setTelemetryTransport,
   __resetTelemetrySessionForTests,
+  __setTelemetryStoragePendingForTests,
   TELEMETRY_STORAGE_KEY,
   WALL_LOSS_STREAK,
   type TelemetryTransport,
@@ -207,5 +208,25 @@ describe('telemetry client (#1230 part 2)', () => {
     expect(end).toBeDefined();
     expect(end.beacon).toBe(true);
     expect(typeof end.body.props.duration_s).toBe('number');
+  });
+
+  it('stays silent while the storage table is missing (one 4xx per event is log quota)', () => {
+    // Each event is a request, and every request is one Supabase API-gateway log
+    // line. Until the telemetry_events migration runs, sending is pure cost.
+    const sent = capture();
+    initTelemetry();
+    expect(sent).toHaveLength(1);
+
+    __setTelemetryStoragePendingForTests(true);
+    try {
+      trackEvent('level_up', { from: 1, to: 2 });
+      trackEvent('lootbox_opened', { rarity: 'common' });
+      expect(sent).toHaveLength(1);
+    } finally {
+      __setTelemetryStoragePendingForTests(false);
+    }
+
+    trackEvent('level_up', { from: 2, to: 3 });
+    expect(sent).toHaveLength(2);
   });
 });
