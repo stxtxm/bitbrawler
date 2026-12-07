@@ -55,12 +55,12 @@ function setupMocks(char: Character = mockCharacter) {
   const row = characterToSupabaseRow(char);
   const selectBuilder = createQueryBuilder({ data: row, error: null });
   const updateBuilder = createQueryBuilder({ data: null, error: null });
-  let lastUpdatePayload: any = null;
+  const updatePayloads: any[] = [];
   mockSupabaseFrom.mockImplementation((table: string) => {
     if (table === 'characters') {
       const builder: any = { ...selectBuilder };
       builder.update = vi.fn((payload: any) => {
-        lastUpdatePayload = payload;
+        updatePayloads.push(payload);
         return {
           ...updateBuilder,
           eq: vi.fn(() => Promise.resolve({ data: null, error: null })),
@@ -73,7 +73,8 @@ function setupMocks(char: Character = mockCharacter) {
   return {
     selectBuilder,
     updateBuilder,
-    getLastUpdatePayload: () => lastUpdatePayload,
+    getLastUpdatePayload: () => updatePayloads[updatePayloads.length - 1],
+    getUpdatePayloads: () => updatePayloads,
   };
 }
 
@@ -203,9 +204,8 @@ describe('Arena Boss (useBossFight)', () => {
       await result.current.useBossFight(false, 0, 'VOID TITAN', { bossHpLeft: 900 });
     });
 
-    const payload = mocks.getLastUpdatePayload();
-    expect(payload).not.toBeNull();
-    expect(payload.boss_progress).toBeDefined();
+    const payload = mocks.getUpdatePayloads().find((p) => p.boss_progress);
+    expect(payload).toBeDefined();
     expect(payload.boss_progress.bossId).toBe(BOSS_ID);
     expect(payload.boss_progress.bossHp).toBe(payload.boss_progress.bossMaxHp);
     expect(payload.boss_progress.attacksLeft).toBe(GAME_RULES.BOSS.MAX_DAILY_ATTACKS - 1);

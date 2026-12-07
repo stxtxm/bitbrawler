@@ -13,7 +13,6 @@ import { canRollLootbox, computeNextStreak, getNewlyReachedMilestones, loadClaim
 import {
   consumeAllChallengesBonus,
   getContractEssenceReward,
-  loadDailyChallenges,
   recordArtisanChallenge,
   recordChasseurChallenge,
   recordCombatChallenge,
@@ -281,12 +280,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   }, [activeCharacter, handleDbError, persistCharacter]);
 
   const awardDailyContracts = useCallback(async (
-    characterId: string,
     update: DailyChallengeUpdate,
   ): Promise<void> => {
-    const persisted = loadDailyChallenges(characterId);
     for (const id of update.completedContracts) {
-      if (!persisted.challenges[id]?.completed) continue;
       const reward = getContractEssenceReward(id);
       if (reward <= 0) continue;
       try {
@@ -1076,10 +1072,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (baseCharacter.id) {
-        await awardDailyContracts(baseCharacter.id, recordCombatChallenge(baseCharacter.id));
+        await awardDailyContracts(recordCombatChallenge(baseCharacter.id));
         if (isFieldOpsFight && pveMonsterId) {
           await awardDailyContracts(
-            baseCharacter.id,
             recordChasseurChallenge(baseCharacter.id, pveMonsterId),
           );
         }
@@ -1276,8 +1271,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
 
     if (baseCharacter.id) {
-      await awardDailyContracts(baseCharacter.id, recordCombatChallenge(baseCharacter.id));
-      await awardDailyContracts(baseCharacter.id, recordChasseurChallenge(baseCharacter.id, bossId));
+      await awardDailyContracts(recordCombatChallenge(baseCharacter.id));
+      await awardDailyContracts(recordChasseurChallenge(baseCharacter.id, bossId));
     }
 
     return {
@@ -1964,7 +1959,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         .eq('id', activeCharacter.id!);
       persistCharacter(normalized);
       if (activeCharacter?.id) {
-        await awardDailyContracts(activeCharacter.id, recordArtisanChallenge(activeCharacter.id));
+        await awardDailyContracts(recordArtisanChallenge(activeCharacter.id));
       }
 
       // Non-blocking medal/achievement check after salvage
@@ -2009,7 +2004,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         .eq('id', baseChar.id!);
       persistCharacter(normalized);
       if (baseChar.id) {
-        await awardDailyContracts(baseChar.id, recordArtisanChallenge(baseChar.id));
+        await awardDailyContracts(recordArtisanChallenge(baseChar.id));
       }
 
       // Non-blocking medal/achievement check after fusion
@@ -2050,7 +2045,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         .eq('id', baseChar.id!);
       persistCharacter(normalized);
       if (baseChar.id) {
-        await awardDailyContracts(baseChar.id, recordArtisanChallenge(baseChar.id));
+        await awardDailyContracts(recordArtisanChallenge(baseChar.id));
       }
 
       // Non-blocking medal/achievement check after upgrade
@@ -2107,7 +2102,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (baseChar.id) {
-        await awardDailyContracts(baseChar.id, recordArtisanChallenge(baseChar.id));
+        await awardDailyContracts(recordArtisanChallenge(baseChar.id));
       }
 
       // Non-blocking medal/achievement check
