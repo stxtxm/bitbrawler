@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T14:41:45Z",
+  "last_session": "2026-12-07T14:46:43Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1622 Pixel Rebirth wiring: settings sub-views live in useSettings.ts (extend SettingsView + expose onOpenX) - do not add local view state in SettingsPanel. RebirthConfirmModal embeds its own ModalShell, so render it INSTEAD of the settings shell (early return after all hooks) to avoid nested focus traps/scroll locks. Modal-level pending state belongs to Arena (GameContext handler) and is passed down as props; close only on success.",
-      "issue": "#1622",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1597 rewarded shop reroll: (1) grantRewardedReroll = consumeAd(shop_reroll) seul, sans toucher au compteur free reroll; le panneau régénère la vitrine via getShopOffers(char, ITEM_ASSETS, undefined, Math.random) car rerollShopOffers (GameContext) facturerait essence/free reroll. (2) Tests panneau: l état des pubs fuite entre tests -> clearExpiredAdState(charId, Date.now()+86400000) en beforeEach. (3) Régression offer.index: data-offer-index sur la carte + achat de la 2e carte après reroll pour prouver index config != position.",
       "issue": "#1597",
@@ -168,6 +163,11 @@
     },
     {
       "lesson": "Issue #1615 Weekend Kills leaderboard: le compteur #1612 (bitbrawler_weekend_surge_kills_<weekKey>) est UN nombre global par semaine, pas une liste de scores. Pour un classement local sans DB: board localStorage par weekKey (upsert max kills du joueur courant), tri kills desc puis updatedAt asc (premier atteint gagne), top 10 affiche mais rang calcule sur la liste complete. Reuse settings-medals-category-btn pour le tablist ARIA et streak-ladder-* pour le panneau; helpers purs exportes depuis le hook pour tester sans render."
+    },
+    {
+      "lesson": "Weekend Surge Phase 2 (#1617): getScheduledEvent rotates active events per surge occurrence (Math.floor(weekIndex/2) % activeEvents.length), so 2026-09-04 is now Forge Frenzy and Goblin Rush tests must use 2026-09-18. Forge functions read getWeekendSurgeModifiers(date) with an optional trailing date param; freeze Date in forge/salvage/rebirth tests to stay deterministic during a real event weekend.",
+      "issue": "#1617",
+      "date": "2026-12-07"
     }
   ]
 }
