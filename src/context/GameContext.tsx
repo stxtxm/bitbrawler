@@ -10,8 +10,16 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { findOpponent, MatchmakingResult } from '../utils/matchmakingUtils';
 import { ITEM_ASSETS } from '../data/itemAssets';
 import { canRollLootbox, computeNextStreak, getNewlyReachedMilestones, loadClaimedStreakMilestones, loadEpicPityState, rollLootbox, saveClaimedStreakMilestones, saveEpicPityState } from '../utils/lootboxUtils';
-import { consumeAllChallengesBonus, getContractEssenceReward, recordArtisanChallenge, recordChasseurChallenge, recordCombatChallenge } from '../utils/dailyChallengeUtils';
-import type { DailyChallengeUpdate } from '../utils/dailyChallengeUtils';
+import {
+  consumeAllChallengesBonus,
+  getContractEssenceReward,
+  recordArtisanChallenge,
+  recordChasseurChallenge,
+  recordCombatChallenge,
+  type DailyChallengeUpdate,
+} from '../utils/dailyChallengeUtils';
+import { getDailyContract } from '../data/dailyContracts';
+import { NotificationContext } from '../context/NotificationContext';
 import { ItemSlot, PixelItemAsset } from '../types/Item';
 import { getItemById } from '../utils/equipmentUtils';
 import { simulateCombat } from '../utils/combatUtils';
@@ -196,6 +204,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [lootboxCommonStreak, setLootboxCommonStreak] = useState(0);
   const [lastPityTriggered, setLastPityTriggered] = useState(false);
   const isOnline = useOnlineStatus();
+  const notificationContext = useContext(NotificationContext);
   usePushReminders(activeCharacter, getWeekendSurgeActiveEvents());
   const initiatedMatchmakingRef = useRef(false);
   const charRef = useRef<Character | null>(null)
@@ -245,6 +254,49 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
      console.error(`DB error (${context}):`, error);
     setDbAvailable(false);
   }, []);
+
+  const addEssence = useCallback(async (amount: number): Promise<Character | null> => {
+    const current = charRef.current ?? activeCharacter;
+    if (!current?.id) return null;
+    if (amount <= 0) return null;
+
+    const newEssence = (current.essence ?? 0) + amount;
+    const updatedChar = normalizeCharacter({
+      ...current,
+      essence: newEssence,
+    });
+
+    try {
+      await supabase
+        .from('characters')
+        .update({ essence: newEssence })
+        .eq('id', current.id);
+      persistCharacter(updatedChar);
+      return updatedChar;
+    } catch (error) {
+      handleDbError(error, 'add-essence');
+      throw new Error('Connection error - essence not saved.');
+    }
+  }, [activeCharacter, handleDbError, persistCharacter]);
+
+  const awardDailyContracts = useCallback(async (
+    update: DailyChallengeUpdate,
+  ): Promise<void> => {
+    for (const id of update.completedContracts) {
+      const reward = getContractEssenceReward(id);
+      if (reward <= 0) continue;
+      try {
+        await addEssence(reward);
+      } catch {
+        continue;
+      }
+      notificationContext?.notify(
+        `+${reward} essence — Contrat ${getDailyContract(id)?.label ?? id}`,
+        'success',
+        2500,
+      );
+    }
+  }, [addEssence, notificationContext]);
 
   // Sync character with Supabase
   const syncCharacterWithSupabase = useCallback(async (character: Character): Promise<SyncResult> => {
@@ -815,13 +867,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const awardDailyContracts = useCallback((update: DailyChallengeUpdate): number => {
-    return update.completedContracts.reduce(
-      (essence, id) => essence + getContractEssenceReward(id),
-      0,
-    );
-  }, []);
-
   const useFight = useCallback(async (
     won: boolean,
     xpGained: number,
@@ -1026,7 +1071,14 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         });
       }
 
-      if (baseCharacter.id) recordCombatChallenge(baseCharacter.id);
+      if (baseCharacter.id) {
+        await awardDailyContracts(recordCombatChallenge(baseCharacter.id));
+        if (isFieldOpsFight && pveMonsterId) {
+          await awardDailyContracts(
+            recordChasseurChallenge(baseCharacter.id, pveMonsterId),
+          );
+        }
+      }
 
       return {
         xpGained,
@@ -1045,7 +1097,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       handleDbError(error, 'use-fight');
       throw new Error("Connection error - fight not counted. Please check your internet connection.");
     }
-  }, [activeCharacter, appendIncomingFightHistory, handleDbError, persistCharacter, writeServerProgress]);
+  }, [activeCharacter, appendIncomingFightHistory, awardDailyContracts, handleDbError, persistCharacter, writeServerProgress]);
 
 
 
@@ -1061,10 +1113,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const now = Date.now();
     const shouldConsume = options?.consumeEnergy ?? true;
     const bossId: BossId = options?.bossId ?? (bossName === 'ABYSSAL MONARCH' || bossName === 'FROSTPEAK MONARCH' ? ABYSSAL_BOSS_ID : BOSS_ID);
-    const contractEssence = baseCharacter.id
-      ? awardDailyContracts(recordCombatChallenge(baseCharacter.id)) +
-        awardDailyContracts(recordChasseurChallenge(baseCharacter.id, bossId))
-      : 0;
 
     // Progress starts fresh on first encounter; daily gauge refills at reset.
     const existingProgress = getBossProgressForId(baseCharacter, bossId) ?? (bossId === BOSS_ID ? baseCharacter.bossProgress : (baseCharacter as any).abyssalBossProgress);
@@ -1127,7 +1175,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       ...xpResult.updatedCharacter,
       // Full heal entre chaque combat boss/PvP : les PV remontent après le fight.
       hp: xpResult.updatedCharacter.maxHp ?? baseCharacter.maxHp ?? baseCharacter.hp,
-      essence: (baseCharacter.essence ?? 0) + rewards.essenceGained + contractEssence,
+      essence: (baseCharacter.essence ?? 0) + rewards.essenceGained,
       wins: won ? (baseCharacter.wins || 0) + 1 : (baseCharacter.wins || 0),
       losses: baseCharacter.losses || 0,
       fightHistory: newHistory,
@@ -1220,6 +1268,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         newLevel: xpResult.newLevel,
         hpGained: xpResult.levelsGained * HP_PER_LEVEL,
       });
+    }
+
+    if (baseCharacter.id) {
+      await awardDailyContracts(recordCombatChallenge(baseCharacter.id));
+      await awardDailyContracts(recordChasseurChallenge(baseCharacter.id, bossId));
     }
 
     return {
@@ -1826,29 +1879,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   // ─── Essence Management ─────────────────────────────────────────────────────
 
-  const addEssence = useCallback(async (amount: number): Promise<Character | null> => {
-    if (!activeCharacter?.id) return null;
-    if (amount <= 0) return null;
-
-    const newEssence = (activeCharacter.essence ?? 0) + amount;
-    const updatedChar = normalizeCharacter({
-      ...activeCharacter,
-      essence: newEssence,
-    });
-
-    try {
-      await supabase
-        .from('characters')
-        .update({ essence: newEssence })
-        .eq('id', activeCharacter.id!);
-      persistCharacter(updatedChar);
-      return updatedChar;
-    } catch (error: any) {
-      handleDbError(error, 'add-essence');
-      throw new Error('Connection error - essence not saved.');
-    }
-  }, [activeCharacter, handleDbError, persistCharacter]);
-
   const spendEssence = useCallback(async (amount: number): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
     if (amount <= 0) return null;
@@ -1928,7 +1958,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         })
         .eq('id', activeCharacter.id!);
       persistCharacter(normalized);
-      if (activeCharacter?.id) if (activeCharacter?.id) recordArtisanChallenge(activeCharacter.id);
+      if (activeCharacter?.id) {
+        await awardDailyContracts(recordArtisanChallenge(activeCharacter.id));
+      }
 
       // Non-blocking medal/achievement check after salvage
       checkAndApplyMedals(normalized, {}).then(charWithMedals => {
@@ -1943,7 +1975,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       handleDbError(error, 'salvage');
       throw new Error('Connection error - salvage not saved.');
     }
-  }, [activeCharacter, handleDbError, persistCharacter]);
+  }, [activeCharacter, awardDailyContracts, handleDbError, persistCharacter]);
 
   const fuseItems = useCallback(async (items: PixelItemAsset[]): Promise<{
     result: PixelItemAsset | null;
@@ -1971,7 +2003,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         })
         .eq('id', baseChar.id!);
       persistCharacter(normalized);
-      if (baseChar.id) recordArtisanChallenge(baseChar.id);
+      if (baseChar.id) {
+        await awardDailyContracts(recordArtisanChallenge(baseChar.id));
+      }
 
       // Non-blocking medal/achievement check after fusion
       checkAndApplyMedals(normalized, {}).then(charWithMedals => {
@@ -1986,7 +2020,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       handleDbError(error, 'fusion');
       throw new Error('Connection error - fusion not saved.');
     }
-  }, [activeCharacter, handleDbError, persistCharacter]);
+  }, [activeCharacter, awardDailyContracts, handleDbError, persistCharacter]);
 
   const upgradeItem = useCallback(async (itemId: string): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
@@ -2010,7 +2044,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         })
         .eq('id', baseChar.id!);
       persistCharacter(normalized);
-      if (baseChar.id) recordArtisanChallenge(baseChar.id);
+      if (baseChar.id) {
+        await awardDailyContracts(recordArtisanChallenge(baseChar.id));
+      }
 
       // Non-blocking medal/achievement check after upgrade
       checkAndApplyMedals(normalized, {}).then(charWithMedals => {
@@ -2025,7 +2061,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       handleDbError(error, 'upgrade');
       throw new Error('Connection error - upgrade not saved.');
     }
-  }, [activeCharacter, handleDbError, persistCharacter]);
+  }, [activeCharacter, awardDailyContracts, handleDbError, persistCharacter]);
 
   const buyShopOfferAction = useCallback(async (index: number): Promise<ShopPurchase | null> => {
     if (!activeCharacter?.id) return null;
@@ -2065,7 +2101,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         syncToBackendTimeoutRef.current = null;
       }
 
-      if (baseChar.id) recordArtisanChallenge(baseChar.id);
+      if (baseChar.id) {
+        await awardDailyContracts(recordArtisanChallenge(baseChar.id));
+      }
 
       // Non-blocking medal/achievement check
       checkAndApplyMedals(normalized, {}).then(charWithMedals => {
@@ -2080,7 +2118,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       handleDbError(error, 'shop-purchase');
       throw new Error('Connection error - purchase not saved.');
     }
-  }, [activeCharacter, handleDbError, persistCharacter]);
+  }, [activeCharacter, awardDailyContracts, handleDbError, persistCharacter]);
 
   const rerollShopOffersAction = useCallback(async (): Promise<ShopOffer[] | null> => {
     if (!activeCharacter?.id) return null;

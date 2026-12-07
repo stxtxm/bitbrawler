@@ -5,6 +5,7 @@ import { simulateCombat } from '../../utils/combatUtils';
 import { generateMonster } from '../../utils/monsterUtils';
 import { calculateFightXp } from '../../utils/xpUtils';
 import { GAME_RULES, getActiveWinEssence } from '../../config/gameRules';
+import { DAILY_CONTRACTS } from '../../data/dailyContracts';
 import { COMBAT_BALANCE } from '../../config/combatBalance';
 import { Character } from '../../types/Character';
 import { GameProvider, useGame } from '../../context/GameContext';
@@ -188,12 +189,17 @@ describe('Field Ops rewards (useFight)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    const store = new Map<string, string>();
     Object.defineProperty(window, 'localStorage', {
       value: {
-        getItem: vi.fn(() => null),
-        setItem: vi.fn(),
-        removeItem: vi.fn(),
-        clear: vi.fn(),
+        getItem: vi.fn((key: string) => (store.has(key) ? store.get(key)! : null)),
+        setItem: vi.fn((key: string, value: string) => {
+          store.set(key, String(value));
+        }),
+        removeItem: vi.fn((key: string) => {
+          store.delete(key);
+        }),
+        clear: vi.fn(() => store.clear()),
       },
       writable: true,
     });
@@ -272,7 +278,10 @@ describe('Field Ops rewards (useFight)', () => {
       });
     });
 
-    expect(result.current.activeCharacter?.essence).toBe(9);
+    // Le 1er combat PvE complète le contrat Chasseur (+ essence de contrat).
+    expect(result.current.activeCharacter?.essence).toBe(
+      9 + DAILY_CONTRACTS.COLLECTION.essenceReward,
+    );
 
     for (let i = 0; i < 3; i++) {
       await act(async () => {
@@ -317,7 +326,10 @@ describe('Field Ops rewards (useFight)', () => {
     });
 
     const faucet = getActiveWinEssence(true, ascended.level);
-    expect(result.current.activeCharacter?.essence).toBeCloseTo(faucet * 1.2, 5);
+    expect(result.current.activeCharacter?.essence).toBeCloseTo(
+      faucet * 1.2 + DAILY_CONTRACTS.COLLECTION.essenceReward,
+      5,
+    );
   });
 
   it('does not apply the ascension essence bonus to PvP wins', async () => {
