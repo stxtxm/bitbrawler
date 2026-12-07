@@ -17,6 +17,8 @@ import { ParticleSystem, type ParticleType } from '../utils/particleSystem';
 import { COMBAT_BALANCE } from '../config/combatBalance';
 import { GAME_RULES, type CombatSpeed } from '../config/gameRules';
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode';
+import { useGoldenWisp } from '../hooks/useGoldenWisp';
+import { GoldenWisp } from './GoldenWisp';
 import { SceneBackground } from './SceneBackground';
 
 const HIT_STOP_DURATION: Record<string, number> = {
@@ -62,6 +64,41 @@ function getComboClass(count: number): string {
     return 'combo-small';
 }
 
+type CombatPhase = 'intro' | 'vs' | 'combat' | 'result';
+
+interface CombatWispProps {
+    characterId: string;
+    phase: CombatPhase;
+    onTapFx: () => void;
+}
+
+function CombatWisp({ characterId, phase, onTapFx }: CombatWispProps) {
+    const { wispVisible, onFightStart, onWispTap, onFightEnd } = useGoldenWisp(characterId);
+    const fightingRef = useRef(false);
+
+    useEffect(() => {
+        const fighting = phase === 'combat';
+        if (fighting === fightingRef.current) return;
+        fightingRef.current = fighting;
+        if (fighting) {
+            onFightStart();
+        } else {
+            onFightEnd();
+        }
+    }, [phase, onFightStart, onFightEnd]);
+
+    if (!wispVisible) return null;
+
+    return (
+        <GoldenWisp
+            className="combat-wisp"
+            onTap={() => {
+                if (onWispTap()) onTapFx();
+            }}
+        />
+    );
+}
+
 interface CombatViewProps {
     player: Character;
     opponent: Character;
@@ -79,7 +116,7 @@ interface CombatViewProps {
 export const CombatView = ({ player, opponent, matchType, monsterId, onComplete, onClose, candidates = [], comboCount = 0, combatSpeed = 1, onToggleCombatSpeed, bossPatterns = false }: CombatViewProps) => {
     const { play } = useSound();
     const lowPerf = useLowPerformanceMode();
-    const [phase, setPhase] = useState<'intro' | 'vs' | 'combat' | 'result'>('intro');
+    const [phase, setPhase] = useState<CombatPhase>('intro');
     const scaleDuration = (ms: number) => Math.max(16, Math.round(ms / combatSpeed));
     // The attack pose only reaches ATTACK_IMPACT_FRAME after a wind-up. Hit
     // feedback (damage number, target reaction, screen shake) must wait for
@@ -129,6 +166,14 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
     const rightLayerRef = useRef<HTMLDivElement | null>(null);
     const leftParticleSystemRef = useRef<ParticleSystem | null>(null);
     const rightParticleSystemRef = useRef<ParticleSystem | null>(null);
+
+    const emitWispTapFx = () => {
+        const layer = rightLayerRef.current ?? leftLayerRef.current;
+        const particles = rightParticleSystemRef.current ?? leftParticleSystemRef.current;
+        const width = layer?.clientWidth || 300;
+        particles?.emit('xp_star', width * 0.5, 36, lowPerf ? 1 : 4);
+        particles?.emit('spark', width * 0.5, 40, lowPerf ? 1 : 2);
+    };
 
     const scanList = useMemo(() => {
         const map = new Map<string, Character>();
@@ -786,6 +831,9 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
             >
                 <div className="particle-layer left" ref={leftLayerRef} />
                 <div className="particle-layer right" ref={rightLayerRef} />
+                {player.id ? (
+                    <CombatWisp characterId={player.id} phase={phase} onTapFx={emitWispTapFx} />
+                ) : null}
                 {phase === 'intro' && ((matchType === 'pve' || matchType === 'boss') ? (
                     <div className={`combat-intro ${matchType === 'boss' ? 'pve-intro boss-intro' : 'pve-intro'}`}>
                         {comboCount >= 2 && (
