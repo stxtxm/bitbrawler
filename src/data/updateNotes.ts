@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.39.1',
+    date: '2026-12-07',
+    title: 'docs: v5.39.0 patch notes for campaign #1129 (PR #1778)',
+    changes: [
+      '✅ docs: v5.39.0 patch notes for campaign #1129 — livré automatiquement apres le merge de la PR #1778.',
+    ],
+  },
+  {
     version: '5.39.0',
     date: '2026-12-07',
     title: 'Pixel Boutique — cosmetic shop, opt-in rewarded bonuses, zero pay-to-win',
