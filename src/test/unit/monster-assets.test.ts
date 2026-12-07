@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 27 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(27);
+  it('defines exactly 29 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(29);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -263,6 +263,45 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('abyssal')).not.toContain('runic_golem');
     expect(getBiomeMonsterPool('eclipse')).not.toContain('gale_harpy');
     expect(getBiomeMonsterPool('eclipse')).not.toContain('runic_golem');
+  });
+
+  it('comble le creux 51-59 avec deux monstres earth et water', () => {
+    const sandWyrm = MONSTER_ASSETS.find((m) => m.id === 'sand_wyrm');
+    const glacierWisp = MONSTER_ASSETS.find((m) => m.id === 'glacier_wisp');
+    expect(sandWyrm).toBeDefined();
+    expect(glacierWisp).toBeDefined();
+    expect(sandWyrm).toMatchObject({
+      name: 'Sand Wyrm',
+      element: 'earth',
+      specialty: 'Burrow Strike',
+      minLevel: 51,
+      maxLevel: 62,
+    });
+    expect(glacierWisp).toMatchObject({
+      name: 'Glacier Wisp',
+      element: 'water',
+      specialty: 'Frozen Halo',
+      minLevel: 52,
+      maxLevel: 64,
+    });
+    expect(sandWyrm!.minLevel!).toBeLessThanOrEqual(52);
+    expect(glacierWisp!.minLevel!).toBeLessThanOrEqual(52);
+    expect(sandWyrm!.maxLevel!).toBeGreaterThanOrEqual(62);
+    expect(glacierWisp!.maxLevel!).toBeGreaterThanOrEqual(62);
+    expect(sandWyrm!.baseStats).toEqual({
+      strength: 13, vitality: 14, dexterity: 6, luck: 5, intelligence: 5, focus: 7, hp: 130,
+    });
+    expect(sandWyrm!.growthRates).toEqual({
+      strength: 1.7, vitality: 1.9, dexterity: 0.5, luck: 0.5, intelligence: 0.5, focus: 0.8,
+    });
+    expect(glacierWisp!.baseStats).toEqual({
+      strength: 4, vitality: 7, dexterity: 9, luck: 8, intelligence: 15, focus: 12, hp: 75,
+    });
+    expect(glacierWisp!.growthRates).toEqual({
+      strength: 0.3, vitality: 0.7, dexterity: 1.0, luck: 0.9, intelligence: 2.2, focus: 1.6,
+    });
+    expect(MONSTER_PALETTES.sand_wyrm).toBe(sandWyrm!.palette);
+    expect(MONSTER_PALETTES.glacier_wisp).toBe(glacierWisp!.palette);
   });
 
   it('gale harpy and runic golem match their archetypes', () => {
