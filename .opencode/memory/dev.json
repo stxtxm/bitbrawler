@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T02:40:27Z",
+  "last_session": "2026-12-07T02:44:25Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1489 daily reset countdown: getZonedMidnightUtc utilise l offset a 00:00Z du jour local, donc pour le lendemain il ne faut PAS faire midnight+24h (le jour de retour a l heure d hiver dure 25h -> on retombe sur le meme jour local). Ancrer sur les parts zonées (year/month/day+1) avec une reference a 12:00 UTC puis getZonedMidnightUtc. A exactement minuit, retourner le lendemain (midnight > now strict).",
-      "issue": "#1489",
-      "date": "2026-12-05"
-    },
     {
       "lesson": "Return Ritual #1574: util pure sans effet de bord — RETURN_RITUAL dérivé d'un MS_PER_HOUR unique, shouldShowReturnRitual garde Number.isFinite (NaN/Infinity/négatif → false), buildReturnRitualSummary normalise chaque champ via safeGain (null accepté) et ne plafonne que cappedHours/wasCapped à 8h : les gains crédités par idle-processor restent intacts, IDLE_CONFIG et l'API untouched. Signature typée ReturnRitualGains compatible avec offlineGains de useIdleCombat.",
       "issue": "#1574",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1547: la routine Pixel Rebirth existe déjà (src/utils/rebirthUtils.ts + src/data/rebirth.ts) contrairement à la prémisse de l’issue. applyRebirth spread Character donc buildPresets survit, mais il n’est pas encore listé dans KEEP_ON_REBIRTH (suivi à faire dans la campagne #1163).",
       "issue": "#1547",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "QA instrumentation (#1510): un champ stats.json se fait en 3 endroits liés — helper pur dans src/utils/qa-bot-helpers.js (+ .d.ts) pour le parse, runRecord dans qa/qa-bot.mjs, puis RunRecord + bloc du rapport dans scripts/analyze-qa-stats.ts. Oublier le RunRecord local de qa-analysis.test.ts casse tsc sur les overrides.",
+      "issue": "#1510",
       "date": "2026-12-07"
     }
   ]
