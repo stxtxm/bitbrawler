@@ -8,6 +8,8 @@ import { ReturnRitualModal } from './arena/ReturnRitualModal'
 import { SpriteCanvas, SPRITE_ATTACK_IMPACT_MS } from './sprite/SpriteCanvas'
 import { PixelMonster } from './PixelMonster'
 import { ParticleSystem } from '../utils/particleSystem'
+import { GoldenWisp } from './GoldenWisp'
+import { useGoldenWisp } from '../hooks/useGoldenWisp'
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { monsterScaleFor } from '../utils/monsterVisualScale'
@@ -90,6 +92,17 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   const [isMilestoneCeremony, setIsMilestoneCeremony] = useState(false)
   const lowPerf = useLowPerformanceMode()
   const impactDelayMs = lowPerf ? 0 : SPRITE_ATTACK_IMPACT_MS
+  const { wispVisible, onFightStart, onWispTap, onFightEnd } = useGoldenWisp(character.id)
+  const wispPhaseRef = useRef<ScenePhase>('running')
+  useEffect(() => {
+    const prevPhase = wispPhaseRef.current
+    wispPhaseRef.current = scenePhase
+    if (scenePhase === 'combat' && prevPhase !== 'combat') {
+      onFightStart()
+    } else if (prevPhase === 'combat' && scenePhase !== 'combat') {
+      onFightEnd()
+    }
+  }, [scenePhase, onFightStart, onFightEnd])
   const prevPhaseRef = useRef<ScenePhase>('running')
   const characterLevelRef = useRef(character.level)
   const [animKey, setAnimKey] = useState(0)
@@ -412,6 +425,19 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     if (trailingTimerRef.current) clearTimeout(trailingTimerRef.current)
   }, [])
 
+  const handleWispTap = () => {
+    const container = containerRef.current
+    if (!container) return
+    const rect = container.getBoundingClientRect()
+    const wisp = container.querySelector('[data-testid="golden-wisp"]')
+    const wispRect = wisp?.getBoundingClientRect()
+    const x = wispRect ? wispRect.left - rect.left + wispRect.width / 2 : rect.width * 0.5
+    const y = wispRect ? wispRect.top - rect.top + wispRect.height / 2 : rect.height * 0.32
+    onWispTap()
+    particlesRef.current?.emit('xp_star', x, y, lowPerf ? 2 : 5)
+    if (!lowPerf) particlesRef.current?.emit('spark', x, y, 4)
+  }
+
   const dismissLevelUpFx = () => {
     if (!showLevelUpFx) return
     if (levelUpTimerRef.current) {
@@ -425,7 +451,11 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
 
   useEffect(() => {
     if (!showLevelUpFx) return
-    const onPointerDown = () => dismissLevelUpFx()
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && target.closest('.golden-wisp')) return
+      dismissLevelUpFx()
+    }
     document.addEventListener('pointerdown', onPointerDown, true)
     return () => document.removeEventListener('pointerdown', onPointerDown, true)
   }, [showLevelUpFx])
@@ -498,6 +528,10 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
           animate={paused ? 'idle' : (scenePhase === 'combat' ? 'attack' : (scenePhase === 'result' && lastCombatResult === 'win' ? 'victory' : 'run'))}
         />
       </div>
+
+      {wispVisible && scenePhase === 'combat' && (
+        <GoldenWisp className="idle-golden-wisp" onTap={handleWispTap} />
+      )}
 
       {currentMonster && (
         <div className={`idle-monster-slot phase-${scenePhase}`} data-monster={currentMonster}>

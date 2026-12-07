@@ -35,6 +35,15 @@ vi.mock('../../hooks/useLowPerformanceMode', () => ({
   useLowPerformanceMode: () => perf.low,
 }))
 
+vi.mock('../../hooks/useGoldenWisp', () => ({
+  useGoldenWisp: () => ({
+    wispVisible: false,
+    onFightStart: vi.fn(),
+    onWispTap: () => false,
+    onFightEnd: vi.fn(),
+  }),
+}))
+
 // Mock monsterVisualScale
 vi.mock('../../utils/monsterVisualScale', () => ({
   monsterScaleFor: () => 1,
