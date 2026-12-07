@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T13:30:22Z",
+  "last_session": "2026-12-07T13:38:36Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1502 Field Ops: (1) appliquer PVE.XP_MODIFIER dans CombatView.xpGained (source unique affichage + crédit via onComplete/useFight) — si on le multiplie dans useFight, l'UI affiche l'XP de base alors que le perso reçoit 2.5x ; (2) réutiliser writeServerProgress() de GameContext pour les updates de combat avec monster_kills/monster_encounters : il retire automatiquement les colonnes manquantes (migration #1293 non exécutée) et le fallback local persistCharacter garde les compteurs ; (3) layer 2 passe consumeEnergy:false pour FIELD OPS, donc useFight doit décrémenter pveFightsLeft explicitement (jamais fightsLeft) et neutraliser secondWind/recovery/pvpWin essence.",
-      "issue": "#1502",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1609 Pixel Rebirth: la config canonique vit dans src/data/rebirth.ts — REBIRTH_CONFIG.CURVE (LEVEL_WEIGHT 100, LIFETIME_XP_WEIGHT 1, BOSS_KILL_WEIGHT 5000, LEGENDARY_WEIGHT 2000, DIVISOR 10000), score sqrt(score/diviseur) => 4 Embers au lvl 40 (prestige floor garanti) et ~4x progression pour doubler les Embers. Toujours passer les signaux par un helper positive() avec typeof + Number.isFinite + >0 : Infinity contaminait le sqrt et renvoyait Infinity. canRebirth accepte un structural { level?: number|null } (optionnel-first, compatible Character avant migration) et refuse NaN/Infinity. Ancien prestigeUtils.ts ('Faith') laissé intact.",
       "issue": "#1609",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1549 Build Presets persistance: convertFromSupabase lit build_presets ?? [] (toujours un tableau, sanitize: max 3 via MAX_BUILD_PRESETS, slots inconnus ignorés), convertToSupabase = conditional spread identique à item_upgrades, normalizeCharacter doit défault buildPresets ?? [] sinon les stances sont perdues au reload localStorage. Import MAX_BUILD_PRESETS depuis buildPresetUtils (pas de constante 3 dupliquée).",
       "issue": "#1549",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Flaky deep-equality test on generateMonster: lastFightReset: Date.now() differs by 1ms between two calls. Fix in the TEST with vi.useFakeTimers()+vi.setSystemTime (do not change production Date.now behavior). Same pattern protects getReferenceMonster equality assertions.",
+      "issue": "#1608",
       "date": "2026-12-07"
     }
   ]
