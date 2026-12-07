@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.38.1',
+    date: '2026-12-07',
+    title: 'docs: v5.36.0 patch notes for campaign #1456 (PR #1735)',
+    changes: [
+      '✅ docs: v5.36.0 patch notes for campaign #1456 — livré automatiquement apres le merge de la PR #1735.',
+    ],
+  },
+  {
     version: '5.38.0',
     date: '2026-12-07',
     title: 'feat: Add ascension terminal badge and QA stats exposure (PR #1763)',
