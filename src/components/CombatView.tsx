@@ -15,7 +15,8 @@ import { BOSS_ID, BossId, BOSS_ASSETS, getBossDef } from '../data/bossAssets';
 import { getBossKillXp, getBossProgressForId, getBossRewards } from '../utils/bossUtils';
 import { ParticleSystem, type ParticleType } from '../utils/particleSystem';
 import { COMBAT_BALANCE } from '../config/combatBalance';
-import { GAME_RULES, type CombatSpeed } from '../config/gameRules';
+import { type CombatSpeed } from '../config/gameRules';
+import { getPveXpModifier } from '../utils/biomeSurge';
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode';
 import { useGoldenWisp } from '../hooks/useGoldenWisp';
 import { GoldenWisp } from './GoldenWisp';
@@ -745,7 +746,7 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
         const baseXp = calculateFightXp(wonFight, player.level, opponent.level);
         const activeXp = baseXp * getActiveWinXpMultiplier(player, wonFight);
         return matchType === 'pve'
-            ? Math.floor(activeXp * GAME_RULES.PVE.XP_MODIFIER)
+            ? Math.floor(activeXp * getPveXpModifier((monsterId ?? '') as MonsterId))
             : Math.floor(activeXp);
     }, [player, combatResult, matchType, monsterId]);
 

@@ -39,6 +39,7 @@ import { calcSoulEmbers } from '../../data/rebirth';
 import { getSecondWindEssence } from '../../utils/comebackUtils';
 import { getDailyResetKey } from '../../utils/dailyReset';
 import { getLuckAllocationCap } from '../../utils/statUtils';
+import { getWeekendSurgeKillsKey, getWeekendSurgeState } from '../../data/events';
 
 function setupMockCharacter(char: any, options?: { error?: any }) {
   const row = { ...characterToSupabaseRow(char), essence: char.essence ?? 0 };
@@ -309,6 +310,80 @@ describe('GameContext Integration', () => {
     expect(expected).toBeGreaterThan(0);
     expect(result.current.activeCharacter?.essence).toBe(40 + expected);
     expect(result.current.activeCharacter?.fightHistory?.[0]?.essenceGained).toBe(expected);
+  });
+
+  it('does not consume a PvE fight during Goblin Rush and counts one kill per victory', async () => {
+    const surgeNow = new Date('2026-09-04T17:00:00Z');
+    vi.setSystemTime(surgeNow);
+    try {
+      const fighter: Character = { ...mockCharacter, pveFightsLeft: 3, fightsLeft: 2 };
+      (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+      setupMockCharacter(fighter);
+
+      const { result } = renderHook(() => useGame(), {
+        wrapper: createWrapper()
+      });
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+
+      (localStorage.setItem as any).mockClear();
+
+      await act(async () => {
+        await result.current.useFight(true, 80, 'GOBLIN', '', {
+          consumeEnergy: false,
+          pveMonsterId: 'goblin'
+        });
+      });
+
+      expect(result.current.activeCharacter?.pveFightsLeft).toBe(3);
+      expect(result.current.activeCharacter?.fightsLeft).toBe(2);
+      const weekKey = getWeekendSurgeState(surgeNow).weekKey;
+      const killWrites = (localStorage.setItem as any).mock.calls.filter(
+        ([key]: [string]) => key === getWeekendSurgeKillsKey(weekKey)
+      );
+      expect(killWrites).toHaveLength(1);
+      expect(killWrites[0][1]).toBe('1');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('consumes a PvE fight outside the Weekend Surge window', async () => {
+    const offNow = new Date('2026-09-11T17:00:00Z');
+    vi.setSystemTime(offNow);
+    try {
+      const fighter: Character = { ...mockCharacter, pveFightsLeft: 3, fightsLeft: 2 };
+      (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+      setupMockCharacter(fighter);
+
+      const { result } = renderHook(() => useGame(), {
+        wrapper: createWrapper()
+      });
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+
+      (localStorage.setItem as any).mockClear();
+
+      await act(async () => {
+        await result.current.useFight(true, 80, 'GOBLIN', '', {
+          consumeEnergy: false,
+          pveMonsterId: 'goblin'
+        });
+      });
+
+      expect(result.current.activeCharacter?.pveFightsLeft).toBe(2);
+      const weekKey = getWeekendSurgeState(offNow).weekKey;
+      const killWrites = (localStorage.setItem as any).mock.calls.filter(
+        ([key]: [string]) => key === getWeekendSurgeKillsKey(weekKey)
+      );
+      expect(killWrites).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not credit the win essence faucet on a defeat, only the second wind', async () => {
