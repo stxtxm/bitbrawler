@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T01:03:05Z",
+  "last_session": "2026-12-07T02:39:46Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1537 (campagne #1161): la feature était déjà sur master via la PR sœur #1647 et la PR #1645 avait été fermée comme doublon divergent. Avant de coder une issue de campagne, vérifier `git log master..HEAD` + l'historique des PR de l'issue : si le code existe déjà, ne pas réimplémenter en parallèle (API divergente) mais vérifier le périmètre et durcir l'existant dans le même périmètre (ex: conseil de précision DEX/FOCUS selon COMBAT_BALANCE.hitChance, tests des branches fallback).",
-      "issue": "#1537",
-      "date": "2026-12-05"
-    },
     {
       "lesson": "Issue #1496 idle essence faucet: exact essence assertions in useIdleCombat tests must derive multipliers from the real utils (computeEfficiency depends on player level vs reference monster level) -- mocking computeEfficiency globally breaks pack timing tests because effectiveInterval drives the tick loop. Also mock getSurgeEssenceMultiplier (day-dependent) for deterministic values. Win path replaces calculateIdleEssence base with getIdleWinEssence but keeps stat/burst multipliers; loss path unchanged.",
       "issue": "#1496",
@@ -199,6 +194,11 @@
     {
       "lesson": "Issue #1756 (contenu monstres/items) : (1) Vitest toMatchObject echoue si on attend element: undefined sur un item qui n a PAS la cle element (ex dune_band sans element) -> utiliser expect(item?.element).toBeUndefined() hors du toMatchObject ; (2) codex.ts derive automatiquement de ITEM_ASSETS : ajouter un palier d items met a jour CODEX_ENTRIES/CODEX_IDS/CODEX_BY_ID sans toucher a codex.ts, seuls les tests de comptage (181->186, grid rows 16 constant) sont a ajuster ; (3) PLAINS_MONSTER_POOL est calcule par filtre de MONSTER_ASSETS : ajouter un monstre non-volcanique le rend automatiquement disponible en plains, seul MOUNTAIN_MONSTER_POOL est explicite.",
       "issue": "#1756",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Golden Wisp (#1552): le pity DOIT persister au changement de jour Paris — le plafond de combats est ~15/jour (5 PvP + 5 PvE + 5 boss) donc un pity remis à zéro chaque jour ne pourrait jamais atteindre PITY_THRESHOLD=20. Seul claimedToday (cap journalier) se reset via getDailyResetKey().",
+      "issue": "#1552",
       "date": "2026-12-07"
     }
   ]
