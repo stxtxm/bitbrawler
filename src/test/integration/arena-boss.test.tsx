@@ -7,6 +7,7 @@ import { Character } from '../../types/Character';
 import { createQueryBuilder, characterToSupabaseRow } from '../utils/supabaseMock';
 import { ROUTER_FUTURE_FLAGS } from '../utils/router';
 import { BOSS_ID } from '../../data/bossAssets';
+import { DAILY_CONTRACTS } from '../../data/dailyContracts';
 import { GAME_RULES } from '../../config/gameRules';
 import { getBossKillXp } from '../../utils/bossUtils';
 
@@ -132,7 +133,9 @@ describe('Arena Boss (useBossFight)', () => {
     expect(progress?.bossHp).toBe(progress?.bossMaxHp);
     expect(result.current.activeCharacter?.losses).toBe(2);
     expect(result.current.activeCharacter?.wins).toBe(5);
-    expect(result.current.activeCharacter?.essence).toBe(100 + 8);
+    expect(result.current.activeCharacter?.essence).toBe(
+      100 + 8 + DAILY_CONTRACTS.COLLECTION.essenceReward,
+    );
   });
 
   it('on a kill: new full-HP cycle, kill counter, rewards, and boss_progress synced to Supabase', async () => {
@@ -175,7 +178,9 @@ describe('Arena Boss (useBossFight)', () => {
     expect(progress?.bossHp).toBe(progress?.bossMaxHp);
     expect(progress?.bossMaxHp).toBe(Math.round(mockCharacter.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.25));
     expect(progress?.lastKillAt).toBeDefined();
-    expect(result.current.activeCharacter?.essence).toBe(100 + 30);
+    expect(result.current.activeCharacter?.essence).toBe(
+      100 + 30 + DAILY_CONTRACTS.COLLECTION.essenceReward,
+    );
     expect(result.current.activeCharacter?.wins).toBe(6);
     expect(result.current.activeCharacter?.losses).toBe(2);
     // Kill XP applied.
