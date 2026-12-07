@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.38.0',
+    date: '2026-12-07',
+    title: 'feat: Add ascension terminal badge and QA stats exposure (PR #1763)',
+    changes: [
+      '✅ feat: Add ascension terminal badge and QA stats exposure — livré automatiquement apres le merge de la PR #1763.',
+    ],
+  },
+  {
     version: '5.37.0',
     date: '2026-12-07',
     title: 'feat: Pixel Boutique — appliquer palettes, cadres et trails cosmétiques (PR #1746)',
