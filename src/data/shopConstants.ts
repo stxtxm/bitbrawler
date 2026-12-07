@@ -1,3 +1,4 @@
+import { getRule } from '../config/remoteConfig';
 import { ItemRarity } from '../types/Item';
 
 export interface ShopOfferConfig {
@@ -55,5 +56,16 @@ export const SHOP_OFFER_COUNT = SHOP_OFFERS.length;
 export function getShopPrice(index: number): number {
   const offer = SHOP_OFFERS[index];
   if (!offer) throw new Error(`Invalid shop offer index: ${index}`);
-  return offer.price;
+
+  const multiplier = getRule('SHOP.PRICE_MULTIPLIER', 1);
+  if (!Number.isFinite(multiplier) || multiplier <= 0) {
+    return offer.price;
+  }
+
+  const price = Math.round(offer.price * multiplier);
+  if (!Number.isFinite(price)) {
+    return offer.price;
+  }
+
+  return Math.max(1, price);
 }
