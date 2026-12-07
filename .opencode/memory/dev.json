@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-06T21:21:53Z",
+  "last_session": "2026-12-07T01:01:14Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1675 dérive de cohorte flotte QA : (1) la violation doit être DÉRIVÉE de run.initial_level dans l'analyse (resolveFleetRunBandViolation), pas seulement lue depuis fleet_band_violation — un flag persisté périmé masque les runs sous le min et accuse des runs déjà revenus dans la bande ; (2) le guard cohorte doit être appliqué à TOUS les points d'agrégation shop via resolveRunCohort (funnel, simulé, réel, budget_generations) sinon la cohorte reste contaminée ; (3) un membre sous minLevel ne doit PAS être recreé à lvl 1 (guard belowBand existant de resolvePersistentCharacter) — il est exclu de la cohorte jusqu'à retour dans la bande, seul le sur-max déclenche un vrai reseed ; (4) resolveShopCohort renvoie désormais null si fleetMember présent mais niveau inconnu, pour ne jamais basculer sur une autre cohorte.",
-      "issue": "#1675",
-      "date": "2026-12-05"
-    },
     {
       "lesson": "Issue #1568 crew mapping: convertFromSupabase maps crew_id/crew_contrib with `?? undefined` (absent column AND explicit null both mean no crew), convertToSupabase writes only when `!= null` (never nulls server data). Character.ts had no crew fields at all despite the campaign migration issue documenting `crewId?/crewContrib?` - adding the two optional primitives there was required to type the mapping (scope listed only supabase.ts/supabaseUtils.ts). No projection change needed: character load uses select('*').",
       "issue": "#1568",
@@ -200,6 +195,11 @@
       "lesson": "Issue #1753: PushNotificationManager monté en permanence dans App (scheduler idle actif même modale fermée via open=false) ; coordination PushOptInBanner par route (modale /arena, bandeau ailleurs) + clés de dismissal partagées lues au mount. Tout test qui rend App doit désormais envelopper NotificationProvider car le manager appelle useNotification même caché.",
       "issue": "#1753",
       "date": "2026-12-06"
+    },
+    {
+      "lesson": "Issue #1757 : selectFleetMember (src/utils/qa-bot-helpers.js) excluait tout membre hors bande dès qu'un candidat in-band existait → le seul profil in-band affamait les autres et le reset/gain de niveau post-sélection n'arrivait jamais. Fix : constante FLEET_REHAB_STALE_MS = 24h, paramètre now optionnel, pool = in-band OU last_run plus vieux que 24h (missing last_run = stale), tri par last_run puis inBand en tie-break, fallback sur tous les candidats si le pool est vide. Ne pas toucher à qa/qa-bot.mjs : le reset existant s'applique dès que le membre est resélectionné.",
+      "issue": "#1757",
+      "date": "2026-12-07"
     }
   ]
 }
