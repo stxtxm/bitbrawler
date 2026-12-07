@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T13:38:36Z",
+  "last_session": "2026-12-07T13:42:26Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1609 Pixel Rebirth: la config canonique vit dans src/data/rebirth.ts — REBIRTH_CONFIG.CURVE (LEVEL_WEIGHT 100, LIFETIME_XP_WEIGHT 1, BOSS_KILL_WEIGHT 5000, LEGENDARY_WEIGHT 2000, DIVISOR 10000), score sqrt(score/diviseur) => 4 Embers au lvl 40 (prestige floor garanti) et ~4x progression pour doubler les Embers. Toujours passer les signaux par un helper positive() avec typeof + Number.isFinite + >0 : Infinity contaminait le sqrt et renvoyait Infinity. canRebirth accepte un structural { level?: number|null } (optionnel-first, compatible Character avant migration) et refuse NaN/Infinity. Ancien prestigeUtils.ts ('Faith') laissé intact.",
-      "issue": "#1609",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1482 : quand Arena consomme useNotification(), les 4 tests d'intégration qui montent la page sans NotificationProvider (arena-auto-levelup, arena-offline, arena-settings, arena-stats-icons) doivent ajouter un vi.mock('../../hooks/useNotification'). Dans arena-components.test.tsx, un vi.mock global d'un composant importé directement par le fichier (ex. CharacterDisplay) écrase aussi l'import local -> limiter les mocks aux composants non importés dans ce fichier.",
       "issue": "#1482",
@@ -169,6 +164,11 @@
     {
       "lesson": "Flaky deep-equality test on generateMonster: lastFightReset: Date.now() differs by 1ms between two calls. Fix in the TEST with vi.useFakeTimers()+vi.setSystemTime (do not change production Date.now behavior). Same pattern protects getReferenceMonster equality assertions.",
       "issue": "#1608",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "game-context.test.tsx > repairs luck overflow est flaky en suite complète (échec aléatoire), passe seul — ne pas conclure à une régression, relancer le fichier isolément.",
+      "issue": "#1786",
       "date": "2026-12-07"
     }
   ]
