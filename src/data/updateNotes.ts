@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.39.3',
+    date: '2026-12-07',
+    title: 'docs: aligner les notes Field Ops sur le comportement réel (essence, niveau RAID BOSS, sélecteur) (PR #1781)',
+    changes: [
+      '✅ docs: aligner les notes Field Ops sur le comportement réel (essence, niveau RAID BOSS, sélecteur) — livré automatiquement apres le merge de la PR #1781.',
+    ],
+  },
+  {
     version: '5.39.2',
     date: '2026-12-07',
     title: 'docs: v5.39.1 patch notes for campaign #1315 (PR #1780)',
