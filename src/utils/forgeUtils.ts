@@ -13,6 +13,7 @@ import {
   SALVAGE_SURGE_JACKPOT_RATE,
   SALVAGE_SURGE_MEGA_RATE,
 } from '../data/forgeConstants';
+import { getWeekendSurgeModifiers } from '../data/events';
 import { RARITY_RANK } from './lootboxUtils';
 import type { ParticleSystem } from './particleSystem';
 
@@ -20,6 +21,18 @@ export type SalvageJackpotResult = {
   multiplier: 1 | 2 | 10;
   isJackpot: boolean;
 };
+
+const getUpgradeCostMultiplier = (date: Date): number =>
+  getWeekendSurgeModifiers(date).upgradeCostMultiplier;
+
+const getSalvageYieldMultiplier = (date: Date): number =>
+  getWeekendSurgeModifiers(date).salvageYieldMultiplier;
+
+const getBaseUpgradeCost = (level: number): number =>
+  UPGRADE_BASE_COST + level * UPGRADE_COST_SCALING;
+
+const getUpgradeCostForLevel = (level: number, date: Date = new Date()): number =>
+  getBaseUpgradeCost(level) * getUpgradeCostMultiplier(date);
 
 export const rollSalvageJackpot = (
   rng: () => number = Math.random,
@@ -37,10 +50,12 @@ export const getSalvageYieldWithSurge = (
   item: PixelItemAsset,
   rng: () => number = Math.random,
   isSurgeActive = false,
+  date: Date = new Date(),
 ): { essenceYield: number; multiplier: 1 | 2 | 10; isJackpot: boolean } => {
   const base = ESSENCE_YIELD[item.rarity];
   const { multiplier, isJackpot } = rollSalvageJackpot(rng, isSurgeActive);
-  return { essenceYield: base * multiplier, multiplier, isJackpot };
+  const essenceYield = base * multiplier * getSalvageYieldMultiplier(date);
+  return { essenceYield, multiplier, isJackpot };
 };
 
 export const triggerSalvageJackpotCelebration = (
@@ -69,13 +84,15 @@ export const getEssenceYield = (item: PixelItemAsset): number => {
 export const salvageItems = (
   items: PixelItemAsset[],
   rng?: () => number,
-  isSurgeActive: boolean = false
+  isSurgeActive: boolean = false,
+  date: Date = new Date(),
 ): number => {
+  const forgeMultiplier = getSalvageYieldMultiplier(date);
   return items.reduce((total, item) => {
     const base = getEssenceYield(item);
-    if (!rng) return total + base;
+    if (!rng) return total + base * forgeMultiplier;
     const { multiplier } = rollSalvageJackpot(rng, isSurgeActive);
-    return total + base * multiplier;
+    return total + base * multiplier * forgeMultiplier;
   }, 0);
 };
 
@@ -123,7 +140,8 @@ export const salvageItem = (
   character: Character,
   allItems: PixelItemAsset[],
   rng?: () => number,
-  isSurgeActive: boolean = false
+  isSurgeActive: boolean = false,
+  date: Date = new Date(),
 ): Character => {
   if (!canSalvageItem(itemId, character)) {
     return character;
@@ -136,7 +154,8 @@ export const salvageItem = (
 
   const currentEssence = character.essence ?? 0;
   const jackpot = rng ? rollSalvageJackpot(rng, isSurgeActive) : { multiplier: 1 as const, isJackpot: false };
-  const essenceGain = getEssenceYield(item) * jackpot.multiplier;
+  const essenceGain =
+    getEssenceYield(item) * jackpot.multiplier * getSalvageYieldMultiplier(date);
   const newInventory = (character.inventory ?? []).filter((id) => id !== itemId);
   const newEssence = currentEssence + essenceGain;
 
@@ -319,8 +338,12 @@ export const isFusionLucky = (rng: () => number = Math.random): boolean => {
  * @param level - The current upgrade level of the item (default: 0)
  * @returns The essence cost for the upgrade attempt
  */
-export const getUpgradeCost = (_item: PixelItemAsset, level: number = 0): number => {
-  return UPGRADE_BASE_COST + level * UPGRADE_COST_SCALING;
+export const getUpgradeCost = (
+  _item: PixelItemAsset,
+  level: number = 0,
+  date: Date = new Date(),
+): number => {
+  return getUpgradeCostForLevel(level, date);
 };
 
 /**
@@ -329,7 +352,11 @@ export const getUpgradeCost = (_item: PixelItemAsset, level: number = 0): number
  * - Character has enough essence (uses dynamic cost based on current upgrade level)
  * - Item is not already at max upgrade level
  */
-export const canUpgrade = (itemId: string, character: Character): boolean => {
+export const canUpgrade = (
+  itemId: string,
+  character: Character,
+  date: Date = new Date(),
+): boolean => {
   const inventory = character.inventory ?? [];
   const equipped = character.equippedItems ?? { weapon: null, armor: null, accessory: null };
   const isEquipped = Object.values(equipped).includes(itemId);
@@ -342,9 +369,7 @@ export const canUpgrade = (itemId: string, character: Character): boolean => {
     return false;
   }
 
-  // Use dynamic cost based on current level (linear)
-  // cost = UPGRADE_BASE_COST + level × UPGRADE_COST_SCALING
-  const cost = UPGRADE_BASE_COST + currentLevel * UPGRADE_COST_SCALING;
+  const cost = getUpgradeCostForLevel(currentLevel, date);
   if ((character.essence ?? 0) < cost) {
     return false;
   }
@@ -357,16 +382,19 @@ export const canUpgrade = (itemId: string, character: Character): boolean => {
  * consuming essence. Returns a new Character object (does not mutate).
  * Uses dynamic upgrade cost based on current upgrade level.
  */
-export const performUpgrade = (itemId: string, character: Character): Character => {
-  if (!canUpgrade(itemId, character)) {
+export const performUpgrade = (
+  itemId: string,
+  character: Character,
+  date: Date = new Date(),
+): Character => {
+  if (!canUpgrade(itemId, character, date)) {
     return character;
   }
 
   const currentUpgrades = character.itemUpgrades ?? {};
   const currentLevel = currentUpgrades[itemId] ?? 0;
 
-  // Calculate dynamic cost (linear)
-  const cost = UPGRADE_BASE_COST + currentLevel * UPGRADE_COST_SCALING;
+  const cost = getUpgradeCostForLevel(currentLevel, date);
 
   return {
     ...character,

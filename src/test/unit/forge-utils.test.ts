@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   getEssenceYield,
   salvageItem,
@@ -11,7 +11,9 @@ import {
   getItemUpgradeLevel,
   isFusionLucky,
   getUpgradeCost,
+  getSalvageYieldWithSurge,
 } from '../../utils/forgeUtils';
+import { setWeekendSurgeEnabled } from '../../data/events';
 import {
   ESSENCE_YIELD,
   FUSION_COST,
@@ -63,6 +65,20 @@ const makeCharacter = (overrides?: Partial<Character>): Character => ({
   essence: 0,
   itemUpgrades: {},
   ...overrides,
+});
+
+const FORGE_FRENZY_DATE = new Date('2026-09-04T17:00:00Z');
+const GOBLIN_RUSH_DATE = new Date('2026-09-18T17:00:00Z');
+const OFF_WEEKEND_DATE = new Date('2026-09-11T17:00:00Z');
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(OFF_WEEKEND_DATE);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  setWeekendSurgeEnabled(true);
 });
 
 // ─── Constants Structure ──────────────────────────────────────────────────
@@ -1011,5 +1027,66 @@ describe('getUpgradeCost', () => {
     const item = makeItem('test', 'common');
     const cost = getUpgradeCost(item, MAX_UPGRADE_LEVEL - 1);
     expect(cost).toBe(UPGRADE_BASE_COST + (MAX_UPGRADE_LEVEL - 1) * UPGRADE_COST_SCALING);
+  });
+});
+
+// ─── Forge Frenzy (Weekend Surge) ─────────────────────────────────────────
+
+describe('Forge Frenzy Weekend Surge', () => {
+  it('applies -30% on upgrade cost during the window', () => {
+    const item = makeItem('test', 'common');
+    expect(getUpgradeCost(item, 0, FORGE_FRENZY_DATE)).toBeCloseTo(UPGRADE_BASE_COST * 0.7, 10);
+    expect(getUpgradeCost(item, 3, FORGE_FRENZY_DATE)).toBeCloseTo(
+      (UPGRADE_BASE_COST + 3 * UPGRADE_COST_SCALING) * 0.7,
+      10,
+    );
+  });
+
+  it('keeps the base upgrade cost outside the window or on another event', () => {
+    const item = makeItem('test', 'common');
+    expect(getUpgradeCost(item, 2, OFF_WEEKEND_DATE)).toBe(
+      UPGRADE_BASE_COST + 2 * UPGRADE_COST_SCALING,
+    );
+    expect(getUpgradeCost(item, 2, GOBLIN_RUSH_DATE)).toBe(
+      UPGRADE_BASE_COST + 2 * UPGRADE_COST_SCALING,
+    );
+  });
+
+  it('keeps the base upgrade cost when the kill-switch is off', () => {
+    setWeekendSurgeEnabled(false);
+    expect(getUpgradeCost(makeItem('test'), 0, FORGE_FRENZY_DATE)).toBe(UPGRADE_BASE_COST);
+  });
+
+  it('uses the discounted cost for canUpgrade and performUpgrade', () => {
+    const discounted = UPGRADE_BASE_COST * 0.7;
+    const char = makeCharacter({ inventory: ['rusty_sword'], essence: discounted });
+    expect(canUpgrade('rusty_sword', char, FORGE_FRENZY_DATE)).toBe(true);
+    expect(canUpgrade('rusty_sword', char, OFF_WEEKEND_DATE)).toBe(false);
+    const result = performUpgrade('rusty_sword', char, FORGE_FRENZY_DATE);
+    expect(result.itemUpgrades?.rusty_sword).toBe(1);
+    expect(result.essence).toBeCloseTo(0, 10);
+  });
+
+  it('applies +50% on salvage yield during the window', () => {
+    const item = makeItem('c', 'common');
+    expect(getSalvageYieldWithSurge(item, () => 0.5, false, FORGE_FRENZY_DATE).essenceYield).toBeCloseTo(9, 10);
+    expect(salvageItems([item], undefined, false, FORGE_FRENZY_DATE)).toBeCloseTo(9, 10);
+    const char = makeCharacter({ inventory: ['c'], essence: 0 });
+    expect(salvageItem('c', char, [item], undefined, false, FORGE_FRENZY_DATE).essence).toBeCloseTo(9, 10);
+  });
+
+  it('composes multiplicatively with the Salvage Surge jackpot rates', () => {
+    const item = makeItem('c', 'common');
+    expect(getSalvageYieldWithSurge(item, () => 0.08, false, FORGE_FRENZY_DATE).essenceYield).toBeCloseTo(9, 10);
+    expect(getSalvageYieldWithSurge(item, () => 0.08, true, FORGE_FRENZY_DATE).essenceYield).toBeCloseTo(18, 10);
+    expect(salvageItems([item], () => 0.08, true, FORGE_FRENZY_DATE)).toBeCloseTo(18, 10);
+    expect(salvageItems([item], () => 0.08, false, FORGE_FRENZY_DATE)).toBeCloseTo(9, 10);
+  });
+
+  it('keeps the base salvage yield outside the window or when the kill-switch is off', () => {
+    const item = makeItem('c', 'common');
+    expect(salvageItems([item], undefined, false, OFF_WEEKEND_DATE)).toBe(ESSENCE_YIELD.common);
+    setWeekendSurgeEnabled(false);
+    expect(salvageItems([item], undefined, false, FORGE_FRENZY_DATE)).toBe(ESSENCE_YIELD.common);
   });
 });

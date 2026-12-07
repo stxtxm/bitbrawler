@@ -313,7 +313,7 @@ describe('GameContext Integration', () => {
   });
 
   it('does not consume a PvE fight during Goblin Rush and counts one kill per victory', async () => {
-    const surgeNow = new Date('2026-09-04T17:00:00Z');
+    const surgeNow = new Date('2026-09-18T17:00:00Z');
     vi.setSystemTime(surgeNow);
     try {
       const fighter: Character = { ...mockCharacter, pveFightsLeft: 3, fightsLeft: 2 };
