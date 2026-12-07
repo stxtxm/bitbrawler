@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-07T13:44:41Z",
+  "last_session": "2026-12-07T14:18:38Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR auto-generee par le bot : gh pr review --request-changes echoue (own pull request) — passer par gh pr comment + verdict CHANGES dans /tmp/review-verdict.txt (lu par reviewer.yml). Regression DB : convertFromSupabase avec ?? [] rend buildPresets toujours defini, donc convertToSupabase ecrit la colonne avant la migration — prevoir isMissing/omit + test erreur 42703 dans writeServerProgress.",
-      "issue": "#1549"
+      "lesson": "Nouvelle colonne serveur persistée : brancher isMissingXColumn + omitX dans la boucle writeServerProgress de GameContext AVANT de l'écrire, sinon PGRST204 -> setDbAvailable(false) tant que la migration n'est pas exécutée (cas build_presets #1785/#1548).",
+      "issue": "#1785"
     }
   ]
 }
