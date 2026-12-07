@@ -17,11 +17,13 @@ import { simulateCombat } from '../utils/combatUtils';
 import {
   createBossProgress,
   ensureBossDailyReset,
+  getBossKillXp,
   getBossRewards,
   resolveBossAttack,
   getBossProgressForId,
   setBossProgressForId,
 } from '../utils/bossUtils';
+
 import { ABYSSAL_BOSS_ID, BOSS_ID, BossId } from '../data/bossAssets';
 import { canRebirth } from '../data/rebirth';
 import { applyRebirth } from '../utils/rebirthUtils';
@@ -77,6 +79,9 @@ import type { MedalDef, SpecialMedalContext } from '../utils/medalUtils';
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils';
 import { usePushReminders, type PushSubscriptionUpdate } from '../hooks/usePushReminders';
 import { setTelemetryLevel, trackEvent, trackFightOutcome } from '../utils/telemetry';
+import { useCrewState, type UseCrewResult } from '../hooks/useCrewState';
+import { calculateCrewRewards, type CrewMember, type CrewReward } from '../utils/crewUtils';
+import { applyAchievementReward } from '../utils/achievementUtils';
 
 interface GameContextType {
   activeCharacter: Character | null;
@@ -129,9 +134,49 @@ interface GameContextType {
   epicPityCount: number;
   commonStreak: number;
   pityTriggered: boolean;
+  crew: UseCrewResult;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
+
+interface CrewRewardRow {
+  essence?: number | null;
+  achievement_cosmetics?: string[] | null;
+}
+
+async function grantCrewKillRewards(
+  members: CrewMember[],
+  killerId: string | undefined,
+  reward: CrewReward,
+): Promise<void> {
+  for (const member of members) {
+    if (!member.id || member.id === killerId) continue;
+    try {
+      const { data, error } = await supabase
+        .from('characters')
+        .select('*')
+        .eq('id', member.id)
+        .single();
+      if (error) continue;
+      const row = data as CrewRewardRow | null;
+      const current = Number(row?.essence ?? 0);
+      const essence = (Number.isFinite(current) ? current : 0) + reward.essencePerMember;
+      const cosmetics = Array.isArray(row?.achievement_cosmetics)
+        ? [...row.achievement_cosmetics]
+        : [];
+      if (!cosmetics.includes(reward.bannerId)) cosmetics.push(reward.bannerId);
+      const { error: updateError } = await supabase
+        .from('characters')
+        .update({ essence, achievement_cosmetics: cosmetics })
+        .eq('id', member.id);
+      if (updateError) {
+        await supabase.from('characters').update({ essence }).eq('id', member.id);
+      }
+    } catch {
+      continue;
+    }
+  }
+}
 
 export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [activeCharacter, setActiveCharacter] = useState<Character | null>(null);
@@ -605,6 +650,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     persistCharacter(char);
   }, [persistCharacter]);
 
+  const crew = useCrewState({ activeCharacter, setCharacter, syncCharacterToBackend });
+
   // Update push subscription (opt-in/opt-out) and persist it
   const updatePushSubscription = useCallback(async (update: PushSubscriptionUpdate) => {
     if (!activeCharacter?.id) return;
@@ -995,7 +1042,28 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       ? ensureBossDailyReset(existingProgress, now)
       : createBossProgress(baseCharacter, now, bossId);
 
-    const rewards = getBossRewards(baseCharacter, won, baseProgress, now);
+    const finalBossHp = options?.bossHpLeft ?? baseProgress.bossHp;
+    const crewPool = crew.crew;
+    const useCrewPool = !!crewPool && crew.available && !crew.isFrozen
+      && crewPool.pool.bossId === bossId && baseProgress.attacksLeft > 0;
+    const damageDealt = Math.max(0, Math.floor(baseProgress.bossHp - finalBossHp));
+    const crewAttack = useCrewPool && shouldConsume && damageDealt > 0 ? await crew.attack(damageDealt) : null;
+    const routedToCrew = useCrewPool && crewAttack !== null;
+    const poolKilled = routedToCrew && crewAttack?.killed === true;
+    const crewReward = poolKilled && crewPool
+      ? calculateCrewRewards(crewPool.pool, crewPool.members)
+      : null;
+    const consolationRewards = getBossRewards(baseCharacter, false, baseProgress, now);
+    const rewards = routedToCrew
+      ? poolKilled
+        ? {
+            xpGained: getBossKillXp(baseCharacter, bossId),
+            essenceGained: crewReward?.essencePerMember ?? 0,
+          }
+        : won
+          ? { xpGained: getBossKillXp(baseCharacter, bossId), essenceGained: 0 }
+          : consolationRewards
+      : getBossRewards(baseCharacter, won, baseProgress, now);
     const xpResult = gainXp(baseCharacter, rewards.xpGained);
 
     const historyEntry = {
@@ -1009,7 +1077,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     const pointsGained = xpResult.levelsGained * GAME_RULES.STATS.POINTS_PER_LEVEL;
 
-    const finalBossHp = options?.bossHpLeft ?? baseProgress.bossHp;
     let updatedProgress: typeof baseProgress;
     let bossKilled = false;
     if (shouldConsume) {
@@ -1017,7 +1084,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         xpResult.updatedCharacter,
         baseProgress,
         finalBossHp,
-        won,
+        routedToCrew ? poolKilled : won,
         now,
       );
       updatedProgress = resolution.progress;
@@ -1036,6 +1103,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       fightHistory: newHistory,
       statPoints: (baseCharacter.statPoints || 0) + pointsGained,
       bossKills: (baseCharacter.bossKills ?? 0) + (bossKilled ? 1 : 0),
+      crewContrib: routedToCrew
+        ? (charRef.current?.crewContrib ?? baseCharacter.crewContrib ?? 0)
+        : baseCharacter.crewContrib,
     } as any);
     updatedChar = setBossProgressForId(updatedChar, updatedProgress);
 
@@ -1043,6 +1113,15 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       updatedChar = normalizeCharacter(
         autoAllocateStatPoints(updatedChar, updatedChar.statPoints || 0)
       );
+    }
+
+    if (crewReward && crewPool) {
+      updatedChar = applyAchievementReward(updatedChar, {
+        type: 'cosmetic',
+        label: 'Crew Raid Banner',
+        cosmeticId: crewReward.bannerId,
+      });
+      await grantCrewKillRewards(crewPool.members, baseCharacter.id, crewReward);
     }
 
     if (baseCharacter.id) {
@@ -1080,6 +1159,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
             max_hp: updatedChar.maxHp,
             essence: updatedChar.essence,
             boss_progress: bossProgressPayload,
+            ...(crewReward ? { achievement_cosmetics: updatedChar.achievementCosmetics } : {}),
           })
           .eq('id', baseCharacter.id);
 
@@ -1116,7 +1196,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       levelsGained: xpResult.levelsGained,
       newLevel: xpResult.newLevel,
     };
-  }, [activeCharacter, handleDbError, persistCharacter]);
+  }, [activeCharacter, crew, handleDbError, persistCharacter]);
 
   const allocateStatPoint = useCallback(async (stat: StatKey): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
@@ -2127,6 +2207,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     epicPityCount: lootboxEpicPityCount,
     commonStreak: lootboxCommonStreak,
     pityTriggered: lastPityTriggered,
+    crew,
   };
 
   return (
