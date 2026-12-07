@@ -8,6 +8,18 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.39.4',
+    date: '2026-12-07',
+    title: 'Build Presets — 3 stances sauvegardées pour expérimenter sans effort au mur lvl 30+',
+    changes: [
+      'Build Presets: 3 stances sauvegardées par personnage (PvP/Boss/Farm) avec capture/apply en 1-tap hors combat.',
+      'Affichage de l\'affinité dominante par stance et snapshot des 3 slots (arme/armure/accessoire) dans l\'InventoryPanel.',
+      'Swap interdit en combat et pendant les boss pools pour éviter les exploits, presets conservés après Pixel Rebirth.',
+      'Code défensif avec champ optionnel build_presets?, optional chaining et fallback stance courante.',
+      'Synergies avec Pre-Fight Intel (#1124), Defeat Debrief (#1161) et compendium pour tracker les performances par stance.',
+    ],
+  },
+  {
     version: '5.39.3',
     date: '2026-12-07',
     title: 'docs: aligner les notes Field Ops sur le comportement réel (essence, niveau RAID BOSS, sélecteur) (PR #1781)',
