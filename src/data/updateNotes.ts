@@ -104,8 +104,8 @@ export const UPDATE_NOTES: UpdateNote[] = [
       'Pure pacing — XP, essence, lootbox rates, opponent level range and all combat stats are untouched. No extra tap, no new screen, no pay-to-win.',
       'Eclipse Gateway — a new endgame boss, the Eclipse Warden, awaits at level 60 after the Frostpeak Monarch. Five attacks a day, the usual defeat pity, and 120 essence + 7x XP for the kill.',
       'Defeat the Warden once to unlock Eclipse, the fifth biome: its own terrain and monster pool, and the best idle reward multiplier in the game (1.7x).',
-      'Codex Field Ops — hunt monsters in active PvE, track codex milestones, and unlock bestiary entries without essence rewards.',
-      'FIELD OPS is selectable for levels 5-29 alongside RAID BOSS for level 30+, with no economy changes.',
+      'Codex Field Ops — hunt monsters in active PvE, track codex milestones, and unlock bestiary entries; victories pay the standard essence faucet.',
+      'FIELD OPS is the active PvE hunt for levels 5-29, while RAID BOSS unlocks at level 20 in its dedicated tab.',
     ],
   },
   {
