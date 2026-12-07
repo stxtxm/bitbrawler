@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Character } from '../../types/Character';
-import { normalizeCharacter } from '../../utils/persistenceUtils';
+import { loadLocalData, normalizeCharacter, saveLocalData } from '../../utils/persistenceUtils';
 
 describe('LocalStorage Persistence', () => {
     const mockChar: Character = {
@@ -138,5 +138,35 @@ describe('normalizeCharacter', () => {
         expect(result.idleMaxStreak).toBe(5);
         expect(result.companion?.id).toBe('wolf');
         expect(result.companion?.level).toBe(2);
+    });
+});
+
+describe('build presets normalization', () => {
+    const preset = {
+        id: 'preset-0',
+        name: 'PvP',
+        equippedItems: { weapon: 'flint_knife', armor: null, accessory: null },
+    };
+
+    beforeEach(() => {
+        localStorage.clear();
+    });
+
+    it('defaults buildPresets to an empty array when missing', () => {
+        const result = normalizeCharacter({} as Character);
+        expect(result.buildPresets).toEqual([]);
+    });
+
+    it('preserves existing build presets', () => {
+        const result = normalizeCharacter({ buildPresets: [preset] } as Character);
+        expect(result.buildPresets).toEqual([preset]);
+    });
+
+    it('survives a localStorage round-trip', () => {
+        saveLocalData({ buildPresets: [preset] } as Character);
+
+        const reloaded = normalizeCharacter(loadLocalData() as Character);
+
+        expect(reloaded.buildPresets).toEqual([preset]);
     });
 });
