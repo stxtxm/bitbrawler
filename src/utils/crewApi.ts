@@ -32,6 +32,12 @@ interface DbErrorLike {
   message?: string;
 }
 
+interface CrewAttackRpcRow {
+  boss_hp_left: number | null;
+  damage_dealt: number | null;
+  killed: boolean | null;
+}
+
 export interface CrewCreateInput {
   name: string;
   creatorId: string;
@@ -62,6 +68,7 @@ const CREW_COLUMNS = 'id,name,invite_code,boss_hp_left,created_at';
 const MEMBER_COLUMNS = 'id,name,crew_contrib,last_active';
 const CREW_BOSS_ID = 'void_titan';
 const CREW_BOSS_MAX_HP = 84_000;
+const CREW_ATTACK_FUNCTION = 'apply_crew_attack';
 const MAX_CODE_ATTEMPTS = 5;
 
 function parseTimestamp(value: string | null | undefined): number | undefined {
@@ -75,6 +82,16 @@ export function isMissingCrewsTable(error: DbErrorLike | null | undefined): bool
   if (error.code === '42P01' || error.code === 'PGRST205') return true;
   const message = error.message ?? '';
   return /crews/i.test(message) && /(does not exist|schema cache|could not find)/i.test(message);
+}
+
+export function isMissingCrewAttackFunction(error: DbErrorLike | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST202' || error.code === '42883') return true;
+  const message = error.message ?? '';
+  return (
+    /apply_crew_attack/i.test(message) &&
+    /(does not exist|could not find|schema cache|undefined function)/i.test(message)
+  );
 }
 
 export function isValidCrewEmote(value: string): value is CrewEmote {
@@ -254,12 +271,37 @@ export async function leaveCrew(characterId: string): Promise<boolean> {
   }
 }
 
-export async function applyCrewAttack(input: CrewAttackInput): Promise<CrewPoolAttackResult | null> {
-  if (!input.crewId || !input.characterId || !Number.isFinite(input.damage)) return null;
-  const now = input.now ?? Date.now();
-  const crew = await fetchCrew(input.crewId, now);
-  if (!crew || !canCrewAttack(crew.pool, now)) return null;
+function toAttackResult(
+  crew: Crew,
+  row: CrewAttackRpcRow,
+  now: number,
+): CrewPoolAttackResult | null {
+  const hp = row.boss_hp_left;
+  const dealt = row.damage_dealt;
+  if (typeof hp !== 'number' || typeof dealt !== 'number' || dealt <= 0) return null;
 
+  const bossHp = Math.max(0, Math.floor(hp));
+  const damageDealt = Math.max(0, Math.floor(dealt));
+  const killed = row.killed === true && bossHp === 0;
+
+  return {
+    pool: {
+      ...crew.pool,
+      bossHp,
+      lastActivityAt: now,
+      totalKills: crew.pool.totalKills + (killed ? 1 : 0),
+      lastKillAt: killed ? now : crew.pool.lastKillAt,
+    },
+    killed,
+    damageDealt,
+  };
+}
+
+async function applyCrewAttackLegacy(
+  input: CrewAttackInput,
+  crew: Crew,
+  now: number,
+): Promise<CrewPoolAttackResult | null> {
   const result = resolveCrewPoolAttack(crew.pool, input.damage, now);
   const { error: poolError } = await supabase
     .from(CREWS_TABLE)
@@ -278,4 +320,29 @@ export async function applyCrewAttack(input: CrewAttackInput): Promise<CrewPoolA
   if (memberError) return null;
 
   return result;
+}
+
+export async function applyCrewAttack(input: CrewAttackInput): Promise<CrewPoolAttackResult | null> {
+  if (!input.crewId || !input.characterId || !Number.isFinite(input.damage)) return null;
+  const now = input.now ?? Date.now();
+  const crew = await fetchCrew(input.crewId, now);
+  if (!crew || !canCrewAttack(crew.pool, now)) return null;
+
+  const damage = Math.max(0, Math.floor(input.damage));
+  try {
+    const { data, error } = await supabase.rpc(CREW_ATTACK_FUNCTION, {
+      p_crew_id: input.crewId,
+      p_character_id: input.characterId,
+      p_damage: damage,
+    });
+    if (error) {
+      if (isMissingCrewAttackFunction(error)) return applyCrewAttackLegacy(input, crew, now);
+      return null;
+    }
+    const row = (Array.isArray(data) ? data[0] : data) as CrewAttackRpcRow | null | undefined;
+    if (!row) return null;
+    return toAttackResult(crew, row, now);
+  } catch {
+    return null;
+  }
 }
