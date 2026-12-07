@@ -1552,6 +1552,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,2,2,2,2,0,0],[0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
+  { level: 54, items: [
+    { id: 'dune_band', name: 'Dune Band', slot: 'accessory', rarity: 'common', stats: { luck: 3 }, pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,9,4,3,3,4,9,0],[9,9,4,3,4,4,9,9],
+      [9,9,4,4,4,4,9,9],[0,9,4,4,4,4,9,0],[0,0,4,4,4,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'carapace_shield', name: 'Carapace Shield', slot: 'armor', rarity: 'uncommon', stats: { vitality: 3, hp: 8 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,3,3,0,0,3,3,0],[3,3,2,3,3,2,3,3],[3,3,3,3,3,3,3,3],
+      [3,2,3,3,3,3,2,3],[0,3,2,3,3,2,3,0],[0,0,3,3,3,3,0,0],[0,0,0,3,3,0,0,0],
+    ]},
+    { id: 'glassfang_dagger', name: 'Glassfang Dagger', slot: 'weapon', rarity: 'rare', stats: { dexterity: 4, strength: 2 }, element: 'water', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,4,0,0,0],[0,0,0,7,7,0,0,0],[0,0,7,4,7,0,0,0],
+      [0,0,2,2,2,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'wispfire_orb', name: 'Wispfire Orb', slot: 'accessory', rarity: 'epic', stats: { intelligence: 6, focus: 4 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,8,8,8,8,0,0],[0,8,7,7,7,7,8,0],[0,8,7,4,4,7,8,0],
+      [0,8,7,4,4,7,8,0],[0,8,7,7,7,7,8,0],[0,0,8,8,8,8,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'sandstorm_glaive', name: 'Sandstorm Glaive', slot: 'weapon', rarity: 'legendary', stats: { strength: 8, dexterity: 4, hp: 10 }, element: 'earth', pixels: [
+      [0,0,0,0,0,4,4,0],[0,0,0,0,4,4,2,0],[0,0,0,4,4,2,0,0],[0,0,4,4,2,0,0,0],
+      [0,0,2,2,2,0,0,0],[0,0,0,3,0,0,0,0],[0,0,9,3,3,0,0,0],[0,0,0,3,0,0,0,0],
+    ]},
+  ]},
   { level: 56, items: [
     { id: 'aeon_charm', name: 'Aeon Charm', slot: 'accessory', rarity: 'epic', stats: { focus: 2, intelligence: 2, hp: 4 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,7,7,7,4,4,0],[0,4,4,7,4,4,4,0],

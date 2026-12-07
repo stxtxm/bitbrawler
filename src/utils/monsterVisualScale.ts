@@ -17,6 +17,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   skeleton: 0.95,
   wraith: 1.0,
   gale_harpy: 1.05,
+  sand_wyrm: 1.3,
+  glacier_wisp: 0.85,
   ogre: 1.2,
   chimera: 1.3,
   runic_golem: 1.35,

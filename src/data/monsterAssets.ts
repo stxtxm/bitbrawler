@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -29,6 +29,22 @@ const NEW_GRADIENT_PALETTE: Record<number, string> = {
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
+  sand_wyrm: {
+    0: 'transparent',
+    1: '#3b2a14',
+    2: '#a67c3d',
+    3: '#e0c078',
+    4: '#7ad1c4',
+    5: '#fff1c9',
+  },
+  glacier_wisp: {
+    0: 'transparent',
+    1: '#0e2a3d',
+    2: '#2f7fa8',
+    3: '#7fdcf2',
+    4: '#eafcff',
+    5: '#9b8cff',
+  },
   gale_harpy: {
     0: 'transparent',
     1: '#0d1a1f',
@@ -872,6 +888,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,1,2,3,2,1,0,0,1,2,3,2,1,0,0],
       [0,0,1,3,3,3,1,0,0,1,3,3,3,1,0,0],
       [0,0,0,1,1,1,0,0,0,0,1,1,1,0,0,0],
+    ],
+  },
+  {
+    id: 'sand_wyrm',
+    name: 'Sand Wyrm',
+    element: 'earth',
+    specialty: 'Burrow Strike',
+    baseStats: { strength: 13, vitality: 14, dexterity: 6, luck: 5, intelligence: 5, focus: 7, hp: 130 },
+    growthRates: { strength: 1.7, vitality: 1.9, dexterity: 0.5, luck: 0.5, intelligence: 0.5, focus: 0.8 },
+    palette: MONSTER_PALETTES.sand_wyrm,
+    minLevel: 51,
+    maxLevel: 62,
+    pixels: [
+      [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,3,3,3,2,1,0,0,0,0],
+      [0,0,0,0,1,2,3,5,5,5,3,2,1,0,0,0],
+      [0,0,0,1,2,3,4,5,5,4,3,2,1,0,0,0],
+      [0,0,0,0,1,2,3,5,5,5,3,2,1,0,0,0],
+      [0,0,0,0,0,1,2,3,3,3,2,1,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,3,2,1,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,2,2,1,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,2,3,2,1,0,0,0,0],
+      [0,0,0,0,0,0,0,0,1,2,1,0,0,0,0,0],
+      [0,0,0,0,1,1,1,1,2,2,1,1,1,0,0,0],
+      [0,0,1,2,3,3,3,2,2,3,3,3,2,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'glacier_wisp',
+    name: 'Glacier Wisp',
+    element: 'water',
+    specialty: 'Frozen Halo',
+    baseStats: { strength: 4, vitality: 7, dexterity: 9, luck: 8, intelligence: 15, focus: 12, hp: 75 },
+    growthRates: { strength: 0.3, vitality: 0.7, dexterity: 1.0, luck: 0.9, intelligence: 2.2, focus: 1.6 },
+    palette: MONSTER_PALETTES.glacier_wisp,
+    minLevel: 52,
+    maxLevel: 64,
+    pixels: [
+      [0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0],
+      [0,0,0,0,3,0,0,0,0,0,3,0,0,0,0,0],
+      [0,0,0,0,0,3,3,4,3,3,0,0,0,0,0,0],
+      [0,0,0,0,1,3,3,4,4,3,3,1,0,0,0,0],
+      [0,0,0,1,2,3,3,4,4,4,3,3,2,1,0,0],
+      [0,0,1,2,3,3,4,4,4,4,4,3,3,2,1,0],
+      [0,0,1,2,3,3,4,4,4,4,4,3,3,2,1,0],
+      [0,0,0,1,2,3,3,4,4,4,3,3,2,1,0,0],
+      [0,0,0,0,1,3,3,4,4,3,3,1,0,0,0,0],
+      [0,0,0,0,0,3,3,4,3,3,0,0,0,0,0,0],
+      [0,0,0,0,3,0,0,0,0,0,3,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,5,0,0,0,0,5,0,0,0,0,0],
+      [0,0,0,0,0,0,5,0,0,5,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },
   {

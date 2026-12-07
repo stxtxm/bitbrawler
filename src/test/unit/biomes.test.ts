@@ -111,6 +111,13 @@ describe('getBiomeMonsterPool', () => {
     expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper']);
   });
 
+  it('includes sand wyrm and glacier wisp in plains and mountain pools', () => {
+    expect(getBiomeMonsterPool('mountain')).toContain('sand_wyrm');
+    expect(getBiomeMonsterPool('mountain')).toContain('glacier_wisp');
+    expect(getBiomeMonsterPool('plains')).toContain('sand_wyrm');
+    expect(getBiomeMonsterPool('plains')).toContain('glacier_wisp');
+  });
+
   it('keeps volcanic monsters out of the plains pool', () => {
     const plainsPool = getBiomeMonsterPool('plains');
     expect(plainsPool).not.toContain('magma_golem');

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 181 items', () => {
-    expect(ITEM_ASSETS.length).toBe(181);
+  it('defines 186 items', () => {
+    expect(ITEM_ASSETS.length).toBe(186);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -166,6 +166,30 @@ describe('Item assets', () => {
       const item = ITEM_ASSETS.find((entry) => entry.id === id);
       expect(item).toBeDefined();
       expect(item?.requiredLevel).toBe(60);
+    });
+  });
+
+  it('tier 54 has at least 5 items', () => {
+    const tier54 = ITEM_ASSETS.filter((item) => item.requiredLevel === 54);
+    expect(tier54.length).toBeGreaterThanOrEqual(5);
+    const expected = [
+      { id: 'dune_band', name: 'Dune Band', slot: 'accessory', rarity: 'common', stats: { luck: 3 }, element: undefined },
+      { id: 'carapace_shield', name: 'Carapace Shield', slot: 'armor', rarity: 'uncommon', stats: { vitality: 3, hp: 8 }, element: 'earth' },
+      { id: 'glassfang_dagger', name: 'Glassfang Dagger', slot: 'weapon', rarity: 'rare', stats: { dexterity: 4, strength: 2 }, element: 'water' },
+      { id: 'wispfire_orb', name: 'Wispfire Orb', slot: 'accessory', rarity: 'epic', stats: { intelligence: 6, focus: 4 }, element: 'light' },
+      { id: 'sandstorm_glaive', name: 'Sandstorm Glaive', slot: 'weapon', rarity: 'legendary', stats: { strength: 8, dexterity: 4, hp: 10 }, element: 'earth' },
+    ];
+    expected.forEach((entry) => {
+      const item = ITEM_ASSETS.find((candidate) => candidate.id === entry.id);
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        requiredLevel: 54,
+      });
+      expect(item?.element).toBe(entry.element);
+      expect(item?.stats).toEqual(entry.stats);
     });
   });
 
