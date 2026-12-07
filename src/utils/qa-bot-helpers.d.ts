@@ -106,10 +106,13 @@ export declare function resolveRunCohort(
   fleet?: readonly QaFleetMember[] | null,
 ): { name: string; essence_budget: number | null } | null
 
-/** QA Combat Fleet (#1405) : rotation par plus ancien `last_run`, bande en départage. */
+export declare const FLEET_REHAB_STALE_MS: number
+
+/** QA Combat Fleet (#1405, #1757) : rotation par plus ancien `last_run`, bande en départage ; un membre hors bande inactif depuis plus de FLEET_REHAB_STALE_MS rejoint le pool. */
 export declare function selectFleetMember(
   state: QaFleetState | null | undefined,
   fleet: readonly QaFleetMember[] | null | undefined,
+  now?: Date,
 ): QaFleetSelection
 
 /** Shape of a run record as needed by the Phase 2 helpers (#1387). */
