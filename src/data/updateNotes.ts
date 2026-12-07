@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.39.5',
+    date: '2026-12-07',
+    title: 'docs: 5.39.4 patch notes for campaign #1163 (PR #1796)',
+    changes: [
+      '✅ docs: 5.39.4 patch notes for campaign #1163 — livré automatiquement apres le merge de la PR #1796.',
+    ],
+  },
+  {
     version: '5.39.4',
     date: '2026-12-07',
     title: 'Build Presets — 3 stances sauvegardées pour expérimenter sans effort au mur lvl 30+',
