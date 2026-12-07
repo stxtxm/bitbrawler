@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T03:21:39Z",
+  "last_session": "2026-12-07T03:37:15Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,20 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "agent": "orchestrator",
-      "last_session": "2026-12-06T00:49:52Z",
-      "parent_issue": 1338,
-      "sub_issues_created": [],
-      "lessons_learned": [
-        "Avant d'analyser une issue redispatchée, lire ses commentaires : #1338 avait déjà un refus argumenté de l'orchestrator (2026-12-03), inutile de refaire l'analyse complète",
-        "Backlog propositions : 35 le 03/12 → 5 le 06/12 (40 fermées depuis le 28/10) : une méta-proposition de triage peut devenir obsolète par simple drainage du backlog",
-        "Une proposition de décision humaine (validation sur PR/issue, aucun code) ne donne jamais de campagne /oc : poster un rapport de progression et s'arrêter"
-      ],
-      "issues_encountered": [
-        "Le label dispatched reste posé sur #1338 : chaque dispatch rejoue l'orchestrator sur une issue non-décomposable → penser à fermer la méta-issue quand le tri est fait"
-      ]
-    },
     {
       "lesson": "#1338 est une méta-proposition d arbitrage humain (effort 1, aucun code) : ne jamais y créer de campagne /oc ni de sous-issues, même quand le dispatch est répété. Vérifier gh issue list --label campaign-1338 --state all (0 sous-issue) puis s abstenir et ne pas re-commenter si une analyse orchestrator du même jour existe déjà.",
       "issue": "#1338",
@@ -199,6 +185,11 @@
     {
       "lesson": "CombatView + useGoldenWisp: useGame exige un GameProvider, or les tests CombatView existants rendent sans provider. Solution: monter le wisp dans un sous-composant CombatWisp conditionne par player.id (absent des fixtures) et mocker ../../context/GameContext dans le test wisp dedie qui rend un joueur avec id. Effet de transition combat via ref (pas cleanup) pour eviter le double onFightStart en StrictMode.",
       "issue": "#1560",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1570 CrewPanel: (1) panneau props-only = recevoir UseCrewResult en prop (hook appelé par Arena plus tard), tests sans mock de hook ; (2) barre pool réutilise .boss-hp-strip/.boss-hp-bar mais les libellés PV/% sont dans les frères .boss-hp-values/.boss-hp-meta, pas dans l'élément role=progressbar — cibler le dialog pour les assertions texte ; (3) fireEvent sur handlers async → await act(async () => ...) sinon warnings act dans vitest",
+      "issue": "#1570",
       "date": "2026-12-07"
     }
   ]
