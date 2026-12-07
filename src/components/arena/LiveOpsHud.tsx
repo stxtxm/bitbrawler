@@ -4,11 +4,17 @@ import { BIOMES, BiomeId } from '../../data/biomes'
 import { MONSTER_PALETTES, MonsterId } from '../../data/monsterAssets'
 import { BiomeTerrain } from '../procedural/BiomeTerrain'
 
+export interface WeekendSurgeBadge {
+  label: string
+  endsAt: number
+}
+
 export interface LiveOpsHudProps {
   activeSurge: BiomeId | null
   burstActive: boolean
   burstEndsAt: number | null
   surgeModifier: number
+  weekendSurge?: WeekendSurgeBadge | null
 }
 
 const SURGE_EMOJI: Record<string, string> = {
@@ -134,22 +140,25 @@ export const LiveOpsHud = memo(function LiveOpsHud({
   burstActive,
   burstEndsAt,
   surgeModifier,
+  weekendSurge = null,
 }: LiveOpsHudProps) {
   const [now, setNow] = useState(() => Date.now())
+  const weekendSurgeActive = weekendSurge !== null && weekendSurge.endsAt > now
 
   useEffect(() => {
-    if (!burstActive || burstEndsAt === null) return
+    if ((!burstActive || burstEndsAt === null) && !weekendSurgeActive) return
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
-  }, [burstActive, burstEndsAt])
+  }, [burstActive, burstEndsAt, weekendSurgeActive])
 
   const hasSurge = activeSurge !== null && activeSurge !== undefined
   const hasBurst = burstActive && burstEndsAt !== null
-  if (!hasSurge && !hasBurst) return null
+  if (!hasSurge && !hasBurst && !weekendSurgeActive) return null
 
   const surgeLabel = hasSurge ? getBiomeLabel(activeSurge as BiomeId) : null
   const surgeEmoji = hasSurge ? (SURGE_EMOJI[activeSurge as string] ?? '✨') : ''
   const burstCountdown = hasBurst ? formatBurstCountdown(burstEndsAt as number, now) : null
+  const weekendCountdown = weekendSurgeActive && weekendSurge ? formatBurstCountdown(weekendSurge.endsAt, now) : null
   const surgePct = Math.round((surgeModifier - 1) * 100)
 
   return (
@@ -169,6 +178,16 @@ export const LiveOpsHud = memo(function LiveOpsHud({
       {hasBurst && burstCountdown && (
         <span className="liveops-burst-badge" data-testid="liveops-burst-countdown" title="Fin du burst">
           <span aria-hidden="true">⚡</span> BURST {burstCountdown}
+        </span>
+      )}
+      {weekendSurgeActive && weekendSurge && weekendCountdown && (
+        <span
+          className="liveops-burst-badge liveops-weekend-badge"
+          data-testid="liveops-weekend-surge"
+          title={`Weekend Surge: ${weekendSurge.label} — fin dans ${weekendCountdown}`}
+          aria-label={`Weekend Surge ${weekendSurge.label}, fin dans ${weekendCountdown}`}
+        >
+          <span aria-hidden="true">👾</span> WEEKEND SURGE {weekendSurge.label} {weekendCountdown}
         </span>
       )}
       {hasSurge && activeSurge === 'volcanic' && (
