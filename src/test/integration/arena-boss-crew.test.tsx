@@ -7,6 +7,7 @@ import type { Character } from '../../types/Character';
 import { createQueryBuilder, characterToSupabaseRow } from '../utils/supabaseMock';
 import { ROUTER_FUTURE_FLAGS } from '../utils/router';
 import { BOSS_ID } from '../../data/bossAssets';
+import { DAILY_CONTRACTS } from '../../data/dailyContracts';
 import type { Crew, CrewPool } from '../../utils/crewUtils';
 import { CREW_RULES } from '../../config/crewConfig';
 import { getBossEffectiveMaxHp, getBossRewards } from '../../utils/bossUtils';
@@ -201,7 +202,8 @@ describe('Crew Raids — câblage GameContext', () => {
     expect(progress?.consolationCount).toBe(1);
     expect(result.current.activeCharacter?.crewContrib).toBe(420);
     expect(result.current.activeCharacter?.essence).toBe(
-      100 + getBossRewards(hero, false, hero.bossProgress!).essenceGained,
+      100 + getBossRewards(hero, false, hero.bossProgress!).essenceGained +
+        DAILY_CONTRACTS.COLLECTION.essenceReward,
     );
   });
 
@@ -220,7 +222,9 @@ describe('Crew Raids — câblage GameContext', () => {
       await result.current.useBossFight(true, 0, 'VOID TITAN', { bossHpLeft: 600 });
     });
 
-    expect(result.current.activeCharacter?.essence).toBe(100 + CREW_RULES.REWARD_ESSENCE_PER_KILL / 2);
+    expect(result.current.activeCharacter?.essence).toBe(
+      100 + CREW_RULES.REWARD_ESSENCE_PER_KILL / 2 + DAILY_CONTRACTS.COLLECTION.essenceReward,
+    );
     expect(result.current.activeCharacter?.achievementCosmetics).toContain(CREW_RULES.REWARD_BANNER_ID);
 
     const mateUpdate = updates.find(
@@ -250,7 +254,9 @@ describe('Crew Raids — câblage GameContext', () => {
     const progress = result.current.activeCharacter?.bossProgress;
     expect(progress?.totalKills).toBe(1);
     expect(progress?.attacksLeft).toBe(4);
-    expect(result.current.activeCharacter?.essence).toBe(130);
+    expect(result.current.activeCharacter?.essence).toBe(
+      130 + DAILY_CONTRACTS.COLLECTION.essenceReward,
+    );
   });
 
   it('n’applique pas de dégâts au pool quand la table crew est absente', async () => {

@@ -7,6 +7,7 @@ import type { Character } from '../../types/Character';
 import { characterToSupabaseRow } from '../utils/supabaseMock';
 import { ROUTER_FUTURE_FLAGS } from '../utils/router';
 import { BOSS_ID } from '../../data/bossAssets';
+import { DAILY_CONTRACTS } from '../../data/dailyContracts';
 import { CREW_RULES } from '../../config/crewConfig';
 import type { Crew } from '../../utils/crewUtils';
 import { joinCrew } from '../../utils/crewApi';
@@ -418,7 +419,9 @@ describe('Crew Raids — flux complet', () => {
     });
 
     const shared = Math.floor(CREW_RULES.REWARD_ESSENCE_PER_KILL / 2);
-    expect(result.current.activeCharacter?.essence).toBe(100 + shared);
+    expect(result.current.activeCharacter?.essence).toBe(
+      100 + shared + DAILY_CONTRACTS.COLLECTION.essenceReward,
+    );
     expect(result.current.activeCharacter?.achievementCosmetics).toContain(
       CREW_RULES.REWARD_BANNER_ID,
     );

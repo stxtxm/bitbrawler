@@ -10,7 +10,8 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { findOpponent, MatchmakingResult } from '../utils/matchmakingUtils';
 import { ITEM_ASSETS } from '../data/itemAssets';
 import { canRollLootbox, computeNextStreak, getNewlyReachedMilestones, loadClaimedStreakMilestones, loadEpicPityState, rollLootbox, saveClaimedStreakMilestones, saveEpicPityState } from '../utils/lootboxUtils';
-import { consumeAllChallengesBonus, recordArtisanChallenge, recordCombatChallenge } from '../utils/dailyChallengeUtils';
+import { consumeAllChallengesBonus, getContractEssenceReward, recordArtisanChallenge, recordChasseurChallenge, recordCombatChallenge } from '../utils/dailyChallengeUtils';
+import type { DailyChallengeUpdate } from '../utils/dailyChallengeUtils';
 import { ItemSlot, PixelItemAsset } from '../types/Item';
 import { getItemById } from '../utils/equipmentUtils';
 import { simulateCombat } from '../utils/combatUtils';
@@ -814,6 +815,13 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
+  const awardDailyContracts = useCallback((update: DailyChallengeUpdate): number => {
+    return update.completedContracts.reduce(
+      (essence, id) => essence + getContractEssenceReward(id),
+      0,
+    );
+  }, []);
+
   const useFight = useCallback(async (
     won: boolean,
     xpGained: number,
@@ -1053,6 +1061,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const now = Date.now();
     const shouldConsume = options?.consumeEnergy ?? true;
     const bossId: BossId = options?.bossId ?? (bossName === 'ABYSSAL MONARCH' || bossName === 'FROSTPEAK MONARCH' ? ABYSSAL_BOSS_ID : BOSS_ID);
+    const contractEssence = baseCharacter.id
+      ? awardDailyContracts(recordCombatChallenge(baseCharacter.id)) +
+        awardDailyContracts(recordChasseurChallenge(baseCharacter.id, bossId))
+      : 0;
 
     // Progress starts fresh on first encounter; daily gauge refills at reset.
     const existingProgress = getBossProgressForId(baseCharacter, bossId) ?? (bossId === BOSS_ID ? baseCharacter.bossProgress : (baseCharacter as any).abyssalBossProgress);
@@ -1115,7 +1127,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       ...xpResult.updatedCharacter,
       // Full heal entre chaque combat boss/PvP : les PV remontent après le fight.
       hp: xpResult.updatedCharacter.maxHp ?? baseCharacter.maxHp ?? baseCharacter.hp,
-      essence: (baseCharacter.essence ?? 0) + rewards.essenceGained,
+      essence: (baseCharacter.essence ?? 0) + rewards.essenceGained + contractEssence,
       wins: won ? (baseCharacter.wins || 0) + 1 : (baseCharacter.wins || 0),
       losses: baseCharacter.losses || 0,
       fightHistory: newHistory,
@@ -1210,15 +1222,13 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       });
     }
 
-    if (baseCharacter.id) recordCombatChallenge(baseCharacter.id);
-
     return {
       xpGained: rewards.xpGained,
       leveledUp: xpResult.leveledUp,
       levelsGained: xpResult.levelsGained,
       newLevel: xpResult.newLevel,
     };
-  }, [activeCharacter, crew, handleDbError, persistCharacter]);
+  }, [activeCharacter, awardDailyContracts, crew, handleDbError, persistCharacter]);
 
   const allocateStatPoint = useCallback(async (stat: StatKey): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
