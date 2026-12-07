@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T14:37:40Z",
+  "last_session": "2026-12-07T14:41:45Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1598 rewarded PvP fight: quota bonus local persisté dans localStorage (clé par characterId + getDailyResetKey) avec statut none/available/spent — 'spent' indispensable pour le cap 1/jour après consommation. GameContext.startMatchmaking refuse un base fightsLeft=0 → fallback via findPreviewOpponent (déjà option du hook) pour lancer le combat bonus sans modifier GameContext. Piège existant: l'effet preview de useArenaCombat s'annule lui-même (previewLoading dans les déps + cleanup cancelled) → previewOpponent ne se charge jamais, ne pas s'y fier dans les tests.",
-      "issue": "#1598",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1622 Pixel Rebirth wiring: settings sub-views live in useSettings.ts (extend SettingsView + expose onOpenX) - do not add local view state in SettingsPanel. RebirthConfirmModal embeds its own ModalShell, so render it INSTEAD of the settings shell (early return after all hooks) to avoid nested focus traps/scroll locks. Modal-level pending state belongs to Arena (GameContext handler) and is passed down as props; close only on success.",
       "issue": "#1622",
@@ -170,6 +165,9 @@
       "lesson": "Issue #1794 boss/chasseur: awardDailyContracts n existait que sur la branche non mergee de #1591/#1792 -> implemente localement comme un sum des completedContracts (essence integree a l update Supabase du boss, pas de second write). Les tests boss/crew qui mockent localStorage en no-op re-awardent +12 a chaque fight: mettre a jour leurs assertions avec DAILY_CONTRACTS.COLLECTION.essenceReward.",
       "issue": "#1794",
       "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1615 Weekend Kills leaderboard: le compteur #1612 (bitbrawler_weekend_surge_kills_<weekKey>) est UN nombre global par semaine, pas une liste de scores. Pour un classement local sans DB: board localStorage par weekKey (upsert max kills du joueur courant), tri kills desc puis updatedAt asc (premier atteint gagne), top 10 affiche mais rang calcule sur la liste complete. Reuse settings-medals-category-btn pour le tablist ARIA et streak-ladder-* pour le panneau; helpers purs exportes depuis le hook pour tester sans render."
     }
   ]
 }
