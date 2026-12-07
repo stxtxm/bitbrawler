@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CREW_RULES, CREW_EMOTES } from '../../config/crewConfig';
 
-const { fromMock } = vi.hoisted(() => ({ fromMock: vi.fn() }));
+const { fromMock, rpcMock } = vi.hoisted(() => ({ fromMock: vi.fn(), rpcMock: vi.fn() }));
 
 vi.mock('../../config/supabase', () => ({
   supabase: {
     from: (table: string) => fromMock(table),
+    rpc: (fn: string, args: Record<string, unknown>) => rpcMock(fn, args),
   },
 }));
 
@@ -14,6 +15,7 @@ import {
   createCrew,
   fetchCrew,
   isCrewsTableAvailable,
+  isMissingCrewAttackFunction,
   isMissingCrewsTable,
   isValidCrewEmote,
   joinCrew,
@@ -77,6 +79,7 @@ function setupDb(tables: { crews?: Record<string, unknown>; characters?: Record<
 
 beforeEach(() => {
   fromMock.mockReset();
+  rpcMock.mockReset();
 });
 
 describe('isMissingCrewsTable', () => {
@@ -91,6 +94,21 @@ describe('isMissingCrewsTable', () => {
     ).toBe(true);
     expect(isMissingCrewsTable(null)).toBe(false);
     expect(isMissingCrewsTable({ code: '23505', message: 'duplicate key' })).toBe(false);
+  });
+});
+
+describe('isMissingCrewAttackFunction', () => {
+  it('detects a missing RPC from the error code or the message', () => {
+    expect(isMissingCrewAttackFunction({ code: 'PGRST202' })).toBe(true);
+    expect(isMissingCrewAttackFunction({ code: '42883' })).toBe(true);
+    expect(
+      isMissingCrewAttackFunction({
+        code: 'PGRST202',
+        message: 'Could not find the function public.apply_crew_attack in the schema cache',
+      }),
+    ).toBe(true);
+    expect(isMissingCrewAttackFunction(null)).toBe(false);
+    expect(isMissingCrewAttackFunction({ code: '40001', message: 'serialization failure' })).toBe(false);
   });
 });
 
@@ -335,30 +353,87 @@ describe('applyCrewAttack', () => {
     return { crewsUpdate, charactersUpdate };
   }
 
-  it('applies damage to the shared pool and increments the member contribution', async () => {
+  it('applies damage through the atomic RPC without rewriting the pool', async () => {
     const { crewsUpdate, charactersUpdate } = mockAttackSetup({ bossHp: 5000, contrib: 100 });
+    rpcMock.mockResolvedValue({
+      data: [{ boss_hp_left: 4750, damage_dealt: 250, killed: false }],
+      error: null,
+    });
+
+    const result = await applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 250, now: 1000 });
+
+    expect(rpcMock).toHaveBeenCalledWith('apply_crew_attack', {
+      p_crew_id: 'crew-1',
+      p_character_id: 'hero',
+      p_damage: 250,
+    });
+    expect(result?.damageDealt).toBe(250);
+    expect(result?.killed).toBe(false);
+    expect(result?.pool.bossHp).toBe(4750);
+    expect(crewsUpdate.update).not.toHaveBeenCalled();
+    expect(charactersUpdate.update).not.toHaveBeenCalled();
+  });
+
+  it('trusts the server verdict when concurrent attacks already consumed the pool', async () => {
+    mockAttackSetup({ bossHp: 5000 });
+    rpcMock.mockResolvedValue({
+      data: [{ boss_hp_left: 0, damage_dealt: 800, killed: true }],
+      error: null,
+    });
+
+    const result = await applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 999, now: 2000 });
+
+    expect(result?.damageDealt).toBe(800);
+    expect(result?.killed).toBe(true);
+    expect(result?.pool.bossHp).toBe(0);
+    expect(result?.pool.totalKills).toBe(1);
+    expect(result?.pool.lastKillAt).toBe(2000);
+  });
+
+  it('ignores the stale local estimate in favor of the capped server damage', async () => {
+    mockAttackSetup({ bossHp: 100 });
+    rpcMock.mockResolvedValue({
+      data: [{ boss_hp_left: 0, damage_dealt: 100, killed: true }],
+      error: null,
+    });
+
+    const result = await applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 999, now: 2000 });
+
+    expect(result?.damageDealt).toBe(100);
+    expect(rpcMock).toHaveBeenCalledWith(
+      'apply_crew_attack',
+      expect.objectContaining({ p_damage: 999 }),
+    );
+  });
+
+  it('returns null when the RPC fails', async () => {
+    const { crewsUpdate, charactersUpdate } = mockAttackSetup();
+    rpcMock.mockResolvedValue({ data: null, error: { code: '40001', message: 'serialization failure' } });
+
+    await expect(
+      applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 50, now: 1000 }),
+    ).resolves.toBeNull();
+    expect(crewsUpdate.update).not.toHaveBeenCalled();
+    expect(charactersUpdate.update).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the legacy writes while the migration is not applied', async () => {
+    const { crewsUpdate, charactersUpdate } = mockAttackSetup({ bossHp: 5000, contrib: 100 });
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: { code: 'PGRST202', message: 'Could not find the function public.apply_crew_attack' },
+    });
 
     const result = await applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 250, now: 1000 });
 
     expect(result?.damageDealt).toBe(250);
-    expect(result?.killed).toBe(false);
     expect(crewsUpdate.update).toHaveBeenCalledWith({ boss_hp_left: 4750 });
     expect(charactersUpdate.update).toHaveBeenCalledWith(
       expect.objectContaining({ crew_contrib: 350 }),
     );
   });
 
-  it('caps damage and does not refill the pool on a kill', async () => {
-    const { crewsUpdate } = mockAttackSetup({ bossHp: 100, contrib: 0 });
-
-    const result = await applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 999, now: 2000 });
-
-    expect(result?.killed).toBe(true);
-    expect(result?.damageDealt).toBe(100);
-    expect(crewsUpdate.update).toHaveBeenCalledWith({ boss_hp_left: 0 });
-  });
-
-  it('freezes attacks on an empty or inactive pool', async () => {
+  it('freezes attacks on an empty or inactive pool before calling the RPC', async () => {
     const { crewsUpdate } = mockAttackSetup({ bossHp: 0 });
     await expect(
       applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 50, now: 1000 }),
@@ -371,6 +446,7 @@ describe('applyCrewAttack', () => {
       applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 50, now: Date.now() }),
     ).resolves.toBeNull();
     expect(inactive.crewsUpdate.update).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it('returns null when the table is absent', async () => {
@@ -380,6 +456,7 @@ describe('applyCrewAttack', () => {
     await expect(
       applyCrewAttack({ crewId: 'crew-1', characterId: 'hero', damage: 50 }),
     ).resolves.toBeNull();
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it('accepts only predefined emotes', () => {
