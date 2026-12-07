@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-07T03:01:45Z",
+  "last_session": "2026-12-07T10:29:25Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Revue PR 1764 : applyCrewAttack faisait un read-modify-write sur crews.boss_hp_left et characters.crew_contrib, donc deux attaques simultanées perdent des dégâts. Pour tout compteur partagé Supabase, privilégier une mise à jour atomique (GREATEST / RETURNING via RPC) plutôt qu un UPDATE de valeur lue ; la RPC nécessite une issue de migration SQL dédiée sans /oc. Suivi ouvert #1766.",
-      "issue": "#1766"
+      "lesson": "PR docs/campaign-N : vérifier l'unicité des versions dans src/data/updateNotes.ts — un double dispatch du supervisor peut ajouter deux blocs pour la même feature (5.37.0 + 5.38.0, même date), et le numéro annoncé peut déjà exister sur master (5.37.0 = Pixel Boutique #1746). Le test updateNotes.test.ts tolère les versions égales (toBeGreaterThanOrEqual), la CI verte ne protège pas. Autre limite : le token reviewer est l'auteur de ces PRs → gh pr review --request-changes refusé (GraphQL), passer par gh pr comment + verdict CHANGES.",
+      "issue": "#1773"
     }
   ]
 }
