@@ -5,6 +5,7 @@ import { ArenaHeader } from '../components/arena/ArenaHeader';
 import { BossScreen } from '../components/arena/BossScreen';
 import { CharacterDisplay } from '../components/arena/CharacterDisplay';
 import { ComebackPanel } from '../components/arena/ComebackPanel';
+import { CrewPanel } from '../components/arena/CrewPanel';
 import { InventoryPanel } from '../components/arena/InventoryPanel';
 import { SessionWrapPanel } from '../components/arena/SessionWrapPanel';
 import { SettingsPanel } from '../components/arena/SettingsPanel';
@@ -67,7 +68,9 @@ const Arena = () => {
     purchaseIdleBoost,
     setAscensionLevel,
     performRebirth,
+    crew,
   } = useGame();
+  const [crewOpen, setCrewOpen] = useState(false);
   const [idleBoostPurchasing, setIdleBoostPurchasing] = useState(false);
   const [ascensionUpdating, setAscensionUpdating] = useState(false);
   const [rebirthPending, setRebirthPending] = useState(false);
@@ -311,6 +314,9 @@ const Arena = () => {
     setEnabled(!enabled);
   }, [enabled, setEnabled]);
 
+  const openCrew = useCallback(() => setCrewOpen(true), []);
+  const closeCrew = useCallback(() => setCrewOpen(false), []);
+
   const surgeBiome = useMemo(() => getSurgeBiome(new Date()), []);
   const idleBoostActive = useMemo(() => {
     if (!activeCharacter?.idleBoostUntil || !activeCharacter?.idleBoostMult || activeCharacter.idleBoostMult <= 1) return null;
@@ -401,6 +407,7 @@ const Arena = () => {
         soulEmbers={activeCharacter.soulEmbers ?? 0}
         rebirthCount={activeCharacter.rebirthCount ?? 0}
         xpMultiplier={rebirthPreview?.multiplierBefore}
+        onOpenCrew={crew ? openCrew : undefined}
         onOpenSettings={settings.openSettings}
         onOpenInventory={inventory.openInventory}
         onLogout={handleLogout}
@@ -452,6 +459,8 @@ const Arena = () => {
       </div>
 
       <ConnectionModal open={connectionModal.open} message={connectionModal.message} onClose={closeModal} />
+
+      {crew && <CrewPanel open={crewOpen} crew={crew} onClose={closeCrew} />}
 
       {inventoryTransition.mounted && (
         <InventoryPanel
