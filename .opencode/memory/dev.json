@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T13:24:44Z",
+  "last_session": "2026-12-07T13:28:21Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Session Wrap #1499: la dep panneau #1497 etait encore ouverte (aucun fichier SessionWrapPanel dans master) — cablage Arena necessitait de creer le composant presentational pour garder tsc/build verts; verifier l état reel des dependances avant de supposer un import existant. Guard fin de quota = quotaRef - 1 apres await onCombatComplete + getDailyResetKey en ref, un seul useState (open).",
-      "issue": "#1499",
-      "date": "2026-12-06"
-    },
     {
       "agent": "orchestrator",
       "last_session": "2026-12-06",
@@ -178,6 +173,11 @@
     {
       "lesson": "Issue #1578 : SHOP.PRICE_MULTIPLIER est deja whiteliste dans remoteConfig (aucune migration) ; getShopPrice() est le point de lecture unique (buildOffer, tlmtrie, canBuyOffer, buyShopOffer, seuil welcome, sessionWrap) — ne jamais modifier les littéraux SHOP_OFFERS (sonde deploy-freshness). getRule garde un 0 explicite : le consommateur doit exclure multiplicateur <=0, non fini et debordement (Number.MAX_VALUE) puis Math.round + plancher 1.",
       "issue": "#1578",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1585: la table src/data/dailyContracts.ts doit rester SANS import de dailyChallengeUtils (sinon cycle quand #1588 fera importer la table par le moteur). Les ids combattant/artisan/chasseur alignent les buckets COMBAT/FORGE/COLLECTION sur le storage existant. Record<Bucket, Def> garantit 1-par-bucket a la compilation.",
+      "issue": "#1585",
       "date": "2026-12-07"
     }
   ]
