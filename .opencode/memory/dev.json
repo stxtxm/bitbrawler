@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T13:45:01Z",
+  "last_session": "2026-12-07T14:07:07Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1507 ascension opt-in UI: constantes dans GAME_RULES.ASCENSION (UNLOCK_LEVEL 30, MAX_LEVEL 10), logique pure dans src/utils/ascensionUtils.ts, persistance via GameContext.setAscensionLevel (garde niveau 30 + clamp 0-10, update ascension_level) et ActionPanel reste props-only (characterLevel/ascensionLevel/ascensionUpdating/onAscensionChange).",
-      "issue": "#1507",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1594 (réouverte après PR vide #1662) : garde-fou rewarded ads livré en 3 fichiers. API volontairement souple : canWatchAd/startAd/consumeAd acceptent placement OU personnage en premier argument, consumeAd accepte aussi un jeton de réservation ; canWatchRewardedAd est exporté car cité par #1596/#1597/#1598. État localStorage par personnage + getDailyResetKey (Paris) ; réservation comptée immédiatement, consommation idempotente. TDD 19 tests, lint + 3626 tests + build verts. Leçon : vérifier que les issues dépendantes nomment l'API attendue avant de figer les signatures.",
       "issue": "#1594",
@@ -169,6 +164,11 @@
     {
       "lesson": "monster-utils.test.ts est flaky (course de 1ms sur lastFightReset via Date.now entre deux getReferenceMonster) : il peut échouer seul sans rapport avec la PR en cours — relancer pour confirmer, ne pas corriger hors périmètre",
       "issue": "#1588",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Weekend Surge wiring (#1612): le XP PvE est calcule dans CombatView (pas GameContext) -> brancher getPveXpModifier la, et composer Biome Surge x Weekend dans le helper. L'annonce push doit passer par l'unique effet usePushReminders (events injectes) sinon deux notifications le meme jour (lootbox + event). pveFightsLeft (pas fightsLeft) est la ressource PvE a ne pas consommer pendant Goblin Rush.",
+      "issue": "#1612",
       "date": "2026-12-07"
     }
   ]
