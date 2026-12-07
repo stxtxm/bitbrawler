@@ -21,6 +21,7 @@ export const UPDATE_NOTES: UpdateNote[] = [
     title: 'docs: v5.36.0 patch notes for campaign #1307 (PR #1752)',
     changes: [
       '✅ docs: v5.36.0 patch notes for campaign #1307 — livré automatiquement apres le merge de la PR #1752.',
+    ],
   },
   {
     version: '5.39.0',
