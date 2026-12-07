@@ -34,9 +34,11 @@ export const UPDATE_NOTES: UpdateNote[] = [
   {
     version: '5.37.0',
     date: '2026-12-07',
-    title: 'feat: Pixel Boutique — appliquer palettes, cadres et trails cosmétiques (PR #1746)',
+    title: 'Golden Wisp — a surprise reward for paying attention during fights',
     changes: [
-      '✅ feat: Pixel Boutique — appliquer palettes, cadres et trails cosmétiques — livré automatiquement apres le merge de la PR #1746.',
+      'Golden Wisp — a glowing pixel wisp now darts across PvP, boss and idle PvE fights about 12% of the time; tap it for a small instant essence bonus (+2).',
+      'Pity guarantee — if no wisp has appeared for 20 fights, the next one is certain, so a dry streak never lasts forever.',
+      'Fair and capped — at most 5 wisp rewards per day (Paris reset, max +10 essence), stored on your device with no account changes; missing a wisp costs nothing and all combat stats, XP and loot rates stay the same.',
     ],
   },
   {
