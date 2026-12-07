@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T13:28:21Z",
+  "last_session": "2026-12-07T13:30:22Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,20 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "agent": "orchestrator",
-      "last_session": "2026-12-06",
-      "parent_issue": 1338,
-      "sub_issues_created": [],
-      "lessons_learned": [
-        "Un parent 'session de décision humaine' (effort 1, aucun code, pas de /oc) ne se décompose pas en sous-issues /oc : poster un rapport de triage et ne rien dispatcher",
-        "Vérifier l'état réel du backlog avant de planifier : #1338 parlait de 26 propositions, il n'en restait que 4 le 06/12 (7 fermées le 04/12, dont les 3 recommandées #1326/#1318/#1278)"
-      ],
-      "issues_encountered": [
-        "#1324 : 3 sous-issues fermées mais relance auto stoppée sans PR → needs-human",
-        "#1129 : campagne-1129 active avec 7 sous-issues ouvertes"
-      ]
-    },
     {
       "lesson": "Issue #1502 Field Ops: (1) appliquer PVE.XP_MODIFIER dans CombatView.xpGained (source unique affichage + crédit via onComplete/useFight) — si on le multiplie dans useFight, l'UI affiche l'XP de base alors que le perso reçoit 2.5x ; (2) réutiliser writeServerProgress() de GameContext pour les updates de combat avec monster_kills/monster_encounters : il retire automatiquement les colonnes manquantes (migration #1293 non exécutée) et le fallback local persistCharacter garde les compteurs ; (3) layer 2 passe consumeEnergy:false pour FIELD OPS, donc useFight doit décrémenter pveFightsLeft explicitement (jamais fightsLeft) et neutraliser secondWind/recovery/pvpWin essence.",
       "issue": "#1502",
@@ -178,6 +164,11 @@
     {
       "lesson": "Issue #1585: la table src/data/dailyContracts.ts doit rester SANS import de dailyChallengeUtils (sinon cycle quand #1588 fera importer la table par le moteur). Les ids combattant/artisan/chasseur alignent les buckets COMBAT/FORGE/COLLECTION sur le storage existant. Record<Bucket, Def> garantit 1-par-bucket a la compilation.",
       "issue": "#1585",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1549 Build Presets persistance: convertFromSupabase lit build_presets ?? [] (toujours un tableau, sanitize: max 3 via MAX_BUILD_PRESETS, slots inconnus ignorés), convertToSupabase = conditional spread identique à item_upgrades, normalizeCharacter doit défault buildPresets ?? [] sinon les stances sont perdues au reload localStorage. Import MAX_BUILD_PRESETS depuis buildPresetUtils (pas de constante 3 dupliquée).",
+      "issue": "#1549",
       "date": "2026-12-07"
     }
   ]
