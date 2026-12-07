@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T05:15:18Z",
+  "last_session": "2026-12-07T10:53:42Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,23 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "version": 1,
-      "agent": "orchestrator",
-      "last_session": "2026-12-06T00:00:00Z",
-      "parent_issue": 1338,
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Une méta-proposition de triage backlog (décision humaine, Effort 1, 'pas de /oc') n'est pas décomposable en sous-issues de dev : ne pas créer de campagne /oc",
-        "Anti-duplication vérifiée : aucune sous-issue campaign-1338 ; deux analyses orchestrator précédentes (03/12, 06/12) ont déjà conclu la même chose",
-        "Le backlog est passé de 35 à 4 propositions ouvertes : la session de décision réclamée a eu lieu ; recommander la fermeture du méta-ticket",
-        "Les 4 propositions restantes (#1129, #1144, #1320, #1324) portent toutes 'validation humaine requise, pas de /oc' : aucune n'est décomposable en campagne en l'état"
-      ],
-      "issues_encountered": [
-        "Le label campaign-1338 n'existe pas dans le repo (aucune sous-issue de cette campagne)"
-      ]
-    },
     {
       "lesson": "Issue #1495 faucet essence combat actif: characterToSupabaseRow (src/test/utils/supabaseMock.ts) omet essence -> au mount le serverChar (essence 0) gagne sur le local a XP egal, donc les tests d essence de useFight doivent injecter essence dans la row mockee (setupMockCharacter le fait desormais). Le payout se remplace (getActiveWinEssence), jamais additionne a l ancien pvpWinEssence; le second-wind reste separe.",
       "issue": "#1495",
@@ -190,6 +173,11 @@
     {
       "lesson": "Issue #1575 tests crew: l invariant 4 actifs (~1 jour) se mesure avec un pool partage de la MEME taille que le boss solo (getBossEffectiveMaxHp). CREW_BOSS_MAX_HP=84000 dans crewApi est un fallback de stockage, pas la taille de design du raid (#1137) : ne pas l utiliser pour le Monte-Carlo. Le pool crew etant persistant, le kill arrive meme a 1 actif — comparer aussi le nombre d attaques, pas seulement les jours.",
       "issue": "#1575",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1779 docs: Field Ops (lvl 5-29) n a AUCUN selecteur UI - pveSubMode est fige sur field_ops et onPveSubModeChange n est rendu par aucun composant ; RAID BOSS debloque au niveau 20 (GAME_RULES.BOSS.UNLOCK_LEVEL), pas 30 ; les victoires Field Ops versent le faucet essence standard (#1318).",
+      "issue": "#1779",
       "date": "2026-12-07"
     }
   ]
