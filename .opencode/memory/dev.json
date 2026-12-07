@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T13:42:26Z",
+  "last_session": "2026-12-07T13:45:01Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1482 : quand Arena consomme useNotification(), les 4 tests d'intégration qui montent la page sans NotificationProvider (arena-auto-levelup, arena-offline, arena-settings, arena-stats-icons) doivent ajouter un vi.mock('../../hooks/useNotification'). Dans arena-components.test.tsx, un vi.mock global d'un composant importé directement par le fichier (ex. CharacterDisplay) écrase aussi l'import local -> limiter les mocks aux composants non importés dans ce fichier.",
-      "issue": "#1482",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1507 ascension opt-in UI: constantes dans GAME_RULES.ASCENSION (UNLOCK_LEVEL 30, MAX_LEVEL 10), logique pure dans src/utils/ascensionUtils.ts, persistance via GameContext.setAscensionLevel (garde niveau 30 + clamp 0-10, update ascension_level) et ActionPanel reste props-only (characterLevel/ascensionLevel/ascensionUpdating/onAscensionChange).",
       "issue": "#1507",
@@ -169,6 +164,11 @@
     {
       "lesson": "game-context.test.tsx > repairs luck overflow est flaky en suite complète (échec aléatoire), passe seul — ne pas conclure à une régression, relancer le fichier isolément.",
       "issue": "#1786",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "monster-utils.test.ts est flaky (course de 1ms sur lastFightReset via Date.now entre deux getReferenceMonster) : il peut échouer seul sans rapport avec la PR en cours — relancer pour confirmer, ne pas corriger hors périmètre",
+      "issue": "#1588",
       "date": "2026-12-07"
     }
   ]
