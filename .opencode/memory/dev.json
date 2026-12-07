@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T03:13:47Z",
+  "last_session": "2026-12-07T03:15:11Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Boss phase patterns (#1494): chaque attaque de boss repart à bossHp = bossMaxHp (resolveBossAttack reset), donc les phases 1→2→3 se produisent DANS un seul combat simulé par CombatView. Les patterns doivent vivre dans simulateCombat (option bossPatterns), pas dans useArenaCombat au moment du fight. bossPatterns.ts = table de phases pure + sélection pondérée + régénération one-shot.",
-      "issue": "#1494",
-      "date": "2026-12-05"
-    },
     {
       "lesson": "Issue #1582: le seuil ReturnRitual est >= 1h pile (RETURN_RITUAL.MIN_ABSENCE_MS) — tout test du legacy popup WELCOME BACK avec timeAway=3600000 doit passer a 1800000 (30 min), sinon la modale remplace le popup. Une seule surface de retour: calculer ritualSummary via shouldShowReturnRitual puis exclure le popup avec !ritualSummary. Le claim passe uniquement par onClearOfflineGains; le nettoyage FX est deja assure par le unmount de ReturnRitualModal (ParticleSystem.destroy + cancelAnimationFrame).",
       "issue": "#1582",
@@ -199,6 +194,11 @@
     {
       "lesson": "RPC atomique + repli legacy : quand une attaque partagée doit devenir atomique, appeler supabase.rpc('apply_crew_attack') et ne retomber sur l'ancien read-modify-write que si l'erreur est PGRST202/42883 (fonction absente) — le code reste fonctionnel avant la migration SQL. Le verdict serveur (HP restante, dégâts réellement infligés, kill) prime toujours sur l'estimation locale.",
       "issue": "#1766",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1559 Golden Wisp dans IdleRunnerScene : (1) le listener document capture qui dismiss le level-up contourne le stopPropagation React du wisp — il faut exclure les events dont target.closest('.golden-wisp') ; (2) l'hook réel + localStorage stub + Math.random=0 permet de tester en intégration spawn au debut du phase 'combat', FX et cap journalier sans mocker useGoldenWisp ; (3) monster-utils.test.ts est flaky sur lastFightReset +/-1ms en suite complete, relancer le fichier avant de conclure.",
+      "issue": "#1559",
       "date": "2026-12-07"
     }
   ]
