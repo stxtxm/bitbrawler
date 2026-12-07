@@ -15,14 +15,29 @@ import {
   incrementBountyProgress,
   isBountyCompleted,
   resetBountyProgress,
+  getWeekendSurgeXpMultiplier,
+  isWeekendSurgePveFree,
+  recordWeekendSurgePveKill,
+  getWeekendSurgeActiveEvents,
 } from '../../utils/biomeSurge';
 import { calculateIdleEssence } from '../../utils/idleXpUtils';
 import { getDailyResetKey } from '../../utils/dailyReset';
+import {
+  getWeekendSurgeKills,
+  getWeekendSurgeState,
+  setWeekendSurgeEnabled,
+} from '../../data/events';
+import { isEventActive } from '../../utils/reminderScheduler';
+
+const ON_SURGE_DATE = new Date('2026-09-18T17:00:00Z');
+const OFF_SURGE_DATE = new Date('2026-09-11T17:00:00Z');
+const FORGE_FRENZY_DATE = new Date('2026-09-04T17:00:00Z');
 
 describe('Weekly Biome Surge', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
+    setWeekendSurgeEnabled(true);
   });
 
   describe('getSurgeBiome rotation', () => {
@@ -187,6 +202,73 @@ describe('Weekly Biome Surge', () => {
       expect(incrementBountyProgress(surgeMonster, date).shouldGrantPassXp).toBe(false);
       expect(incrementBountyProgress(surgeMonster, date).shouldGrantPassXp).toBe(true);
       expect(incrementBountyProgress(surgeMonster, date).shouldGrantPassXp).toBe(false);
+    });
+  });
+
+  describe('Weekend Surge composition', () => {
+    it('doubles PvE XP during Goblin Rush and composes with Biome Surge', () => {
+      const surgeBiome = getSurgeBiome(ON_SURGE_DATE);
+      const surgeMonster = surgeBiome.monsterPool[0];
+      const nonSurgeMonster = BIOMES.flatMap((b) => b.monsterPool).find(
+        (monster) => !surgeBiome.monsterPool.includes(monster),
+      )!;
+      expect(getWeekendSurgeXpMultiplier(ON_SURGE_DATE)).toBe(2);
+      expect(getPveXpModifier(surgeMonster, ON_SURGE_DATE)).toBeCloseTo(SURGE_XP_MODIFIER * 2, 5);
+      expect(getPveXpModifier(nonSurgeMonster, ON_SURGE_DATE)).toBeCloseTo(
+        GAME_RULES.PVE.XP_MODIFIER * 2,
+        5,
+      );
+    });
+
+    it('keeps PvE neutral on a Forge Frenzy weekend', () => {
+      expect(getWeekendSurgeXpMultiplier(FORGE_FRENZY_DATE)).toBe(1);
+      expect(isWeekendSurgePveFree(FORGE_FRENZY_DATE)).toBe(false);
+    });
+
+    it('keeps the current multiplier outside the window', () => {
+      expect(getWeekendSurgeXpMultiplier(OFF_SURGE_DATE)).toBe(1);
+      const surgeBiome = getSurgeBiome(OFF_SURGE_DATE);
+      expect(getPveXpModifier(surgeBiome.monsterPool[0], OFF_SURGE_DATE)).toBe(SURGE_XP_MODIFIER);
+    });
+
+    it('keeps the current multiplier when the kill-switch is off', () => {
+      setWeekendSurgeEnabled(false);
+      expect(getWeekendSurgeXpMultiplier(ON_SURGE_DATE)).toBe(1);
+      const surgeBiome = getSurgeBiome(ON_SURGE_DATE);
+      expect(getPveXpModifier(surgeBiome.monsterPool[0], ON_SURGE_DATE)).toBe(SURGE_XP_MODIFIER);
+    });
+
+    it('makes PvE free only during the active window', () => {
+      expect(isWeekendSurgePveFree(ON_SURGE_DATE)).toBe(true);
+      expect(isWeekendSurgePveFree(OFF_SURGE_DATE)).toBe(false);
+      setWeekendSurgeEnabled(false);
+      expect(isWeekendSurgePveFree(ON_SURGE_DATE)).toBe(false);
+    });
+
+    it('counts one kill per PvE victory during the window', () => {
+      const weekKey = getWeekendSurgeState(ON_SURGE_DATE).weekKey;
+      expect(recordWeekendSurgePveKill(false, ON_SURGE_DATE)).toBeNull();
+      expect(recordWeekendSurgePveKill(true, OFF_SURGE_DATE)).toBeNull();
+      expect(getWeekendSurgeKills(weekKey)).toBe(0);
+      expect(recordWeekendSurgePveKill(true, ON_SURGE_DATE)).toBe(1);
+      expect(recordWeekendSurgePveKill(true, ON_SURGE_DATE)).toBe(2);
+      expect(getWeekendSurgeKills(weekKey)).toBe(2);
+    });
+
+    it('does not count kills when the kill-switch is off', () => {
+      setWeekendSurgeEnabled(false);
+      expect(recordWeekendSurgePveKill(true, ON_SURGE_DATE)).toBeNull();
+    });
+
+    it('exposes a push event only inside the active window', () => {
+      expect(getWeekendSurgeActiveEvents(OFF_SURGE_DATE)).toEqual([]);
+      const events = getWeekendSurgeActiveEvents(ON_SURGE_DATE);
+      expect(events).toHaveLength(1);
+      expect(events[0].title).toBe('Goblin Rush');
+      expect(events[0].id).toBe('goblin_rush');
+      expect(events[0].startsAt).toBe(getWeekendSurgeState(ON_SURGE_DATE).startsAt.getTime());
+      expect(events[0].endsAt).toBe(getWeekendSurgeState(ON_SURGE_DATE).endsAt.getTime());
+      expect(isEventActive(events[0], ON_SURGE_DATE.getTime())).toBe(true);
     });
   });
 });

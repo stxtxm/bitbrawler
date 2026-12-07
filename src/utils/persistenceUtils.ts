@@ -64,6 +64,7 @@ export const normalizeCharacter = (character: Character): Character => {
     lastActive: character.lastActive ?? 0,
     essence: character.essence ?? 0,
     itemUpgrades: character.itemUpgrades ?? {},
+    buildPresets: character.buildPresets ?? [],
     passProgress: character.passProgress ?? undefined,
     burstMutator: (character as any).burstMutator ?? null,
     medalProgress: character.medalProgress ?? {},

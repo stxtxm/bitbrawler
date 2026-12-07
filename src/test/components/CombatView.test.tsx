@@ -8,6 +8,8 @@ import * as xpUtils from '../../utils/xpUtils';
 import { ParticleSystem, type ParticleType } from '../../utils/particleSystem';
 import { SPRITE_ATTACK_IMPACT_MS } from '../../components/sprite/SpriteCanvas';
 import { GAME_RULES } from '../../config/gameRules';
+import { getPveXpModifier } from '../../utils/biomeSurge';
+import { getActiveWinXpMultiplier } from '../../utils/activeBonusUtils';
 
 describe('CombatView Interface', () => {
     const mountedContainers = new Map<ParticleSystem, HTMLElement>();
@@ -356,6 +358,8 @@ describe('CombatView Interface', () => {
 
     it('applies the PvE XP modifier and shows the Codex line after a Field Ops fight', async () => {
         vi.useFakeTimers();
+        const fixedNow = new Date('2026-09-11T17:00:00Z');
+        vi.setSystemTime(fixedNow);
 
         vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
             winner: 'attacker',
@@ -384,14 +388,18 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(3000); });
 
-        expect(screen.getByText(`+${100 * GAME_RULES.PVE.XP_MODIFIER} XP`)).toBeInTheDocument();
+        const expectedXp = Math.floor(
+            100 * getActiveWinXpMultiplier(player, true, fixedNow.getTime()) * getPveXpModifier('goblin', fixedNow)
+        );
+        expect(expectedXp).toBeGreaterThanOrEqual(100 * GAME_RULES.PVE.XP_MODIFIER);
+        expect(screen.getByText(`+${expectedXp} XP`)).toBeInTheDocument();
         expect(screen.getByText('CODEX — Goblin 4/25 ✦')).toBeInTheDocument();
 
         await act(async () => {
             fireEvent.click(screen.getByText('CONTINUE'));
         });
 
-        expect(onComplete).toHaveBeenCalledWith(true, 100 * GAME_RULES.PVE.XP_MODIFIER, undefined);
+        expect(onComplete).toHaveBeenCalledWith(true, expectedXp, undefined);
 
         vi.useRealTimers();
         vi.restoreAllMocks();

@@ -88,6 +88,11 @@ import {
 import type { MedalDef, SpecialMedalContext } from '../utils/medalUtils';
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils';
 import { usePushReminders, type PushSubscriptionUpdate } from '../hooks/usePushReminders';
+import {
+  getWeekendSurgeActiveEvents,
+  isWeekendSurgePveFree,
+  recordWeekendSurgePveKill,
+} from '../utils/biomeSurge';
 import { setTelemetryLevel, trackEvent, trackFightOutcome } from '../utils/telemetry';
 import { useCrewState, type UseCrewResult } from '../hooks/useCrewState';
 import { calculateCrewRewards, type CrewMember, type CrewReward } from '../utils/crewUtils';
@@ -201,7 +206,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [lastPityTriggered, setLastPityTriggered] = useState(false);
   const isOnline = useOnlineStatus();
   const notificationContext = useContext(NotificationContext);
-  usePushReminders(activeCharacter);
+  usePushReminders(activeCharacter, getWeekendSurgeActiveEvents());
   const initiatedMatchmakingRef = useRef(false);
   const charRef = useRef<Character | null>(null)
   // Timestamp of the last foreground transition — wake-up grace window for
@@ -905,7 +910,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     const pointsGained = xpResult.levelsGained * GAME_RULES.STATS.POINTS_PER_LEVEL;
     const existingPoints = baseCharacter.statPoints || 0;
-    const shouldConsumeEnergy = options?.consumeEnergy ?? !baseCharacter.pendingFight;
+    const weekendSurgePveFree = isFieldOpsFight && isWeekendSurgePveFree();
+    const shouldConsumeEnergy =
+      !weekendSurgePveFree && (options?.consumeEnergy ?? !baseCharacter.pendingFight);
     const consecutiveLosses = getConsecutiveLosses(newHistory);
     const secondWindEssence = isFieldOpsFight ? 0 : getSecondWindEssence(consecutiveLosses, won);
     const comebackKey = baseCharacter.id ?? baseCharacter.seed;
@@ -948,7 +955,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         ? (baseCharacter.fightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_FIGHTS)
         : Math.max(0, (baseCharacter.fightsLeft || 0) - (shouldConsumeEnergy ? 1 : 0)),
       pveFightsLeft: isFieldOpsFight
-        ? Math.max(0, (baseCharacter.pveFightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS) - 1)
+        ? (weekendSurgePveFree
+            ? baseCharacter.pveFightsLeft
+            : Math.max(0, (baseCharacter.pveFightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_PVE_FIGHTS) - 1))
         : baseCharacter.pveFightsLeft,
       monsterEncounters,
       monsterKills,
@@ -1003,6 +1012,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
         persistCharacter(updatedChar);
         trackFightOutcome(won, updatedChar.level, consecutiveLosses);
+        if (isFieldOpsFight) recordWeekendSurgePveKill(won);
         const ascensionLevel = baseCharacter.ascensionLevel ?? 0;
         if (isFieldOpsFight && won && ascensionLevel > 0) {
           trackEvent('ascension_bested', { ascension: ascensionLevel, boss: false });
@@ -1267,6 +1277,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     if (baseCharacter.id) {
       await awardDailyContracts(baseCharacter.id, recordCombatChallenge(baseCharacter.id));
+      await awardDailyContracts(baseCharacter.id, recordChasseurChallenge(baseCharacter.id, bossId));
     }
 
     return {

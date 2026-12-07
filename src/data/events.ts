@@ -10,6 +10,8 @@ export type WeekendSurgeEventId = 'goblin_rush' | 'forge_frenzy' | 'boss_bleed';
 export type WeekendSurgeModifiers = {
   pveEnergyCost: number;
   pveXpMultiplier: number;
+  upgradeCostMultiplier: number;
+  salvageYieldMultiplier: number;
 };
 
 export type WeekendSurgeEventDef = {
@@ -31,6 +33,8 @@ export type WeekendSurgeState = {
 export const WEEKEND_SURGE_NEUTRAL_MODIFIERS: WeekendSurgeModifiers = {
   pveEnergyCost: 1,
   pveXpMultiplier: 1,
+  upgradeCostMultiplier: 1,
+  salvageYieldMultiplier: 1,
 };
 
 export const WEEKEND_SURGE_EVENTS: WeekendSurgeEventDef[] = [
@@ -38,13 +42,23 @@ export const WEEKEND_SURGE_EVENTS: WeekendSurgeEventDef[] = [
     id: 'goblin_rush',
     label: 'Goblin Rush',
     active: true,
-    modifiers: { pveEnergyCost: 0, pveXpMultiplier: 2 },
+    modifiers: {
+      pveEnergyCost: 0,
+      pveXpMultiplier: 2,
+      upgradeCostMultiplier: 1,
+      salvageYieldMultiplier: 1,
+    },
   },
   {
     id: 'forge_frenzy',
     label: 'Forge Frenzy',
-    active: false,
-    modifiers: null,
+    active: true,
+    modifiers: {
+      pveEnergyCost: 1,
+      pveXpMultiplier: 1,
+      upgradeCostMultiplier: 0.7,
+      salvageYieldMultiplier: 1.5,
+    },
   },
   {
     id: 'boss_bleed',
@@ -134,13 +148,17 @@ function isSurgeWeek(weekIndex: number): boolean {
   return ((weekIndex % 2) + 2) % 2 === 0;
 }
 
-function getScheduledEvent(): WeekendSurgeEventDef | null {
-  return WEEKEND_SURGE_EVENTS.find((event) => event.active) ?? null;
+function getScheduledEvent(weekIndex: number): WeekendSurgeEventDef | null {
+  const activeEvents = WEEKEND_SURGE_EVENTS.filter((event) => event.active);
+  if (activeEvents.length === 0) return null;
+  const surgeIndex = Math.floor(weekIndex / 2);
+  const index = ((surgeIndex % activeEvents.length) + activeEvents.length) % activeEvents.length;
+  return activeEvents[index];
 }
 
 export function getWeekendSurgeState(date: Date = new Date()): WeekendSurgeState {
   const window = getWeekendWindow(date);
-  const scheduled = getScheduledEvent();
+  const scheduled = getScheduledEvent(window.weekIndex);
   const weekendEvent =
     WEEKEND_SURGE_ENABLED && isSurgeWeek(window.weekIndex) ? scheduled : null;
   const inWindow =

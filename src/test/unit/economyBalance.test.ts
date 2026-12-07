@@ -20,6 +20,15 @@ const DAY_ONE = new Date('2026-09-14T10:00:00Z').getTime();
 const DAY_TWO = new Date('2026-09-15T10:00:00Z').getTime();
 
 describe('Economy balance — upgrade costs', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(DAY_ONE));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('lowers the entry cost below the previous 30 essence', () => {
     expect(UPGRADE_BASE_COST).toBeLessThan(30);
     expect(getUpgradeCost(ITEM, 0)).toBe(UPGRADE_BASE_COST);

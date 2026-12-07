@@ -719,3 +719,86 @@ describe('ascension level conversion', () => {
     expect(payload.ascension_level).toBe(7)
   })
 })
+
+describe('build presets conversion', () => {
+  const baseRow = { id: 'x', name: 'Hero', gender: 'male', seed: 's' } as unknown as CharacterRow
+  const character = { name: 'Hero', gender: 'male', seed: 's' } as Character
+  const preset = {
+    id: 'preset-0',
+    name: 'PvP',
+    equippedItems: { weapon: 'flint_knife', armor: null, accessory: 'mana_ring' },
+  }
+
+  it('defaults buildPresets to an empty array when the column is absent', () => {
+    expect(convertFromSupabase(baseRow).buildPresets).toEqual([])
+  })
+
+  it('defaults buildPresets to an empty array when the column is null', () => {
+    expect(convertFromSupabase({ ...baseRow, build_presets: null }).buildPresets).toEqual([])
+  })
+
+  it('maps valid build presets from row to character', () => {
+    const char = convertFromSupabase({ ...baseRow, build_presets: [preset] })
+
+    expect(char.buildPresets).toEqual([preset])
+  })
+
+  it('keeps at most three presets', () => {
+    const many = Array.from({ length: 5 }, (_, index) => ({ ...preset, id: `preset-${index}` }))
+    const char = convertFromSupabase({ ...baseRow, build_presets: many })
+
+    expect(char.buildPresets).toHaveLength(3)
+    expect(char.buildPresets?.map((entry) => entry.id)).toEqual(['preset-0', 'preset-1', 'preset-2'])
+  })
+
+  it('drops invalid entries and unknown slot ids', () => {
+    const char = convertFromSupabase({
+      ...baseRow,
+      build_presets: [
+        null,
+        42,
+        { id: 'no-name', equippedItems: {} },
+        { id: 'bad-items', name: 'Bad', equippedItems: 'nope' },
+        {
+          id: 'valid',
+          name: 'Valid',
+          equippedItems: { weapon: 'sword', helmet: 'unknown', armor: 7, accessory: 'ring' },
+        },
+      ] as unknown as CharacterRow['build_presets'],
+    })
+
+    expect(char.buildPresets).toEqual([
+      { id: 'valid', name: 'Valid', equippedItems: { weapon: 'sword', armor: null, accessory: 'ring' } },
+    ])
+  })
+
+  it('never throws on a non-array payload', () => {
+    const char = convertFromSupabase({ ...baseRow, build_presets: { nope: true } as unknown as CharacterRow['build_presets'] })
+
+    expect(char.buildPresets).toEqual([])
+  })
+
+  it('writes build_presets when the character has presets', () => {
+    const row = convertToSupabase({ ...character, buildPresets: [preset] })
+
+    expect(row.build_presets).toEqual([preset])
+  })
+
+  it('writes an explicit empty list (defined is not undefined)', () => {
+    const row = convertToSupabase({ ...character, buildPresets: [] })
+
+    expect(row.build_presets).toEqual([])
+  })
+
+  it('omits build_presets when undefined (never nulls server data)', () => {
+    const row = convertToSupabase(character)
+
+    expect(row).not.toHaveProperty('build_presets')
+  })
+
+  it('round-trips presets through both converters', () => {
+    const char = convertFromSupabase({ ...baseRow, build_presets: [preset] })
+
+    expect(convertToSupabase(char).build_presets).toEqual([preset])
+  })
+})

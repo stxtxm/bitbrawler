@@ -1,5 +1,6 @@
 import { CharacterRow } from '../config/supabase';
-import { Character } from '../types/Character';
+import { BuildPreset, BuildPresetSlot, Character } from '../types/Character';
+import { MAX_BUILD_PRESETS } from './buildPresetUtils';
 import { toFiniteTimestamp } from './timestampUtils';
 
 /**
@@ -73,6 +74,41 @@ export function omitCompanion<T extends Partial<CharacterRow>>(payload: T): T {
   delete clone.companion;
   return clone as T;
 }
+
+const BUILD_PRESET_SLOTS: readonly BuildPresetSlot[] = ['weapon', 'armor', 'accessory'];
+
+const sanitizeBuildPreset = (raw: unknown): BuildPreset | null => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const entry = raw as Record<string, unknown>;
+  if (typeof entry.id !== 'string' || entry.id.length === 0) return null;
+  if (typeof entry.name !== 'string') return null;
+  const rawItems = entry.equippedItems;
+  if (!rawItems || typeof rawItems !== 'object' || Array.isArray(rawItems)) return null;
+
+  const items = rawItems as Record<string, unknown>;
+  const equippedItems: Record<BuildPresetSlot, string | null> = {
+    weapon: null,
+    armor: null,
+    accessory: null,
+  };
+  for (const slot of BUILD_PRESET_SLOTS) {
+    const itemId = items[slot];
+    if (typeof itemId === 'string' && itemId.length > 0) equippedItems[slot] = itemId;
+  }
+
+  return { id: entry.id, name: entry.name, equippedItems };
+};
+
+const sanitizeBuildPresets = (raw: unknown): BuildPreset[] => {
+  if (!Array.isArray(raw)) return [];
+  const presets: BuildPreset[] = [];
+  for (const entry of raw) {
+    if (presets.length >= MAX_BUILD_PRESETS) break;
+    const preset = sanitizeBuildPreset(entry);
+    if (preset) presets.push(preset);
+  }
+  return presets;
+};
 
 /** Convert a partial row (light projection) into a combat-ready Character.
  * Heavy state (inventory, histories, medals...) is left as defaults — only
@@ -182,6 +218,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     idleTotalXp: row.idle_total_xp ?? 0,
     essence: row.essence ?? 0,
     itemUpgrades: row.item_upgrades ?? undefined,
+    buildPresets: sanitizeBuildPresets(row.build_presets ?? []),
     medalProgress: row.medal_progress ?? undefined,
     medalInventoryBonus: row.medal_inventory_bonus ?? 0,
     medalXpBonus: row.medal_xp_bonus ?? 0,
@@ -252,6 +289,7 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     ...(character.monsterEncounters !== undefined ? { monster_encounters: character.monsterEncounters } : {}),
     ...(character.essence !== undefined ? { essence: character.essence } : {}),
     ...(character.itemUpgrades !== undefined ? { item_upgrades: character.itemUpgrades } : {}),
+    ...(character.buildPresets !== undefined ? { build_presets: character.buildPresets } : {}),
     ...(character.medalProgress !== undefined ? { medal_progress: character.medalProgress } : {}),
     ...(character.medalInventoryBonus !== undefined ? { medal_inventory_bonus: character.medalInventoryBonus } : {}),
     ...(character.medalXpBonus !== undefined ? { medal_xp_bonus: character.medalXpBonus } : {}),

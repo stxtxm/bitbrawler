@@ -11,12 +11,26 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { LoadingState } from '../components/ui/LoadingState'
 import { useStreakLadder } from '../hooks/useStreakLadder'
 import { StreakLadderPanel } from '../components/streak/StreakLadderPanel'
+import { useRovingTabs } from '../hooks/useRovingTabs'
+import { useWeekendSurgeLeaderboard } from '../hooks/useWeekendSurgeLeaderboard'
 import { RANKINGS_SELECT_COLUMNS } from '../utils/supabaseUtils'
+
+type RankingsTab = 'hall' | 'weekend'
+
+const RANKINGS_TABS: readonly RankingsTab[] = ['hall', 'weekend']
 
 const Rankings = () => {
     const navigate = useNavigate()
     const { dbAvailable, retryConnection } = useGame()
     const streakLadder = useStreakLadder()
+    const weekendKills = useWeekendSurgeLeaderboard()
+    const [activeTab, setActiveTab] = useState<RankingsTab>('hall')
+    const rankingsTabs = useRovingTabs<RankingsTab>({
+        tabs: RANKINGS_TABS,
+        activeTab,
+        onChange: setActiveTab,
+        idPrefix: 'rankings',
+    })
     const [characters, setCharacters] = useState<Character[]>([])
     const [loading, setLoading] = useState(true)
     const [showResetModal, setShowResetModal] = useState(false)
@@ -151,84 +165,167 @@ const Rankings = () => {
                 onRefresh={streakLadder.refresh}
             />
 
-            <main id="main-content" className="rankings-content">
-                {!isOnline || !dbAvailable ? (
-                    <EmptyState
-                        title="CONNECTION REQUIRED"
-                        subtitle="Connect to load the Hall of Fame."
-                        action={
-                            <button
-                                className="button retro-btn"
-                                onClick={async () => {
-                                    if (!isOnline) return
-                                    const ok = await retryConnection()
-                                    if (ok) fetchCharacters()
-                                }}
-                            >
-                                RETRY CONNECTION
-                            </button>
-                        }
-                    />
-                ) : loading ? (
-                    <LoadingState label="LOADING DATA..." />
-                ) : loadError ? (
-                    <EmptyState
-                        title="CONNECTION REQUIRED"
-                        subtitle={loadError}
-                        action={
-                            <button
-                                className="button retro-btn"
-                                onClick={async () => {
-                                    if (!isOnline) return
-                                    const ok = await retryConnection()
-                                    if (ok) fetchCharacters()
-                                }}
-                            >
-                                RETRY CONNECTION
-                            </button>
-                        }
-                    />
-                ) : characters.length === 0 ? (
-                    <EmptyState
-                        title="NO FIGHTERS REGISTERED YET"
-                        action={
-                            <button className="button retro-btn" onClick={() => navigate('/create-character')}>
-                                BE THE FIRST
-                            </button>
-                        }
-                    />
-                ) : (
-                    <div className="rankings-grid">
-                        <div className="rankings-header">
-                            <div className="col-rank">#</div>
-                            <div className="col-avatar">AVATAR</div>
-                            <div className="col-name">NAME</div>
-                            <div className="col-lvl">LVL</div>
-                        </div>
+            <div
+                className="settings-medals-categories"
+                role="tablist"
+                aria-label="Hall of Fame sections"
+                ref={rankingsTabs.listRef}
+                onKeyDown={rankingsTabs.handleKeyDown}
+            >
+                <button
+                    type="button"
+                    {...rankingsTabs.getTabProps('hall')}
+                    className={`settings-medals-category-btn ${activeTab === 'hall' ? 'active' : ''}`}
+                >
+                    HALL OF FAME
+                </button>
+                <button
+                    type="button"
+                    {...rankingsTabs.getTabProps('weekend')}
+                    className={`settings-medals-category-btn ${activeTab === 'weekend' ? 'active' : ''}`}
+                >
+                    WEEKEND KILLS
+                </button>
+            </div>
 
-                        <div className="rankings-list">
-                            {characters.map((char, index) => (
-                                <div
-                                    key={index}
-                                    className={`ranking-row${index < 3 ? ` rank-${index + 1}` : ''}`}
+            <main className="rankings-content" {...rankingsTabs.getPanelProps(activeTab)}>
+                {activeTab === 'hall' ? (
+                    !isOnline || !dbAvailable ? (
+                        <EmptyState
+                            title="CONNECTION REQUIRED"
+                            subtitle="Connect to load the Hall of Fame."
+                            action={
+                                <button
+                                    className="button retro-btn"
+                                    onClick={async () => {
+                                        if (!isOnline) return
+                                        const ok = await retryConnection()
+                                        if (ok) fetchCharacters()
+                                    }}
                                 >
-                                    <div className={`col-rank rank-${index + 1}`}>{index + 1}</div>
-                                    <div className="col-avatar">
-                                        <div className="mini-avatar">
-                                            <SpriteCanvas seed={char.seed} gender={char.gender} appearance={char.appearance} scale={3} animate="idle" />
+                                    RETRY CONNECTION
+                                </button>
+                            }
+                        />
+                    ) : loading ? (
+                        <LoadingState label="LOADING DATA..." />
+                    ) : loadError ? (
+                        <EmptyState
+                            title="CONNECTION REQUIRED"
+                            subtitle={loadError}
+                            action={
+                                <button
+                                    className="button retro-btn"
+                                    onClick={async () => {
+                                        if (!isOnline) return
+                                        const ok = await retryConnection()
+                                        if (ok) fetchCharacters()
+                                    }}
+                                >
+                                    RETRY CONNECTION
+                                </button>
+                            }
+                        />
+                    ) : characters.length === 0 ? (
+                        <EmptyState
+                            title="NO FIGHTERS REGISTERED YET"
+                            action={
+                                <button className="button retro-btn" onClick={() => navigate('/create-character')}>
+                                    BE THE FIRST
+                                </button>
+                            }
+                        />
+                    ) : (
+                        <div className="rankings-grid">
+                            <div className="rankings-header">
+                                <div className="col-rank">#</div>
+                                <div className="col-avatar">AVATAR</div>
+                                <div className="col-name">NAME</div>
+                                <div className="col-lvl">LVL</div>
+                            </div>
+
+                            <div className="rankings-list">
+                                {characters.map((char, index) => (
+                                    <div
+                                        key={index}
+                                        className={`ranking-row${index < 3 ? ` rank-${index + 1}` : ''}`}
+                                    >
+                                        <div className={`col-rank rank-${index + 1}`}>{index + 1}</div>
+                                        <div className="col-avatar">
+                                            <div className="mini-avatar">
+                                                <SpriteCanvas seed={char.seed} gender={char.gender} appearance={char.appearance} scale={3} animate="idle" />
+                                            </div>
+                                        </div>
+                                        <div className="col-name">
+                                            <span className="char-name">{char.name}</span>
+                                            <span className="char-class">{char.gender === 'male' ? 'WARRIOR' : 'VALKYRIE'}</span>
+                                        </div>
+                                        <div className="col-lvl">
+                                            <span className="lvl-badge">{char.level}</span>
                                         </div>
                                     </div>
-                                    <div className="col-name">
-                                        <span className="char-name">{char.name}</span>
-                                        <span className="char-class">{char.gender === 'male' ? 'WARRIOR' : 'VALKYRIE'}</span>
-                                    </div>
-                                    <div className="col-lvl">
-                                        <span className="lvl-badge">{char.level}</span>
-                                    </div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )
+                ) : (
+                    <section className="streak-ladder-panel" aria-label="Weekend Kills leaderboard">
+                        <div className="streak-ladder-toggle">
+                            <span className="streak-ladder-title">☠ WEEKEND KILLS</span>
+                            <span className="streak-ladder-week">{weekendKills.weekKey}</span>
+                            {weekendKills.ownRank !== null && (
+                                <span className="streak-ladder-own-rank">#{weekendKills.ownRank}</span>
+                            )}
+                        </div>
+
+                        <div className="streak-ladder-body">
+                            <p className="streak-ladder-description">
+                                KILLS PvE ENREGISTRÉS PENDANT LE WEEKEND SURGE. MODIFICATEURS IDENTIQUES POUR TOUS.
+                            </p>
+
+                            {!weekendKills.available ? (
+                                <EmptyState
+                                    title="WEEKEND SURGE INACTIF"
+                                    subtitle="Revenez vendredi 18h (Paris) pour le prochain surge."
+                                />
+                            ) : weekendKills.entries.length === 0 ? (
+                                <EmptyState
+                                    title="AUCUN KILL ENREGISTRÉ"
+                                    subtitle="Gagnez des combats PvE pendant le surge pour entrer au classement."
+                                />
+                            ) : (
+                                <ol className="streak-ladder-list">
+                                    {weekendKills.entries.map((entry, index) => (
+                                        <li
+                                            key={entry.characterId}
+                                            className={`streak-ladder-row${weekendKills.ownEntry?.characterId === entry.characterId ? ' own' : ''}`}
+                                        >
+                                            <span className="streak-ladder-rank">{index + 1}</span>
+                                            <span className="streak-ladder-name">{entry.name}</span>
+                                            <span className="streak-ladder-streak">{entry.kills} K</span>
+                                            <span className="streak-ladder-tier" aria-hidden="true">☠</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+
+                            {weekendKills.ownEntry &&
+                                weekendKills.ownRank !== null &&
+                                weekendKills.ownRank > weekendKills.entries.length && (
+                                    <p className="streak-ladder-best">
+                                        VOTRE RANG : #{weekendKills.ownRank} · {weekendKills.ownEntry.kills} KILLS
+                                    </p>
+                                )}
+
+                            <button
+                                type="button"
+                                className="streak-ladder-refresh"
+                                onClick={weekendKills.refresh}
+                            >
+                                REFRESH
+                            </button>
+                        </div>
+                    </section>
                 )}
             </main>
 

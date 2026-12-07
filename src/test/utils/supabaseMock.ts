@@ -67,6 +67,7 @@ export function characterToSupabaseRow(char: any): any {
     wins: char.wins ?? 0,
     losses: char.losses ?? 0,
     fights_left: char.fightsLeft ?? 5,
+    pve_fights_left: char.pveFightsLeft ?? 5,
     last_fight_reset: char.lastFightReset ?? 0,
     fight_history: char.fightHistory ?? [],
     fought_today: char.foughtToday ?? [],

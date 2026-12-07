@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Character } from '../../types/Character';
 import { GAME_RULES } from '../../config/gameRules';
 import { KEEP_ON_REBIRTH, calcSoulEmbers, getRebirthXpMultiplier } from '../../data/rebirth';
@@ -8,6 +8,15 @@ import { STAT_KEYS, getHpForVitality } from '../../utils/statUtils';
 import { REBIRTH_LOST_FIELDS, applyRebirth, getRebirthPreview } from '../../utils/rebirthUtils';
 
 const NOW = 1_800_000_000_000;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-08T12:00:00Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const makeChar = (overrides: Partial<Character> = {}): Character => ({
   id: 'hero-1',

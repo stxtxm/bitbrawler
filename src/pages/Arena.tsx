@@ -7,6 +7,7 @@ import { CharacterDisplay } from '../components/arena/CharacterDisplay';
 import { ComebackPanel } from '../components/arena/ComebackPanel';
 import { CrewPanel } from '../components/arena/CrewPanel';
 import { InventoryPanel } from '../components/arena/InventoryPanel';
+import { LiveOpsHud } from '../components/arena/LiveOpsHud';
 import { SessionWrapPanel } from '../components/arena/SessionWrapPanel';
 import { SettingsPanel } from '../components/arena/SettingsPanel';
 import ConnectionModal from '../components/ConnectionModal';
@@ -26,7 +27,8 @@ import { formatResetCountdown, getDailyResetKey, getNextDailyResetAt } from '../
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils';
 import { GAME_RULES } from '../config/gameRules';
 import { isBiomeUnlocked } from '../data/biomes';
-import { getSurgeBiome } from '../data/liveOps';
+import { getWeekendSurgeState } from '../data/events';
+import { getBurstState, getSurgeBiome } from '../data/liveOps';
 import {
   getConsecutiveLosses,
   getSecondWindEssence,
@@ -318,6 +320,11 @@ const Arena = () => {
   const closeCrew = useCallback(() => setCrewOpen(false), []);
 
   const surgeBiome = useMemo(() => getSurgeBiome(new Date()), []);
+  const burstEndsAt = getBurstState().endsAt.getTime();
+  const weekendSurgeState = getWeekendSurgeState();
+  const weekendSurge = weekendSurgeState.active && weekendSurgeState.eventId !== null
+    ? { label: weekendSurgeState.label, endsAt: weekendSurgeState.endsAt.getTime() }
+    : null;
   const idleBoostActive = useMemo(() => {
     if (!activeCharacter?.idleBoostUntil || !activeCharacter?.idleBoostMult || activeCharacter.idleBoostMult <= 1) return null;
     const until = new Date(activeCharacter.idleBoostUntil).getTime();
@@ -413,6 +420,14 @@ const Arena = () => {
         onLogout={handleLogout}
       />
 
+      <LiveOpsHud
+        activeSurge={surgeBiome.id}
+        burstActive={combat.burstActive}
+        burstEndsAt={burstEndsAt}
+        surgeModifier={GAME_RULES.PVE.SURGE_ESSENCE_MULTIPLIER}
+        weekendSurge={weekendSurge}
+      />
+
       <div className="arena-content" data-mode={combat.mode}>
         {combat.mode === 'boss' ? (
           <BossScreen
@@ -471,6 +486,7 @@ const Arena = () => {
           commonStreak={commonStreak}
           pityTriggered={pityTriggered}
           itemUpgradeLevels={activeCharacter?.itemUpgrades ?? {}}
+          characterId={activeCharacter.id || activeCharacter.seed}
           essence={essence}
           onSalvage={salvageItems}
           onUpgrade={upgradeItem}
