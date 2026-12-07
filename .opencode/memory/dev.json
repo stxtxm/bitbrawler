@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T03:37:15Z",
+  "last_session": "2026-12-07T05:15:18Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1338 est une méta-proposition d arbitrage humain (effort 1, aucun code) : ne jamais y créer de campagne /oc ni de sous-issues, même quand le dispatch est répété. Vérifier gh issue list --label campaign-1338 --state all (0 sous-issue) puis s abstenir et ne pas re-commenter si une analyse orchestrator du même jour existe déjà.",
-      "issue": "#1338",
-      "date": "2026-12-06"
-    },
     {
       "version": 1,
       "agent": "orchestrator",
@@ -190,6 +185,11 @@
     {
       "lesson": "Issue #1570 CrewPanel: (1) panneau props-only = recevoir UseCrewResult en prop (hook appelé par Arena plus tard), tests sans mock de hook ; (2) barre pool réutilise .boss-hp-strip/.boss-hp-bar mais les libellés PV/% sont dans les frères .boss-hp-values/.boss-hp-meta, pas dans l'élément role=progressbar — cibler le dialog pour les assertions texte ; (3) fireEvent sur handlers async → await act(async () => ...) sinon warnings act dans vitest",
       "issue": "#1570",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1575 tests crew: l invariant 4 actifs (~1 jour) se mesure avec un pool partage de la MEME taille que le boss solo (getBossEffectiveMaxHp). CREW_BOSS_MAX_HP=84000 dans crewApi est un fallback de stockage, pas la taille de design du raid (#1137) : ne pas l utiliser pour le Monte-Carlo. Le pool crew etant persistant, le kill arrive meme a 1 actif — comparer aussi le nombre d attaques, pas seulement les jours.",
+      "issue": "#1575",
       "date": "2026-12-07"
     }
   ]
