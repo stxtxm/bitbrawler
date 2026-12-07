@@ -11,7 +11,6 @@ export const UPDATE_NOTES: UpdateNote[] = [
     version: '5.36.0',
     date: '2026-12-06',
     title: 'Breathing Wall — PvP difficulty that pushes, eases up, then pushes again',
-    title: 'Breathing Wall — PvP difficulty that pushes, eases up, then pushes again',
     changes: [
       'Breathing Wall — PvP matchmaking now follows a wave instead of a straight ramp: three levels of the usual opponent selection, one gentler level where a weaker nearby opponent is chosen, then the climb starts again from a higher point.',
       'Breather levels are deterministic and seeded by your level, so there is no rerolling for an easy fight; the dip is capped and the average difficulty keeps rising, keeping wins meaningful.',
