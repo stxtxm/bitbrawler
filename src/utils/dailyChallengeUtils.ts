@@ -1,6 +1,8 @@
+import { DAILY_CONTRACTS, getDailyContract } from '../data/dailyContracts';
+import type { DailyContractId } from '../data/dailyContracts';
 import { getDailyResetKey } from './dailyReset';
 
-export type DailyChallengeId = 'combattant' | 'artisan' | 'chasseur';
+export type DailyChallengeId = DailyContractId;
 
 export interface DailyChallenge {
   id: DailyChallengeId;
@@ -18,40 +20,39 @@ export interface DailyChallengeState {
   allCompletedBonusClaimed: boolean;
 }
 
+export interface DailyChallengeUpdate {
+  state: DailyChallengeState;
+  completedContracts: DailyChallengeId[];
+}
+
+export const DAILY_CONTRACTS_EVENT = 'bitbrawler:daily-contracts';
+
 const STORAGE_PREFIX = 'bitbrawler_daily_challenges_';
 
 function defaultChallenges(): Record<DailyChallengeId, DailyChallenge> {
-  return {
-    combattant: {
-      id: 'combattant',
-      label: 'Combattant',
-      description: 'Remporter ou tenter 3 combats PvP/PvE',
-      target: 3,
-      progress: 0,
-      completed: false,
+  return Object.values(DAILY_CONTRACTS).reduce(
+    (challenges, contract) => {
+      challenges[contract.id] = {
+        id: contract.id,
+        label: contract.label,
+        description: contract.description,
+        target: contract.target,
+        progress: 0,
+        completed: false,
+        ...(contract.bucket === 'COLLECTION' ? { monsters: [] } : {}),
+      };
+      return challenges;
     },
-    artisan: {
-      id: 'artisan',
-      label: 'Artisan',
-      description: 'Forger 1 item ou acheter 1 offre du shop',
-      target: 1,
-      progress: 0,
-      completed: false,
-    },
-    chasseur: {
-      id: 'chasseur',
-      label: 'Chasseur',
-      description: 'Affronter 1 monstre PvE différent',
-      target: 1,
-      progress: 0,
-      completed: false,
-      monsters: [],
-    },
-  };
+    {} as Record<DailyChallengeId, DailyChallenge>
+  );
 }
 
 function keyFor(characterId: string): string {
   return `${STORAGE_PREFIX}${characterId}`;
+}
+
+export function getContractEssenceReward(id: DailyChallengeId): number {
+  return getDailyContract(id)?.essenceReward ?? 0;
 }
 
 export function loadDailyChallenges(characterId: string, now = Date.now()): DailyChallengeState {
@@ -68,9 +69,13 @@ export function loadDailyChallenges(characterId: string, now = Date.now()): Dail
     (Object.keys(base) as DailyChallengeId[]).forEach((id) => {
       const saved = parsed.challenges?.[id];
       if (saved && typeof saved === 'object') {
-        merged[id] = { ...base[id], ...saved, id, target: base[id].target };
-        merged[id].progress = Math.max(0, Math.min(merged[id].target, Number(merged[id].progress) || 0));
-        merged[id].completed = merged[id].progress >= merged[id].target;
+        const progress = Math.max(0, Math.min(base[id].target, Number(saved.progress) || 0));
+        merged[id] = { ...base[id], progress, completed: progress >= base[id].target };
+        if (base[id].monsters) {
+          merged[id].monsters = Array.isArray(saved.monsters)
+            ? [...new Set(saved.monsters.filter((monster): monster is string => typeof monster === 'string'))]
+            : [];
+        }
       }
     });
     return {
@@ -89,6 +94,9 @@ export function saveDailyChallenges(characterId: string, state: DailyChallengeSt
   } catch {
     return;
   }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<DailyChallengeState>(DAILY_CONTRACTS_EVENT, { detail: state }));
+  }
 }
 
 function withProgress(state: DailyChallengeState): DailyChallengeState {
@@ -102,34 +110,54 @@ function withProgress(state: DailyChallengeState): DailyChallengeState {
   return { ...state, challenges };
 }
 
+function completedSet(state: DailyChallengeState): Set<DailyChallengeId> {
+  return new Set(
+    (Object.keys(state.challenges) as DailyChallengeId[]).filter((id) => state.challenges[id].completed)
+  );
+}
+
+function buildUpdate(before: Set<DailyChallengeId>, state: DailyChallengeState): DailyChallengeUpdate {
+  const completedContracts = (Object.keys(state.challenges) as DailyChallengeId[]).filter(
+    (id) => state.challenges[id].completed && !before.has(id)
+  );
+  return { state, completedContracts };
+}
+
 export function areAllDailyChallengesCompleted(state: DailyChallengeState): boolean {
   return (Object.values(state.challenges) as DailyChallenge[]).every((c) => c.completed);
 }
 
-export function recordCombatChallenge(characterId: string, now = Date.now()): DailyChallengeState {
+export function recordCombatChallenge(characterId: string, now = Date.now()): DailyChallengeUpdate {
   const state = loadDailyChallenges(characterId, now);
+  const before = completedSet(state);
   state.challenges.combattant = {
     ...state.challenges.combattant,
     progress: state.challenges.combattant.progress + 1,
   };
   const next = withProgress(state);
   saveDailyChallenges(characterId, next);
-  return next;
+  return buildUpdate(before, next);
 }
 
-export function recordArtisanChallenge(characterId: string, now = Date.now()): DailyChallengeState {
+export function recordArtisanChallenge(characterId: string, now = Date.now()): DailyChallengeUpdate {
   const state = loadDailyChallenges(characterId, now);
+  const before = completedSet(state);
   state.challenges.artisan = {
     ...state.challenges.artisan,
     progress: state.challenges.artisan.progress + 1,
   };
   const next = withProgress(state);
   saveDailyChallenges(characterId, next);
-  return next;
+  return buildUpdate(before, next);
 }
 
-export function recordChasseurChallenge(characterId: string, monsterId: string, now = Date.now()): DailyChallengeState {
+export function recordChasseurChallenge(
+  characterId: string,
+  monsterId: string,
+  now = Date.now()
+): DailyChallengeUpdate {
   const state = loadDailyChallenges(characterId, now);
+  const before = completedSet(state);
   const ch = state.challenges.chasseur;
   const monsters = Array.isArray(ch.monsters) ? [...ch.monsters] : [];
   if (monsterId && !monsters.includes(monsterId)) monsters.push(monsterId);
@@ -140,7 +168,7 @@ export function recordChasseurChallenge(characterId: string, monsterId: string, 
   };
   const next = withProgress(state);
   saveDailyChallenges(characterId, next);
-  return next;
+  return buildUpdate(before, next);
 }
 
 export function consumeAllChallengesBonus(characterId: string, now = Date.now()): boolean {
