@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T02:44:25Z",
+  "last_session": "2026-12-07T02:45:54Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Return Ritual #1574: util pure sans effet de bord — RETURN_RITUAL dérivé d'un MS_PER_HOUR unique, shouldShowReturnRitual garde Number.isFinite (NaN/Infinity/négatif → false), buildReturnRitualSummary normalise chaque champ via safeGain (null accepté) et ne plafonne que cappedHours/wasCapped à 8h : les gains crédités par idle-processor restent intacts, IDLE_CONFIG et l'API untouched. Signature typée ReturnRitualGains compatible avec offlineGains de useIdleCombat.",
-      "issue": "#1574",
-      "date": "2026-12-05"
-    },
     {
       "lesson": "Session Wrap (#1313) parent proposition was merged as an EMPTY commit (#1511) and only logged patch notes: sibling slices (#1489-#1499) implement the feature independently, so never assume the parent delivered code. For #1490, session recap is derived from today reset-day fight history + lastXpGain; levelsGained is reconstructed from the XP curve; essenceDelta prefers an essenceAtSessionStart baseline; next objective priority is gated (XP >= 50% and not max level, boss only when pity/damaged HP, lootbox only when already rolled, shop target = min missing essence via getShopPrice, rest fallback when essence is unknown).",
       "issue": "#1490",
@@ -199,6 +194,11 @@
     {
       "lesson": "QA instrumentation (#1510): un champ stats.json se fait en 3 endroits liés — helper pur dans src/utils/qa-bot-helpers.js (+ .d.ts) pour le parse, runRecord dans qa/qa-bot.mjs, puis RunRecord + bloc du rapport dans scripts/analyze-qa-stats.ts. Oublier le RunRecord local de qa-analysis.test.ts casse tsc sur les overrides.",
       "issue": "#1510",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1569 crew raids : (1) anti-fantôme = reset crew_contrib UNIQUEMENT dans leaveCrew — create/join ne doivent jamais écraser la contribution (join update seulement crew_id, contribution conservée via input) ; (2) lastActivityAt du pool = max(last_active des membres), PAS created_at sinon un crew inactif paraît actif ; (3) helper de mock nommé useDb déclenche react-hooks/rules-of-hooks → préfixer setupDb dans les tests",
+      "issue": "#1569",
       "date": "2026-12-07"
     }
   ]
