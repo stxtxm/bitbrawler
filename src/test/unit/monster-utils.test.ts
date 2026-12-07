@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { generateMonster, getRandomMonsterId, getMonsterDef, generateMonsterForPlayer, getReferenceMonster } from '../../utils/monsterUtils';
 import { MONSTER_ASSETS, type MonsterId } from '../../data/monsterAssets';
 import { getBiomeMonsterPool } from '../../data/biomes';
@@ -163,6 +163,15 @@ describe('monsterUtils', () => {
   });
 
   describe('ascension PvE scaling', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     it('scales monster stats and HP with the ascension level', () => {
       const base = generateMonster('goblin', 10, 0);
       const ascended = generateMonster('goblin', 10, 5);
