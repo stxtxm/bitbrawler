@@ -1,5 +1,6 @@
 import { Character } from '../types/Character';
 import { GAME_RULES } from '../config/gameRules';
+import { getRule } from '../config/remoteConfig';
 import { ABYSSAL_BOSS_ID, BOSS_ID, BossId, getBossDef } from '../data/bossAssets';
 import { shouldResetDaily } from './dailyReset';
 import { simulateCombat } from './combatUtils';
@@ -290,8 +291,9 @@ export function resolveBossAttack(
 export function getBossKillXp(player: Character, bossId: BossId = BOSS_ID): number {
   const tier: any = getBossTier(bossId);
   const levelScaling = 1 + (player.level - 1) * 0.06;
+  const baseXp = getRule('COMBAT.XP_WIN', GAME_RULES.COMBAT.XP_WIN);
   return Math.round(
-    GAME_RULES.COMBAT.XP_WIN * levelScaling * tier.XP_MODIFIER,
+    baseXp * levelScaling * tier.XP_MODIFIER,
   );
 }
 

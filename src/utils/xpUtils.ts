@@ -1,4 +1,5 @@
 import { GAME_RULES } from '../config/gameRules';
+import { getRule } from '../config/remoteConfig';
 import { getRebirthXpMultiplier } from '../data/rebirth';
 import { Character } from '../types/Character';
 import { getHpForVitality } from './statUtils';
@@ -74,7 +75,9 @@ export function calculateFightXp(
     playerLevel: number,
     opponentLevel?: number
 ): number {
-    const baseXp = won ? GAME_RULES.COMBAT.XP_WIN : GAME_RULES.COMBAT.XP_LOSS;
+    const baseXp = won
+        ? getRule('COMBAT.XP_WIN', GAME_RULES.COMBAT.XP_WIN)
+        : getRule('COMBAT.XP_LOSS', GAME_RULES.COMBAT.XP_LOSS);
 
     const levelScaling = 1 + (playerLevel - 1) * 0.06;
 
