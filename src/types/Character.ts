@@ -117,6 +117,15 @@ export interface CharacterCompanion {
   pity?: number;
 }
 
+export type BuildPresetSlot = 'weapon' | 'armor' | 'accessory';
+
+/** Saved equipment stance. A character holds at most 3 build presets. */
+export interface BuildPreset {
+  id: string;
+  name: string;
+  equippedItems: Record<BuildPresetSlot, string | null>;
+}
+
 export interface Character {
   id?: string;
   seed: string;
@@ -162,6 +171,8 @@ export interface Character {
     armor: string | null;
     accessory: string | null;
   };
+  // Saved stances (max 3 per character) kept on the Character so rebirth preserves them
+  buildPresets?: BuildPreset[];
 
   // Idle/PvE stats
   idleStreak?: number;
