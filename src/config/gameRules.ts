@@ -180,6 +180,13 @@ export const GAME_RULES = {
         EPIC_BOOST_PER_COMMON: 0.005,
         EPIC_BOOST_CAP: 0.10,
     },
+    GOLDEN_WISP: {
+        SPAWN_CHANCE: 0.12,
+        PITY_THRESHOLD: 20,
+        DAILY_CAP: 5,
+        ESSENCE_REWARD: 2,
+        VISIBLE_MS: 1500,
+    },
     PVP_DEFENSE: {
         WIN_XP_BASE: 18,
         WIN_XP_PER_ATTACKER_LEVEL: 2,
