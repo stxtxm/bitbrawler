@@ -942,6 +942,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
         persistCharacter(updatedChar);
         trackFightOutcome(won, updatedChar.level, consecutiveLosses);
+        const ascensionLevel = baseCharacter.ascensionLevel ?? 0;
+        if (isFieldOpsFight && won && ascensionLevel > 0) {
+          trackEvent('ascension_bested', { ascension: ascensionLevel, boss: false });
+        }
         initiatedMatchmakingRef.current = false;
         // Clear stale debounced sync (old 0xp) that would overwrite fresh XP on next flush/logout
         pendingSyncCharRef.current = null;
@@ -1172,6 +1176,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     persistCharacter(updatedChar);
     trackEvent('boss_attempt', { boss: bossName, won });
+    const ascensionLevel = baseCharacter.ascensionLevel ?? 0;
+    if (won && ascensionLevel > 0) {
+      trackEvent('ascension_bested', { ascension: ascensionLevel, boss: true });
+    }
     // Clear stale debounced sync that would overwrite fresh XP
     pendingSyncCharRef.current = null;
     if (syncToBackendTimeoutRef.current !== null) {
@@ -1728,8 +1736,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const setAscensionLevel = useCallback(async (level: number): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
     if (!isAscensionUnlocked(activeCharacter.level)) return null;
+    const currentLevel = activeCharacter.ascensionLevel ?? 0;
     const nextLevel = clampAscensionLevel(level);
-    if (nextLevel === (activeCharacter.ascensionLevel ?? 0)) return activeCharacter;
+    if (nextLevel === currentLevel) return activeCharacter;
+    trackEvent('ascension_attempted', { from: currentLevel, to: nextLevel });
     const updatedChar = normalizeCharacter({ ...activeCharacter, ascensionLevel: nextLevel });
 
     try {

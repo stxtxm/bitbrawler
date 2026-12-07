@@ -277,6 +277,13 @@ export function parseLevelFromText(text) {
   return match ? parseInt(match[1]) : null
 }
 
+export function parseAscensionLevel(raw) {
+  if (raw === null || raw === undefined || raw === '') return null
+  const value = typeof raw === 'number' ? raw : parseInt(String(raw), 10)
+  if (!Number.isFinite(value) || !Number.isInteger(value) || value < 0) return null
+  return value
+}
+
 export const XP_BASE = 120
 export const XP_EXPONENT = 1.65
 export const XP_MAX_LEVEL = 99

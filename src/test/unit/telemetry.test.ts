@@ -123,6 +123,16 @@ describe('telemetry client (#1230 part 2)', () => {
     expect(props).not.toHaveProperty('Bad Key');
   });
 
+  it('allow-lists the ascension events', () => {
+    const sent = capture();
+    initTelemetry();
+    trackEvent('ascension_attempted', { from: 0, to: 1 });
+    trackEvent('ascension_bested', { ascension: 1, boss: false });
+
+    expect(events(sent, 'ascension_attempted')[0].body.props).toEqual({ from: 0, to: 1 });
+    expect(events(sent, 'ascension_bested')[0].body.props).toEqual({ ascension: 1, boss: false });
+  });
+
   it('opting out deletes the install id and stops every event', () => {
     const sent = capture();
     initTelemetry();

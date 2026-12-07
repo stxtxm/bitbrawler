@@ -45,3 +45,7 @@ export function getAscensionTitle(level: number | undefined): string | null {
   if (clamped <= 0) return null;
   return ASCENSION_TITLES[clamped - 1];
 }
+
+export function isTerminalAscension(level: number | undefined): boolean {
+  return clampAscensionLevel(level ?? 0) >= GAME_RULES.ASCENSION.MAX_LEVEL;
+}

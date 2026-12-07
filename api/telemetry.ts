@@ -21,6 +21,8 @@ export const TELEMETRY_EVENTS = [
   'boss_attempt',
   'wall_reached',
   'purchase_idle_boost',
+  'ascension_attempted',
+  'ascension_bested',
 ] as const
 
 export type TelemetryEventName = (typeof TELEMETRY_EVENTS)[number]

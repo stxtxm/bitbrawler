@@ -12,6 +12,7 @@ import { StatsPanel } from '../../components/arena/StatsPanel';
 import { ArenaIdleViewModel, ArenaStatOption } from '../../components/arena/arenaTypes';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import { getSurgeBiome } from '../../data/liveOps';
+import { GAME_RULES } from '../../config/gameRules';
 import { Character } from '../../types/Character';
 import { PixelItemAsset } from '../../types/Item';
 import { ITEM_STAT_META, getItemStatEntries, useInventory } from '../../hooks/useInventory';
@@ -283,6 +284,51 @@ describe('arena extracted components', () => {
     const root = container.querySelector('.character-display') as HTMLElement;
     expect(root.getAttribute('data-ascension')).toBe('5');
     expect(root.style.getPropertyValue('--ascension-hue')).toBe('90deg');
+  });
+
+  it('CharacterDisplay turns the ascension badge golden at the terminal palier', () => {
+    const terminal: Character = { ...character, ascensionLevel: GAME_RULES.ASCENSION.MAX_LEVEL };
+    const { container } = render(
+      <CharacterDisplay
+        character={terminal}
+        effectiveCharacter={terminal}
+        pveMode
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    const badge = container.querySelector('.ascension-badge') as HTMLElement;
+    expect(badge).not.toBeNull();
+    expect(badge.classList.contains('terminal')).toBe(true);
+    expect(badge.getAttribute('data-terminal')).toBe('true');
+    expect(screen.getByText('Junkyard Ascendant')).toBeInTheDocument();
+    expect(screen.getByText('MAX')).toBeInTheDocument();
+    expect(screen.getByText('+20% PvE ESSENCE')).toBeInTheDocument();
+  });
+
+  it('CharacterDisplay keeps the regular ascension badge below the terminal palier', () => {
+    const ascended: Character = { ...character, ascensionLevel: GAME_RULES.ASCENSION.MAX_LEVEL - 1 };
+    const { container } = render(
+      <CharacterDisplay
+        character={ascended}
+        effectiveCharacter={ascended}
+        pveMode
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    const badge = container.querySelector('.ascension-badge') as HTMLElement;
+    expect(badge.classList.contains('terminal')).toBe(false);
+    expect(badge.hasAttribute('data-terminal')).toBe(false);
+    expect(screen.queryByText('MAX')).toBeNull();
   });
 
   it('CharacterDisplay hides ascension cosmetics at level 0', () => {

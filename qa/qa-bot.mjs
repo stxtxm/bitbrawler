@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'url'
 import config from './qa-bot.config.js'
 import {
   parseLevelFromText,
+  parseAscensionLevel,
   parseProgressionCurve,
   parseResultXpPopup,
   persistentNameForGeneration,
@@ -792,6 +793,22 @@ async function ensureCombatSpeed2x(page) {
   const afterFallback = await getCombatSpeed(page)
   console.log(`   Combat speed remains ${afterFallback}x (fallback 1x)`)
   return { before, after: afterFallback, toggled: false }
+}
+
+/**
+ * Read the ascension level exposed by the arena character display.
+ * Returns null when the display is absent or the attribute is unparsable.
+ */
+async function parseAscensionLevelFromPage(page) {
+  try {
+    const raw = await page
+      .locator('.character-display')
+      .first()
+      .getAttribute('data-ascension', { timeout: 2000 })
+    return parseAscensionLevel(raw)
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -3770,6 +3787,7 @@ async function run() {
     arena_status: null,
     initial_stats: null,
     initial_level: null,
+    ascension_level: null,
     initial_xp: null,
     final_xp: null,
     progression_curve: null,
@@ -3930,10 +3948,11 @@ async function run() {
     runRecord.initial_xp = parseXpFromText(preFightText)
     runRecord.progression_curve = await parseProgressionCurveFromPage(page, runRecord.initial_level)
     runRecord.initial_stats = await parseCharacterStats(page)
+    runRecord.ascension_level = await parseAscensionLevelFromPage(page)
     runRecord.initial_max_hp = await parseMaxHp(page)
     runRecord.initial_equipment = await parseEquippedItems(page)
     runRecord.initial_streak = await parseStreak(page)
-    console.log(`   Initial stats: level=${runRecord.initial_level}, xp=${JSON.stringify(runRecord.initial_xp)}, progression=${JSON.stringify(runRecord.progression_curve)}, stats=${JSON.stringify(runRecord.initial_stats)}, maxHp=${runRecord.initial_max_hp}`)
+    console.log(`   Initial stats: level=${runRecord.initial_level}, ascension=${runRecord.ascension_level}, xp=${JSON.stringify(runRecord.initial_xp)}, progression=${JSON.stringify(runRecord.progression_curve)}, stats=${JSON.stringify(runRecord.initial_stats)}, maxHp=${runRecord.initial_max_hp}`)
     if (runRecord.initial_equipment.length > 0) {
       console.log(`   Equipment: ${runRecord.initial_equipment.map(e => `${e.slot}=${e.name}`).join(', ')}`)
     }

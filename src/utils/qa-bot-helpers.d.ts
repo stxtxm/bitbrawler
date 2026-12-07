@@ -157,6 +157,8 @@ export declare function shouldForcePersistentReset(
 
 export declare function parseLevelFromText(text: string): number | null
 
+export declare function parseAscensionLevel(raw: string | number | null | undefined): number | null
+
 export declare const XP_BASE: number
 export declare const XP_EXPONENT: number
 export declare const XP_MAX_LEVEL: number

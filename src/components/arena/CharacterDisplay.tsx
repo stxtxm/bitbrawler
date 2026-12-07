@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { Character } from '../../types/Character';
 import { formatXpDisplay, getMaxLevel, getXpProgress } from '../../utils/xpUtils';
-import { getAscensionEssenceMultiplier, getAscensionTitle } from '../../utils/ascensionUtils';
+import { getAscensionEssenceMultiplier, getAscensionTitle, isTerminalAscension } from '../../utils/ascensionUtils';
 import { ExperienceBar } from './ExperienceBar';
 import { SceneBox } from './SceneBox';
 import { StatsPanel } from './StatsPanel';
@@ -34,15 +34,21 @@ export const CharacterDisplay = memo(function CharacterDisplay({
   const isMaxLevel = character.level >= getMaxLevel();
   const ascensionLevel = character.ascensionLevel ?? 0;
   const ascensionTitle = getAscensionTitle(ascensionLevel);
+  const terminalAscension = isTerminalAscension(ascensionLevel);
   const essenceBonusPct = Math.round((getAscensionEssenceMultiplier(ascensionLevel) - 1) * 100);
   const ascensionStyle = { '--ascension-hue': `${ascensionLevel * 18}deg` } as CSSProperties;
 
   return (
     <div className="character-display" data-ascension={ascensionLevel} style={ascensionStyle}>
       {ascensionTitle && (
-        <div className="ascension-badge" data-ascension={ascensionLevel}>
+        <div
+          className={`ascension-badge${terminalAscension ? ' terminal' : ''}`}
+          data-ascension={ascensionLevel}
+          data-terminal={terminalAscension ? 'true' : undefined}
+        >
           <span className="ascension-badge-title">{ascensionTitle}</span>
           <span className="ascension-badge-bonus">+{essenceBonusPct}% PvE ESSENCE</span>
+          {terminalAscension && <span className="ascension-badge-terminal">MAX</span>}
         </div>
       )}
       <SceneBox

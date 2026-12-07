@@ -6,6 +6,7 @@ import {
   getAscensionPveMultiplier,
   getAscensionTitle,
   isAscensionUnlocked,
+  isTerminalAscension,
   nextAscensionLevel,
 } from '../../utils/ascensionUtils';
 
@@ -69,5 +70,13 @@ describe('ascensionUtils', () => {
     expect(getAscensionTitle(GAME_RULES.ASCENSION.MAX_LEVEL + 2)).toBe(
       getAscensionTitle(GAME_RULES.ASCENSION.MAX_LEVEL),
     );
+  });
+
+  it('flags the terminal palier at the max ascension level only', () => {
+    expect(isTerminalAscension(undefined)).toBe(false);
+    expect(isTerminalAscension(0)).toBe(false);
+    expect(isTerminalAscension(GAME_RULES.ASCENSION.MAX_LEVEL - 1)).toBe(false);
+    expect(isTerminalAscension(GAME_RULES.ASCENSION.MAX_LEVEL)).toBe(true);
+    expect(isTerminalAscension(GAME_RULES.ASCENSION.MAX_LEVEL + 3)).toBe(true);
   });
 });
