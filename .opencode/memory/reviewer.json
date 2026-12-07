@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-06T12:09:50Z",
+  "last_session": "2026-12-07T03:01:45Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Une proposition majeure marquee 'validation humaine requise, pas de /oc' (#1129, Effort 4, /proposal) ne doit jamais etre dispatchee au dev-agent : le dispatch erronne (labels dispatched + dev-retry-1) a produit la PR #1728, feat: auto-implement #1129 avec Closes #1129 mais une diff vide de 5 lignes de memoire — merger aurait ferme la proposition sans livrer la feature et court-circuite l'arbitrage humain (provider ads, comptes store, prix). Meme pattern que #1338. Verifier systematiquement que le contenu de la PR correspond au 'Closes' avant approbation : un impact:minor calcule sur la taille de la diff peut masquer un 'Closes' d'issue majeure. Note outil : le bot auteur de la PR ne peut pas poser de review request-changes sur sa propre PR (GraphQL refuse) ; fallback = commentaire de revue + /tmp/review-verdict.txt=CHANGES.",
-      "issue": "#1129"
+      "lesson": "Revue PR 1764 : applyCrewAttack faisait un read-modify-write sur crews.boss_hp_left et characters.crew_contrib, donc deux attaques simultanées perdent des dégâts. Pour tout compteur partagé Supabase, privilégier une mise à jour atomique (GREATEST / RETURNING via RPC) plutôt qu un UPDATE de valeur lue ; la RPC nécessite une issue de migration SQL dédiée sans /oc. Suivi ouvert #1766.",
+      "issue": "#1766"
     }
   ]
 }
