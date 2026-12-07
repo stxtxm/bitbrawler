@@ -10,9 +10,13 @@ export const UPDATE_NOTES: UpdateNote[] = [
   {
     version: '5.39.1',
     date: '2026-12-07',
-    title: 'docs: v5.39.0 patch notes for campaign #1129 (PR #1778)',
+    title: 'Junkyard Ascension — complete implementation with terminal rewards and QA tracking',
     changes: [
-      '✅ docs: v5.39.0 patch notes for campaign #1129 — livré automatiquement apres le merge de la PR #1778.',
+      'Junkyard Ascension — fully implemented with difficulty tiers 1-10, UI controls in ActionPanel (level 30+), and complete PVE stat multiplier system (15% per tier).',
+      'Added ascensionLevel column to characters table (SMALLINT, default 0) with proper migration script for human execution in Supabase Dashboard.',
+      'Terminal rewards system: tiered Junkyard titles (Duelist → Ascendant), hue-tinted character badges, and +2% PvE essence per tier (capped at +20% with golden MAX badge at tier 10).',
+      'Complete QA integration: ascension level exposed in stats.json and telemetry events, tracking player adoption and tier progression without affecting balance.',
+      'PvP completely untouched — no competitive advantages, difficulty purely opt-in, and nothing resets: Ascension stacks with existing progress.',
     ],
   },
   {
