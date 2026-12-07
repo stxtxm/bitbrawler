@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Character } from '../types/Character';
 import {
   getReminderType,
@@ -89,9 +89,17 @@ export const trySendPushReminder = async (
   return sent;
 };
 
-export const usePushReminders = (character: Character | null): void => {
+export const usePushReminders = (
+  character: Character | null,
+  events: ActiveEvent[] = []
+): void => {
+  const eventsRef = useRef(events);
+  eventsRef.current = events;
+  const eventsKey = events
+    .map((event) => `${event.id}:${event.startsAt}:${event.endsAt ?? ''}`)
+    .join('|');
   useEffect(() => {
     if (!character) return;
-    void trySendPushReminder(character);
-  }, [character?.id, character?.pushSubscribed]);
+    void trySendPushReminder(character, Date.now(), eventsRef.current);
+  }, [character?.id, character?.pushSubscribed, eventsKey]);
 };

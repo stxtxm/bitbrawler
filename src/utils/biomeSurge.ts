@@ -1,7 +1,13 @@
 import { getSurgeBiome } from '../data/liveOps';
+import {
+  addWeekendSurgeKills,
+  getWeekendSurgeModifiers,
+  getWeekendSurgeState,
+} from '../data/events';
 import { GAME_RULES } from '../config/gameRules';
 import { calculateIdleEssence } from './idleXpUtils';
 import { getDailyResetKey } from './dailyReset';
+import type { ActiveEvent } from './reminderScheduler';
 import type { MonsterId } from '../data/monsterAssets';
 
 export const SURGE_XP_MODIFIER = 3.1;
@@ -39,8 +45,39 @@ export function isSurgeMonster(monsterId: MonsterId, date: Date = new Date()): b
   return surge.monsterPool.includes(monsterId);
 }
 
+export function getWeekendSurgeXpMultiplier(date: Date = new Date()): number {
+  return getWeekendSurgeModifiers(date).pveXpMultiplier;
+}
+
+export function isWeekendSurgePveFree(date: Date = new Date()): boolean {
+  return getWeekendSurgeModifiers(date).pveEnergyCost === 0;
+}
+
+export function recordWeekendSurgePveKill(won: boolean, date: Date = new Date()): number | null {
+  const state = getWeekendSurgeState(date);
+  if (!won || !state.active) return null;
+  return addWeekendSurgeKills(state.weekKey);
+}
+
+export function getWeekendSurgeActiveEvents(date: Date = new Date()): ActiveEvent[] {
+  const state = getWeekendSurgeState(date);
+  if (!state.active || state.eventId === null) return [];
+  return [
+    {
+      id: state.eventId,
+      title: state.label,
+      startsAt: state.startsAt.getTime(),
+      endsAt: state.endsAt.getTime(),
+      url: '/arena',
+    },
+  ];
+}
+
 export function getPveXpModifier(monsterId: MonsterId, date: Date = new Date()): number {
-  return isSurgeMonster(monsterId, date) ? SURGE_XP_MODIFIER : GAME_RULES.PVE.XP_MODIFIER;
+  const biomeSurgeModifier = isSurgeMonster(monsterId, date)
+    ? SURGE_XP_MODIFIER
+    : GAME_RULES.PVE.XP_MODIFIER;
+  return biomeSurgeModifier * getWeekendSurgeXpMultiplier(date);
 }
 
 export function getSurgeEssenceMultiplier(monsterId: MonsterId, date: Date = new Date()): number {
