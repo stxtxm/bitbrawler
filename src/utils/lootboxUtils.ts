@@ -1,5 +1,6 @@
 import { ItemRarity, PixelItemAsset } from '../types/Item';
 import { GAME_RULES } from '../config/gameRules';
+import { getRule } from '../config/remoteConfig';
 import { getDailyResetKey } from './dailyReset';
 
 export const LOOTBOX_RARITY_WEIGHTS: Record<ItemRarity, number> = {
@@ -146,7 +147,30 @@ export function computeNextStreak(
   return 1;
 }
 
-export const getLootboxRarityWeights = (level: number): Record<ItemRarity, number> => {
+const RARITY_KEYS: ItemRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+function sanitizeWeight(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function applyRemoteEpicWeight(weights: Record<ItemRarity, number>): Record<ItemRarity, number> {
+  const remoteEpic = getRule('LOOTBOX.EPIC_WEIGHT', weights.epic);
+  const epic = Math.min(1, sanitizeWeight(remoteEpic));
+  const resolved: Record<ItemRarity, number> = { ...weights, epic };
+  if (epic === weights.epic) return resolved;
+
+  const otherRarities = RARITY_KEYS.filter((rarity) => rarity !== 'epic');
+  const otherTotal = otherRarities.reduce((sum, rarity) => sum + sanitizeWeight(resolved[rarity]), 0);
+  if (otherTotal <= 0 || epic + otherTotal <= 1) return resolved;
+
+  const scale = (1 - epic) / otherTotal;
+  for (const rarity of otherRarities) {
+    resolved[rarity] = sanitizeWeight(resolved[rarity]) * scale;
+  }
+  return resolved;
+}
+
+const getLevelRarityWeights = (level: number): Record<ItemRarity, number> => {
   if (level >= 10) {
     return { common: 0.38, uncommon: 0.25, rare: 0.18, epic: 0.14, legendary: 0.08 };
   }
@@ -161,6 +185,9 @@ export const getLootboxRarityWeights = (level: number): Record<ItemRarity, numbe
   }
   return { ...LOOTBOX_RARITY_WEIGHTS };
 };
+
+export const getLootboxRarityWeights = (level: number): Record<ItemRarity, number> =>
+  applyRemoteEpicWeight(getLevelRarityWeights(level));
 
 /**
  * Applies streak weight bonus to the base rarity weights.
