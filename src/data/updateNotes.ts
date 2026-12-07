@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.37.0',
+    date: '2026-12-07',
+    title: 'feat: Pixel Boutique — appliquer palettes, cadres et trails cosmétiques (PR #1746)',
+    changes: [
+      '✅ feat: Pixel Boutique — appliquer palettes, cadres et trails cosmétiques — livré automatiquement apres le merge de la PR #1746.',
+    ],
+  },
+  {
     version: '5.36.0',
     date: '2026-12-06',
     title: 'Breathing Wall — PvP difficulty that pushes, eases up, then pushes again',
