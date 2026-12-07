@@ -1,10 +1,11 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { ShopPanel } from '../../components/forge/ShopPanel';
 import { useGame } from '../../context/GameContext';
 import { useNotification } from '../../hooks/useNotification';
 import type { Character } from '../../types/Character';
-import { SHOP_OFFERS } from '../../data/shopConstants';
+import { SHOP_OFFERS, getShopPrice } from '../../data/shopConstants';
+import { clearCacheForTesting, setCacheForTesting } from '../../config/remoteConfig';
 import { getShopOffers } from '../../utils/shopUtils';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import {
@@ -616,6 +617,24 @@ describe('ShopPanel', () => {
       await waitFor(() => {
         expect(buyShopOffer).toHaveBeenCalledWith(expectedIndex);
       });
+    });
+  });
+
+  describe('purchase confirmation price (#1786)', () => {
+    afterEach(() => {
+      clearCacheForTesting();
+    });
+
+    it('shows the remote price in the purchase confirmation dialog', () => {
+      setCacheForTesting({ 'SHOP.PRICE_MULTIPLIER': 1.2 });
+      setupGame();
+      render(<ShopPanel onClose={vi.fn()} />);
+
+      fireEvent.click(screen.getAllByRole('button', { name: /buy/i })[0]);
+
+      const yieldEl = document.querySelector('.forge-confirm-dialog .forge-confirm-yield');
+      expect(yieldEl?.textContent).toBe(`${getShopPrice(0)} 💎`);
+      expect(yieldEl?.textContent).not.toBe(`${SHOP_OFFERS[0].price} 💎`);
     });
   });
 
