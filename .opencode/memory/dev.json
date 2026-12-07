@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T13:24:37Z",
+  "last_session": "2026-12-07T13:24:44Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "SessionWrapPanel (#1497) : SessionWrapSummary ne porte pas l energie — le panneau recoit energyLeft/energyMax en props locales, le wiring #1499 doit passer character.fightsLeft + max du jour. Sortie animee via useModalExitTransition, mais en prefers-reduced-motion le panneau demonte immediatement (sinon il resterait visible 220ms sans classe closing).",
-      "issue": "#1497",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Session Wrap #1499: la dep panneau #1497 etait encore ouverte (aucun fichier SessionWrapPanel dans master) — cablage Arena necessitait de creer le composant presentational pour garder tsc/build verts; verifier l état reel des dependances avant de supposer un import existant. Guard fin de quota = quotaRef - 1 apres await onCombatComplete + getDailyResetKey en ref, un seul useState (open).",
       "issue": "#1499",
@@ -178,6 +173,11 @@
     {
       "lesson": "#1579 LOOTBOX.EPIC_WEIGHT: getRule fallback must be the level-specific epic weight (0.13 at lvl 1, 0.14 at lvl 10...) not the literal 0.13, otherwise level weights change when Supabase is unreachable. Renormalize the OTHER weights (epic stays fixed) only when the remote override differs from the local default, so existing level tables (some already sum >1) keep their exact values/tests.",
       "issue": "#1579",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1578 : SHOP.PRICE_MULTIPLIER est deja whiteliste dans remoteConfig (aucune migration) ; getShopPrice() est le point de lecture unique (buildOffer, tlmtrie, canBuyOffer, buyShopOffer, seuil welcome, sessionWrap) — ne jamais modifier les littéraux SHOP_OFFERS (sonde deploy-freshness). getRule garde un 0 explicite : le consommateur doit exclure multiplicateur <=0, non fini et debordement (Number.MAX_VALUE) puis Math.round + plancher 1.",
+      "issue": "#1578",
       "date": "2026-12-07"
     }
   ]
