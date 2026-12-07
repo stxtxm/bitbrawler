@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { CharacterAppearance, FightHistory, IncomingFightHistory, PendingFight } from '../types/Character'
+import type { BuildPreset, CharacterAppearance, FightHistory, IncomingFightHistory, PendingFight } from '../types/Character'
 import type { BossProgress } from '../utils/bossUtils'
 
 // Database of record: bhbpvbfvuayafygdrbgb. Decided 2026-10-11 — an hosting
@@ -63,6 +63,7 @@ export type CharacterRow = {
     armor: string | null;
     accessory: string | null;
   } | null;
+  build_presets?: BuildPreset[] | null;
   last_idle_check: string | null;
   last_active: string | null;
   last_daily_essence_claim?: string | null;
