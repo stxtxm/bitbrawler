@@ -5,6 +5,7 @@ import { IdleRunnerScene } from '../../components/IdleRunnerScene'
 import type { ReturnRitualGains } from '../../utils/returnRitualUtils'
 import { SPRITE_ATTACK_IMPACT_MS } from '../../components/sprite/SpriteCanvas'
 import { ParticleSystem } from '../../utils/particleSystem'
+import { clearCosmetics, equipCosmetic, grantCosmetic } from '../../utils/cosmeticStorage'
 
 // Mock PixelCharacter — renders a simple div with provided props
 vi.mock('../../components/PixelCharacter', () => ({
@@ -97,6 +98,8 @@ describe('IdleRunnerScene', () => {
     vi.useFakeTimers()
     perf.low = false
     ads.remaining = 3
+    clearCosmetics()
+    localStorage.clear()
     defaultProps.onClearOfflineGains.mockClear()
   })
 
@@ -557,5 +560,84 @@ describe('IdleRunnerScene', () => {
     ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="result" lastCombatResult="win" />)
     ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="running" lastCombatResult={null} />)
     expect(ui.container.querySelector('.idle-character-slot')).toBe(initialSlot)
+  })
+
+  it('n’émet aucun trail sans cosmétique équipé', () => {
+    const emitSpy = vi.spyOn(ParticleSystem.prototype, 'emit')
+    render(<IdleRunnerScene {...defaultProps} />)
+
+    act(() => {
+      vi.advanceTimersByTime(2100)
+    })
+
+    expect(emitSpy).not.toHaveBeenCalled()
+    emitSpy.mockRestore()
+  })
+
+  it('émet le trail équipé à intervalle régulier', () => {
+    grantCosmetic('test-seed', 'trail_sparks')
+    equipCosmetic('test-seed', 'trail_sparks')
+    const emitSpy = vi.spyOn(ParticleSystem.prototype, 'emit')
+    render(<IdleRunnerScene {...defaultProps} />)
+
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+    expect(emitSpy).toHaveBeenCalledWith('spark', expect.any(Number), expect.any(Number), 2)
+    const firstBurst = emitSpy.mock.calls.length
+
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+    expect(emitSpy.mock.calls.length).toBeGreaterThan(firstBurst)
+    emitSpy.mockRestore()
+  })
+
+  it('utilise le type de particule de la trail équipée', () => {
+    grantCosmetic('test-seed', 'trail_ash')
+    equipCosmetic('test-seed', 'trail_ash')
+    const emitSpy = vi.spyOn(ParticleSystem.prototype, 'emit')
+    render(<IdleRunnerScene {...defaultProps} />)
+
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+
+    expect(emitSpy).toHaveBeenCalledWith('dust', expect.any(Number), expect.any(Number), 2)
+    emitSpy.mockRestore()
+  })
+
+  it('suspend le trail quand la scène est en pause', () => {
+    grantCosmetic('test-seed', 'trail_sparks')
+    equipCosmetic('test-seed', 'trail_sparks')
+    const emitSpy = vi.spyOn(ParticleSystem.prototype, 'emit')
+    render(<IdleRunnerScene {...defaultProps} paused />)
+
+    act(() => {
+      vi.advanceTimersByTime(2100)
+    })
+
+    expect(emitSpy).not.toHaveBeenCalled()
+    emitSpy.mockRestore()
+  })
+
+  it('arrête proprement le trail au démontage', () => {
+    grantCosmetic('test-seed', 'trail_sparks')
+    equipCosmetic('test-seed', 'trail_sparks')
+    const emitSpy = vi.spyOn(ParticleSystem.prototype, 'emit')
+    const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+    const callsBeforeUnmount = emitSpy.mock.calls.length
+
+    ui.unmount()
+    act(() => {
+      vi.advanceTimersByTime(2100)
+    })
+
+    expect(emitSpy.mock.calls.length).toBe(callsBeforeUnmount)
+    emitSpy.mockRestore()
   })
 })

@@ -10,6 +10,7 @@ import { PixelMonster } from './PixelMonster'
 import { ParticleSystem } from '../utils/particleSystem'
 import { GoldenWisp } from './GoldenWisp'
 import { useGoldenWisp } from '../hooks/useGoldenWisp'
+import { getEquippedCosmetic } from '../utils/cosmeticStorage'
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { monsterScaleFor } from '../utils/monsterVisualScale'
@@ -45,6 +46,21 @@ interface IdleRunnerSceneProps {
   eliteElement?: Element | null
   paused?: boolean
 }
+
+const TRAIL_INTERVAL_MS = 700
+
+interface TrailParticleConfig {
+  type: 'spark' | 'dust'
+  count: number
+}
+
+const TRAIL_PARTICLES: Record<string, TrailParticleConfig> = {
+  trail_sparks: { type: 'spark', count: 2 },
+  trail_ash: { type: 'dust', count: 2 },
+  trail_neon: { type: 'spark', count: 3 },
+}
+
+const DEFAULT_TRAIL: TrailParticleConfig = { type: 'spark', count: 2 }
 
 function formatTimeAway(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000)
@@ -109,6 +125,8 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   const [animRun, setAnimRun] = useState(true)
   const characterSlotRef = useRef<HTMLDivElement | null>(null)
   characterLevelRef.current = character.level
+  const characterId = character.id ?? character.seed
+  const trailId = getEquippedCosmetic(characterId, 'trail')?.id ?? null
 
   // Browsers freeze CSS @keyframes when tab is hidden and don't always
   // resume them on return. Force a remount of the character slot to
@@ -288,6 +306,25 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
       particlesRef.current = null
     }
   }, [lowPerf])
+
+  useEffect(() => {
+    if (!trailId || paused) return
+    const trail = TRAIL_PARTICLES[trailId] ?? DEFAULT_TRAIL
+    const interval = window.setInterval(() => {
+      const ps = particlesRef.current
+      const container = containerRef.current
+      if (!ps || !container) return
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+      const rect = container.getBoundingClientRect()
+      ps.emit(
+        trail.type,
+        rect.width * 0.3 - 18,
+        rect.height * 0.55 + 12,
+        lowPerf ? 1 : trail.count,
+      )
+    }, TRAIL_INTERVAL_MS)
+    return () => window.clearInterval(interval)
+  }, [trailId, paused, lowPerf])
 
   useEffect(() => {
     const ps = particlesRef.current
