@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T14:08:32Z",
+  "last_session": "2026-12-07T14:37:40Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Ajout d onglet inventaire: etendre InventoryTab, mais NE PAS inserer le nouveau selecteur dans la regle groupee fadeIn (.inventory-body,.inventory-shop-tab,.inventory-fusion-tab) car mobile-feel-animations.test la matche verbatim -> ajouter une regle separee. Icone/label d onglet = role tab accessible.",
-      "issue": "#1595",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1598 rewarded PvP fight: quota bonus local persisté dans localStorage (clé par characterId + getDailyResetKey) avec statut none/available/spent — 'spent' indispensable pour le cap 1/jour après consommation. GameContext.startMatchmaking refuse un base fightsLeft=0 → fallback via findPreviewOpponent (déjà option du hook) pour lancer le combat bonus sans modifier GameContext. Piège existant: l'effet preview de useArenaCombat s'annule lui-même (previewLoading dans les déps + cleanup cancelled) → previewOpponent ne se charge jamais, ne pas s'y fier dans les tests.",
       "issue": "#1598",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1591 Daily Contracts wiring: (1) le suivi chasseur doit etre dans useFight (options.pveMonsterId), seul chemin reel des combats PvE — resolvePendingFight ne traite que des matchs PvP pendants et n'a pas d'id monstre; (2) addEssence doit lire charRef.current ?? activeCharacter sinon le reward ecrase les gains d'essence du combat deja persistes; (3) garde anti-doublon: ne crediter le reward que si loadDailyChallenges(id) relit la completion — indispensable car des tests (combat-pve.test.ts) mockent localStorage.getItem=null et les recorder renvoient completed a chaque appel; (4) GameProvider est souvent rendu SANS NotificationProvider dans les tests -> useContext(NotificationContext) avec optional chaining, pas useNotification() qui throw.",
       "issue": "#1591",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1794 boss/chasseur: awardDailyContracts n existait que sur la branche non mergee de #1591/#1792 -> implemente localement comme un sum des completedContracts (essence integree a l update Supabase du boss, pas de second write). Les tests boss/crew qui mockent localStorage en no-op re-awardent +12 a chaque fight: mettre a jour leurs assertions avec DAILY_CONTRACTS.COLLECTION.essenceReward.",
+      "issue": "#1794",
       "date": "2026-12-07"
     }
   ]
