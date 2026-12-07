@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T02:39:46Z",
+  "last_session": "2026-12-07T02:40:27Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1496 idle essence faucet: exact essence assertions in useIdleCombat tests must derive multipliers from the real utils (computeEfficiency depends on player level vs reference monster level) -- mocking computeEfficiency globally breaks pack timing tests because effectiveInterval drives the tick loop. Also mock getSurgeEssenceMultiplier (day-dependent) for deterministic values. Win path replaces calculateIdleEssence base with getIdleWinEssence but keeps stat/burst multipliers; loss path unchanged.",
-      "issue": "#1496",
-      "date": "2026-12-05"
-    },
     {
       "lesson": "Issue #1489 daily reset countdown: getZonedMidnightUtc utilise l offset a 00:00Z du jour local, donc pour le lendemain il ne faut PAS faire midnight+24h (le jour de retour a l heure d hiver dure 25h -> on retombe sur le meme jour local). Ancrer sur les parts zonées (year/month/day+1) avec une reference a 12:00 UTC puis getZonedMidnightUtc. A exactement minuit, retourner le lendemain (midnight > now strict).",
       "issue": "#1489",
@@ -199,6 +194,11 @@
     {
       "lesson": "Golden Wisp (#1552): le pity DOIT persister au changement de jour Paris — le plafond de combats est ~15/jour (5 PvP + 5 PvE + 5 boss) donc un pity remis à zéro chaque jour ne pourrait jamais atteindre PITY_THRESHOLD=20. Seul claimedToday (cap journalier) se reset via getDailyResetKey().",
       "issue": "#1552",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Issue #1547: la routine Pixel Rebirth existe déjà (src/utils/rebirthUtils.ts + src/data/rebirth.ts) contrairement à la prémisse de l’issue. applyRebirth spread Character donc buildPresets survit, mais il n’est pas encore listé dans KEEP_ON_REBIRTH (suivi à faire dans la campagne #1163).",
+      "issue": "#1547",
       "date": "2026-12-07"
     }
   ]
