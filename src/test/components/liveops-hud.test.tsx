@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LiveOpsHud, getBiomeVariantPalette, formatBurstCountdown, getMonsterPaletteForBiome } from '../../components/arena/LiveOpsHud'
 import { MONSTER_PALETTES } from '../../data/monsterAssets'
 
@@ -59,6 +59,72 @@ describe('LiveOpsHud', () => {
   it('applies surgeModifier percent correctly', () => {
     render(<LiveOpsHud activeSurge="volcanic" burstActive={false} burstEndsAt={null} surgeModifier={1.5} />)
     expect(screen.getByText(/\+50%/)).toBeInTheDocument()
+  })
+})
+
+describe('LiveOpsHud weekend surge', () => {
+  const FIXED_NOW = Date.UTC(2026, 9, 3, 12, 0, 0)
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(FIXED_NOW)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('renders the event label and countdown when active', () => {
+    const endsAt = FIXED_NOW + (2 * 3600 + 5 * 60 + 9) * 1000
+    render(<LiveOpsHud activeSurge={null} burstActive={false} burstEndsAt={null} surgeModifier={1.25} weekendSurge={{ label: 'Goblin Rush', endsAt }} />)
+    const badge = screen.getByTestId('liveops-weekend-surge')
+    expect(badge).toBeInTheDocument()
+    expect(screen.getByText(/Goblin Rush/)).toBeInTheDocument()
+    expect(screen.getByText(/02:05:09/)).toBeInTheDocument()
+  })
+
+  it('is hidden when no weekend surge is passed', () => {
+    const { container } = render(<LiveOpsHud activeSurge={null} burstActive={false} burstEndsAt={null} surgeModifier={1.25} />)
+    expect(container.firstChild).toBeNull()
+    expect(screen.queryByTestId('liveops-weekend-surge')).toBeNull()
+  })
+
+  it('is hidden when the event already ended and never shows a negative counter', () => {
+    const { container } = render(<LiveOpsHud activeSurge={null} burstActive={false} burstEndsAt={null} surgeModifier={1.25} weekendSurge={{ label: 'Goblin Rush', endsAt: FIXED_NOW - 1000 }} />)
+    expect(container.firstChild).toBeNull()
+    expect(screen.queryByTestId('liveops-weekend-surge')).toBeNull()
+    expect(screen.queryByText(/-\d/)).toBeNull()
+  })
+
+  it('counts down every second and disappears at expiry', () => {
+    const endsAt = FIXED_NOW + 2000
+    render(<LiveOpsHud activeSurge={null} burstActive={false} burstEndsAt={null} surgeModifier={1.25} weekendSurge={{ label: 'Goblin Rush', endsAt }} />)
+    expect(screen.getByText(/00:00:02/)).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.getByText(/00:00:01/)).toBeInTheDocument()
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.queryByTestId('liveops-weekend-surge')).toBeNull()
+  })
+
+  it('keeps status accessibility semantics and a descriptive label', () => {
+    const endsAt = FIXED_NOW + (2 * 3600 + 5 * 60 + 9) * 1000
+    render(<LiveOpsHud activeSurge={null} burstActive={false} burstEndsAt={null} surgeModifier={1.25} weekendSurge={{ label: 'Goblin Rush', endsAt }} />)
+    const hud = screen.getByTestId('liveops-hud')
+    expect(hud).toHaveAttribute('role', 'status')
+    expect(hud).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByTestId('liveops-weekend-surge')).toHaveAttribute('aria-label', 'Weekend Surge Goblin Rush, fin dans 02:05:09')
+  })
+
+  it('keeps biome surge and burst badges alongside the weekend banner', () => {
+    const endsAt = FIXED_NOW + 3600 * 1000
+    render(<LiveOpsHud activeSurge="volcanic" burstActive burstEndsAt={endsAt} surgeModifier={1.25} weekendSurge={{ label: 'Goblin Rush', endsAt }} />)
+    expect(screen.getByTestId('liveops-surge-badge')).toBeInTheDocument()
+    expect(screen.getByTestId('liveops-burst-countdown')).toBeInTheDocument()
+    expect(screen.getByTestId('liveops-weekend-surge')).toBeInTheDocument()
   })
 })
 
