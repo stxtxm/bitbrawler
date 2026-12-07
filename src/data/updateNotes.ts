@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.38.3',
+    date: '2026-12-07',
+    title: 'docs: v5.36.0 patch notes for campaign #1307 (PR #1752)',
+    changes: [
+      '✅ docs: v5.36.0 patch notes for campaign #1307 — livré automatiquement apres le merge de la PR #1752.',
+    ],
+  },
+  {
     version: '5.38.2',
     date: '2026-12-07',
     title: 'perf: batch idle cron writes and cut Supabase log volume (PR #1776)',
