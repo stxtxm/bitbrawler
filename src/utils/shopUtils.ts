@@ -7,6 +7,7 @@ import {
   WELCOME_OFFER_INDEX,
   WELCOME_OFFER_MAX_LEVEL,
   SHOP_OFFER_COUNT,
+  getShopPrice,
 } from '../data/shopConstants';
 import { rollSimpleLootbox } from './lootboxUtils';
 import {
@@ -36,7 +37,7 @@ export interface ShopOffer {
  */
 export function getShopOfferPurchaseInfo(index: number): { label: string; price: number } | null {
   const config = SHOP_OFFERS[index];
-  return config ? { label: config.label, price: config.price } : null;
+  return config ? { label: config.label, price: getShopPrice(index) } : null;
 }
 
 /**
@@ -88,7 +89,7 @@ function buildOffer(
     return {
       index: configIndex,
       type: 'lootbox' as const,
-      price: config.price,
+      price: getShopPrice(configIndex),
       label: config.label,
       item: null,
     };
@@ -122,7 +123,7 @@ function buildOffer(
   return {
     index: configIndex,
     type: 'item' as const,
-    price: config.price,
+    price: getShopPrice(configIndex),
     label: config.label,
     item: picked ? { id: picked.id, name: picked.name, rarity: picked.rarity } : null,
   };
@@ -149,7 +150,7 @@ export function getShopOffers(
   const standardOffers: ShopOffer[] = [0, 1, 2].map((i) => buildOffer(i, character, items, rand));
 
   const welcomeEligible = (character.level ?? 1) <= WELCOME_OFFER_MAX_LEVEL
-    && (character.essence ?? 0) < SHOP_OFFERS[0].price;
+    && (character.essence ?? 0) < getShopPrice(0);
   if (welcomeEligible) {
     standardOffers[0] = buildOffer(WELCOME_OFFER_INDEX, character, items, rand);
   }
@@ -180,7 +181,7 @@ export function getShopOffers(
 export function canBuyOffer(index: number, character: Character): boolean {
   const config = SHOP_OFFERS[index];
   if (!config) return false;
-  return (character.essence ?? 0) >= config.price;
+  return (character.essence ?? 0) >= getShopPrice(index);
 }
 
 /**
@@ -242,7 +243,7 @@ export function buyShopOffer(
   const offer = SHOP_OFFERS[index];
   if (!offer) return null;
 
-  const cost = offer.price;
+  const cost = getShopPrice(index);
   const newEssence = (character.essence ?? 0) - cost;
 
   let newInventory: string[];
