@@ -67,6 +67,7 @@ let currentLevel: number | null = null
 let unloadHookInstalled = false
 let unloadHandler: (() => void) | null = null
 let availableOverride: boolean | null = null
+let storagePendingOverride: boolean | null = null
 let transport: TelemetryTransport = defaultTransport
 
 /** Injected in unit tests; `null` restores the production switch. */
@@ -92,6 +93,7 @@ export function __resetTelemetrySessionForTests(): void {
   unloadHookInstalled = false
   availableOverride = null
   transport = defaultTransport
+  storagePendingOverride = null
 }
 
 const isAutomation = (): boolean =>
@@ -166,6 +168,65 @@ function generateInstallId(): string {
   return out
 }
 
+/**
+ * Sending while the storage table is missing costs one failed request per event,
+ * and every request is one Supabase API-gateway log line (Logs Ingest quota).
+ * When the endpoint reports the migration is pending, stay silent for a day.
+ */
+const MIGRATION_PENDING_STORAGE_KEY = 'bitbrawler_telemetry_pending_v1'
+export const MIGRATION_PENDING_BACKOFF_MS = 24 * 60 * 60_000
+
+function isStoragePending(): boolean {
+  if (storagePendingOverride !== null) return storagePendingOverride
+  if (!hasStorage()) return false
+  try {
+    const raw = localStorage.getItem(MIGRATION_PENDING_STORAGE_KEY)
+    if (!raw) return false
+    const until = Number(raw)
+    return Number.isFinite(until) && until > Date.now()
+  } catch {
+    return false
+  }
+}
+
+function markStoragePending(now: number = Date.now()): void {
+  if (!hasStorage()) return
+  try {
+    localStorage.setItem(MIGRATION_PENDING_STORAGE_KEY, String(now + MIGRATION_PENDING_BACKOFF_MS))
+  } catch {
+    // Same degradation contract as writeState.
+  }
+}
+
+function clearStoragePending(): void {
+  if (!hasStorage()) return
+  try {
+    localStorage.removeItem(MIGRATION_PENDING_STORAGE_KEY)
+  } catch {
+    // Ignored on purpose.
+  }
+}
+
+/** Injected in unit tests: forces the storage backoff without touching storage. */
+export function __setTelemetryStoragePendingForTests(value: boolean | null): void {
+  storagePendingOverride = value
+}
+
+function handleTelemetryResponse(url: string, response: Response): void {
+  if (response.status === 202) {
+    // { stored:false, reason:'migration_pending' } — see api/telemetry.ts.
+    void response
+      .clone()
+      .json()
+      .then((body: { reason?: string }) => {
+        if (body?.reason === 'migration_pending') markStoragePending()
+      })
+      .catch(() => { /* unreadable body: keep sending, it costs little */ })
+    return
+  }
+  if (url === ENDPOINT && response.ok) clearStoragePending()
+}
+
 function defaultTransport(url: string, body: string, beacon: boolean): void {
   try {
     if (beacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
@@ -177,7 +238,9 @@ function defaultTransport(url: string, body: string, beacon: boolean): void {
       headers: { 'Content-Type': 'application/json' },
       body,
       keepalive: beacon,
-    }).catch(() => {
+    })
+      .then((response) => handleTelemetryResponse(url, response))
+      .catch(() => {
       // Best effort: telemetry must never surface an error to the player.
     })
   } catch {
@@ -205,6 +268,7 @@ function sanitizeProps(props: TelemetryProps | undefined): TelemetryProps {
 function send(event: TelemetryEventName, props?: TelemetryProps, beacon = false): void {
   const state = readState()
   if (!state.installId) return
+  if (isStoragePending()) return
   const payload: Record<string, unknown> = {
     install_id: state.installId,
     event,

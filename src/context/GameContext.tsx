@@ -281,7 +281,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   }
 
   // ─── Debounced sync ─────────────────────────────────────────────────────
-  const DEBOUNCE_SYNC_MS = 30_000
+  // 60 s instead of 30 s: each flush is a SELECT + UPDATE pair, and every
+  // PostgREST request is one Supabase API-gateway log line (Logs Ingest quota,
+  // 1 GB on Free). Page-hide/logout still flush immediately, and the next idle
+  // merge reconciles anything written server-side in the meantime.
+  const DEBOUNCE_SYNC_MS = 60_000
   const pendingSyncCharRef = useRef<Character | null>(null)
   const syncToBackendTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
