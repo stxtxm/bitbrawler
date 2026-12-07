@@ -4,7 +4,7 @@ import { useNotification } from '../../hooks/useNotification';
 import { useSound } from '../../hooks/useSound';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { getItemStatEntries, ITEM_STAT_META } from '../../hooks/useInventory';
-import { SHOP_OFFERS, REROLL_COST } from '../../data/shopConstants';
+import { SHOP_OFFERS, REROLL_COST, getShopPrice } from '../../data/shopConstants';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import { getShopOffers, canBuyOffer, isOfferSoldOut, type ShopOffer } from '../../utils/shopUtils';
 import { getFreeRerolls, grantRewardedReroll, isRerollUsed } from '../../utils/shopStorage';
@@ -382,7 +382,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
                 {confirmOffer?.item && (
                   <span className="forge-confirm-item-rarity">{confirmOffer.item.rarity.toUpperCase()}</span>
                 )}
-                <span className="forge-confirm-yield">{SHOP_OFFERS[confirmIndex].price} 💎</span>
+                <span className="forge-confirm-yield">{confirmOffer?.price ?? getShopPrice(confirmIndex)} 💎</span>
               </div>
               <div className="forge-confirm-actions">
                 <button className="forge-confirm-cancel" onClick={handleCancel}>Cancel</button>
