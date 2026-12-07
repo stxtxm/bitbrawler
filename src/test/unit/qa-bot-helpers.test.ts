@@ -34,6 +34,7 @@ import {
   parseProgressionCurve,
   parseResultXpPopup,
   selectFleetMember,
+  FLEET_REHAB_STALE_MS,
   resolvePersistentCharacter,
   shouldForcePersistentReset,
   resolveShopCohort,
@@ -691,7 +692,8 @@ describe('qa-bot-helpers selectFleetMember (#1405)', () => {
     expect(selectFleetMember(state, tieFleet).member?.name).toBe('QA-MID')
   })
 
-  it('selects an in-band member before an older out-of-band member', () => {
+  it('selects an in-band member before an older out-of-band member younger than 24h', () => {
+    const now = new Date('2026-11-23T10:06:00.000Z')
     const state = {
       fleet: {
         'QA-FRESH': { last_run: '2026-11-23T10:05:00.000Z', level: 3 },
@@ -699,9 +701,72 @@ describe('qa-bot-helpers selectFleetMember (#1405)', () => {
         'QA-END': { last_run: '2026-11-23T10:00:00.000Z', level: 2 },
       },
     }
-    const result = selectFleetMember(state, fleet)
+    const result = selectFleetMember(state, fleet, now)
     expect(result.member?.name).toBe('QA-FRESH')
     expect(result.bandViolation).toBeNull()
+  })
+
+  it('rehabilitates an out-of-band member whose last_run is older than 24h', () => {
+    expect(FLEET_REHAB_STALE_MS).toBe(24 * 60 * 60 * 1000)
+    const now = new Date('2026-11-24T10:06:00.000Z')
+    const state = {
+      fleet: {
+        'QA-FRESH': { last_run: '2026-11-23T10:05:00.000Z', level: 3 },
+        'QA-MID': { last_run: '2026-11-23T10:05:00.000Z', level: 4 },
+        'QA-END': { last_run: '2026-11-23T10:00:00.000Z', level: 2 },
+      },
+    }
+    const result = selectFleetMember(state, fleet, now)
+    expect(result.member?.name).toBe('QA-END')
+    expect(result.bandViolation).toEqual({
+      member: 'QA-END',
+      level: 2,
+      minLevel: 30,
+      maxLevel: 99,
+    })
+  })
+
+  it('does not starve a stale over-level FRESH member while QA-MID stays in band (#1757)', () => {
+    const now = new Date('2026-12-07T12:00:00.000Z')
+    const state = {
+      fleet: {
+        'QA-FRESH': { last_run: '2026-12-06T06:00:00.000Z', level: 17 },
+        'QA-MID': { last_run: '2026-12-07T10:00:00.000Z', level: 22 },
+        'QA-END': { last_run: '2026-12-07T11:00:00.000Z', level: 16 },
+      },
+    }
+    const result = selectFleetMember(state, fleet, now)
+    expect(result.member?.name).toBe('QA-FRESH')
+    expect(result.bandViolation).toEqual({
+      member: 'QA-FRESH',
+      level: 17,
+      minLevel: 1,
+      maxLevel: 5,
+    })
+  })
+
+  it('keeps rotating all three members when out-of-band runs are stale (#1757)', () => {
+    const start = new Date('2026-12-07T12:00:00.000Z')
+    let now = start
+    const state: { fleet: Record<string, { last_run: string; level: number }> } = {
+      fleet: {
+        'QA-FRESH': { last_run: '2026-12-06T06:00:00.000Z', level: 17 },
+        'QA-MID': { last_run: '2026-12-07T10:00:00.000Z', level: 22 },
+        'QA-END': { last_run: '2026-12-07T11:00:00.000Z', level: 16 },
+      },
+    }
+    const counts: Record<string, number> = { 'QA-FRESH': 0, 'QA-MID': 0, 'QA-END': 0 }
+    for (let i = 0; i < 9; i += 1) {
+      const { member } = selectFleetMember(state, fleet, now)
+      expect(member).not.toBeNull()
+      counts[member!.name] += 1
+      state.fleet[member!.name] = {
+        ...state.fleet[member!.name],
+        last_run: now.toISOString(),
+      }
+      now = new Date(now.getTime() + FLEET_REHAB_STALE_MS + 60 * 60 * 1000)
+    }
+    expect(counts).toEqual({ 'QA-FRESH': 3, 'QA-MID': 3, 'QA-END': 3 })
   })
 
   it('reports a band violation when no member is in band', () => {

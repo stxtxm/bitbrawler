@@ -6,6 +6,8 @@ export const BOSS_DATA_STALE_DAYS = 14
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+export const FLEET_REHAB_STALE_MS = DAY_MS
+
 export function computeBossDataFreshness(dates, now = new Date(), staleDays = BOSS_DATA_STALE_DAYS) {
   const timestamps = (Array.isArray(dates) ? dates : [])
     .map(date => (typeof date === 'string' ? Date.parse(date) : Number.NaN))
@@ -138,15 +140,17 @@ export function resolveRunCohort(run, fleet = config.fleet) {
   return { name, essence_budget: budget }
 }
 
-export function selectFleetMember(state, fleet) {
+export function selectFleetMember(state, fleet, now = new Date()) {
   if (!Array.isArray(fleet) || fleet.length === 0) {
     return { member: null, bandViolation: null }
   }
+  const nowTimestamp = now instanceof Date ? now.getTime() : Date.parse(String(now))
   const candidates = fleet.map((member, index) => {
     const memberState = state?.fleet?.[member?.name] ?? {}
     const level = typeof memberState.level === 'number' && Number.isFinite(memberState.level)
       ? memberState.level
       : null
+    const lastRunInfo = fleetLastRunInfo(memberState.last_run)
     return {
       member,
       index,
@@ -154,13 +158,19 @@ export function selectFleetMember(state, fleet) {
       createdAt: memberState.created_at,
       level,
       inBand: isFleetMemberInBand(level, member) === true,
+      rehabilitated: lastRunInfo.missing
+        || (
+          Number.isFinite(nowTimestamp)
+          && nowTimestamp - lastRunInfo.timestamp > FLEET_REHAB_STALE_MS
+        ),
     }
   })
-  const inBandCandidates = candidates.filter(candidate => candidate.inBand)
-  const pool = inBandCandidates.length > 0 ? inBandCandidates : candidates
+  const eligibleCandidates = candidates.filter(candidate => candidate.inBand || candidate.rehabilitated)
+  const pool = eligibleCandidates.length > 0 ? eligibleCandidates : candidates
   pool.sort((a, b) => {
     const lastRunOrder = compareFleetLastRun(a.lastRun, b.lastRun)
     if (lastRunOrder !== 0) return lastRunOrder
+    if (a.inBand !== b.inBand) return a.inBand ? -1 : 1
     const createdAtOrder = compareFleetCreatedAt(a.createdAt, b.createdAt)
     if (createdAtOrder !== 0) return createdAtOrder
     return a.index - b.index
