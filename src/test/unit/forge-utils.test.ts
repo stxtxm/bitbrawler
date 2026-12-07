@@ -67,7 +67,7 @@ const makeCharacter = (overrides?: Partial<Character>): Character => ({
   ...overrides,
 });
 
-const FORGE_FRENZY_DATE = new Date('2026-09-04T17:00:00Z');
+const FORGE_FRENZY_DATE = new Date('2026-10-02T17:00:00Z');
 const GOBLIN_RUSH_DATE = new Date('2026-09-18T17:00:00Z');
 const OFF_WEEKEND_DATE = new Date('2026-09-11T17:00:00Z');
 

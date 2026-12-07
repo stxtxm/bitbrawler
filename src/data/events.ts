@@ -12,6 +12,8 @@ export type WeekendSurgeModifiers = {
   pveXpMultiplier: number;
   upgradeCostMultiplier: number;
   salvageYieldMultiplier: number;
+  bossHpMultiplier: number;
+  bossConsolationMultiplier: number;
 };
 
 export type WeekendSurgeEventDef = {
@@ -35,6 +37,8 @@ export const WEEKEND_SURGE_NEUTRAL_MODIFIERS: WeekendSurgeModifiers = {
   pveXpMultiplier: 1,
   upgradeCostMultiplier: 1,
   salvageYieldMultiplier: 1,
+  bossHpMultiplier: 1,
+  bossConsolationMultiplier: 1,
 };
 
 export const WEEKEND_SURGE_EVENTS: WeekendSurgeEventDef[] = [
@@ -47,6 +51,8 @@ export const WEEKEND_SURGE_EVENTS: WeekendSurgeEventDef[] = [
       pveXpMultiplier: 2,
       upgradeCostMultiplier: 1,
       salvageYieldMultiplier: 1,
+      bossHpMultiplier: 1,
+      bossConsolationMultiplier: 1,
     },
   },
   {
@@ -58,13 +64,22 @@ export const WEEKEND_SURGE_EVENTS: WeekendSurgeEventDef[] = [
       pveXpMultiplier: 1,
       upgradeCostMultiplier: 0.7,
       salvageYieldMultiplier: 1.5,
+      bossHpMultiplier: 1,
+      bossConsolationMultiplier: 1,
     },
   },
   {
     id: 'boss_bleed',
     label: 'Boss Bleed',
-    active: false,
-    modifiers: null,
+    active: true,
+    modifiers: {
+      pveEnergyCost: 1,
+      pveXpMultiplier: 1,
+      upgradeCostMultiplier: 1,
+      salvageYieldMultiplier: 1,
+      bossHpMultiplier: 0.75,
+      bossConsolationMultiplier: 2,
+    },
   },
 ];
 

@@ -52,15 +52,17 @@ function parisToUtc(year: number, month: number, day: number, hour: number, minu
 
 const ON_WEEKEND_FRIDAY = parisToUtc(2026, 9, 4, 19, 0);
 const OFF_WEEKEND_FRIDAY = parisToUtc(2026, 9, 11, 19, 0);
-const NEXT_ON_WEEKEND_FRIDAY = parisToUtc(2026, 9, 18, 19, 0);
-const FORGE_FRENZY_FRIDAY = ON_WEEKEND_FRIDAY;
-const GOBLIN_RUSH_FRIDAY = NEXT_ON_WEEKEND_FRIDAY;
-const NEXT_FORGE_FRENZY_FRIDAY = parisToUtc(2026, 10, 2, 19, 0);
+const BOSS_BLEED_FRIDAY = ON_WEEKEND_FRIDAY;
+const GOBLIN_RUSH_FRIDAY = parisToUtc(2026, 9, 18, 19, 0);
+const FORGE_FRENZY_FRIDAY = parisToUtc(2026, 10, 2, 19, 0);
+const NEXT_BOSS_BLEED_FRIDAY = parisToUtc(2026, 10, 16, 19, 0);
 const NEUTRAL_MODIFIERS = {
   pveEnergyCost: 1,
   pveXpMultiplier: 1,
   upgradeCostMultiplier: 1,
   salvageYieldMultiplier: 1,
+  bossHpMultiplier: 1,
+  bossConsolationMultiplier: 1,
 };
 
 afterEach(() => {
@@ -92,7 +94,7 @@ describe('Weekend Surge calendar', () => {
   it('alternates one weekend out of two', () => {
     expect(getWeekendSurgeState(ON_WEEKEND_FRIDAY).active).toBe(true);
     expect(getWeekendSurgeState(OFF_WEEKEND_FRIDAY).active).toBe(false);
-    expect(getWeekendSurgeState(NEXT_ON_WEEKEND_FRIDAY).active).toBe(true);
+    expect(getWeekendSurgeState(GOBLIN_RUSH_FRIDAY).active).toBe(true);
   });
 
   it('keeps the same weekKey from Friday to Sunday', () => {
@@ -146,10 +148,19 @@ describe('Weekend Surge modifiers', () => {
     });
   });
 
+  it('applies Boss Bleed during its active window', () => {
+    expect(getWeekendSurgeModifiers(BOSS_BLEED_FRIDAY)).toEqual({
+      ...NEUTRAL_MODIFIERS,
+      bossHpMultiplier: 0.75,
+      bossConsolationMultiplier: 2,
+    });
+  });
+
   it('rotates the active event on each surge weekend', () => {
-    expect(getWeekendSurgeState(FORGE_FRENZY_FRIDAY).eventId).toBe('forge_frenzy');
+    expect(getWeekendSurgeState(BOSS_BLEED_FRIDAY).eventId).toBe('boss_bleed');
     expect(getWeekendSurgeState(GOBLIN_RUSH_FRIDAY).eventId).toBe('goblin_rush');
-    expect(getWeekendSurgeState(NEXT_FORGE_FRENZY_FRIDAY).eventId).toBe('forge_frenzy');
+    expect(getWeekendSurgeState(FORGE_FRENZY_FRIDAY).eventId).toBe('forge_frenzy');
+    expect(getWeekendSurgeState(NEXT_BOSS_BLEED_FRIDAY).eventId).toBe('boss_bleed');
   });
 
   it('stays neutral before the window', () => {
@@ -173,18 +184,23 @@ describe('Weekend Surge kill-switch', () => {
 });
 
 describe('Weekend Surge event table', () => {
-  it('has two active rotation events: Goblin Rush and Forge Frenzy', () => {
+  it('has three active rotation events: Goblin Rush, Forge Frenzy and Boss Bleed', () => {
     expect(WEEKEND_SURGE_EVENTS.filter((event) => event.active).map((event) => event.id)).toEqual([
       'goblin_rush',
       'forge_frenzy',
+      'boss_bleed',
     ]);
   });
 
-  it('declares boss_bleed as an inactive extension point', () => {
+  it('gives Boss Bleed its boss-only modifiers', () => {
     const event = WEEKEND_SURGE_EVENTS.find((candidate) => candidate.id === 'boss_bleed');
     expect(event).toBeDefined();
-    expect(event?.active).toBe(false);
-    expect(event?.modifiers).toBeNull();
+    expect(event?.active).toBe(true);
+    expect(event?.modifiers).toEqual({
+      ...NEUTRAL_MODIFIERS,
+      bossHpMultiplier: 0.75,
+      bossConsolationMultiplier: 2,
+    });
   });
 });
 
