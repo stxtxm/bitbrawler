@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { GAME_RULES } from '../../config/gameRules';
 import type { Character } from '../../types/Character';
 import {
@@ -16,6 +16,15 @@ const NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
 const RUNS = 200;
 const MAX_DAYS = 10;
 const ACTIVE_MEMBERS = 4;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(NOW));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const makePlayer = (overrides: Partial<Character> = {}): Character => ({
   seed: 'crew-balance-player',

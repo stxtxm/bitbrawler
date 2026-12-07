@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { GAME_RULES } from '../../config/gameRules';
 import { BOSS_ID, ECLIPSE_BOSS_ID, getBossDef } from '../../data/bossAssets';
+import { setWeekendSurgeEnabled } from '../../data/events';
 import { Character } from '../../types/Character';
 import {
   BossProgress,
@@ -13,6 +14,7 @@ import {
   isBossUnlockedForCharacter,
   resolveBossAttack,
   getBossConsolationXp,
+  getBossEffectiveMaxHp,
   getBossKillXp,
   getBossProgressEstimate,
   getBossRewards,
@@ -42,6 +44,18 @@ const makePlayer = (overrides: Record<string, any> = {}): Character => ({
 });
 
 const DAY = 24 * 60 * 60 * 1000;
+const OFF_SURGE_DATE = new Date(Date.UTC(2026, 0, 14, 12, 0, 0));
+const BOSS_BLEED_DATE = new Date(Date.UTC(2026, 8, 4, 17, 0, 0));
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(OFF_SURGE_DATE);
+});
+
+afterEach(() => {
+  setWeekendSurgeEnabled(true);
+  vi.useRealTimers();
+});
 
 describe('isBossUnlocked', () => {
   it('locks below the unlock level', () => {
@@ -313,6 +327,87 @@ describe('getBossKillXp / getBossRewards', () => {
 
     expect(ascendedKill.essenceGained).toBe(Math.round(baseKill.essenceGained * 1.2));
     expect(getBossRewards(ascended, false).essenceGained).toBe(getBossRewards(base, false).essenceGained);
+  });
+});
+
+describe('Boss Bleed (Weekend Surge)', () => {
+  beforeEach(() => {
+    vi.setSystemTime(BOSS_BLEED_DATE);
+  });
+
+  it('cuts the boss HP pool by 25% during the window', () => {
+    const player = makePlayer({ level: 65 });
+    const expected = Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.75);
+
+    expect(buildBossCharacter(player).maxHp).toBe(expected);
+    expect(getBossEffectiveMaxHp(player, 0, BOSS_ID)).toBe(expected);
+  });
+
+  it('keeps the full HP pool outside the window', () => {
+    vi.setSystemTime(OFF_SURGE_DATE);
+    const player = makePlayer({ level: 65 });
+
+    expect(buildBossCharacter(player).maxHp).toBe(
+      Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75),
+    );
+  });
+
+  it('doubles consolation XP and essence during the window', () => {
+    const player = makePlayer({ level: 65 });
+    const progress = createBossProgress(player);
+
+    expect(getBossConsolationXp()).toBe(GAME_RULES.BOSS_TIERS.void_titan.CONSOLATION_XP * 2);
+    expect(getBossRewards(player, false, progress)).toEqual({
+      xpGained: GAME_RULES.BOSS_TIERS.void_titan.CONSOLATION_XP * 2,
+      essenceGained: 30,
+    });
+  });
+
+  it('keeps baseline consolation outside the window', () => {
+    vi.setSystemTime(OFF_SURGE_DATE);
+    const player = makePlayer({ level: 65 });
+
+    expect(getBossConsolationXp()).toBe(GAME_RULES.BOSS_TIERS.void_titan.CONSOLATION_XP);
+    expect(getBossRewards(player, false).essenceGained).toBe(15);
+  });
+
+  it('leaves kill rewards unchanged during the window', () => {
+    const player = makePlayer({ level: 65 });
+    vi.setSystemTime(OFF_SURGE_DATE);
+    const base = getBossRewards(player, true);
+
+    vi.setSystemTime(BOSS_BLEED_DATE);
+    expect(getBossRewards(player, true)).toEqual(base);
+  });
+
+  it('keeps the daily consolation cap during the window', () => {
+    const player = makePlayer({ level: 65 });
+    const progress = {
+      ...createBossProgress(player),
+      consolationCount: GAME_RULES.BOSS_TIERS.void_titan.CONSOLATION_CAP,
+    };
+
+    expect(getBossRewards(player, false, progress)).toEqual({ xpGained: 0, essenceGained: 0 });
+  });
+
+  it('cannot fell a fresh Phase 3 pool in a single attack', () => {
+    const player = makePlayer({ level: 65 });
+    const progress = createBossProgress(player);
+    const outcome = simulateBossAttack(player, progress);
+
+    expect(outcome.won).toBe(false);
+    expect(outcome.bossHpLeft).toBeGreaterThan(0);
+    expect(outcome.damageDealt).toBeLessThan(progress.bossHp);
+  });
+
+  it('stays neutral when the kill switch is off', () => {
+    setWeekendSurgeEnabled(false);
+    const player = makePlayer({ level: 65 });
+
+    expect(buildBossCharacter(player).maxHp).toBe(
+      Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75),
+    );
+    expect(getBossConsolationXp()).toBe(GAME_RULES.BOSS_TIERS.void_titan.CONSOLATION_XP);
   });
 });
 

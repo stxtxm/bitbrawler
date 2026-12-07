@@ -146,6 +146,8 @@ describe('Crew Raids — câblage GameContext', () => {
   let updates: UpdateEntry[];
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(Date.UTC(2026, 0, 14, 12, 0, 0)));
     updates = setupMocks().updates;
     Object.defineProperty(window, 'localStorage', {
       value: {
@@ -159,6 +161,7 @@ describe('Crew Raids — câblage GameContext', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { GAME_RULES } from '../../config/gameRules';
 import { Character } from '../../types/Character';
 import {
@@ -55,6 +55,15 @@ function simulateCampaign(
 
 const RUNS = 200;
 const MAX_DAYS = 10;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(Date.UTC(2026, 0, 15, 12, 0, 0)));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function summarize(
   killDays: (number | null)[],

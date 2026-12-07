@@ -78,6 +78,8 @@ function setupMocks(char: Character = mockCharacter) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(Date.UTC(2026, 0, 14, 12, 0, 0)));
   vi.clearAllMocks();
   Object.defineProperty(window, 'localStorage', {
     value: {
@@ -91,6 +93,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 

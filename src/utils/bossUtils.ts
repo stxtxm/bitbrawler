@@ -5,6 +5,7 @@ import { ABYSSAL_BOSS_ID, BOSS_ID, BossId, getBossDef } from '../data/bossAssets
 import { shouldResetDaily } from './dailyReset';
 import { simulateCombat } from './combatUtils';
 import { getAscensionEssenceMultiplier, getAscensionPveMultiplier } from './ascensionUtils';
+import { getWeekendSurgeModifiers } from '../data/events';
 
 export interface BossProgress {
   bossId: string;
@@ -108,10 +109,21 @@ export function getBossEffectiveMultiplier(stacks: number, bossId: BossId = BOSS
   return Math.max(0.01, base * (1 - reduction));
 }
 
-export function getBossEffectiveMaxHp(player: Character, pityStacks: number, bossId: BossId = BOSS_ID): number {
+const getBossHpMultiplier = (date: Date = new Date()): number =>
+  getWeekendSurgeModifiers(date).bossHpMultiplier;
+
+const getBossConsolationMultiplier = (date: Date = new Date()): number =>
+  getWeekendSurgeModifiers(date).bossConsolationMultiplier;
+
+export function getBossEffectiveMaxHp(
+  player: Character,
+  pityStacks: number,
+  bossId: BossId = BOSS_ID,
+  date: Date = new Date(),
+): number {
   const mult = getBossEffectiveMultiplier(pityStacks, bossId, player.level);
   const ascensionMult = getAscensionPveMultiplier(player.ascensionLevel);
-  return Math.max(1, Math.round(player.maxHp * mult * ascensionMult));
+  return Math.max(1, Math.round(player.maxHp * mult * ascensionMult * getBossHpMultiplier(date)));
 }
 
 export function getBossPityReductionPct(progress?: BossProgress, bossId: BossId = BOSS_ID): number {
@@ -127,7 +139,13 @@ export function canGrantConsolation(progress: BossProgress | undefined, now = Da
   return (reset.consolationCount ?? 0) < (tier.CONSOLATION_CAP ?? GAME_RULES.BOSS.CONSOLATION_CAP);
 }
 
-export function buildBossCharacter(player: Character, bossHp?: number, bossIdOrPity: BossId | number = BOSS_ID, pityStacksParam = 0): Character {
+export function buildBossCharacter(
+  player: Character,
+  bossHp?: number,
+  bossIdOrPity: BossId | number = BOSS_ID,
+  pityStacksParam = 0,
+  date: Date = new Date(),
+): Character {
   let bossId: BossId = BOSS_ID;
   let pityStacks = 0;
   if (typeof bossIdOrPity === 'number') {
@@ -142,7 +160,7 @@ export function buildBossCharacter(player: Character, bossHp?: number, bossIdOrP
   const phase = getBossPhaseConfig(player.level, bossId);
   const level = player.level + tier.LEVEL_BOOST;
   const mult = tier.STAT_MULTIPLIER * (phase.statFactor ?? 1);
-  const maxHp = getBossEffectiveMaxHp(player, pityStacks, bossId);
+  const maxHp = getBossEffectiveMaxHp(player, pityStacks, bossId, date);
 
   return {
     seed: `boss_${def.id}`,
@@ -186,7 +204,7 @@ export function createBossProgress(player: Character, now: any = Date.now(), bos
     effectiveNow = typeof now === 'number' ? now : Date.now();
   }
   const effectiveStacks = Math.max(0, pityStacks);
-  const boss = buildBossCharacter(player, undefined, bossId, effectiveStacks);
+  const boss = buildBossCharacter(player, undefined, bossId, effectiveStacks, new Date(effectiveNow));
   const tier: any = getBossTier(bossId);
   return {
     bossId,
@@ -265,7 +283,7 @@ export function resolveBossAttack(
   }
 
   const newStacks = currentStacks + 1;
-  const newMaxHp = getBossEffectiveMaxHp(player, newStacks, bossId);
+  const newMaxHp = getBossEffectiveMaxHp(player, newStacks, bossId, new Date(now));
   const alreadyRewarded = reset.consolationCount ?? 0;
   const tier: any = getBossTier(bossId);
   const canGrant = alreadyRewarded < (tier.CONSOLATION_CAP ?? GAME_RULES.BOSS.CONSOLATION_CAP);
@@ -323,27 +341,31 @@ export function getBossRewards(
     const essence = Math.round(getBossKillEssence(player, bossId) * getAscensionEssenceMultiplier(player.ascensionLevel));
     return { xpGained: getBossKillXp(player, bossId), essenceGained: essence };
   }
+  const date = new Date(now);
   const tier: any = getBossTier(bossId);
   const canGrant = progress ? canGrantConsolation(progress, now) : true;
   const baseConsolation = tier.CONSOLATION_ESSENCE ?? GAME_RULES.BOSS.CONSOLATION_ESSENCE;
   const killEssence = getBossKillEssence(player, bossId);
   const tierEssence = tier.ESSENCE_REWARD ?? GAME_RULES.BOSS.ESSENCE_REWARD;
-  const consolation = bossId === BOSS_ID && tierEssence > 0
+  const scaledConsolation = bossId === BOSS_ID && tierEssence > 0
     ? Math.round(baseConsolation * (killEssence / tierEssence))
     : baseConsolation;
+  const consolation = Math.round(scaledConsolation * getBossConsolationMultiplier(date));
   return {
-    xpGained: canGrant ? getBossConsolationXp(bossId) : 0,
+    xpGained: canGrant ? getBossConsolationXp(bossId, date) : 0,
     essenceGained: canGrant ? consolation : 0,
   };
 }
 
-export function getBossConsolationXp(bossId: BossId = BOSS_ID): number {
+export function getBossConsolationXp(bossId: BossId = BOSS_ID, date: Date = new Date()): number {
   const tier: any = getBossTier(bossId);
-  return tier.CONSOLATION_XP ?? GAME_RULES.BOSS.CONSOLATION_XP;
+  const base = tier.CONSOLATION_XP ?? GAME_RULES.BOSS.CONSOLATION_XP;
+  return Math.round(base * getBossConsolationMultiplier(date));
 }
 
 export function getBossConsolationEssence(progress: BossProgress | undefined, now = Date.now(), player?: Character): number {
-  if (!progress) return GAME_RULES.BOSS.CONSOLATION_ESSENCE;
+  const multiplier = getBossConsolationMultiplier(new Date(now));
+  if (!progress) return Math.round(GAME_RULES.BOSS.CONSOLATION_ESSENCE * multiplier);
   const bossId = progress.bossId as BossId;
   const tier: any = getBossTier(bossId);
   const baseConsolation = tier.CONSOLATION_ESSENCE ?? GAME_RULES.BOSS.CONSOLATION_ESSENCE;
@@ -351,9 +373,10 @@ export function getBossConsolationEssence(progress: BossProgress | undefined, no
   if (player && bossId === BOSS_ID) {
     const killEssence = getBossKillEssence(player, bossId);
     const tierEssence = tier.ESSENCE_REWARD ?? GAME_RULES.BOSS.ESSENCE_REWARD;
-    return tierEssence > 0 ? Math.round(baseConsolation * (killEssence / tierEssence)) : baseConsolation;
+    const scaled = tierEssence > 0 ? Math.round(baseConsolation * (killEssence / tierEssence)) : baseConsolation;
+    return Math.round(scaled * multiplier);
   }
-  return baseConsolation;
+  return Math.round(baseConsolation * multiplier);
 }
 
 export function getBossProgressEstimate(
