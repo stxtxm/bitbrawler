@@ -486,6 +486,7 @@ const Arena = () => {
           commonStreak={commonStreak}
           pityTriggered={pityTriggered}
           itemUpgradeLevels={activeCharacter?.itemUpgrades ?? {}}
+          characterId={activeCharacter.id || activeCharacter.seed}
           essence={essence}
           onSalvage={salvageItems}
           onUpgrade={upgradeItem}

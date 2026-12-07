@@ -16,6 +16,7 @@ import { AffinityBadge } from '../AffinityBadge';
 import { PixelIcon } from '../PixelIcon';
 import { PixelItemIcon } from '../PixelItemIcon';
 import StreakIndicator from '../StreakIndicator';
+import { DailyContractsPanel } from './DailyContractsPanel';
 import { ShopPanel } from '../forge/ShopPanel';
 import { CosmeticShopPanel } from '../forge/CosmeticShopPanel';
 import { PROGRESSION_GATES } from '../../config/progressionConfig';
@@ -57,6 +58,7 @@ interface InventoryPanelProps {
   commonStreak?: number;
   pityTriggered?: boolean;
   inventoryFilterElement?: string | null;
+  characterId?: string;
   /** Modale en cours de fermeture : joue l'animation de sortie (voir useModalExitTransition). */
   closing?: boolean;
   // Forge integration
@@ -119,6 +121,7 @@ export const InventoryPanel = memo(function InventoryPanel({
   onUpgrade,
   essence = 0,
   inventoryFilterElement = null,
+  characterId,
   closing = false,
 }: InventoryPanelProps) {
   const {
@@ -344,6 +347,7 @@ export const InventoryPanel = memo(function InventoryPanel({
                 </div>
               )}
               <StreakIndicator streak={streak} canRoll={canRollDailyLoot} />
+              <DailyContractsPanel characterId={characterId} />
             </div>
             <div className="inv-loadout">
               <div className="inv-loadout-label">EQUIPPED</div>
