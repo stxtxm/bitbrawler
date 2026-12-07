@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.40.0',
+    date: '2026-12-07',
+    title: 'feat: Daily Contracts — brancher tracking PvE, essence et toast dans GameContext (PR #1792)',
+    changes: [
+      '✅ feat: Daily Contracts — brancher tracking PvE, essence et toast dans GameContext — livré automatiquement apres le merge de la PR #1792.',
+    ],
+  },
+  {
     version: '5.39.5',
     date: '2026-12-07',
     title: 'docs: 5.39.4 patch notes for campaign #1163 (PR #1796)',
