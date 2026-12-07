@@ -10,6 +10,7 @@ interface ArenaHeaderProps {
   soulEmbers?: number;
   rebirthCount?: number;
   xpMultiplier?: number;
+  onOpenCrew?: () => void;
   onOpenSettings: () => void;
   onOpenInventory: () => void;
   onLogout: () => void;
@@ -41,6 +42,7 @@ export const ArenaHeader = memo(function ArenaHeader({
   soulEmbers,
   rebirthCount,
   xpMultiplier,
+  onOpenCrew,
   onOpenSettings,
   onOpenInventory,
   onLogout,
@@ -105,6 +107,16 @@ export const ArenaHeader = memo(function ArenaHeader({
         </div>
       </div>
       <div className="header-actions">
+        {onOpenCrew && (
+          <button
+            className="button icon-btn crew-btn"
+            onClick={onOpenCrew}
+            title="Crew Raids"
+            aria-label="Crew Raids"
+          >
+            <PixelIcon type="fighters" size={28} />
+          </button>
+        )}
         <button className="button icon-btn" onClick={onOpenSettings} title="Settings" aria-label="Settings">
           <PixelIcon type="gear" size={28} />
         </button>
