@@ -8,6 +8,18 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.39.0',
+    date: '2026-12-07',
+    title: 'Pixel Boutique — cosmetic shop, opt-in rewarded bonuses, zero pay-to-win',
+    changes: [
+      'Pixel Boutique: a new cosmetic tab in your inventory with fixed prices — buy the exact avatar palette, particle trail or name frame you want, no paid gacha.',
+      'Everything sold is cosmetic only: zero impact on combat stats, and the free daily lootbox is untouched ("sell agency, gacha comes free").',
+      'Opt-in rewarded bonuses, capped at 3 per day: double your offline claim, get one extra PvP fight when you are out, or reroll an 8-Bit Emporium offer.',
+      'Your cosmetics can be equipped: avatar palette, name frame and particle trail render in the arena and the idle scene.',
+      'Zero pay-to-win by construction: cosmetics are stored on your device (no database change), free players keep the exact same prestige maths, and no forced ad ever interrupts a fight.',
+    ],
+  },
+  {
     version: '5.38.4',
     date: '2026-12-07',
     title: 'docs: v5.37.0 patch notes for campaign #1150 (PR #1773)',
