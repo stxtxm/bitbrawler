@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T14:46:43Z",
+  "last_session": "2026-12-07T15:28:15Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1597 rewarded shop reroll: (1) grantRewardedReroll = consumeAd(shop_reroll) seul, sans toucher au compteur free reroll; le panneau régénère la vitrine via getShopOffers(char, ITEM_ASSETS, undefined, Math.random) car rerollShopOffers (GameContext) facturerait essence/free reroll. (2) Tests panneau: l état des pubs fuite entre tests -> clearExpiredAdState(charId, Date.now()+86400000) en beforeEach. (3) Régression offer.index: data-offer-index sur la carte + achat de la 2e carte après reroll pour prouver index config != position.",
-      "issue": "#1597",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1599 cosmétiques: clé de stockage = character.id ?? character.seed (comme CosmeticShopPanel) sinon les cosmétiques équipés ne se retrouvent pas; tests composants: capturer les props via vi.hoisted si le composant enfant est mocké (scene-box), et spy ParticleSystem.prototype.emit avec fake timers pour les trails.",
       "issue": "#1599",
@@ -167,6 +162,11 @@
     {
       "lesson": "Weekend Surge Phase 2 (#1617): getScheduledEvent rotates active events per surge occurrence (Math.floor(weekIndex/2) % activeEvents.length), so 2026-09-04 is now Forge Frenzy and Goblin Rush tests must use 2026-09-18. Forge functions read getWeekendSurgeModifiers(date) with an optional trailing date param; freeze Date in forge/salvage/rebirth tests to stay deterministic during a real event weekend.",
       "issue": "#1617",
+      "date": "2026-12-07"
+    },
+    {
+      "lesson": "Weekend Surge: activer un 3e evenement decale la rotation (surgeIndex % activeEvents.length) et casse tous les tests qui pinent une date d'evenement (forge-utils FORGE_FRENZY_DATE 2026-09-04 devenu boss_bleed). Les tests boss sont date-dependants (maxHp, consolation) : pinner system time via vi.useFakeTimers({toFake:['Date']}) dans bossUtils/bossBalance/crewBalance/arena-boss*.",
+      "issue": "#1618",
       "date": "2026-12-07"
     }
   ]
