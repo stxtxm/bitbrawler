@@ -3682,6 +3682,54 @@
     white-space: nowrap;
 }
 
+.ascension-badge-terminal {
+    font-size: 0.36rem;
+    color: #fff3b0;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 6px rgba(255, 215, 0, 0.7);
+}
+
+.ascension-badge.terminal {
+    position: relative;
+    overflow: hidden;
+    border-color: #ffd700;
+    background: linear-gradient(90deg, rgba(86, 62, 8, 0.95), rgba(30, 21, 4, 0.95));
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.28);
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 45%;
+        background: linear-gradient(100deg, transparent, rgba(255, 240, 170, 0.45), transparent);
+        transform: translateX(-150%);
+        animation: ascension-glint 3s ease-in-out infinite;
+        pointer-events: none;
+    }
+
+    .ascension-badge-title {
+        color: #ffe9a3;
+        text-shadow: 0 0 8px rgba(255, 215, 0, 0.65);
+    }
+
+    .ascension-badge-bonus {
+        color: #ffd700;
+    }
+}
+
+@keyframes ascension-glint {
+    0%,
+    55% {
+        transform: translateX(-150%);
+    }
+
+    100% {
+        transform: translateX(320%);
+    }
+}
+
 .character-display:not([data-ascension='0']) {
     .idle-character-slot canvas,
     .fighter-character-wrap canvas {

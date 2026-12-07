@@ -23,6 +23,7 @@ import {
   QA_COHORT_CONTRACT_DATE,
 } from '../src/utils/qa-bot-helpers.js'
 import { IDLE_CONFIG } from '../src/config/idleConfig'
+import { GAME_RULES } from '../src/config/gameRules'
 import { getLuckAllocationCap } from '../src/utils/statUtils'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -140,6 +141,14 @@ interface FleetCoverage {
   missing_members: string[]
 }
 
+export interface AscensionAnalysis {
+  runs_with_data: number
+  ascended_runs: number
+  terminal_runs: number
+  max_level: number
+  avg_level: number
+}
+
 export interface RunRecord {
   date: string
   run: string
@@ -178,6 +187,8 @@ export interface RunRecord {
   } | null
   initial_stats?: Record<string, number> | null
   initial_level?: number | null
+  /** Palier d'ascension du personnage au début du run (#1510). */
+  ascension_level?: number | null
   initial_xp?: { current: number; max: number } | null
   initial_max_hp?: number | null
   initial_equipment?: Array<{ slot: string; name: string; rarity?: string }> | null
@@ -637,6 +648,7 @@ export interface AnalysisReport {
   }
   fleet: FleetAnalysis
   fleet_coverage: FleetCoverage
+  ascension: AscensionAnalysis
   issues: string[]
   suggestions: string[]
 }
@@ -1719,6 +1731,22 @@ export function computeWinRateCi95(fights: FightRecord[]): number | null {
   return Math.round(196 * Math.sqrt(0.25 / n))
 }
 
+export function computeAscensionAnalysis(runs: RunRecord[]): AscensionAnalysis {
+  const levels = runs
+    .map(r => r.ascension_level)
+    .filter((level): level is number => typeof level === 'number' && Number.isFinite(level) && level >= 0)
+  if (levels.length === 0) {
+    return { runs_with_data: 0, ascended_runs: 0, terminal_runs: 0, max_level: 0, avg_level: 0 }
+  }
+  return {
+    runs_with_data: levels.length,
+    ascended_runs: levels.filter(level => level > 0).length,
+    terminal_runs: levels.filter(level => level >= GAME_RULES.ASCENSION.MAX_LEVEL).length,
+    max_level: Math.max(...levels),
+    avg_level: Math.round((levels.reduce((sum, level) => sum + level, 0) / levels.length) * 100) / 100,
+  }
+}
+
 export function computeFleetAnalysis(runs: RunRecord[]): FleetAnalysis {
   const runsWithFleet = runs.filter(r => typeof r.fleet_member === 'string' && r.fleet_member.length > 0)
   const members: Record<string, number> = {}
@@ -2514,6 +2542,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const shopReal = computeShopRealAnalysis(stats)
   const comebackAnalysis = computeComebackAnalysis(stats)
   const fleet = computeFleetAnalysis(stats)
+  const ascension = computeAscensionAnalysis(stats)
   const recentFleetRuns = stats
     .slice(-RECENT_WINDOW_RUNS)
     .filter((r): r is RunRecord & { fleet_member: string } => typeof r.fleet_member === 'string' && r.fleet_member.length > 0)
@@ -2883,6 +2912,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     fight_type_breakdown: fightTypeBreakdown,
     fleet,
     fleet_coverage,
+    ascension,
     issues,
     suggestions,
   }

@@ -32,6 +32,7 @@ import {
   getXpRequiredForNextLevel,
   getTotalXpForLevel,
   parseProgressionCurve,
+  parseAscensionLevel,
   parseResultXpPopup,
   selectFleetMember,
   FLEET_REHAB_STALE_MS,
@@ -319,6 +320,21 @@ describe('qa-bot-helpers progression curve (#1283)', () => {
 
   it('returns null for the MAX LEVEL display', () => {
     expect(parseProgressionCurve('MAX LEVEL', 99)).toBeNull()
+  })
+
+  it('parses the ascension level exposed by the arena character display', () => {
+    expect(parseAscensionLevel('0')).toBe(0)
+    expect(parseAscensionLevel('7')).toBe(7)
+    expect(parseAscensionLevel(10)).toBe(10)
+  })
+
+  it('returns null for a missing or invalid ascension level', () => {
+    expect(parseAscensionLevel(null)).toBeNull()
+    expect(parseAscensionLevel(undefined)).toBeNull()
+    expect(parseAscensionLevel('')).toBeNull()
+    expect(parseAscensionLevel('max')).toBeNull()
+    expect(parseAscensionLevel('-2')).toBeNull()
+    expect(parseAscensionLevel('3.5')).toBe(3)
   })
 
   it('returns null when the text has no XP bar pattern', () => {

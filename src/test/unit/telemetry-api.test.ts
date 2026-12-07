@@ -47,6 +47,17 @@ describe('telemetry API (#1230 part 2)', () => {
     expect([...TELEMETRY_EVENTS]).toEqual([...CLIENT_EVENTS]);
   });
 
+  it('accepts the ascension events', () => {
+    for (const event of ['ascension_attempted', 'ascension_bested']) {
+      const result = validateTelemetryPayload({
+        install_id: INSTALL,
+        event,
+        props: { ascension: 3, terminal: false },
+      });
+      expect(result.ok).toBe(true);
+    }
+  });
+
   it('stores a valid event with the service role key and answers 204', async () => {
     const res = await handleTelemetry(post(validBody()), ENV);
 

@@ -31,6 +31,7 @@ import {
 import { IDLE_CONFIG } from '../../config/idleConfig'
 import {
   analyze,
+  computeAscensionAnalysis,
   computeFleetAnalysis,
   characterBuildValid,
   type RunRecord as QARunRecord,
@@ -101,6 +102,7 @@ interface RunRecord {
   character_type?: 'fresh' | 'persistent' | null
   cohort?: { name: string; essence_budget: number | null } | null
   initial_level?: number | null
+  ascension_level?: number | null
   final_stats?: { level: number | null; xp: number | null; wins: number | null; losses: number | null } | null
   progression_curve?: { level: number; total_xp: number; xp_for_next: number; percent: number }
   pve_data?: {
@@ -7056,6 +7058,48 @@ describe('fleet band violations analysis (#1408)', () => {
       level: 1,
       min_level: 30,
       max_level: 99,
+    })
+  })
+
+  it('computeAscensionAnalysis résume adoption, palier max et terminal', () => {
+    const ascension = computeAscensionAnalysis([
+      makeRun({ ascension_level: 0 }),
+      makeRun({ run: 'r2', ascension_level: 4 }),
+      makeRun({ run: 'r3', ascension_level: 10 }),
+      makeRun({ run: 'r4', ascension_level: null }),
+    ] as Parameters<typeof computeAscensionAnalysis>[0])
+
+    expect(ascension).toEqual({
+      runs_with_data: 3,
+      ascended_runs: 2,
+      terminal_runs: 1,
+      max_level: 10,
+      avg_level: 4.67,
+    })
+  })
+
+  it('computeAscensionAnalysis retourne des zéros sans donnée', () => {
+    expect(computeAscensionAnalysis([])).toEqual({
+      runs_with_data: 0,
+      ascended_runs: 0,
+      terminal_runs: 0,
+      max_level: 0,
+      avg_level: 0,
+    })
+  })
+
+  it('analyze expose le bloc ascension', () => {
+    const report = analyze([
+      makeRun({
+        ascension_level: 5,
+        fights: [{ result: 'victory', xp: 100, fight_duration_ms: 5000 }],
+      }),
+    ] as Parameters<typeof analyze>[0])
+
+    expect(report.ascension).toMatchObject({
+      runs_with_data: 1,
+      ascended_runs: 1,
+      max_level: 5,
     })
   })
 
