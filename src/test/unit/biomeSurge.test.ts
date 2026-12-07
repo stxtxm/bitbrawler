@@ -29,8 +29,9 @@ import {
 } from '../../data/events';
 import { isEventActive } from '../../utils/reminderScheduler';
 
-const ON_SURGE_DATE = new Date('2026-09-04T17:00:00Z');
+const ON_SURGE_DATE = new Date('2026-09-18T17:00:00Z');
 const OFF_SURGE_DATE = new Date('2026-09-11T17:00:00Z');
+const FORGE_FRENZY_DATE = new Date('2026-09-04T17:00:00Z');
 
 describe('Weekly Biome Surge', () => {
   beforeEach(() => {
@@ -208,13 +209,20 @@ describe('Weekly Biome Surge', () => {
     it('doubles PvE XP during Goblin Rush and composes with Biome Surge', () => {
       const surgeBiome = getSurgeBiome(ON_SURGE_DATE);
       const surgeMonster = surgeBiome.monsterPool[0];
-      const nonSurgeMonster = BIOMES.find((b) => b.id !== surgeBiome.id)!.monsterPool[0];
+      const nonSurgeMonster = BIOMES.flatMap((b) => b.monsterPool).find(
+        (monster) => !surgeBiome.monsterPool.includes(monster),
+      )!;
       expect(getWeekendSurgeXpMultiplier(ON_SURGE_DATE)).toBe(2);
       expect(getPveXpModifier(surgeMonster, ON_SURGE_DATE)).toBeCloseTo(SURGE_XP_MODIFIER * 2, 5);
       expect(getPveXpModifier(nonSurgeMonster, ON_SURGE_DATE)).toBeCloseTo(
         GAME_RULES.PVE.XP_MODIFIER * 2,
         5,
       );
+    });
+
+    it('keeps PvE neutral on a Forge Frenzy weekend', () => {
+      expect(getWeekendSurgeXpMultiplier(FORGE_FRENZY_DATE)).toBe(1);
+      expect(isWeekendSurgePveFree(FORGE_FRENZY_DATE)).toBe(false);
     });
 
     it('keeps the current multiplier outside the window', () => {

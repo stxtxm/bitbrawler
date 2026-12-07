@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   SALVAGE_JACKPOT_RATE,
   SALVAGE_JACKPOT_MEGA_RATE,
@@ -47,6 +47,15 @@ const makeCharacter = (overrides?: Partial<Character>): Character => ({
   essence: 0,
   itemUpgrades: {},
   ...overrides,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-08T12:00:00Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('forgeConstants jackpot rates', () => {

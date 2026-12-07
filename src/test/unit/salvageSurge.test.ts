@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { isSalvageSurgeActive, SALVAGE_SURGE_BONUS, LIVEOPS_TIMEZONE } from '../../data/liveOps';
 import { rollSalvageJackpot, getSalvageYieldWithSurge } from '../../utils/forgeUtils';
@@ -44,6 +44,15 @@ function parisToUtc(year: number, month: number, day: number, hour: number, minu
   }
   return new Date(utc);
 }
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-08T12:00:00Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('Salvage Surge LiveOps', () => {
   describe('isSalvageSurgeActive 72h Fri 18h -> Mon 18h', () => {
