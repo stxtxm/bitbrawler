@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-07T14:18:38Z",
+  "last_session": "2026-12-08T07:22:09Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Nouvelle colonne serveur persistée : brancher isMissingXColumn + omitX dans la boucle writeServerProgress de GameContext AVANT de l'écrire, sinon PGRST204 -> setDbAvailable(false) tant que la migration n'est pas exécutée (cas build_presets #1785/#1548).",
-      "issue": "#1785"
+      "lesson": "Review: pour les PR de campagne, verifier git merge-base master...HEAD et git diff master...HEAD --name-status en plus du diff PR — une branche creee avant le merge d une dependance peut ecraser un fichier utilitaire deja sur master (ex PR #1838 ecrasait passMissionEvents.ts de #1834 : getSeasonId/clearMissionEvents supprimes, build casse et saisons 14j remplacees par YYYY-MM). La CI verte sur la branche stale ne detection pas les appelants de master.",
+      "issue": "#1838"
     }
   ]
 }
