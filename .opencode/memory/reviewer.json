@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-08T14:56:43Z",
+  "last_session": "2026-12-08T15:17:16Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,7 +21,7 @@
   ],
   "session_notes": [
     {
-      "lesson": "Season Pass #1144: le track premium redevient inerte (onClaimPremium non transmis depuis SettingsPanel, premiumClaimed constant) — motif deja bloquant sur #1291 ; verifier le chemin UI→claim→persistance, pas l affichage. GitHub refuse request-changes sur PR auto-generee par le meme bot : feedback en commentaire + verdict CHANGES.",
+      "lesson": "Season Pass: IDs de saison divergents — getDefaultSeasonId() renvoie YYYY-MM (stockage XP) tandis que passMissionEvents.getSeasonId() renvoie Snn sur cycle 14j (evenements missions) ; les vues reliant les deux via missionSeasonId par defaut fonctionnent, mais tout suivi doit verifier la cle. addMissionXp reste sans appelant en production : l XP affichee par les missions n est pas creditée (suivi #1844).",
       "issue": "#1843"
     }
   ]
