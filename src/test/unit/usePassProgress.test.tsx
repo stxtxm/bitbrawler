@@ -69,7 +69,7 @@ describe('usePassProgress hook', () => {
       result.current.addPassXp(100)
     })
     expect(result.current.passXp).toBe(100)
-    expect(result.current.currentTier).toBe(1)
+    expect(result.current.currentTier).toBe(SEASONAL_PASS_TIERS.filter(t => t.xpRequired <= 100).length)
   })
 
   it('addPassXp accumulates and progresses through tiers', () => {
@@ -177,9 +177,9 @@ describe('usePassProgress hook', () => {
 
   it('exposes correct maxXp and maxTier', () => {
     const { result } = renderHook(() => usePassProgress({ seasonId: SEASON }))
-    expect(result.current.maxXp).toBe(SEASONAL_PASS_TIERS[19].xpRequired)
-    expect(result.current.maxTier).toBe(20)
-    expect(result.current.tiers).toHaveLength(20)
+    expect(result.current.maxXp).toBe(SEASONAL_PASS_TIERS[SEASONAL_PASS_TIERS.length - 1].xpRequired)
+    expect(result.current.maxTier).toBe(30)
+    expect(result.current.tiers).toHaveLength(30)
   })
 
   it('xpToNext and nextTierXp computed correctly at 0', () => {

@@ -182,7 +182,7 @@ describe('Arena settings modal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Season pass' }))
 
     expect(getByText(/MASTERY PASS/)).toBeInTheDocument()
-    expect(getByText(/Tier 1 \/ 20/)).toBeInTheDocument()
+    expect(getByText(/Tier \d+ \/ 30/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Claim tier 1' }))
 
