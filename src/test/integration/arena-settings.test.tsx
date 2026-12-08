@@ -184,6 +184,8 @@ describe('Arena settings modal', () => {
     expect(getByText(/MASTERY PASS/)).toBeInTheDocument()
     expect(getByText(/Tier \d+ \/ 30/)).toBeInTheDocument()
     expect(screen.getByTestId('pass-premium-badge')).toBeInTheDocument()
+    expect(screen.getByText('MISSIONS DE SAISON')).toBeInTheDocument()
+    expect(screen.getByText('TRACK PREMIUM')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Claim tier 1' }))
 

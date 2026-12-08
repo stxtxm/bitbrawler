@@ -131,6 +131,22 @@ export const SEASONAL_PASS_TIERS: PassTier[] = [
 export const PASS_MAX_TIER = SEASONAL_PASS_TIERS.length
 export const PASS_MAX_XP = SEASONAL_PASS_TIERS[SEASONAL_PASS_TIERS.length - 1].xpRequired
 
+export interface PassPremiumReward {
+  tier: number
+  type: PassRewardType
+  amount: number
+  label: string
+}
+
+export const PASS_PREMIUM_REWARDS: PassPremiumReward[] = [
+  { tier: 3, type: 'frame', amount: 1, label: 'Cadre Bronze' },
+  { tier: 8, type: 'palette', amount: 1, label: 'Palette Braise' },
+  { tier: 13, type: 'skin', amount: 1, label: 'Skin Forge Ardente' },
+  { tier: 18, type: 'frame', amount: 1, label: 'Cadre Argent' },
+  { tier: 24, type: 'palette', amount: 1, label: 'Palette Givre' },
+  { tier: 30, type: 'skin', amount: 1, label: 'Skin Légendaire' },
+]
+
 export function getPassTierForXp(xp: number): number {
   let tier = 0
   for (const t of SEASONAL_PASS_TIERS) {

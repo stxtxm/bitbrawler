@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { usePassProgress } from '../../hooks/usePassProgress'
-import { clearPassProgress } from '../../utils/passStorage'
+import { clearPassProgress, savePassProgress } from '../../utils/passStorage'
 import { resetStoredPassProgress } from '../../hooks/usePassProgress'
 import { SEASONAL_PASS_TIERS } from '../../data/seasonalPass'
+import { clearMissionEvents, recordMissionEvent } from '../../utils/passMissionEvents'
 
 const mockCharacter = {
   id: 'char-test',
@@ -392,5 +393,86 @@ describe('usePassProgress missions', () => {
     })
     expect(gained).toBe(0)
     expect(result.current.passXp).toBe(0)
+  })
+})
+
+describe('usePassProgress mission views', () => {
+  const source = () => ({
+    getMissionsForSeason: vi.fn(() => [
+      { id: 'm-fight', kind: 'fight', target: 5, label: '5 combats' },
+      { id: 'm-salvage', kind: 'salvage', target: 3, label: '3 salvages' },
+    ]),
+    computeMissionXp: vi.fn((kind: string, count: number) => (kind === 'fight' ? count * 25 : count * 15)),
+  })
+
+  beforeEach(() => {
+    clearPassProgress()
+    localStorage.clear()
+    resetStoredPassProgress('char-test')
+    clearMissionEvents()
+    gameMocks.addEssence.mockReset()
+    gameMocks.setCharacter.mockReset()
+  })
+
+  it('exposes no mission views without a mission source', () => {
+    const { result } = renderHook(() => usePassProgress({ seasonId: SEASON }))
+    expect(result.current.missions).toEqual([])
+  })
+
+  it('derives mission progress from recorded events', () => {
+    recordMissionEvent('fight', 'S01', 'char-test')
+    recordMissionEvent('fight', 'S01', 'char-test')
+    recordMissionEvent('fight', 'S01', 'char-test')
+    recordMissionEvent('salvage', 'S01', 'char-test')
+    const { result } = renderHook(() =>
+      usePassProgress({ seasonId: SEASON, missions: source(), missionSeasonId: 'S01' }),
+    )
+    const fight = result.current.missions.find(v => v.id === 'm-fight')
+    const salvage = result.current.missions.find(v => v.id === 'm-salvage')
+    expect(fight).toMatchObject({ progress: 3, target: 5, complete: false })
+    expect(salvage).toMatchObject({ progress: 1, target: 3, complete: false })
+  })
+
+  it('caps progress at the target and marks completed missions', () => {
+    for (let i = 0; i < 9; i++) recordMissionEvent('salvage', 'S01', 'char-test')
+    const { result } = renderHook(() =>
+      usePassProgress({ seasonId: SEASON, missions: source(), missionSeasonId: 'S01' }),
+    )
+    const salvage = result.current.missions.find(v => v.id === 'm-salvage')
+    expect(salvage).toMatchObject({ progress: 3, target: 3, complete: true })
+  })
+
+  it('ignores events from another season or character', () => {
+    recordMissionEvent('fight', 'S02', 'char-test')
+    recordMissionEvent('fight', 'S01', 'other-char')
+    const { result } = renderHook(() =>
+      usePassProgress({ seasonId: SEASON, missions: source(), missionSeasonId: 'S01' }),
+    )
+    expect(result.current.missions.find(v => v.id === 'm-fight')?.progress).toBe(0)
+  })
+})
+
+describe('usePassProgress premium track', () => {
+  beforeEach(() => {
+    clearPassProgress()
+    localStorage.clear()
+    resetStoredPassProgress('char-test')
+    gameMocks.addEssence.mockReset()
+    gameMocks.setCharacter.mockReset()
+  })
+
+  it('is locked by default and only exposes cosmetic rewards', () => {
+    const { result } = renderHook(() => usePassProgress({ seasonId: SEASON }))
+    expect(result.current.premium).toBe(false)
+    expect(result.current.premiumClaimed).toEqual([])
+    expect(result.current.premiumRewards.length).toBeGreaterThan(0)
+    const cosmetics = new Set(['skin', 'palette', 'frame', 'cosmetic_frag'])
+    expect(result.current.premiumRewards.every(r => cosmetics.has(r.type))).toBe(true)
+  })
+
+  it('reflects the stored premium flag', () => {
+    savePassProgress(SEASON, { xp: 0, claimed: [], premium: true }, 'char-test')
+    const { result } = renderHook(() => usePassProgress({ seasonId: SEASON }))
+    expect(result.current.premium).toBe(true)
   })
 })
