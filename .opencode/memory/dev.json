@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T07:01:01Z",
+  "last_session": "2026-12-08T07:47:40Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1579 LOOTBOX.EPIC_WEIGHT: getRule fallback must be the level-specific epic weight (0.13 at lvl 1, 0.14 at lvl 10...) not the literal 0.13, otherwise level weights change when Supabase is unreachable. Renormalize the OTHER weights (epic stays fixed) only when the remote override differs from the local default, so existing level tables (some already sum >1) keep their exact values/tests.",
-      "issue": "#1579",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1578 : SHOP.PRICE_MULTIPLIER est deja whiteliste dans remoteConfig (aucune migration) ; getShopPrice() est le point de lecture unique (buildOffer, tlmtrie, canBuyOffer, buyShopOffer, seuil welcome, sessionWrap) — ne jamais modifier les littéraux SHOP_OFFERS (sonde deploy-freshness). getRule garde un 0 explicite : le consommateur doit exclure multiplicateur <=0, non fini et debordement (Number.MAX_VALUE) puis Math.round + plancher 1.",
       "issue": "#1578",
@@ -167,6 +162,11 @@
     {
       "lesson": "#1831: dépendances S1/S5 non mergées sur master (passMissionEvents.ts absent) -> fournir le module avec l'API exacte de la dépendance, seasonId local AAAA-MM en attendant getSeasonId, documenter l'alignement dans le commit. Salvage réellement centralisé dans GameContext.salvageItems (pas useInventory). Idle claim = clearOfflineGains/doubleOfflineGains : dédoublonner par identité de l'objet gains car l'overlay et le bouton déclenchent le handler deux fois.",
       "issue": "#1831",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1840: les deux pistes du Season Pass (legacy 100 XP/niveau vs paliers progressifs xpRequired) doivent partager le MÊME critère de déblocage. claimReward passait par claimStoredPassReward (niveau legacy) alors que claimTier utilise tier.xpRequired -> palier 1 débloqué à 10 XP mais non réclamable en legacy. Fix: seuil du palier + garde anti-double-crédit sur les deux stores.",
+      "issue": "#1840",
       "date": "2026-12-08"
     }
   ]
