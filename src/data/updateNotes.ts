@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.42.0',
+    date: '2026-12-08',
+    title: 'feat: Combat Juice — socle presets light/heavy/crit + hit-stop centralisé (PR #1814)',
+    changes: [
+      '✅ feat: Combat Juice — socle presets light/heavy/crit + hit-stop centralisé — livré automatiquement apres le merge de la PR #1814.',
+    ],
+  },
+  {
     version: '5.41.1',
     date: '2026-12-08',
     title: 'docs: patch notes 5.41.0 consolidées (QA Data Contract, Idle Cap Ping, Hall of Fame Rivalries) (PR #1842)',
