@@ -94,5 +94,7 @@ describe('CombatView low performance mode', () => {
 
         const combatAction = container.querySelector('.combat-action') as HTMLElement | null;
         expect(combatAction?.style.getPropertyValue('--impact-delay')).toBe('0ms');
+        expect(combatAction?.classList.contains('hit-stop')).toBe(false);
+        expect(combatAction?.style.getPropertyValue('--shake-intensity')).toBe('0');
     });
 });

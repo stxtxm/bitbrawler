@@ -9,7 +9,9 @@ import { parseCombatDetail, CombatAction, CombatActionType } from '../utils/comb
 import { calculateFightXp } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
 import { getDefeatDebrief } from '../utils/defeatDebriefUtils';
-import { useSound } from '../hooks/useSound';
+import { useSound, playSound } from '../hooks/useSound';
+import { useHaptics } from '../hooks/useHaptics';
+import { getJuiceConfig, readJuiceIntensity, type JuicePreset } from '../utils/combatJuice';
 import { MonsterId, MONSTER_ASSETS } from '../data/monsterAssets';
 import { BOSS_ID, BossId, BOSS_ASSETS, getBossDef } from '../data/bossAssets';
 import { getBossKillXp, getBossProgressForId, getBossRewards } from '../utils/bossUtils';
@@ -21,11 +23,6 @@ import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode';
 import { useGoldenWisp } from '../hooks/useGoldenWisp';
 import { GoldenWisp } from './GoldenWisp';
 import { SceneBackground } from './SceneBackground';
-
-const HIT_STOP_DURATION: Record<string, number> = {
-  crit: 130,
-  ko: 130,
-};
 
 const CODEX_KILL_MILESTONE = 25;
 
@@ -63,6 +60,13 @@ function getComboClass(count: number): string {
     if (count >= 5) return 'combo-large';
     if (count >= 3) return 'combo-medium';
     return 'combo-small';
+}
+
+function getActionPreset(type: CombatActionType, koBlow: boolean): JuicePreset | null {
+    if (type === 'miss') return null;
+    if (koBlow || type === 'crit') return 'critical';
+    if (type === 'counter' || type === 'magic') return 'heavy';
+    return 'light';
 }
 
 type CombatPhase = 'intro' | 'vs' | 'combat' | 'result';
@@ -117,6 +121,8 @@ interface CombatViewProps {
 export const CombatView = ({ player, opponent, matchType, monsterId, onComplete, onClose, candidates = [], comboCount = 0, combatSpeed = 1, onToggleCombatSpeed, bossPatterns = false }: CombatViewProps) => {
     const { play } = useSound();
     const lowPerf = useLowPerformanceMode();
+    const juiceIntensity = useMemo(() => readJuiceIntensity(), []);
+    const { vibrateHit, vibrateKO } = useHaptics(juiceIntensity);
     const [phase, setPhase] = useState<CombatPhase>('intro');
     const scaleDuration = (ms: number) => Math.max(16, Math.round(ms / combatSpeed));
     // The attack pose only reaches ATTACK_IMPACT_FRAME after a wind-up. Hit
@@ -496,41 +502,40 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
                                 }, scaleDuration(HIT_FLASH_DURATION));
                             }
 
-                            // --- Hit Stop & Screen Flash (crit & fatal blow only) ---
-                            if (!lowPerf && action.type !== 'miss') {
+                            // --- Hit Stop, Screen Flash & Juice (every landed blow) ---
+                            if (action.type !== 'miss') {
                                 const lastRound = actionRoundIndex >= combatResult.details.length - 1;
                                 const koBlow = lastRound && (
                                     (action.actor === 'player' && combatResult.winner === 'attacker') ||
                                     (action.actor === 'opponent' && combatResult.winner === 'defender')
                                 );
+                                const preset = getActionPreset(action.type, koBlow);
+                                const juice = preset ? getJuiceConfig(preset, juiceIntensity, lowPerf) : null;
 
-                                if (koBlow) {
+                                if (!lowPerf && koBlow) {
                                     setIsKO(true);
-                                    setHitStop(true);
                                     setScreenFlash('ko');
-                                    if (hitStopTimerRef.current !== null) window.clearTimeout(hitStopTimerRef.current);
-                                    hitStopTimerRef.current = window.setTimeout(() => {
-                                        setHitStop(false);
-                                        hitStopTimerRef.current = null;
-                                    }, scaleDuration(HIT_STOP_DURATION.ko));
                                     if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
                                     flashTimerRef.current = window.setTimeout(() => {
                                         setScreenFlash('none');
                                         flashTimerRef.current = null;
                                     }, scaleDuration(SCREEN_FLASH_DURATION.ko));
-                                } else if (action.type === 'crit') {
-                                    setHitStop(true);
+                                } else if (!lowPerf && action.type === 'crit') {
                                     setScreenFlash('crit');
-                                    if (hitStopTimerRef.current !== null) window.clearTimeout(hitStopTimerRef.current);
-                                    hitStopTimerRef.current = window.setTimeout(() => {
-                                        setHitStop(false);
-                                        hitStopTimerRef.current = null;
-                                    }, scaleDuration(HIT_STOP_DURATION.crit));
                                     if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
                                     flashTimerRef.current = window.setTimeout(() => {
                                         setScreenFlash('none');
                                         flashTimerRef.current = null;
                                     }, scaleDuration(SCREEN_FLASH_DURATION.crit));
+                                }
+
+                                if (juice && juice.hitStopMs > 0) {
+                                    setHitStop(true);
+                                    if (hitStopTimerRef.current !== null) window.clearTimeout(hitStopTimerRef.current);
+                                    hitStopTimerRef.current = window.setTimeout(() => {
+                                        setHitStop(false);
+                                        hitStopTimerRef.current = null;
+                                    }, scaleDuration(juice.hitStopMs));
                                 }
                             }
 
@@ -637,10 +642,30 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
     }, [phase, combatResult, player.name, opponent.name, lowPerf, comboCount, combatSpeed]);
 
     useEffect(() => {
-        if (impactPulse) {
-            play(impactPulse.type);
+        if (!impactPulse) return;
+        if (impactPulse.type === 'miss') {
+            play('miss');
+            return;
         }
-    }, [impactPulse, play]);
+        if (juiceIntensity === 'off') return;
+        if (isKO) {
+            playSound('ko');
+            vibrateKO();
+            return;
+        }
+        if (impactPulse.type === 'crit') {
+            playSound('hit_critical');
+            vibrateHit();
+            return;
+        }
+        if (impactPulse.type === 'counter' || impactPulse.type === 'magic') {
+            playSound('hit_heavy');
+            vibrateHit();
+            return;
+        }
+        playSound('hit_light');
+        vibrateHit();
+    }, [impactPulse, isKO, juiceIntensity, play, vibrateHit, vibrateKO]);
 
     useEffect(() => {
         return () => {
@@ -788,6 +813,7 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
     const playerHpPercent = Math.max(0, Math.min(100, (playerHp / playerMaxHp) * 100));
     const opponentHpPercent = Math.max(0, Math.min(100, (opponentHp / opponentMaxHp) * 100));
     const reactionType = impactPulse && impactPulse.type !== 'miss' ? impactPulse.type : null;
+    const shakeIntensity = isKO ? getJuiceConfig('critical', juiceIntensity, lowPerf).shakeTrauma : 0;
 
     // Manage ghost bar transitions — when HP changes, ghost first snaps to old then transitions to new
     // Placed here after variable definitions so all dependencies are available
@@ -939,6 +965,7 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
                         className={`combat-action${actionPulse ? ` action-${actionPulse.type}` : ''}${hitStop ? ' hit-stop' : ''}${isKO ? ' action-ko' : ''}`}
                         style={{
                             '--shake-dir': actionPulse?.actor === 'player' ? -1 : 1,
+                            '--shake-intensity': shakeIntensity,
                             // The CSS hit sparks/shake follow the sprite impact,
                             // not the wind-up tick.
                             '--impact-delay': `${attackImpactDelay}ms`,

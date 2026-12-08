@@ -35,6 +35,8 @@ interface ActionPanelProps {
   suggestedCounter?: { itemName: string; reason: string } | null;
   onSuggestCounter?: () => void;
   onOpenInventory?: (element?: string) => void;
+  rivalHeadline?: string | null;
+  onFightRival?: () => void;
   pvpHistory?: SettingsLogEntry[];
   /** Ouvre le Hall of Fame (classement global) depuis l'onglet PVP. */
   onViewHallOfFame?: () => void;
@@ -83,6 +85,8 @@ export const ActionPanel = memo(function ActionPanel({
   suggestedCounter,
   onSuggestCounter,
   onOpenInventory,
+  rivalHeadline,
+  onFightRival,
   pvpHistory = [],
   onViewHallOfFame,
   idleBoostActive = null,
@@ -265,6 +269,26 @@ export const ActionPanel = memo(function ActionPanel({
               </ul>
             )}
           </div>
+
+          {rivalHeadline ? (
+            <div className="daily-status-compact rival-banner" aria-label="Rival">
+              <div className="status-label">
+                <PixelIcon type="sword" size={32} />
+                <div className="label-text">
+                  <span className="label-main">{rivalHeadline}</span>
+                  <span className="label-sub">REVANCHE ?</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="button secondary rival-fight-btn"
+                disabled={!canFight || matchmaking || !onFightRival}
+                onClick={onFightRival}
+              >
+                REVANCHE
+              </button>
+            </div>
+          ) : null}
 
           <div className="fight-row">
             <button

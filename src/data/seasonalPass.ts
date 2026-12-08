@@ -1,13 +1,15 @@
 // === MASTER base (linear) ===
-export const PASS_SEASON_DAYS = 30
-export const PASS_MAX_LEVEL = 20
+export const PASS_SEASON_DAYS = 14
+export const PASS_BUFFER_DAYS = 2
+export const PASS_SEASON_CYCLE_DAYS = PASS_SEASON_DAYS + PASS_BUFFER_DAYS
+export const PASS_MAX_LEVEL = 30
 export const PASS_XP_PER_LEVEL = 100
 
 export const PASS_XP_PER_FIGHT = 10
 export const PASS_XP_PER_FORGE = 5
 export const PASS_XP_PER_IDLE_CLAIM = 15
 
-export type PassRewardType = 'essence' | 'reroll' | 'pity' | 'biome_token'
+export type PassRewardType = 'essence' | 'reroll' | 'pity' | 'biome_token' | 'skin' | 'palette' | 'frame'
 
 export interface PassReward {
   level: number
@@ -37,6 +39,16 @@ export const PASS_REWARDS: PassReward[] = [
   { level: 18, type: 'essence', amount: 10, label: '10 Essence' },
   { level: 19, type: 'reroll', amount: 1, label: 'Reroll Shop' },
   { level: 20, type: 'biome_token', amount: 1, label: 'Biome Token' },
+  { level: 21, type: 'essence', amount: 10, label: '10 Essence' },
+  { level: 22, type: 'essence', amount: 15, label: '15 Essence' },
+  { level: 23, type: 'reroll', amount: 1, label: 'Reroll Shop' },
+  { level: 24, type: 'pity', amount: 2, label: 'Pity -2' },
+  { level: 25, type: 'skin', amount: 1, label: 'Skin saisonnier' },
+  { level: 26, type: 'essence', amount: 10, label: '10 Essence' },
+  { level: 27, type: 'palette', amount: 1, label: 'Palette saisonnière' },
+  { level: 28, type: 'essence', amount: 15, label: '15 Essence' },
+  { level: 29, type: 'pity', amount: 2, label: 'Pity -2' },
+  { level: 30, type: 'frame', amount: 1, label: 'Cadre saisonnier' },
 ]
 
 export function getPassThreshold(level: number): number {
@@ -84,26 +96,36 @@ export interface PassTier {
 }
 
 export const SEASONAL_PASS_TIERS: PassTier[] = [
-  { level: 1, xpRequired: 100, reward: { type: 'essence', amount: 5 } },
-  { level: 2, xpRequired: 220, reward: { type: 'essence', amount: 10 } },
-  { level: 3, xpRequired: 360, reward: { type: 'pity', amount: 2 } },
-  { level: 4, xpRequired: 520, reward: { type: 'essence', amount: 5 } },
-  { level: 5, xpRequired: 700, reward: { type: 'reroll', amount: 1 } },
-  { level: 6, xpRequired: 900, reward: { type: 'essence', amount: 10 } },
-  { level: 7, xpRequired: 1120, reward: { type: 'essence', amount: 5 } },
-  { level: 8, xpRequired: 1360, reward: { type: 'pity', amount: 2 } },
-  { level: 9, xpRequired: 1620, reward: { type: 'essence', amount: 15 } },
-  { level: 10, xpRequired: 1900, reward: { type: 'biome_token', amount: 1 } },
-  { level: 11, xpRequired: 2200, reward: { type: 'essence', amount: 10 } },
-  { level: 12, xpRequired: 2500, reward: { type: 'reroll', amount: 1 } },
-  { level: 13, xpRequired: 2800, reward: { type: 'essence', amount: 10 } },
-  { level: 14, xpRequired: 3100, reward: { type: 'pity', amount: 2 } },
-  { level: 15, xpRequired: 3400, reward: { type: 'essence', amount: 15 } },
-  { level: 16, xpRequired: 3700, reward: { type: 'essence', amount: 10 } },
-  { level: 17, xpRequired: 4000, reward: { type: 'reroll', amount: 1 } },
-  { level: 18, xpRequired: 4300, reward: { type: 'pity', amount: 2 } },
-  { level: 19, xpRequired: 4600, reward: { type: 'essence', amount: 15 } },
-  { level: 20, xpRequired: 4900, reward: { type: 'biome_token', amount: 1 } },
+  { level: 1, xpRequired: 10, reward: { type: 'essence', amount: 5 } },
+  { level: 2, xpRequired: 21, reward: { type: 'essence', amount: 10 } },
+  { level: 3, xpRequired: 33, reward: { type: 'pity', amount: 2 } },
+  { level: 4, xpRequired: 47, reward: { type: 'essence', amount: 5 } },
+  { level: 5, xpRequired: 63, reward: { type: 'reroll', amount: 1 } },
+  { level: 6, xpRequired: 79, reward: { type: 'essence', amount: 10 } },
+  { level: 7, xpRequired: 97, reward: { type: 'essence', amount: 5 } },
+  { level: 8, xpRequired: 117, reward: { type: 'pity', amount: 2 } },
+  { level: 9, xpRequired: 138, reward: { type: 'essence', amount: 15 } },
+  { level: 10, xpRequired: 160, reward: { type: 'biome_token', amount: 1 } },
+  { level: 11, xpRequired: 184, reward: { type: 'essence', amount: 10 } },
+  { level: 12, xpRequired: 209, reward: { type: 'reroll', amount: 1 } },
+  { level: 13, xpRequired: 235, reward: { type: 'essence', amount: 10 } },
+  { level: 14, xpRequired: 263, reward: { type: 'pity', amount: 2 } },
+  { level: 15, xpRequired: 293, reward: { type: 'essence', amount: 15 } },
+  { level: 16, xpRequired: 323, reward: { type: 'essence', amount: 10 } },
+  { level: 17, xpRequired: 355, reward: { type: 'reroll', amount: 1 } },
+  { level: 18, xpRequired: 389, reward: { type: 'pity', amount: 2 } },
+  { level: 19, xpRequired: 424, reward: { type: 'essence', amount: 15 } },
+  { level: 20, xpRequired: 460, reward: { type: 'biome_token', amount: 1 } },
+  { level: 21, xpRequired: 498, reward: { type: 'essence', amount: 10 } },
+  { level: 22, xpRequired: 537, reward: { type: 'skin', amount: 1 } },
+  { level: 23, xpRequired: 577, reward: { type: 'pity', amount: 2 } },
+  { level: 24, xpRequired: 619, reward: { type: 'essence', amount: 15 } },
+  { level: 25, xpRequired: 663, reward: { type: 'palette', amount: 1 } },
+  { level: 26, xpRequired: 707, reward: { type: 'reroll', amount: 1 } },
+  { level: 27, xpRequired: 753, reward: { type: 'essence', amount: 10 } },
+  { level: 28, xpRequired: 801, reward: { type: 'pity', amount: 2 } },
+  { level: 29, xpRequired: 850, reward: { type: 'essence', amount: 15 } },
+  { level: 30, xpRequired: 900, reward: { type: 'frame', amount: 1 } },
 ]
 
 export const PASS_MAX_TIER = SEASONAL_PASS_TIERS.length
@@ -142,7 +164,65 @@ export function getXpToNextTier(xp: number): number {
 }
 
 export const PASS_XP_SOURCES = {
-  fight: 25,
+  fight: 50,
   forge: 15,
   idle: 10,
 } as const
+
+export interface PassSeasonTheme {
+  id: string
+  label: string
+  accent: string
+  background: string
+  frame: string
+}
+
+export const PASS_SEASON_THEMES: PassSeasonTheme[] = [
+  { id: 'ember-forge', label: 'Forge Ardente', accent: '#ff8a4c', background: '#2a1510', frame: '#ffc178' },
+  { id: 'frost-vault', label: 'Coffre de Givre', accent: '#6fd3ff', background: '#0e1d2b', frame: '#b3e9ff' },
+  { id: 'moss-sanctum', label: 'Sanctuaire de Mousse', accent: '#8ce07a', background: '#15220f', frame: '#c8f5a6' },
+]
+
+const PARIS_TIME_ZONE = 'Europe/Paris'
+const DAY_MS = 86_400_000
+const SEASONS_PER_YEAR = Math.ceil(365 / PASS_SEASON_CYCLE_DAYS)
+
+function getParisDateParts(date: Date): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: PARIS_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+  const read = (type: string): number => Number(parts.find(p => p.type === type)?.value)
+  return { year: read('year'), month: read('month'), day: read('day') }
+}
+
+function getParisDayOfYear(date: Date): { year: number; dayOfYear: number } {
+  const { year, month, day } = getParisDateParts(date)
+  const currentDay = Math.floor(Date.UTC(year, month - 1, day) / DAY_MS)
+  const yearStartDay = Math.floor(Date.UTC(year, 0, 1) / DAY_MS)
+  return { year, dayOfYear: currentDay - yearStartDay }
+}
+
+export function getSeasonId(date: Date = new Date()): string {
+  const { year, dayOfYear } = getParisDayOfYear(date)
+  const seasonNumber = Math.floor(dayOfYear / PASS_SEASON_CYCLE_DAYS) + 1
+  return `${year}-S${String(seasonNumber).padStart(2, '0')}`
+}
+
+export function getSeasonDay(date: Date = new Date()): number {
+  const { dayOfYear } = getParisDayOfYear(date)
+  return (dayOfYear % PASS_SEASON_CYCLE_DAYS) + 1
+}
+
+export function isSeasonBufferDay(date: Date = new Date()): boolean {
+  return getSeasonDay(date) > PASS_SEASON_DAYS
+}
+
+export function getSeasonTheme(seasonId: string): PassSeasonTheme {
+  const match = /^(\d{4})-S(\d{2})$/.exec(seasonId)
+  if (!match) return PASS_SEASON_THEMES[0]
+  const index = (Number(match[1]) * SEASONS_PER_YEAR + Number(match[2])) % PASS_SEASON_THEMES.length
+  return PASS_SEASON_THEMES[index]
+}

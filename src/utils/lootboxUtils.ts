@@ -252,6 +252,104 @@ export function canRollLootbox(lastRoll: unknown, now: number = Date.now()): boo
   return getDailyResetKey(normalized) !== getDailyResetKey(now);
 }
 
+export interface ComebackBonus {
+  minHours: number;
+  minRarity: ItemRarity | null;
+  weightBonus: number;
+  doubleRoll: boolean;
+  label: string;
+}
+
+export const COMEBACK_BONUS_TIERS: readonly ComebackBonus[] = [
+  { minHours: 2, minRarity: null, weightBonus: 0, doubleRoll: false, label: 'BASE' },
+  { minHours: 8, minRarity: 'uncommon', weightBonus: 0.02, doubleRoll: false, label: '+10%' },
+  { minHours: 24, minRarity: 'rare', weightBonus: 0.05, doubleRoll: false, label: '+25%' },
+  { minHours: 72, minRarity: 'epic', weightBonus: 0, doubleRoll: true, label: '+100%' },
+];
+
+export const COMEBACK_MIN_HOURS = COMEBACK_BONUS_TIERS[0].minHours;
+
+export const getComebackBonus = (absenceHours: number): ComebackBonus => {
+  const hours = Number.isFinite(absenceHours) && absenceHours > 0 ? absenceHours : 0;
+  let bonus = COMEBACK_BONUS_TIERS[0];
+  for (const tier of COMEBACK_BONUS_TIERS) {
+    if (hours >= tier.minHours) bonus = tier;
+  }
+  return bonus;
+};
+
+export interface ComebackChestState {
+  eligible: boolean;
+  absenceMs: number;
+  absenceHours: number;
+  bonus: ComebackBonus;
+}
+
+export const getComebackChestState = (
+  lastActive: unknown,
+  now: number = Date.now()
+): ComebackChestState => {
+  const activeAt = normalizeTimestamp(lastActive);
+  const absenceMs = activeAt === null ? 0 : Math.max(0, now - activeAt);
+  const absenceHours = absenceMs / 3_600_000;
+  return {
+    eligible: activeAt !== null && absenceHours >= COMEBACK_MIN_HOURS,
+    absenceMs,
+    absenceHours,
+    bonus: getComebackBonus(absenceHours),
+  };
+};
+
+export const formatComebackAbsence = (absenceHours: number): string => {
+  const totalMinutes = Math.max(0, Math.floor(absenceHours * 60));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return `${days} j ${hours} h`;
+  if (hours > 0) return minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`;
+  return `${minutes} min`;
+};
+
+const comebackClaimKey = (characterId: string): string =>
+  `bitbrawler_comeback_claim_${characterId}`;
+
+export const loadClaimedComebackAbsence = (characterId: string): number | null => {
+  try {
+    const raw = localStorage.getItem(comebackClaimKey(characterId));
+    if (raw === null) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveClaimedComebackAbsence = (characterId: string, absenceStartedAt: number): void => {
+  try {
+    localStorage.setItem(comebackClaimKey(characterId), String(absenceStartedAt));
+  } catch {
+    return;
+  }
+};
+
+export const isComebackChestClaimable = (
+  claimedAbsence: number | null,
+  lastActive: unknown,
+  now: number = Date.now()
+): boolean => {
+  if (!getComebackChestState(lastActive, now).eligible) return false;
+  const activeAt = normalizeTimestamp(lastActive);
+  if (activeAt === null) return false;
+  return claimedAbsence === null || claimedAbsence < activeAt;
+};
+
+export const canClaimComebackChest = (
+  characterId: string,
+  lastActive: unknown,
+  now: number = Date.now()
+): boolean =>
+  isComebackChestClaimable(loadClaimedComebackAbsence(characterId), lastActive, now);
+
 export interface RollLootboxOptions {
   rng?: () => number;
   excludeIds?: string[];
@@ -262,6 +360,7 @@ export interface RollLootboxOptions {
   commonStreak?: number; // Consecutive common rolls (progressive epic boost)
   consecutiveLosses?: number;
   minRarityOverride?: ItemRarity | null; // Force minimum rarity (e.g. streak milestone)
+  comebackBonus?: ComebackBonus | null;
 }
 
 export interface RollLootboxResult {
@@ -495,10 +594,11 @@ export function rollLootbox(
   }
 
   const bonus = getStreakBonus(streak);
+  const comeback = options.comebackBonus ?? null;
   const baseWeights = getLootboxRarityWeights(level);
   const epicBoost = getEpicBoostBonus(currentCommonStreak);
   const boostedBase = { ...baseWeights, epic: (baseWeights.epic ?? 0) + epicBoost };
-  const weights = applyStreakWeights(boostedBase, bonus.weightBonus);
+  const weights = applyStreakWeights(boostedBase, bonus.weightBonus + (comeback?.weightBonus ?? 0));
 
   // ─── Pity check: force legendary if threshold reached ─────────────────
   let pitySaturated = false;
@@ -541,13 +641,12 @@ export function rollLootbox(
   const lossFloor: ItemRarity | null = lossFloorActive ? 'uncommon' : null;
   const rankOf = (r: ItemRarity | null): number => (r === null ? -1 : RARITY_RANK[r]);
   const streakMin = rankOf(bonus.minRarity) >= rankOf(lossFloor) ? bonus.minRarity : lossFloor;
-  const effectiveMinRarity = rankOf(options.minRarityOverride ?? null) >= rankOf(streakMin)
-    ? (options.minRarityOverride ?? streakMin)
-    : streakMin;
+  const effectiveMinRarity = [streakMin, comeback?.minRarity ?? null, options.minRarityOverride ?? null]
+    .reduce<ItemRarity | null>((best, candidate) => (rankOf(candidate) > rankOf(best) ? candidate : best), null);
 
   let item: PixelItemAsset | null;
 
-  if (bonus.doubleRoll) {
+  if (bonus.doubleRoll || comeback?.doubleRoll === true) {
     const first = rollSingle(eligibleItems, weights, rng, effectiveMinRarity);
     const second = rollSingle(eligibleItems, weights, rng, effectiveMinRarity);
     if (!first && !second) {
@@ -580,6 +679,33 @@ export function rollLootbox(
     epicBoost,
   };
 }
+
+export interface RollComebackLootboxOptions {
+  rng?: () => number;
+  level?: number;
+  excludeIds?: string[];
+  lastActive?: unknown;
+  now?: number;
+  pityCount?: number;
+  epicPityCount?: number;
+  commonStreak?: number;
+}
+
+export const rollComebackLootbox = (
+  items: PixelItemAsset[],
+  options: RollComebackLootboxOptions = {}
+): RollLootboxResult => {
+  const state = getComebackChestState(options.lastActive, options.now ?? Date.now());
+  return rollLootbox(items, {
+    rng: options.rng,
+    level: options.level,
+    excludeIds: options.excludeIds,
+    pityCount: options.pityCount,
+    epicPityCount: options.epicPityCount,
+    commonStreak: options.commonStreak,
+    comebackBonus: state.eligible ? state.bonus : null,
+  });
+};
 
 export const STREAK_MILESTONES = [3, 7, 14, 30] as const;
 

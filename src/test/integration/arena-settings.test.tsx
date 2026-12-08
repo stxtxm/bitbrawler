@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, act, screen } from '@testing-library/react'
+import { fireEvent, act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Arena from '../../pages/Arena'
 import { useGame } from '../../context/GameContext'
 import { useConnectionGate } from '../../hooks/useConnectionGate'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { Character } from '../../types/Character'
+import { assignRival, clearRival } from '../../utils/rivalUtils'
 import { renderWithRouter } from '../utils/router'
 
 vi.mock('../../context/GameContext', () => ({
@@ -72,6 +73,7 @@ describe('Arena settings modal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    clearRival()
     mockUseOnlineStatus.mockReturnValue(true)
     mockUseConnectionGate.mockReturnValue({
       ensureConnection: vi.fn().mockResolvedValue(true),
@@ -180,12 +182,30 @@ describe('Arena settings modal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Season pass' }))
 
     expect(getByText(/MASTERY PASS/)).toBeInTheDocument()
-    expect(getByText(/Tier 1 \/ 20/)).toBeInTheDocument()
+    expect(getByText(/Tier \d+ \/ 30/)).toBeInTheDocument()
+    expect(screen.getByTestId('pass-premium-badge')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Claim tier 1' }))
 
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
     expect(stored.claimed).toContain(1)
+  })
+
+  it('resets the season pass after confirmation', () => {
+    const season = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
+    const storageKey = `pass_progress_${season}_auto-id`
+    localStorage.setItem(storageKey, JSON.stringify({ xp: 360, claimed: [1, 2] }))
+
+    const { getByLabelText } = renderWithRouter(<Arena />)
+
+    fireEvent.click(getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'Season pass' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset season' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm reset season' }))
+
+    const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
+    expect(stored.xp).toBe(0)
+    expect(stored.claimed).toEqual([])
   })
 
   it('shows a Hall of Fame button in the PVP tab', async () => {
@@ -195,6 +215,22 @@ describe('Arena settings modal', () => {
     await user.click(screen.getAllByRole('tab', { name: /PVP/ })[0])
 
     expect(getByRole('button', { name: /HALL OF FAME/i })).toBeInTheDocument()
+  })
+
+  it('shows the rival banner in the PVP tab and wires the revenge CTA', async () => {
+    assignRival({ id: 'bot-kael', name: 'Kael', seed: 'seed-kael', gender: 'male', level: 25 })
+
+    renderWithRouter(<Arena />)
+
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('tab', { name: /PVP/ })[0])
+
+    expect(screen.getByText('RIVAL: Kael')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'REVANCHE' }))
+    await waitFor(() =>
+      expect(mockUseGame.mock.results[0].value.startMatchmaking).toHaveBeenCalled(),
+    )
   })
 
   it('shows the PvP & defense feed above the fight button with rewards', async () => {
@@ -344,6 +380,7 @@ describe('Arena settings modal — Pixel Rebirth', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    clearRival()
     mockUseOnlineStatus.mockReturnValue(true)
     mockUseConnectionGate.mockReturnValue({
       ensureConnection: vi.fn().mockResolvedValue(true),

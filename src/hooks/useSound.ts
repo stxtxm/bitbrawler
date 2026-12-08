@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type SoundType =
   | 'nav' | 'click'
-  | 'hit' | 'crit' | 'magic' | 'miss' | 'counter'
+  | 'hit' | 'hit_light' | 'hit_heavy' | 'hit_critical' | 'crit' | 'ko' | 'magic' | 'miss' | 'counter'
   | 'levelup' | 'lootbox' | 'loot'
   | 'victory' | 'defeat'
   | 'vs' | 'scan' | 'scanTick' | 'create'
@@ -79,6 +79,70 @@ const SOUND_DEFINITIONS: Record<SoundType, SoundConfig> = {
     decay: 90, gain: 0.82,
     noise: { gain: 0.22, dur: 0.045 },
     reverb: 0.22, pitchVar: 10,
+  },
+  hit_light: {
+    voices: [
+      { type: 'triangle', freq: 75, gain: 0.4 },
+      { type: 'triangle', freq: 95, gain: 0.32 },
+    ],
+    arp: [
+      { voice: 0, dur: 60, delay: 0 },
+      { voice: 1, dur: 75, delay: 55 },
+    ],
+    decay: 75, gain: 0.7,
+    noise: { gain: 0.12, dur: 0.03 },
+    reverb: 0.15, pitchVar: 10,
+  },
+  hit_heavy: {
+    voices: [
+      { type: 'triangle', freq: 90, gain: 0.42 },
+      { type: 'triangle', freq: 120, gain: 0.36 },
+      { type: 'triangle', freq: 150, gain: 0.3 },
+    ],
+    arp: [
+      { voice: 0, dur: 65, delay: 0 },
+      { voice: 1, dur: 70, delay: 55 },
+      { voice: 2, dur: 85, delay: 110 },
+    ],
+    decay: 90, gain: 0.78,
+    noise: { gain: 0.18, dur: 0.04 },
+    reverb: 0.2, pitchVar: 8,
+  },
+  hit_critical: {
+    voices: [
+      { type: 'triangle', freq: 110, gain: 0.42 },
+      { type: 'triangle', freq: 160, gain: 0.36 },
+      { type: 'triangle', freq: 210, gain: 0.3 },
+      { type: 'sine', freq: 1500, gain: 0.1 },
+    ],
+    arp: [
+      { voice: 0, dur: 70, delay: 0 },
+      { voice: 1, dur: 75, delay: 55 },
+      { voice: 2, dur: 90, delay: 110 },
+      { voice: 3, dur: 160, delay: 110 },
+    ],
+    decay: 120, gain: 0.85,
+    noise: { gain: 0.24, dur: 0.05 },
+    reverb: 0.25, pitchVar: 6,
+  },
+  ko: {
+    voices: [
+      { type: 'square', freq: 196, gain: 0.26 },
+      { type: 'triangle', freq: 262, gain: 0.24 },
+      { type: 'triangle', freq: 330, gain: 0.2 },
+      { type: 'triangle', freq: 165, gain: 0.32 },
+      { type: 'sine', freq: 82, gain: 0.2 },
+    ],
+    arp: [
+      { voice: 0, dur: 55, delay: 0 },
+      { voice: 1, dur: 55, delay: 50 },
+      { voice: 2, dur: 70, delay: 100 },
+      { voice: 3, dur: 160, delay: 170 },
+      { voice: 4, dur: 200, delay: 170 },
+    ],
+    decay: 240, gain: 0.85,
+    noise: { gain: 0.2, dur: 0.05 },
+    reverb: 0.25, pitchVar: 6,
   },
   // magic: balayage mystique plus lisible
   magic: {

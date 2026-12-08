@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useSound, setSoundEnabled, setSoundVolume, getSoundSettings, playSound, initClickSound } from '../../hooks/useSound';
+import { useSound, setSoundEnabled, setSoundVolume, getSoundSettings, playSound, initClickSound, type SoundType } from '../../hooks/useSound';
 
 // ---------------------------------------------------------------------------
 // Web Audio API mock
@@ -23,6 +23,8 @@ function mockNode(): Record<string, any> {
     stop: vi.fn(),
   };
 }
+
+let activeCtx: any = null;
 
 function createMockAudioContext() {
   const ctx: any = {
@@ -60,7 +62,25 @@ function createMockAudioContext() {
     currentTime: 0,
     sampleRate: 44100,
   };
+  activeCtx = ctx;
   return ctx;
+}
+
+interface CapturedOscillator { freq: number; stop: number; }
+
+function ensureAudioCtx() {
+  if (!activeCtx) playSound('nav');
+  return activeCtx;
+}
+
+function captureOscillators(type: SoundType): CapturedOscillator[] {
+  const ctx = ensureAudioCtx();
+  ctx.createOscillator.mockClear();
+  playSound(type);
+  return ctx.createOscillator.mock.results.map((r: { value: any }) => ({
+    freq: r.value.frequency.setValueAtTime.mock.calls[0][0] as number,
+    stop: r.value.stop.mock.calls[0][0] as number,
+  }));
 }
 
 beforeEach(() => {
@@ -167,6 +187,7 @@ describe('useSound hook', () => {
     const types = [
       'nav', 'click', 'scanTick',
       'hit', 'crit', 'magic', 'miss', 'counter',
+      'hit_light', 'hit_heavy', 'hit_critical', 'ko',
       'vs', 'scan',
       'levelup', 'lootbox', 'loot', 'create',
       'victory', 'defeat',
@@ -234,6 +255,7 @@ describe('playSound()', () => {
     const types = [
       'nav', 'click', 'scanTick',
       'hit', 'crit', 'magic', 'miss', 'counter',
+      'hit_light', 'hit_heavy', 'hit_critical', 'ko',
       'vs', 'scan',
       'levelup', 'lootbox', 'loot', 'create',
       'victory', 'defeat',
@@ -288,6 +310,7 @@ describe('sound definitions', () => {
     const allTypes = [
       'nav', 'click', 'scanTick',
       'hit', 'crit', 'magic', 'miss', 'counter',
+      'hit_light', 'hit_heavy', 'hit_critical', 'ko',
       'vs', 'scan',
       'levelup', 'lootbox', 'loot', 'create',
       'victory', 'defeat',
@@ -305,5 +328,66 @@ describe('sound definitions', () => {
     playSound('loot');
     playSound('lootbox');
     expect(true).toBe(true);
+  });
+});
+
+describe('combat juice sounds', () => {
+  it('hit_light plays a 2-step ascending pitch ladder', () => {
+    const freqs = captureOscillators('hit_light').map(o => o.freq);
+    expect(freqs).toHaveLength(2);
+    expect(freqs[1]).toBeGreaterThan(freqs[0]);
+  });
+
+  it('hit_heavy plays a 3-step ascending pitch ladder', () => {
+    const freqs = captureOscillators('hit_heavy').map(o => o.freq);
+    expect(freqs).toHaveLength(3);
+    expect(freqs[1]).toBeGreaterThan(freqs[0]);
+    expect(freqs[2]).toBeGreaterThan(freqs[1]);
+  });
+
+  it('hit_critical plays a 3-step ascending pitch ladder', () => {
+    const freqs = captureOscillators('hit_critical').map(o => o.freq);
+    expect(freqs.length).toBeGreaterThanOrEqual(3);
+    expect(freqs[1]).toBeGreaterThan(freqs[0]);
+    expect(freqs[2]).toBeGreaterThan(freqs[1]);
+  });
+
+  it('orders presets from light (lowest) to critical (highest)', () => {
+    const light = captureOscillators('hit_light')[0].freq;
+    const heavy = captureOscillators('hit_heavy')[0].freq;
+    const critical = captureOscillators('hit_critical')[0].freq;
+    expect(heavy).toBeGreaterThan(light);
+    expect(critical).toBeGreaterThan(heavy);
+  });
+
+  it('ko is a short punchy jingle distinct from victory', () => {
+    const ko = captureOscillators('ko');
+    const victory = captureOscillators('victory');
+    const koMaxStop = Math.max(...ko.map(o => o.stop));
+    const victoryMaxStop = Math.max(...victory.map(o => o.stop));
+    expect(ko.length).toBeLessThan(victory.length);
+    expect(koMaxStop).toBeLessThan(victoryMaxStop);
+    expect(new Set(ko.map(o => o.freq))).not.toEqual(new Set(victory.map(o => o.freq)));
+  });
+
+  it('plays nothing when sound is disabled', () => {
+    const ctx = ensureAudioCtx();
+    ctx.createOscillator.mockClear();
+    const noiseBefore = ctx.createBufferSource.mock.calls.length;
+    setSoundEnabled(false);
+    playSound('hit_critical');
+    playSound('ko');
+    expect(ctx.createOscillator).not.toHaveBeenCalled();
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(noiseBefore);
+    setSoundEnabled(true);
+  });
+
+  it('plays nothing when volume is 0', () => {
+    const ctx = ensureAudioCtx();
+    ctx.createOscillator.mockClear();
+    setSoundVolume(0);
+    playSound('hit_heavy');
+    expect(ctx.createOscillator).not.toHaveBeenCalled();
+    setSoundVolume(0.5);
   });
 });

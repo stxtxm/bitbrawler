@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import { Character } from '../../types/Character';
 import {
   getReminderType,
@@ -10,6 +10,13 @@ import {
   getSessionWrapReminder,
   ActiveEvent,
 } from '../../utils/reminderScheduler';
+import {
+  RIVAL_MAX_AGE_MS,
+  assignRival,
+  clearRival,
+  recordRivalFight,
+  type RivalState,
+} from '../../utils/rivalUtils';
 
 const NOW = Date.UTC(2025, 0, 2, 1, 0, 0); // 02:00 Paris (CET), Jan 2 2025
 
@@ -218,5 +225,102 @@ describe('getReminderType', () => {
       NOW
     );
     expect(res).toBeNull();
+  });
+});
+
+describe('rival overtake reminder', () => {
+  const makeRival = (overrides: Partial<RivalState> = {}): RivalState => ({
+    id: 'bot-kael',
+    name: 'Kael',
+    seed: 'seed-kael',
+    gender: 'male',
+    level: 1,
+    wins: 0,
+    losses: 0,
+    assignedAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  });
+
+  const idleChar = makeChar({
+    lastActive: NOW - 60 * 60 * 1000,
+    lastLootRoll: Date.UTC(2025, 0, 2, 0, 5, 0),
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    clearRival();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    clearRival();
+  });
+
+  it('builds a rival_overtake message with a revenge CTA to the arena', () => {
+    const msg = createReminderMessage('rival_overtake', 3);
+
+    expect(msg.type).toBe('rival_overtake');
+    expect(msg.title.toLowerCase()).toContain('rival');
+    expect(msg.body).toContain('dépasser');
+    expect(msg.body.toLowerCase()).toContain('revanche');
+    expect(msg.url).toBe('/arena');
+  });
+
+  it('returns the rival reminder when the rival leads the head-to-head', () => {
+    const res = getReminderType(idleChar, NOW, [], makeRival({ wins: 3, losses: 1 }));
+
+    expect(res?.type).toBe('rival_overtake');
+  });
+
+  it('does not produce a rival reminder when the rival is not ahead', () => {
+    expect(getReminderType(idleChar, NOW, [], makeRival({ wins: 2, losses: 2 }))).toBeNull();
+    expect(getReminderType(idleChar, NOW, [], makeRival({ wins: 2, losses: 3 }))).toBeNull();
+  });
+
+  it('does not produce a rival reminder when the rival state is explicitly null', () => {
+    expect(getReminderType(idleChar, NOW, [], null)).toBeNull();
+  });
+
+  it('does not produce a rival reminder for a stale rival', () => {
+    const stale = makeRival({ wins: 3, losses: 1, updatedAt: NOW - RIVAL_MAX_AGE_MS });
+
+    expect(getReminderType(idleChar, NOW, [], stale)).toBeNull();
+  });
+
+  it('preserves priority: streak danger, lootbox and event beat the rival reminder', () => {
+    const leadingRival = makeRival({ wins: 3, losses: 1 });
+
+    const streak = getReminderType(
+      makeChar({
+        lastActive: NOW - 30 * 60 * 60 * 1000,
+        lastLootRoll: Date.UTC(2025, 0, 2, 0, 5, 0),
+      }),
+      NOW,
+      [],
+      leadingRival
+    );
+    expect(streak?.type).toBe('streak_danger');
+
+    const lootbox = getReminderType(
+      makeChar({ lastActive: NOW - 60 * 60 * 1000, lastLootRoll: Date.UTC(2025, 0, 1, 1, 0, 0) }),
+      NOW,
+      [],
+      leadingRival
+    );
+    expect(lootbox?.type).toBe('lootbox');
+
+    const event = getReminderType(idleChar, NOW, [activeEvent], leadingRival);
+    expect(event?.type).toBe('event');
+  });
+
+  it('reads the rival from localStorage when no rival state is passed', () => {
+    const stored = assignRival(
+      { id: 'bot-kael', name: 'Kael', seed: 'seed-kael', gender: 'male', level: 1 },
+      NOW
+    );
+    recordRivalFight(stored, false, NOW);
+
+    expect(getReminderType(idleChar, NOW)?.type).toBe('rival_overtake');
   });
 });

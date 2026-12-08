@@ -31,7 +31,9 @@ import {
   claimOfflineDouble,
   OFFLINE_DOUBLE_MESSAGES,
   type OfflineDoubleResult,
+  type OfflineGainsSnapshot,
 } from '../utils/rewardedIdleUtils'
+import { getSeasonId, recordMissionEvent } from '../utils/passMissionEvents'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -483,9 +485,20 @@ export function useIdleCombat({
     setRemainingSeconds(remaining > 0 ? secs : null)
   }, [character?.experience, character?.level])
 
-  const clearOfflineGains = useCallback(() => {
-    setOfflineGains(null)
+  const idleClaimRecordedRef = useRef<OfflineGainsSnapshot | null>(null)
+
+  const recordIdleClaim = useCallback((gains: OfflineGainsSnapshot | null) => {
+    if (!gains) return
+    if (idleClaimRecordedRef.current === gains) return
+    if (gains.xp <= 0 && gains.essence <= 0 && gains.fights <= 0 && gains.levels <= 0) return
+    idleClaimRecordedRef.current = gains
+    recordMissionEvent('idle_claim', getSeasonId(), charRef.current?.id)
   }, [])
+
+  const clearOfflineGains = useCallback(() => {
+    recordIdleClaim(offlineGains)
+    setOfflineGains(null)
+  }, [offlineGains, recordIdleClaim])
 
   const doubleOfflineGains = useCallback((): OfflineDoubleResult => {
     const currentChar = charRef.current
@@ -502,12 +515,13 @@ export function useIdleCombat({
       characterId: currentChar.id,
     })
     if (result.status === 'claimed') {
+      recordIdleClaim(offlineGains)
       setOfflineGains(null)
       onCharacterUpdate(result.character)
       onSyncCharacter?.(result.character)
     }
     return result
-  }, [offlineGains, onCharacterUpdate, onSyncCharacter])
+  }, [offlineGains, onCharacterUpdate, onSyncCharacter, recordIdleClaim])
 
   const lastTickAtRef = useRef(Date.now())
 
