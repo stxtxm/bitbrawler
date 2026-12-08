@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:17:45Z",
+  "last_session": "2026-12-08T03:18:33Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1508 ascension PvE: (1) les fixtures de test makePlayer/buildCharacter doivent recopier ascensionLevel depuis les overrides, sinon les tests passent en silence au palier 0. (2) La recovery quest est gardée en mémoire module (questMemory) par character.id : réutiliser le même id entre tests verse +40 essence parasite. (3) api/idle-processor et scripts/idle-processor ne connaissent pas encore ascension_level : le gain idle serveur diverge du client aux paliers > 0 (suivi suggéré, hors périmètre).",
-      "issue": "#1508",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1753: PushNotificationManager monté en permanence dans App (scheduler idle actif même modale fermée via open=false) ; coordination PushOptInBanner par route (modale /arena, bandeau ailleurs) + clés de dismissal partagées lues au mount. Tout test qui rend App doit désormais envelopper NotificationProvider car le manager appelle useNotification même caché.",
       "issue": "#1753",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1802 (sound juice): dépendance #1800 (src/utils/combatJuice.ts + getJuiceConfig) non mergée au moment du dev → échelles de pitch définies localement dans SOUND_DEFINITIONS de useSound.ts plutôt qu'importer un module inexistant (build cassé). À recâbler sur getJuiceConfig quand #1800 atterrit. Test des séquences via mock AudioContext: capturer createOscillator.mock.results (fréquence + stop) et grouper par son joué.",
       "issue": "#1802",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1801: le socle #1800 (src/utils/combatJuice.ts) etait encore ouvert — hook useHaptics livre avec un type JuiceIntensity local (union identique) et des patterns locaux, a remplacer par l import des config centralisee des que #1800 est merge. Dans vibrate([10,30,10]) le 30 est une PAUSE, pas une impulsion: la limite 20 ms porte sur les impulsions seul.",
+      "issue": "#1801",
       "date": "2026-12-08"
     }
   ]
