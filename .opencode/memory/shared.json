@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_updated": "2026-12-06T03:40:00Z",
+  "last_updated": "2026-12-08T03:04:26Z",
   "active_campaigns": [
     {
       "parent_issue": 1136,
@@ -86,21 +86,6 @@
   ],
   "known_issues": [
     {
-      "id": "pvp-combo-idle-streak-leak",
-      "title": "comboCount PvP héritait de la streak idle PvE",
-      "status": "fixed"
-    },
-    {
-      "id": "idle-cron-window-10min",
-      "title": "IDLE_WINDOW_MS 600_000: cron minute sautait les persos <10 min d'absence",
-      "status": "fixed"
-    },
-    {
-      "id": "agent-model-migration-muse",
-      "title": "Modèle agents : opencode/muse-spark-1.3-contributor-free (repli opencode/nemotron-3.5-lightning-free)",
-      "status": "fixed"
-    },
-    {
       "id": "provider-retires-model-slugs",
       "title": "2026-09-25→29 provider a retiré muse-spark-1.2 + nemotron sans préavis → UnknownError <5s sur tous les agents pendant 4j",
       "status": "fixed"
@@ -144,6 +129,21 @@
       "id": "orchestrator-redispatch-human-decision-1338",
       "title": "#1338 re-dispatché 5× en 30h (labels dispatched/dev-retry-1) malgré « validation humaine, pas de /oc » — orchestrator doit poster un statut et ne rien créer",
       "status": "known_pattern"
+    },
+    {
+      "id": "qa-data-quality-timeout",
+      "title": "QA timeout (top-1) : 'Fight N: timeout waiting for result' / locator Timeout → #1475 : run aborté proprement + retry borné, ne pas relancer en boucle",
+      "status": "known_pattern"
+    },
+    {
+      "id": "qa-data-quality-selector-miss",
+      "title": "QA selector miss (top-2) : 'waiting for locator(Settings/Inventory)' → UI non prête ou testid renommé : waitForArena + sélecteurs aria stables, pas de retry aveugle (#1477)",
+      "status": "known_pattern"
+    },
+    {
+      "id": "qa-data-quality-navigation",
+      "title": "QA navigation (top-3) : SITE_DOWN/HTTP 4xx-5xx, net::ERR_*, ECONNRESET → vérifier hébergement/déploiement, PAS les sélecteurs ; pas de décision de balance dessus (#1477)",
+      "status": "known_pattern"
     }
   ],
   "cross_agent_constraints": [
@@ -154,9 +154,8 @@
     "Migrations SQL = issue dédiée sans /oc, jamais dans une PR ni exécutée par un agent",
     "BOSS PvE: kill 1-jour impossible par design (pool 12x maxHp) — voir BOSS_PVE.md",
     "Shop epic-replacement lvl>=10: toujours utiliser offer.index, pas la position tableau",
-    "Après await syncIdleBeforeAction(): relire charRef.current ?? activeCharacter",
-    "Flushes (debounce/logout): max par champ de progression vs serveur (jamais régresser le cron)",
-    "convertToSupabase: boss_progress omis si undefined — jamais null"
+    "Idle/sync: après syncIdleBeforeAction() relire charRef.current ?? activeCharacter ; flushes max par champ vs serveur (jamais régresser le cron) ; boss_progress omis si undefined (jamais null)",
+    "QA : au plus UNE issue vivante par angle inspecté ; angle déjà absorbé (#1322 shop, #1323 cap boss) = le référencer, jamais le rouvrir"
   ],
   "patterns": {
     "error_recovery": "Quand un workflow échoue, vérifier d'abord shared.json pour les problèmes connus",
