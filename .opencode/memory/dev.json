@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T06:55:44Z",
+  "last_session": "2026-12-08T06:56:38Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "CombatView + useGoldenWisp: useGame exige un GameProvider, or les tests CombatView existants rendent sans provider. Solution: monter le wisp dans un sous-composant CombatWisp conditionne par player.id (absent des fixtures) et mocker ../../context/GameContext dans le test wisp dedie qui rend un joueur avec id. Effet de transition combat via ref (pas cleanup) pour eviter le double onFightStart en StrictMode.",
-      "issue": "#1560",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1570 CrewPanel: (1) panneau props-only = recevoir UseCrewResult en prop (hook appelé par Arena plus tard), tests sans mock de hook ; (2) barre pool réutilise .boss-hp-strip/.boss-hp-bar mais les libellés PV/% sont dans les frères .boss-hp-values/.boss-hp-meta, pas dans l'élément role=progressbar — cibler le dialog pour les assertions texte ; (3) fireEvent sur handlers async → await act(async () => ...) sinon warnings act dans vitest",
       "issue": "#1570",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1830: les dependances declarees (#1826 getSeasonId, #1828) n etaient pas mergees sur la base de la branche. getSeasonId n existait nulle part dans le repo -> implemente localement dans passMissionEvents.ts en deleguant a getSeasonWindow() de src/data/liveOps.ts (source de saison canonique actuelle), et exporte pour consolidation quand #1826 atterrit. Toujours verifier les deps avant de coder : git grep + git ls-remote des branches feat/auto-N.",
       "issue": "#1830",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1832 leaderboard pass: (1) react-refresh/only-export-components interdit d'exporter helpers + composants du meme fichier -> garder les helpers INTERNES (non exportes) ou splitter, jamais d'eslint-disable (consigne no comments). (2) Le nom du joueur n'est pas dans season_progress -> embed PostgREST characters(name) via la FK character_id. (3) Detecter 42P01/PGRST205 ET le message 'schema cache' avant d'afficher l'etat offline. (4) Un enfant qui fetch tout seul casse les tests du parent (act/reseau) -> mocker le module enfant dans passTrack.test.",
+      "issue": "#1832",
       "date": "2026-12-08"
     }
   ]
