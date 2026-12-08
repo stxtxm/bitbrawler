@@ -8,6 +8,19 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.41.0',
+    date: '2026-12-08',
+    title: 'Hall of Fame Rivalries — a persistent ghost rival gives the wall a face',
+    changes: [
+      'Hall of Fame Rivalries: a single ghost rival picked from the same-level bot pool now follows you across sessions, with a persistent head-to-head record saved on your device — no account or database change.',
+      'A "RIVAL: name (3-2 contre toi)" banner appears in the Arena with a one-tap revenge button that takes you straight into a PvP fight against that rival.',
+      'The Hall of Fame now shows a YOUR RIVAL card with their pixel portrait, level and H2H record, plus a direct "Revanche ?" shortcut back to the Arena.',
+      'Your rival record updates after every PvP fight against them; the rival is refreshed if it drifts more than 3 levels away from you or goes stale after 7 days.',
+      'When your rival is ahead, an opt-in push reminder ("Ton rival vient de te dépasser") can nudge you to take your revenge — still limited to one reminder per day.',
+      'Strict same-level matchmaking and combat balance are untouched: a rival is a familiar face on a fair fight, never a pay-to-win shortcut.',
+    ],
+  },
+  {
     version: '5.40.0',
     date: '2026-12-07',
     title: 'feat: Daily Contracts — brancher tracking PvE, essence et toast dans GameContext (PR #1792)',
