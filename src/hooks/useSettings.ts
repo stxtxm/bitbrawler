@@ -3,6 +3,11 @@ import { Character } from '../types/Character';
 import { SettingsLogEntry } from '../utils/arenaUtils';
 import { GAME_RULES, type CombatSpeed } from '../config/gameRules';
 import {
+  readJuiceIntensity,
+  setJuiceIntensity,
+  type JuiceIntensity,
+} from '../utils/combatJuice';
+import {
   getTelemetryPreference,
   setTelemetryEnabled as applyTelemetryPreference,
 } from '../utils/telemetry';
@@ -80,6 +85,7 @@ export const useSettings = ({
   const [deleteStep, setDeleteStep] = useState<DeleteStep>('idle');
   const [deletePending, setDeletePending] = useState(false);
   const [combatSpeed, setCombatSpeed] = useState<CombatSpeed>(readStoredCombatSpeed);
+  const [juiceIntensity, setJuiceIntensityState] = useState<JuiceIntensity>(readJuiceIntensity);
   const [telemetryEnabled, setTelemetryEnabledState] = useState<boolean>(getTelemetryPreference);
   const [sessionWrapReminder, setSessionWrapReminder] = useState<boolean>(
     readStoredSessionWrapReminder
@@ -171,6 +177,10 @@ export const useSettings = ({
       }
       return next;
     });
+  }, []);
+
+  const handleSelectJuiceIntensity = useCallback((intensity: JuiceIntensity) => {
+    setJuiceIntensityState(setJuiceIntensity(intensity));
   }, []);
 
   const handleToggleTelemetry = useCallback(() => {
@@ -274,6 +284,9 @@ export const useSettings = ({
     handleToggleCombatSpeed,
     onSelectCombatSpeed: handleSelectCombatSpeed,
     onToggleCombatSpeed: handleToggleCombatSpeed,
+    juiceIntensity,
+    handleSelectJuiceIntensity,
+    onSelectJuiceIntensity: handleSelectJuiceIntensity,
     telemetryEnabled,
     handleToggleTelemetry,
     onToggleTelemetry: handleToggleTelemetry,
