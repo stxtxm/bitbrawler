@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.44.0',
+    date: '2026-12-08',
+    title: 'feat: Pixel Season Pass — hub UI PassTrack (tracks gratuit/premium cosmétique) (PR #1836)',
+    changes: [
+      '✅ feat: Pixel Season Pass — hub UI PassTrack (tracks gratuit/premium cosmétique) — livré automatiquement apres le merge de la PR #1836.',
+    ],
+  },
+  {
     version: '5.43.0',
     date: '2026-12-08',
     title: 'feat: Combat Juice — calibrer hit-stop et shake KO dans CombatView (PR #1820)',
