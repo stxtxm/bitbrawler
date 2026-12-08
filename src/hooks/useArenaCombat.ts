@@ -41,6 +41,7 @@ import {
   selectRivalCandidate,
   type RivalState,
 } from '../utils/rivalUtils';
+import { getSeasonId, recordMissionEvent } from '../utils/passMissionEvents';
 
 interface FightResult {
   xpGained: number;
@@ -175,6 +176,7 @@ export const useArenaCombat = ({
   }, [mode, previewMatch, syncRivalFromMatch]);
 
   const rewardedCharacterId = character?.id ?? character?.seed ?? 'default';
+  const missionCharacterId = character?.id ?? character?.seed ?? 'default';
   const todayKey = getDailyResetKey(Date.now());
   const hasCharacter = !!character;
   const [rewardedFightStatus, setRewardedFightStatus] = useState<RewardedFightStatus>(() =>
@@ -518,6 +520,9 @@ export const useArenaCombat = ({
       if (combatData?.matchType === 'boss' && typeof resolvedBossHpLeft === 'number') {
         syncBossPhaseFromHp(resolvedBossHpLeft, combatData.opponent.maxHp);
       }
+      if (won) {
+        recordMissionEvent('fight', getSeasonId(), missionCharacterId);
+      }
       /* eslint-disable react-hooks/rules-of-hooks -- callbacks, not hooks */
       const result = combatData?.matchType === 'boss'
         ? await useBossFight(won, xpGained, opponentName, {
@@ -547,7 +552,7 @@ export const useArenaCombat = ({
       console.error('Fight result save failed:', error);
       openModal(getErrorMessage(error, connectionMessage));
     }
-  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
+  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, missionCharacterId, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
 
   const onCloseCombat = useCallback(() => {
     setCombatData(null);
