@@ -15,8 +15,10 @@ const renderSettings = (overrides: Partial<Parameters<typeof SettingsPanel>[0]> 
     combinedHistory: [],
     isOfflineMode: false,
     combatSpeed: 1,
+    juiceIntensity: 'default' as const,
     telemetryEnabled: false,
     onSelectCombatSpeed: vi.fn(),
+    onSelectJuiceIntensity: vi.fn(),
     onClose: vi.fn(),
     onToggleAutoMode: vi.fn(),
     onToggleSound: vi.fn(),
@@ -45,6 +47,26 @@ const makeRebirthPreview = (): RebirthPreview => ({
   multiplierAfter: 2.8,
   kept: [...KEEP_ON_REBIRTH],
   lost: [...REBIRTH_LOST_FIELDS],
+});
+
+describe('SettingsPanel — combat feel', () => {
+  it('affiche le dial COMBAT FEEL avec les trois intensités', () => {
+    renderSettings({ juiceIntensity: 'default' });
+
+    expect(screen.getByText('COMBAT FEEL')).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Combat feel' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Combat feel off' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('radio', { name: 'Combat feel default' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Combat feel strong' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('sélectionne une intensité depuis le dial', () => {
+    const props = renderSettings({ juiceIntensity: 'strong' });
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Combat feel off' }));
+
+    expect(props.onSelectJuiceIntensity).toHaveBeenCalledWith('off');
+  });
 });
 
 describe('SettingsPanel — patch notes', () => {

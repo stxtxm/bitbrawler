@@ -3,6 +3,7 @@ import { BiomeId, getBiomeMonsterPool } from '../data/biomes';
 import { Character } from '../types/Character';
 import { Element } from '../types/Item';
 import { GAME_RULES } from '../config/gameRules';
+import { getRule } from '../config/remoteConfig';
 import { getAscensionPveMultiplier } from './ascensionUtils';
 
 const MONSTER_IDS: MonsterId[] = MONSTER_ASSETS.map(m => m.id);
@@ -35,7 +36,8 @@ export function generateMonster(monsterId: MonsterId, playerLevel: number, ascen
 
   const level = Math.max(1, playerLevel + GAME_RULES.PVE.LEVEL_BOOST);
   const ascensionMultiplier = getAscensionPveMultiplier(ascensionLevel);
-  const stat = (base: number, growth: number) => Math.round((base + (level - 1) * growth) * GAME_RULES.PVE.STAT_MULTIPLIER * ascensionMultiplier);
+  const statMultiplier = getRule('PVE.STAT_MULTIPLIER', GAME_RULES.PVE.STAT_MULTIPLIER);
+  const stat = (base: number, growth: number) => Math.round((base + (level - 1) * growth) * statMultiplier * ascensionMultiplier);
 
   const baseHp = Math.round((def.baseStats.hp + (level - 1) * def.growthRates.vitality * 8) * GAME_RULES.PVE.HP_MULTIPLIER * ascensionMultiplier);
 

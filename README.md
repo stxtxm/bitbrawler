@@ -77,9 +77,11 @@ See [AGENTS.md](AGENTS.md) for autonomous agent workflows and responsibilities.
 - **Efficiency panel** — always visible XP/min with next-level ETA, power/speed/magic ratios, and streak bonus
 - **Offline gains** — when reconnecting, popup shows fights/XP/essence/levels earned while away, claim with one click
 - **Return Ritual** — after 1h+ away, a full-screen "Pendant ton absence" celebration (animated counters + pixel confetti) sums up offline fights/XP/essence/levels, capped at 8h, with a one-tap claim
+- **⏰ Idle Cap Ping** — offline idle gains accrue up to 8h, then one opt-in daily push reminder tells you when to come back (idle cap reached or daily lootbox ready). A "While You Were Away" recap and a comeback chest scale with time away (2h/8h/24h/72h tiers: better rarity guarantees and a double roll at 72h) — no decay, no spam, no pay-to-win
 - **Bot engine** — population management with organic activity pacing, depleted-bot skipping, and protection rebalance
 - **Global daily reset** — scripted resets at midnight (Paris) for fights and opponent tracking
 - **Hall of Fame** rankings with real-time updates
+- **⚔️ Hall of Fame Rivalries** — one persistent same-level ghost rival with a saved head-to-head record, shown in an Arena "RIVAL — revanche ?" banner and a YOUR RIVAL card in the Hall of Fame; one-tap revenge via existing PvP matchmaking, optional push nudge when they take the lead (max 1/day), stored locally with no database change and no balance change
 - **PWA** install experience (works offline)
 - **🔔 Push notifications & session reminders** — opt-in web push ("Se rappeler de moi") with auto nudges for streak in danger, daily lootbox ready, and new events (max 1/day, no spam)
 - **🐉 Raid Boss PvE (VOID TITAN)** — unlocked at level 20, a 3rd Arena mode: 5 daily attacks against a persistent HP-pool boss (no regen between attacks/days), kill grants 4× XP + 60 essence and starts a fresh, tougher cycle. Boss stats scale with the player (see [BOSS_PVE.md](BOSS_PVE.md))

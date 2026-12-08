@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IDLE_CONFIG } from '../config/idleConfig';
 import { supabase } from '../config/supabase';
 import type { Character } from '../types/Character';
-import { getDailyResetKey, getNextDailyResetAt } from '../utils/dailyReset';
-import { canRollLootbox } from '../utils/lootboxUtils';
+import { getDailyResetKey } from '../utils/dailyReset';
+import { IDLE_CAP_HOURS, getNextIdleSession } from '../utils/idleCapUtils';
 import { parsePushKeysJson } from '../utils/pushNotifierUtils';
 import {
   isPushSupported,
@@ -13,7 +12,6 @@ import {
   unsubscribePush,
 } from '../utils/pushNotifications';
 import type { SerializedPushSubscription } from '../utils/pushNotifications';
-import { toFiniteTimestamp } from '../utils/timestampUtils';
 import {
   getLastPushSentAt,
   setLastPushSentAt,
@@ -36,17 +34,9 @@ export type OnPushSubscriptionChange = (
   subscription: SerializedPushSubscription | null
 ) => void | Promise<void>;
 
-const CAP_MS = IDLE_CONFIG.MAX_OFFLINE_HOURS * 3_600_000;
-const CAP_HOURS = `${IDLE_CONFIG.MAX_OFFLINE_HOURS} h`;
-
-export const getCapReachedAt = (lastActive: unknown, now: number): number => {
-  const activeAt = toFiniteTimestamp(lastActive);
-  return activeAt > 0 ? activeAt + CAP_MS : now;
-};
-
 export const createIdleCapMessage = (now: number = Date.now()): PushAlertMessage => ({
   title: '⛏️ Gains idle au maximum !',
-  body: `Tes ${CAP_HOURS} de gains hors ligne sont atteints — reviens récupérer tes combats !`,
+  body: `Tes ${IDLE_CAP_HOURS} de gains hors ligne sont atteints — reviens récupérer tes combats !`,
   url: '/arena',
   tag: `idle-cap-${getDailyResetKey(now)}`,
 });
@@ -68,13 +58,11 @@ export const getNextIdlePing = (
   const serverPushDay = parsePushKeysJson(character.pushKeys)?.lastPushDay;
   if (serverPushDay === getDailyResetKey(now)) return null;
 
-  const capAt = getCapReachedAt(character.lastActive, now);
-  if (capAt <= now) return { message: createIdleCapMessage(now), at: now };
-  if (canRollLootbox(character.lastLootRoll, now)) {
-    return { message: createLootboxMessage(now), at: now };
+  const session = getNextIdleSession(character.lastActive, character.lastLootRoll, now);
+  if (session.reason === 'idle_cap') {
+    return { message: createIdleCapMessage(now), at: session.at };
   }
-  const resetAt = getNextDailyResetAt(now);
-  return { message: createLootboxMessage(resetAt), at: resetAt };
+  return { message: createLootboxMessage(session.at), at: session.at };
 };
 
 export const savePushSubscription = async (

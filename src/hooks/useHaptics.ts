@@ -24,7 +24,11 @@ export function useHaptics(intensity: JuiceIntensity): HapticsControls {
     if (reducedMotion || !canVibrate()) return;
     const config = getJuiceConfig(preset, intensity);
     if (!config.hapticsEnabled) return;
-    navigator.vibrate(select(config.haptics));
+    try {
+      navigator.vibrate(select(config.haptics));
+    } catch {
+      return;
+    }
   }, [intensity, reducedMotion]);
 
   return {

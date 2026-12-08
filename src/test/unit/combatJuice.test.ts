@@ -93,7 +93,7 @@ describe('juice intensity persistence', () => {
 
     it('round-trips a stored intensity', () => {
         setJuiceIntensity('strong');
-        expect(localStorage.getItem(JUICE_STORAGE_KEY)).toBe('strong');
+        expect(JSON.parse(localStorage.getItem(JUICE_STORAGE_KEY) ?? 'null')).toBe('strong');
         expect(readJuiceIntensity()).toBe('strong');
     });
 

@@ -32,6 +32,16 @@ import {
   type BossHpPhase,
   type BossPhaseChange,
 } from '../components/arena/bossCombat';
+import {
+  assignRival,
+  getRival,
+  getRivalHeadline,
+  isRivalStale,
+  recordRivalFight,
+  selectRivalCandidate,
+  type RivalState,
+} from '../utils/rivalUtils';
+import { getSeasonId, recordMissionEvent } from '../utils/passMissionEvents';
 
 interface FightResult {
   xpGained: number;
@@ -106,6 +116,17 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
   return error instanceof Error && error.message ? error.message : fallback;
 };
 
+const matchesRival = (opponent: Character | null | undefined, rival: RivalState | null): boolean => {
+  if (!opponent || !rival) return false;
+  return (opponent.id ?? opponent.seed) === rival.id;
+};
+
+const findRivalCharacter = (match: MatchmakingResult | null, rival: RivalState | null): Character | null => {
+  if (!match || !rival) return null;
+  const pool = [match.opponent, ...match.candidates];
+  return pool.find((candidate) => (candidate.id ?? candidate.seed) === rival.id) ?? null;
+};
+
 export const useArenaCombat = ({
   character,
   isOfflineMode,
@@ -126,6 +147,7 @@ export const useArenaCombat = ({
   const [pveMonster, setPveMonster] = useState<{ monsterId: MonsterId | BossId } | null>(null);
   const [previewMatch, setPreviewMatch] = useState<MatchmakingResult | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [rival, setRival] = useState<RivalState | null>(() => getRival());
   const [bossPhase, setBossPhase] = useState<BossHpPhase>(1);
   const [bossPhaseChanges, setBossPhaseChanges] = useState<BossPhaseChange[]>([]);
   const [lastBossPhaseChange, setLastBossPhaseChange] = useState<BossPhaseChange | null>(null);
@@ -135,7 +157,26 @@ export const useArenaCombat = ({
   const [suggestedCounter, setSuggestedCounter] = useState<IntelCounterSuggestion | null>(null);
   const lastIntelOpponentRef = useRef<string | null>(null);
 
+  const playerLevel = character?.level ?? 1;
+  const playerSeed = character?.seed ?? '';
+  const isRivalMatch = matchesRival(previewOpponent, rival) || matchesRival(combatData?.opponent, rival);
+  const rivalHeadline = useMemo(() => (rival ? getRivalHeadline(rival) : null), [rival]);
+
+  const syncRivalFromMatch = useCallback((match: MatchmakingResult | null) => {
+    if (!character || !match) return;
+    const current = getRival();
+    if (!isRivalStale(current, playerLevel)) return;
+    const picked = selectRivalCandidate([match.opponent, ...match.candidates], playerLevel, playerSeed);
+    if (picked) setRival(assignRival(picked));
+  }, [character, playerLevel, playerSeed]);
+
+  useEffect(() => {
+    if (mode !== 'pvp') return;
+    syncRivalFromMatch(previewMatch);
+  }, [mode, previewMatch, syncRivalFromMatch]);
+
   const rewardedCharacterId = character?.id ?? character?.seed ?? 'default';
+  const missionCharacterId = character?.id ?? character?.seed ?? 'default';
   const todayKey = getDailyResetKey(Date.now());
   const hasCharacter = !!character;
   const [rewardedFightStatus, setRewardedFightStatus] = useState<RewardedFightStatus>(() =>
@@ -360,6 +401,7 @@ export const useArenaCombat = ({
         openModal('No opponents found! Try again later.');
         return;
       }
+      syncRivalFromMatch(match);
       setCombatData(match);
       consumeRewardedFight();
     } catch (error: unknown) {
@@ -385,6 +427,63 @@ export const useArenaCombat = ({
     mode,
     pveFightsLeft,
     rewardedFightsLeft,
+    startMatchmaking,
+    syncRivalFromMatch,
+  ]);
+
+  const pickRivalOpponent = useCallback((match: MatchmakingResult): Character | null => {
+    const current = getRival();
+    const found = findRivalCharacter(match, current);
+    if (found) return found;
+    const picked = selectRivalCandidate([match.opponent, ...match.candidates], playerLevel, playerSeed);
+    if (!picked) return null;
+    setRival(assignRival(picked));
+    return picked;
+  }, [playerLevel, playerSeed]);
+
+  const onFightRival = useCallback(async () => {
+    if (!character || matchmaking || hasPendingFight || character.autoMode) return;
+    if (mode !== 'pvp' || fightsLeft <= 0) return;
+    const canProceed = await ensureConnection(connectionMessage);
+    if (!canProceed) return;
+
+    if (window.navigator.vibrate) window.navigator.vibrate(80);
+
+    let match = previewMatch;
+    if (!match) {
+      setMatchmaking(true);
+      try {
+        match = await startMatchmaking();
+      } catch (error: unknown) {
+        console.error('Rival matchmaking failed:', error);
+        openModal(connectionMessage);
+        return;
+      } finally {
+        setMatchmaking(false);
+      }
+    }
+    if (!match) {
+      openModal('No opponents found! Try again later.');
+      return;
+    }
+    const opponent = pickRivalOpponent(match) ?? match.opponent;
+    const matchType = match.matchType === 'pve' || match.matchType === 'boss' ? 'balanced' : match.matchType;
+    setCombatData({ opponent, matchType, candidates: match.candidates });
+    consumeRewardedFight();
+    setPreviewMatch(null);
+    setPreviewLoading(false);
+  }, [
+    character,
+    connectionMessage,
+    consumeRewardedFight,
+    ensureConnection,
+    fightsLeft,
+    hasPendingFight,
+    matchmaking,
+    mode,
+    openModal,
+    pickRivalOpponent,
+    previewMatch,
     startMatchmaking,
   ]);
 
@@ -421,6 +520,9 @@ export const useArenaCombat = ({
       if (combatData?.matchType === 'boss' && typeof resolvedBossHpLeft === 'number') {
         syncBossPhaseFromHp(resolvedBossHpLeft, combatData.opponent.maxHp);
       }
+      if (won) {
+        recordMissionEvent('fight', getSeasonId(), missionCharacterId);
+      }
       /* eslint-disable react-hooks/rules-of-hooks -- callbacks, not hooks */
       const result = combatData?.matchType === 'boss'
         ? await useBossFight(won, xpGained, opponentName, {
@@ -431,6 +533,11 @@ export const useArenaCombat = ({
             ? { consumeEnergy: false, pveMonsterId: pveMonster?.monsterId }
             : { opponentLevel: combatData?.opponent.level });
       /* eslint-enable react-hooks/rules-of-hooks */
+      const currentRival = getRival();
+      const isPvpFight = !isPveFight && combatData?.matchType !== 'boss';
+      if (isPvpFight && currentRival && matchesRival(combatData?.opponent, currentRival)) {
+        setRival(recordRivalFight(currentRival, won));
+      }
       if (wasBurstBonusFight) markBurstBonusUsed();
       if (wasMiddayBonusFight) markMiddayRefillUsed();
       if (burstActive && combatData?.matchType !== 'boss') {
@@ -445,7 +552,7 @@ export const useArenaCombat = ({
       console.error('Fight result save failed:', error);
       openModal(getErrorMessage(error, connectionMessage));
     }
-  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
+  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, missionCharacterId, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
 
   const onCloseCombat = useCallback(() => {
     setCombatData(null);
@@ -481,33 +588,35 @@ export const useArenaCombat = ({
     setSuggestedCounter(suggestion);
   }, [character, previewOpponent]);
 
+  const previewInFlightRef = useRef(false);
   useEffect(() => {
-    if (mode !== 'pvp' || isOfflineMode || !character || hasPendingFight || autoMode || combatData || previewMatch || previewLoading) return;
+    if (mode !== 'pvp' || isOfflineMode || !character || hasPendingFight || autoMode || combatData || previewMatch) return;
     if (fightsLeft <= 0) return;
     if (typeof findPreviewOpponent !== 'function') return;
-    let cancelled = false;
+    if (previewInFlightRef.current) return;
+    previewInFlightRef.current = true;
     setPreviewLoading(true);
     try {
       const maybePromise = findPreviewOpponent();
       if (!maybePromise || typeof (maybePromise as Promise<unknown>).then !== 'function') {
+        previewInFlightRef.current = false;
         setPreviewLoading(false);
         return;
       }
       (maybePromise as Promise<MatchmakingResult | null>)
         .then((match) => {
-          if (!cancelled && match?.opponent) setPreviewMatch(match);
+          if (match?.opponent) setPreviewMatch(match);
         })
         .catch(() => {})
         .finally(() => {
-          if (!cancelled) setPreviewLoading(false);
+          previewInFlightRef.current = false;
+          setPreviewLoading(false);
         });
     } catch {
+      previewInFlightRef.current = false;
       setPreviewLoading(false);
     }
-    return () => {
-      cancelled = true;
-    };
-  }, [mode, isOfflineMode, character, hasPendingFight, autoMode, combatData, previewMatch, previewLoading, fightsLeft, findPreviewOpponent]);
+  }, [mode, isOfflineMode, character, hasPendingFight, autoMode, combatData, previewMatch, fightsLeft, findPreviewOpponent]);
 
   // Auto mode — salvage l'équipement que le personnage n'utilise plus (#1387).
   // GARDE-FOU ANTI-FREEZE : le timer ne redémarre PAS à chaque changement du
@@ -661,6 +770,10 @@ export const useArenaCombat = ({
     suggestedCounter,
     onSuggestCounter,
     previewLoading,
+    rival,
+    rivalHeadline,
+    isRivalMatch,
+    onFightRival,
     canClaimRewardedFight,
     claimRewardedFight,
     onFight,

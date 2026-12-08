@@ -1,6 +1,15 @@
 export type JuicePreset = 'light' | 'heavy' | 'critical';
 export type JuiceIntensity = 'off' | 'default' | 'strong';
 
+export const JUICE_INTENSITIES: readonly JuiceIntensity[] = ['off', 'default', 'strong'];
+export const DEFAULT_JUICE_INTENSITY: JuiceIntensity = 'default';
+
+export const JUICE_STORAGE_KEY = 'bitbrawler_juice_intensity';
+export const JUICE_INTENSITY_STORAGE_KEY = JUICE_STORAGE_KEY;
+
+export const MAX_HIT_STOP_MS = 50;
+export const MAX_SHAKE_DURATION_MS = 149;
+
 export interface JuiceHaptics {
   hit: number;
   ko: number[];
@@ -19,10 +28,6 @@ export interface JuiceConfig extends JuicePresetConfig {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
 }
-
-export const JUICE_STORAGE_KEY = 'bitbrawler_juice_intensity';
-export const MAX_HIT_STOP_MS = 50;
-export const MAX_SHAKE_DURATION_MS = 149;
 
 const HAPTICS: JuiceHaptics = { hit: 10, ko: [20], levelUp: [10, 30, 10] };
 
@@ -50,15 +55,12 @@ export const JUICE_PRESETS: Record<JuicePreset, JuicePresetConfig> = {
   },
 };
 
-const JUICE_INTENSITIES: JuiceIntensity[] = ['off', 'default', 'strong'];
-
-function isJuiceIntensity(value: string | null): value is JuiceIntensity {
-  return value !== null && (JUICE_INTENSITIES as string[]).includes(value);
-}
+export const isJuiceIntensity = (value: unknown): value is JuiceIntensity =>
+  value === 'off' || value === 'default' || value === 'strong';
 
 export function getJuiceConfig(
   preset: JuicePreset,
-  intensity: JuiceIntensity,
+  intensity: JuiceIntensity = 'default',
   motionDisabled = false,
 ): JuiceConfig {
   const base = JUICE_PRESETS[preset];
@@ -96,21 +98,33 @@ export function getJuiceConfig(
   };
 }
 
-export function readJuiceIntensity(): JuiceIntensity {
+// Stored as JSON today, but older builds wrote the bare string: accept both so a
+// returning player keeps their chosen intensity.
+const parseStoredIntensity = (raw: string): JuiceIntensity | null => {
   try {
-    if (typeof localStorage === 'undefined') return 'default';
-    const raw = localStorage.getItem(JUICE_STORAGE_KEY);
-    return isJuiceIntensity(raw) ? raw : 'default';
+    const parsed: unknown = JSON.parse(raw);
+    return isJuiceIntensity(parsed) ? parsed : null;
   } catch {
-    return 'default';
+    return isJuiceIntensity(raw) ? raw : null;
   }
-}
+};
 
-export function setJuiceIntensity(intensity: JuiceIntensity): void {
+export const readJuiceIntensity = (): JuiceIntensity => {
   try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(JUICE_STORAGE_KEY, intensity);
+    const raw = localStorage.getItem(JUICE_STORAGE_KEY);
+    if (!raw) return DEFAULT_JUICE_INTENSITY;
+    return parseStoredIntensity(raw) ?? DEFAULT_JUICE_INTENSITY;
   } catch {
-    // storage unavailable (private mode, quota) — keep the in-memory default
+    return DEFAULT_JUICE_INTENSITY;
   }
-}
+};
+
+export const setJuiceIntensity = (intensity: JuiceIntensity): JuiceIntensity => {
+  if (!isJuiceIntensity(intensity)) return readJuiceIntensity();
+  try {
+    localStorage.setItem(JUICE_STORAGE_KEY, JSON.stringify(intensity));
+  } catch {
+    return readJuiceIntensity();
+  }
+  return intensity;
+};

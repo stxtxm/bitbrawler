@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import type { PassTier } from '../../data/seasonalPass'
+import { SeasonLeaderboard } from './SeasonLeaderboard'
 
 export interface PassTrackProps {
   seasonId: string
@@ -39,7 +40,7 @@ export const PassTrack = memo(function PassTrack({
       <div className="pass-header">
         <div>
           <div className="pass-title">MASTERY PASS</div>
-          <div className="pass-season-label">Saison {seasonId} — 20 paliers</div>
+          <div className="pass-season-label">Saison {seasonId} — {tiers.length} paliers</div>
         </div>
         {onClose && (
           <button className="pass-close-btn" onClick={onClose} aria-label="Close pass track">
@@ -96,6 +97,8 @@ export const PassTrack = memo(function PassTrack({
           )
         })}
       </div>
+
+      <SeasonLeaderboard seasonId={seasonId} />
     </div>
   )
 })

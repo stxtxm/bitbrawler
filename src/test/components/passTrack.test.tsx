@@ -3,14 +3,20 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { PassTrack } from '../../components/pass/PassTrack'
 import { SEASONAL_PASS_TIERS } from '../../data/seasonalPass'
 
+vi.mock('../../components/pass/SeasonLeaderboard', () => ({
+  SeasonLeaderboard: ({ seasonId }: { seasonId: string }) => (
+    <div data-testid="season-leaderboard" data-season={seasonId} />
+  ),
+}))
+
 const baseProps = {
-  seasonId: '2026-09',
+  seasonId: '2026-S09',
   passXp: 0,
   currentTier: 0,
   progressPct: 0,
   claimed: [] as number[],
   tiers: SEASONAL_PASS_TIERS,
-  maxXp: SEASONAL_PASS_TIERS[19].xpRequired,
+  maxXp: SEASONAL_PASS_TIERS[SEASONAL_PASS_TIERS.length - 1].xpRequired,
   xpToNext: SEASONAL_PASS_TIERS[0].xpRequired,
   onClaim: vi.fn(),
   onClose: vi.fn(),
@@ -26,14 +32,15 @@ describe('PassTrack', () => {
     expect(screen.getByText(/MASTERY PASS/)).toBeTruthy()
   })
 
-  it('renders season label', () => {
-    render(<PassTrack {...baseProps} seasonId="2026-09" />)
-    expect(screen.getByText(/2026-09/)).toBeTruthy()
+  it('renders season label with tier count', () => {
+    render(<PassTrack {...baseProps} seasonId="2026-S09" />)
+    expect(screen.getByText(/2026-S09/)).toBeTruthy()
+    expect(screen.getByText(/30 paliers/)).toBeTruthy()
   })
 
-  it('renders 20 tier cards', () => {
+  it('renders 30 tier cards', () => {
     render(<PassTrack {...baseProps} />)
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 1; i <= 30; i++) {
       expect(screen.getByTestId(`pass-tier-${i}`)).toBeTruthy()
     }
   })
@@ -47,14 +54,14 @@ describe('PassTrack', () => {
   it('displays tier level and xpRequired for each tier', () => {
     render(<PassTrack {...baseProps} />)
     expect(screen.getByText('LVL 1')).toBeTruthy()
-    expect(screen.getByText('LVL 20')).toBeTruthy()
+    expect(screen.getByText('LVL 30')).toBeTruthy()
     expect(screen.getByText(`${SEASONAL_PASS_TIERS[0].xpRequired} XP`)).toBeTruthy()
   })
 
   it('shows LOCKED buttons when no xp', () => {
     render(<PassTrack {...baseProps} passXp={0} />)
     const lockBtns = screen.getAllByText('LOCKED')
-    expect(lockBtns.length).toBe(20)
+    expect(lockBtns.length).toBe(30)
   })
 
   it('shows CLAIM button for unlocked unclaimed tier', () => {
@@ -102,8 +109,8 @@ describe('PassTrack', () => {
 
   it('shows current tier and xp in header', () => {
     render(<PassTrack {...baseProps} passXp={500} currentTier={3} />)
-    expect(screen.getByText(/Tier 3 \/ 20/)).toBeTruthy()
-    expect(screen.getByText(/500 \/ 4900 XP/)).toBeTruthy()
+    expect(screen.getByText(/Tier 3 \/ 30/)).toBeTruthy()
+    expect(screen.getByText(/500 \/ 900 XP/)).toBeTruthy()
   })
 
   it('shows xpToNext when not max', () => {
@@ -112,7 +119,7 @@ describe('PassTrack', () => {
   })
 
   it('shows MAX when at max xp', () => {
-    render(<PassTrack {...baseProps} passXp={4900} xpToNext={0} progressPct={100} />)
+    render(<PassTrack {...baseProps} passXp={900} xpToNext={0} progressPct={100} />)
     expect(screen.getByText('MAX')).toBeTruthy()
   })
 
@@ -130,5 +137,10 @@ describe('PassTrack', () => {
     expect(container.querySelector('.pass-track')).toBeTruthy()
     expect(container.querySelector('.pass-progress-bar')).toBeTruthy()
     expect(container.querySelector('.pass-tier-card')).toBeTruthy()
+  })
+
+  it('monte le leaderboard saisonnier avec la saison courante', () => {
+    render(<PassTrack {...baseProps} seasonId="2026-12" />)
+    expect(screen.getByTestId('season-leaderboard')).toHaveAttribute('data-season', '2026-12')
   })
 })
