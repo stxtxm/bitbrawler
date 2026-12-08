@@ -183,11 +183,29 @@ describe('Arena settings modal', () => {
 
     expect(getByText(/MASTERY PASS/)).toBeInTheDocument()
     expect(getByText(/Tier 1 \/ 20/)).toBeInTheDocument()
+    expect(screen.getByTestId('pass-premium-badge')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Claim tier 1' }))
 
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
     expect(stored.claimed).toContain(1)
+  })
+
+  it('resets the season pass after confirmation', () => {
+    const season = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
+    const storageKey = `pass_progress_${season}_auto-id`
+    localStorage.setItem(storageKey, JSON.stringify({ xp: 360, claimed: [1, 2] }))
+
+    const { getByLabelText } = renderWithRouter(<Arena />)
+
+    fireEvent.click(getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'Season pass' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset season' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm reset season' }))
+
+    const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
+    expect(stored.xp).toBe(0)
+    expect(stored.claimed).toEqual([])
   })
 
   it('shows a Hall of Fame button in the PVP tab', async () => {
