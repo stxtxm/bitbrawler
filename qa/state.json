@@ -1,16 +1,16 @@
 {
   "run": "2026-12-08",
-  "character": "QA-END",
+  "character": "QA-FRESH",
   "exhausted": false,
-  "updated_at": "2026-12-08T05:02:04.259Z",
+  "updated_at": "2026-12-08T05:54:42.661Z",
   "source": "reused",
   "character_type": "persistent",
   "persistent_generation": 0,
-  "persistent_created_at": "2026-11-23T08:01:24.748Z",
+  "persistent_created_at": "2026-11-24T08:09:01.006Z",
   "persistent_reset_ready": false,
   "pvp_since_last_pve": 0,
   "generation": 0,
-  "created_at": "2026-11-23T08:01:24.748Z",
+  "created_at": "2026-11-24T08:09:01.006Z",
   "fleet": {
     "QA-END": {
       "character": "QA-END",
@@ -33,14 +33,14 @@
       "character": "QA-FRESH",
       "generation": 0,
       "created_at": "2026-11-24T08:09:01.006Z",
-      "level": 19,
-      "last_run": "2026-12-07T05:03:53.735Z",
+      "level": 20,
+      "last_run": "2026-12-08T05:57:09.721Z",
       "exhausted": false,
       "last_run_failed": true,
       "persistent_reset_ready": false,
       "band_violation": {
         "member": "QA-FRESH",
-        "level": 19,
+        "level": 20,
         "minLevel": 1,
         "maxLevel": 5
       },
