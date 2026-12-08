@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:29:30Z",
+  "last_session": "2026-12-08T03:32:52Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1547: la routine Pixel Rebirth existe déjà (src/utils/rebirthUtils.ts + src/data/rebirth.ts) contrairement à la prémisse de l’issue. applyRebirth spread Character donc buildPresets survit, mais il n’est pas encore listé dans KEEP_ON_REBIRTH (suivi à faire dans la campagne #1163).",
-      "issue": "#1547",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "QA instrumentation (#1510): un champ stats.json se fait en 3 endroits liés — helper pur dans src/utils/qa-bot-helpers.js (+ .d.ts) pour le parse, runRecord dans qa/qa-bot.mjs, puis RunRecord + bloc du rapport dans scripts/analyze-qa-stats.ts. Oublier le RunRecord local de qa-analysis.test.ts casse tsc sur les overrides.",
       "issue": "#1510",
@@ -167,6 +162,11 @@
     {
       "lesson": "Reminder rival (#1562): getReminderType(char, now, events, rival?) lit le rival depuis localStorage seulement quand rival === undefined (null explicite désactive) ET qu'aucun rappel prioritaire (streak/lootbox/event) n'a matché. Filtre anti-spam rival = isRivalStale(rival, char.level, now) + isRivalOvertaking. Le 1/jour reste porté par shouldSendToday côté shouldSendPushReminder, tag bitbrawler-rival_overtake.",
       "issue": "#1562",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "useArenaCombat: previewLoading en dépendance de son propre effet annulait la requête (cleanup avant résolution) → previewMatch jamais set ; fix = ref in-flight. Rival H2H: lire getRival() dans onCombatComplete plutôt que l’état React (closure périmée).",
+      "issue": "#1557",
       "date": "2026-12-08"
     }
   ]
