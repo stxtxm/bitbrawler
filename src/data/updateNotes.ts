@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.43.0',
+    date: '2026-12-08',
+    title: 'feat: Combat Juice — calibrer hit-stop et shake KO dans CombatView (PR #1820)',
+    changes: [
+      '✅ feat: Combat Juice — calibrer hit-stop et shake KO dans CombatView — livré automatiquement apres le merge de la PR #1820.',
+    ],
+  },
+  {
     version: '5.42.0',
     date: '2026-12-08',
     title: 'feat: Combat Juice — socle presets light/heavy/crit + hit-stop centralisé (PR #1814)',
