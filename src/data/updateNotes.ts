@@ -8,6 +8,18 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.41.0',
+    date: '2026-12-08',
+    title: 'QA Data Contract — fiabiliser les statistiques pour de meilleures décisions de balance',
+    changes: [
+      'Fiabilisation des données QA : élimination des erreurs récurrentes qui faussaient 43.6% des runs.',
+      'Système de confiance sur les métriques : chaque statistique affiche désormais sa fiabilité (ex: "3 semaines sans signal boss fiable").',
+      'Runbook des erreurs : documentation automatique des catégories d\'erreurs récurrentes avec solutions préventives.',
+      'Règle tech-lead : aucune décision de balance n\'est prise sur des métriques marquées "confidence: low".',
+      'Base QA saine : les décisions de balance (shop, idle, PvE, streak) reposent désormais sur des données fiables et segmentées.',
+    ],
+  },
+  {
     version: '5.40.0',
     date: '2026-12-07',
     title: 'feat: Daily Contracts — brancher tracking PvE, essence et toast dans GameContext (PR #1792)',
