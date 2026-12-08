@@ -2,11 +2,17 @@ import { Character } from '../types/Character';
 import { GAME_RULES } from '../config/gameRules';
 import { getDailyResetKey } from './dailyReset';
 import { canRollLootbox } from './lootboxUtils';
+import { getRival, isRivalOvertaking, isRivalStale, type RivalState } from './rivalUtils';
 import { toFiniteTimestamp } from './timestampUtils';
 
 export const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export type ReminderType = 'streak_danger' | 'lootbox' | 'event' | 'session_wrap';
+export type ReminderType =
+  | 'streak_danger'
+  | 'lootbox'
+  | 'event'
+  | 'session_wrap'
+  | 'rival_overtake';
 
 export interface ReminderMessage {
   type: ReminderType;
@@ -56,6 +62,13 @@ export const createReminderMessage = (type: ReminderType, count: number): Remind
             : "⚡ Ton énergie est pleine — tes combats t'attendent !",
         url: '/arena',
       };
+    case 'rival_overtake':
+      return {
+        type,
+        title: '⚔️ Rival en tête',
+        body: '⚔️ Ton rival vient de te dépasser ! Prends ta revanche en PvP.',
+        url: '/arena',
+      };
   }
 };
 
@@ -74,7 +87,8 @@ export const isEventActive = (event: ActiveEvent, now: number): boolean =>
 export const getReminderType = (
   char: Character,
   now: number,
-  events: ActiveEvent[] = []
+  events: ActiveEvent[] = [],
+  rival?: RivalState | null
 ): ReminderMessage | null => {
   if (isStreakInDanger(char, now)) {
     const streak = char.idleStreak ?? char.lootboxStreak ?? 0;
@@ -85,6 +99,14 @@ export const getReminderType = (
   }
   if (events.some((event) => isEventActive(event, now))) {
     return createReminderMessage('event', 0);
+  }
+  const currentRival = rival === undefined ? getRival() : rival;
+  if (
+    currentRival &&
+    !isRivalStale(currentRival, char.level, now) &&
+    isRivalOvertaking(currentRival)
+  ) {
+    return createReminderMessage('rival_overtake', currentRival.wins);
   }
   return null;
 };
