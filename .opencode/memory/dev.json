@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:19:04Z",
+  "last_session": "2026-12-08T03:19:34Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1757 : selectFleetMember (src/utils/qa-bot-helpers.js) excluait tout membre hors bande dès qu'un candidat in-band existait → le seul profil in-band affamait les autres et le reset/gain de niveau post-sélection n'arrivait jamais. Fix : constante FLEET_REHAB_STALE_MS = 24h, paramètre now optionnel, pool = in-band OU last_run plus vieux que 24h (missing last_run = stale), tri par last_run puis inBand en tie-break, fallback sur tous les candidats si le pool est vide. Ne pas toucher à qa/qa-bot.mjs : le reset existant s'applique dès que le membre est resélectionné.",
-      "issue": "#1757",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1756 (contenu monstres/items) : (1) Vitest toMatchObject echoue si on attend element: undefined sur un item qui n a PAS la cle element (ex dune_band sans element) -> utiliser expect(item?.element).toBeUndefined() hors du toMatchObject ; (2) codex.ts derive automatiquement de ITEM_ASSETS : ajouter un palier d items met a jour CODEX_ENTRIES/CODEX_IDS/CODEX_BY_ID sans toucher a codex.ts, seuls les tests de comptage (181->186, grid rows 16 constant) sont a ajuster ; (3) PLAINS_MONSTER_POOL est calcule par filtre de MONSTER_ASSETS : ajouter un monstre non-volcanique le rend automatiquement disponible en plains, seul MOUNTAIN_MONSTER_POOL est explicite.",
       "issue": "#1756",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1803 (Combat Juice SETTINGS): dépendances #1800/#1320 non mergées au dispatch → impossible d importer readJuiceIntensity/getJuiceConfig. Créé src/utils/combatJuice.ts avec le sous-ensemble minimal (JuiceIntensity, JUICE_INTENSITIES, isJuiceIntensity, read/setJuiceIntensity, clé bitbrawler_juice_intensity) ; #1800 devra étendre ce fichier (presets/getJuiceConfig) plutôt que le recréer. Réutiliser les classes .combat-speed-dial pour le nouveau dial évite de toucher au SCSS.",
       "issue": "#1803",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1800 module pur combatJuice: (1) calibraison centralisée = constantes STRONG_FACTOR 1.25 + plafonds explicites (hit-stop 50, shake 149 < 150) arrondis via Math.round — figer ces valeurs dans les tests évite toute dérive; (2) pattern localStorage avec cache module-level (streakLadderStorage/useSound) FUIT entre tests vitest: toujours setJuiceIntensity('default') avant de simuler un localStorage bloqué, sinon le test hérite de la valeur du test précédent; (3) TDD par cycles: presets → default/off → strong → reduced-motion → persistance, 11 tests verts, lint/tests/build OK",
+      "issue": "#1800",
       "date": "2026-12-08"
     }
   ]
