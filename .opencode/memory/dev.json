@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:19:34Z",
+  "last_session": "2026-12-08T03:28:08Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1756 (contenu monstres/items) : (1) Vitest toMatchObject echoue si on attend element: undefined sur un item qui n a PAS la cle element (ex dune_band sans element) -> utiliser expect(item?.element).toBeUndefined() hors du toMatchObject ; (2) codex.ts derive automatiquement de ITEM_ASSETS : ajouter un palier d items met a jour CODEX_ENTRIES/CODEX_IDS/CODEX_BY_ID sans toucher a codex.ts, seuls les tests de comptage (181->186, grid rows 16 constant) sont a ajuster ; (3) PLAINS_MONSTER_POOL est calcule par filtre de MONSTER_ASSETS : ajouter un monstre non-volcanique le rend automatiquement disponible en plains, seul MOUNTAIN_MONSTER_POOL est explicite.",
-      "issue": "#1756",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Golden Wisp (#1552): le pity DOIT persister au changement de jour Paris — le plafond de combats est ~15/jour (5 PvP + 5 PvE + 5 boss) donc un pity remis à zéro chaque jour ne pourrait jamais atteindre PITY_THRESHOLD=20. Seul claimedToday (cap journalier) se reset via getDailyResetKey().",
       "issue": "#1552",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1800 module pur combatJuice: (1) calibraison centralisée = constantes STRONG_FACTOR 1.25 + plafonds explicites (hit-stop 50, shake 149 < 150) arrondis via Math.round — figer ces valeurs dans les tests évite toute dérive; (2) pattern localStorage avec cache module-level (streakLadderStorage/useSound) FUIT entre tests vitest: toujours setJuiceIntensity('default') avant de simuler un localStorage bloqué, sinon le test hérite de la valeur du test précédent; (3) TDD par cycles: presets → default/off → strong → reduced-motion → persistance, 11 tests verts, lint/tests/build OK",
       "issue": "#1800",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Campagne dispatchée en parallèle : les sous-issues peuvent arriver sans leurs dépendances mergées (#1805 avant #1800/#1801/#1802/#1803). Ne pas importer les modules des sœurs (ils n'existent pas sur la branche et créer les mêmes fichiers provoquerait des conflits de merge) : implémenter le périmètre en local dans les fichiers de l'issue, nommer les constantes comme points de bascule, et documenter le suivi dans le message de commit.",
+      "issue": "#1805",
       "date": "2026-12-08"
     }
   ]
