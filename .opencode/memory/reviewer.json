@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-08T08:52:02Z",
+  "last_session": "2026-12-08T09:04:40Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,7 +21,7 @@
   ],
   "session_notes": [
     {
-      "lesson": "Un test qui ne verifie que la presence de selecteurs dans un fichier SCSS ne prouve pas que le composant les rend : verifier le JSX avant d approuver une PR de style (ex. #1841 : 7 classes stylees jamais rendues par PassTrack).",
+      "lesson": "PR style #1840/#1841 : issue affirmant que des classes sont rendues par PassTrack alors qu elles n existent nulle part -> dev a ajouté du SCSS mort + test qui grep le SCSS. Vérifier que les sélecteurs sont réellement émis par le JSX avant d approuver une PR CSS-only ; refuser aussi un changement de logique de claim (seuil 100 XP -> tier 10 XP) noyé dans un PR style:",
       "issue": "#1841"
     }
   ]
