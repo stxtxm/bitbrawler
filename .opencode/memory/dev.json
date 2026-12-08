@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:33:29Z",
+  "last_session": "2026-12-08T03:34:34Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1569 crew raids : (1) anti-fantôme = reset crew_contrib UNIQUEMENT dans leaveCrew — create/join ne doivent jamais écraser la contribution (join update seulement crew_id, contribution conservée via input) ; (2) lastActivityAt du pool = max(last_active des membres), PAS created_at sinon un crew inactif paraît actif ; (3) helper de mock nommé useDb déclenche react-hooks/rules-of-hooks → préfixer setupDb dans les tests",
-      "issue": "#1569",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "RPC atomique + repli legacy : quand une attaque partagée doit devenir atomique, appeler supabase.rpc('apply_crew_attack') et ne retomber sur l'ancien read-modify-write que si l'erreur est PGRST202/42883 (fonction absente) — le code reste fonctionnel avant la migration SQL. Le verdict serveur (HP restante, dégâts réellement infligés, kill) prime toujours sur l'estimation locale.",
       "issue": "#1766",
@@ -167,6 +162,11 @@
     {
       "lesson": "Sous-issue dispatchée avant ses dépendances (#1804 avant #1800-#1803) : rendre la branche autonome en implémentant le socle minimal exactement selon les specs des dépendances (combatJuice.ts, useHaptics.ts, types de sons) plutôt que d'importer des modules absents qui cassent le build.",
       "issue": "#1804",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1544 coffret de retour: paliers d'absence (2/8/24/72h) dans lootboxUtils + option comebackBonus sur rollLootbox (minRarity/weightBonus/doubleRoll) — évite un roller dupliqué. Claim local = timestamp de lastActive déjà réclamé (comparer claimed < activeAt), pas timestamp du clic : un refresh sans nouvelle activité ne redonne pas de coffret, une nouvelle absence en redonne un. Composant ComebackChest props-only avec ModalShell, sans câblage App (cf. PR #1755 pour le précédent precedent).",
+      "issue": "#1544",
       "date": "2026-12-08"
     }
   ]
