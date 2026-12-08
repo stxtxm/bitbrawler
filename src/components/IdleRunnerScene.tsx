@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Character } from '../types/Character'
 import { MonsterId } from '../data/monsterAssets'
@@ -12,6 +12,7 @@ import { GoldenWisp } from './GoldenWisp'
 import { useGoldenWisp } from '../hooks/useGoldenWisp'
 import { getEquippedCosmetic } from '../utils/cosmeticStorage'
 import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode'
+import { playSound } from '../hooks/useSound'
 import { useViewportSize } from '../hooks/useViewportSize'
 import { monsterScaleFor } from '../utils/monsterVisualScale'
 import { getAdsRemaining } from '../utils/rewardedAdUtils'
@@ -62,6 +63,21 @@ const TRAIL_PARTICLES: Record<string, TrailParticleConfig> = {
 
 const DEFAULT_TRAIL: TrailParticleConfig = { type: 'spark', count: 2 }
 
+const HIT_STOP_MS = { light: 30, crit: 50, ko: 50 }
+const KO_SHAKE_MS = 120
+
+const HAPTIC_PATTERN: Record<'hit' | 'crit' | 'ko' | 'levelUp', number | number[]> = {
+  hit: 10,
+  crit: [8, 16, 8],
+  ko: 20,
+  levelUp: [10, 30, 10],
+}
+
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
+  navigator.vibrate(pattern)
+}
+
 function formatTimeAway(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000)
   if (totalSeconds < 60) return `${totalSeconds}s`
@@ -103,11 +119,24 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   const [levelUpLevel, setLevelUpLevel] = useState(0)
   const [levelUpCount, setLevelUpCount] = useState<number | null>(null)
   const [screenShake, setScreenShake] = useState(false)
+  const [shakeDir, setShakeDir] = useState(-1)
+  const [hitStop, setHitStop] = useState(false)
+  const hitStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [levelUpFlash, setLevelUpFlash] = useState(false)
   const [levelUpShockwave, setLevelUpShockwave] = useState(false)
   const [isMilestoneCeremony, setIsMilestoneCeremony] = useState(false)
   const lowPerf = useLowPerformanceMode()
   const impactDelayMs = lowPerf ? 0 : SPRITE_ATTACK_IMPACT_MS
+
+  const triggerHitStop = (durationMs: number) => {
+    if (paused || lowPerf) return
+    setHitStop(true)
+    if (hitStopTimerRef.current) clearTimeout(hitStopTimerRef.current)
+    hitStopTimerRef.current = setTimeout(() => {
+      setHitStop(false)
+      hitStopTimerRef.current = null
+    }, durationMs)
+  }
   const { wispVisible, onFightStart, onWispTap, onFightEnd } = useGoldenWisp(character.id)
   const wispPhaseRef = useRef<ScenePhase>('running')
   useEffect(() => {
@@ -354,6 +383,12 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
         const simulatedDmg = randomDamage(characterLevelRef.current)
         if (simulatedDmg.value > 0) ps.emit('damage', cx, cy, 1, simulatedDmg.value)
         if (simulatedDmg.isCrit) ps.emit('crit', cx, cy, 1)
+
+        triggerHitStop(simulatedDmg.isCrit ? HIT_STOP_MS.crit : HIT_STOP_MS.light)
+        if (!paused) {
+          playSound(simulatedDmg.isCrit ? 'crit' : 'hit')
+          if (!lowPerf) vibrate(simulatedDmg.isCrit ? HAPTIC_PATTERN.crit : HAPTIC_PATTERN.hit)
+        }
       }, impactDelayMs)
       return () => window.clearTimeout(impactTimer)
     }
@@ -367,15 +402,40 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     }
   }, [scenePhase, lastCombatResult, lowPerf, impactDelayMs])
 
-  // Screen shake on monster defeat
   useEffect(() => {
-    if (scenePhase === 'result' && lastCombatResult === 'win') {
-      setScreenShake(true)
-      const t = setTimeout(() => setScreenShake(false), 300)
-      return () => clearTimeout(t)
+    if (scenePhase !== 'result' || !lastCombatResult || paused) {
+      setScreenShake(false)
+      return
     }
-    setScreenShake(false)
-  }, [scenePhase, lastCombatResult])
+
+    if (lastCombatResult === 'lose') {
+      playSound('defeat')
+      setScreenShake(false)
+      return
+    }
+
+    playSound('victory')
+    if (lowPerf) {
+      setScreenShake(false)
+      return
+    }
+
+    vibrate(HAPTIC_PATTERN.ko)
+    triggerHitStop(HIT_STOP_MS.ko)
+    setShakeDir(-1)
+    setScreenShake(true)
+    const t = setTimeout(() => setScreenShake(false), KO_SHAKE_MS)
+    return () => clearTimeout(t)
+  }, [scenePhase, lastCombatResult, paused, lowPerf])
+
+  useEffect(() => {
+    if (!paused) return
+    if (hitStopTimerRef.current) {
+      clearTimeout(hitStopTimerRef.current)
+      hitStopTimerRef.current = null
+    }
+    setHitStop(false)
+  }, [paused])
 
   // ── Level-up FX — derived from authoritative character.level ───────────
   // Announcements fire ONLY when character.level increases, throttled to one
@@ -397,6 +457,9 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
     setLevelUpLevel(acc.target)
     setLevelUpCount(acc.count > 1 ? acc.count : null)
     setIsMilestoneCeremony(isMilestone)
+
+    playSound('levelup')
+    if (!lowPerf) vibrate(HAPTIC_PATTERN.levelUp)
 
     const ps = particlesRef.current
     const container = containerRef.current
@@ -460,6 +523,7 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
 
   useEffect(() => () => {
     if (trailingTimerRef.current) clearTimeout(trailingTimerRef.current)
+    if (hitStopTimerRef.current) clearTimeout(hitStopTimerRef.current)
   }, [])
 
   const handleWispTap = () => {
@@ -543,7 +607,12 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   const showStreakBanner = streakMilestone !== null && scenePhase === 'result' && lastCombatResult === 'win'
 
   return (
-    <div className={`idle-runner-box${screenShake ? ' shake-screen' : ''}${levelUpFlash ? ' level-up-flash' : ''}`} ref={containerRef} onClick={dismissLevelUpFx}>
+    <div
+      className={`idle-runner-box${screenShake ? ' shake-screen' : ''}${hitStop ? ' hit-stop' : ''}${levelUpFlash ? ' level-up-flash' : ''}`}
+      style={{ '--shake-dir': shakeDir } as CSSProperties}
+      ref={containerRef}
+      onClick={dismissLevelUpFx}
+    >
       {levelUpShockwave && <div className={`level-up-shockwave${isMilestoneCeremony ? ' milestone' : ''}`} style={{ pointerEvents: 'none' }} />}
 
       <div key={animKey} ref={characterSlotRef} className={`idle-character-slot anim-frames${animRun && !paused ? '' : ' anim-paused'} ${isAttacking ? 'attacking' : ''} ${isVictory ? 'victory' : ''} ${isMilestoneCeremony ? 'ceremony-milestone' : ''}`}>

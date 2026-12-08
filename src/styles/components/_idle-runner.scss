@@ -1009,16 +1009,48 @@
   }
 }
 
+.idle-runner-box.hit-stop {
+  .idle-character-slot,
+  .idle-monster-slot,
+  .combat-flash {
+    animation-play-state: paused !important;
+  }
+
+  .idle-monster-slot::before,
+  .idle-monster-slot::after {
+    animation-play-state: paused !important;
+  }
+}
+
 // Screen shake utility class
 .shake-screen {
-  animation: screenShake 0.15s ease-in-out;
+  animation: screenShake 0.12s ease-out;
 }
 
 @keyframes screenShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-3px) translateY(1px); }
-  50% { transform: translateX(3px) translateY(-1px); }
-  75% { transform: translateX(-1px) translateY(2px); }
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(calc(var(--shake-dir, 1) * -3px), 1px); }
+  50% { transform: translate(calc(var(--shake-dir, 1) * 3px), -1px); }
+  75% { transform: translate(calc(var(--shake-dir, 1) * -1px), 2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-screen {
+    animation: none;
+  }
+
+  .idle-runner-box.hit-stop {
+    .idle-character-slot,
+    .idle-monster-slot,
+    .combat-flash {
+      animation-play-state: running !important;
+    }
+
+    .idle-monster-slot::before,
+    .idle-monster-slot::after {
+      animation-play-state: running !important;
+    }
+  }
 }
 
 // Responsive toggle area under runner
