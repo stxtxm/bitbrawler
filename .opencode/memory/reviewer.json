@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-08T09:04:40Z",
+  "last_session": "2026-12-08T09:29:13Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,7 +21,7 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR style #1840/#1841 : issue affirmant que des classes sont rendues par PassTrack alors qu elles n existent nulle part -> dev a ajouté du SCSS mort + test qui grep le SCSS. Vérifier que les sélecteurs sont réellement émis par le JSX avant d approuver une PR CSS-only ; refuser aussi un changement de logique de claim (seuil 100 XP -> tier 10 XP) noyé dans un PR style:",
+      "lesson": "Sur une PR créée par le token github-actions, gh pr review --request-changes échoue (Review Can not request changes on your own pull request) : poster le feedback bloquant avec gh pr comment puis écrire CHANGES dans /tmp/review-verdict.txt. Autre garde-fou : un test qui vérifie seulement la présence de sélecteurs dans un fichier SCSS ne prouve pas que le composant rend ces classes — vérifier le JSX et exiger un test de rendu.",
       "issue": "#1841"
     }
   ]
