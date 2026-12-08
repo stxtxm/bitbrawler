@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.41.1',
+    date: '2026-12-08',
+    title: 'docs: patch notes 5.41.0 consolidées (QA Data Contract, Idle Cap Ping, Hall of Fame Rivalries) (PR #1842)',
+    changes: [
+      '✅ docs: patch notes 5.41.0 consolidées (QA Data Contract, Idle Cap Ping, Hall of Fame Rivalries) — livré automatiquement apres le merge de la PR #1842.',
+    ],
+  },
+  {
     version: '5.41.0',
     date: '2026-12-08',
     title: 'Sprint 5.41.0 — QA Data Contract, Idle Cap Ping et Hall of Fame Rivalries',
