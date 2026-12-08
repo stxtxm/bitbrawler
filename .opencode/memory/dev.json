@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:34:34Z",
+  "last_session": "2026-12-08T06:51:07Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "RPC atomique + repli legacy : quand une attaque partagée doit devenir atomique, appeler supabase.rpc('apply_crew_attack') et ne retomber sur l'ancien read-modify-write que si l'erreur est PGRST202/42883 (fonction absente) — le code reste fonctionnel avant la migration SQL. Le verdict serveur (HP restante, dégâts réellement infligés, kill) prime toujours sur l'estimation locale.",
-      "issue": "#1766",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1559 Golden Wisp dans IdleRunnerScene : (1) le listener document capture qui dismiss le level-up contourne le stopPropagation React du wisp — il faut exclure les events dont target.closest('.golden-wisp') ; (2) l'hook réel + localStorage stub + Math.random=0 permet de tester en intégration spawn au debut du phase 'combat', FX et cap journalier sans mocker useGoldenWisp ; (3) monster-utils.test.ts est flaky sur lastFightReset +/-1ms en suite complete, relancer le fichier avant de conclure.",
       "issue": "#1559",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1544 coffret de retour: paliers d'absence (2/8/24/72h) dans lootboxUtils + option comebackBonus sur rollLootbox (minRarity/weightBonus/doubleRoll) — évite un roller dupliqué. Claim local = timestamp de lastActive déjà réclamé (comparer claimed < activeAt), pas timestamp du clic : un refresh sans nouvelle activité ne redonne pas de coffret, une nouvelle absence en redonne un. Composant ComebackChest props-only avec ModalShell, sans câblage App (cf. PR #1755 pour le précédent precedent).",
       "issue": "#1544",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1827 : le pass a deux formats de saison (YYYY-MM cote usePassProgress, S01/S02 cote liveOps.getSeasonWindow) — modele missions sur S01-S03 ; 30 jours mais 20 paliers, et boucle reelle = 1 combat/jour donc viser <=30 combats cumules par saison, pas 5/jour. Couche declarative sans state ni stockage : getMissionsForSeason retourne une copie.",
+      "issue": "#1827",
       "date": "2026-12-08"
     }
   ]
