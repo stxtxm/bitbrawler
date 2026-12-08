@@ -53,9 +53,9 @@ vi.mock('../../context/GameContext', () => ({
 }))
 
 describe('seasonalPass config', () => {
-  it('season is 30 days free track', () => {
-    expect(PASS_SEASON_DAYS).toBe(30)
-    expect(PASS_MAX_LEVEL).toBe(20)
+  it('season is 14 days free track', () => {
+    expect(PASS_SEASON_DAYS).toBe(14)
+    expect(PASS_MAX_LEVEL).toBe(30)
     expect(PASS_XP_PER_LEVEL).toBe(100)
   })
 
@@ -65,14 +65,14 @@ describe('seasonalPass config', () => {
     expect(PASS_XP_PER_IDLE_CLAIM).toBe(15)
   })
 
-  it('has exactly 20 rewards one per level', () => {
-    expect(PASS_REWARDS).toHaveLength(20)
+  it('has exactly 30 rewards one per level', () => {
+    expect(PASS_REWARDS).toHaveLength(30)
     const levels = PASS_REWARDS.map(r => r.level).sort((a, b) => a - b)
-    expect(levels).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    expect(levels).toEqual(Array.from({ length: 30 }, (_, i) => i + 1))
   })
 
-  it('rewards only use free track types essence reroll pity biome_token', () => {
-    const allowed = new Set(['essence', 'reroll', 'pity', 'biome_token'])
+  it('rewards only use free track types', () => {
+    const allowed = new Set(['essence', 'reroll', 'pity', 'biome_token', 'skin', 'palette', 'frame'])
     for (const r of PASS_REWARDS) {
       expect(allowed.has(r.type)).toBe(true)
     }
@@ -117,11 +117,12 @@ describe('getPassLevel', () => {
   it('returns 2 at 200 xp', () => {
     expect(getPassLevel(200)).toBe(2)
   })
-  it('returns 20 at 2000 xp (max)', () => {
+  it('returns 20 at 2000 xp', () => {
     expect(getPassLevel(2000)).toBe(20)
   })
-  it('caps at 20 beyond max xp', () => {
-    expect(getPassLevel(9999)).toBe(20)
+  it('caps at 30 beyond max xp', () => {
+    expect(getPassLevel(3000)).toBe(30)
+    expect(getPassLevel(9999)).toBe(30)
   })
 })
 
@@ -139,8 +140,8 @@ describe('getPassRewards', () => {
   it('returns null for level 0', () => {
     expect(getPassRewards(0)).toBeNull()
   })
-  it('returns null for level 21', () => {
-    expect(getPassRewards(21)).toBeNull()
+  it('returns null for level 31', () => {
+    expect(getPassRewards(31)).toBeNull()
   })
   it('returns null for non integer', () => {
     expect(getPassRewards(1.5 as any)).toBeNull()
@@ -158,7 +159,7 @@ describe('getPassThreshold', () => {
     expect(getPassThreshold(20)).toBe(2000)
   })
   it('caps beyond max', () => {
-    expect(getPassThreshold(99)).toBe(2000)
+    expect(getPassThreshold(99)).toBe(3000)
   })
 })
 
@@ -176,8 +177,8 @@ describe('getPassProgress', () => {
     expect(p.xpForNext).toBe(50)
   })
   it('reports 100 percent at max', () => {
-    const p = getPassProgress(2000)
-    expect(p.level).toBe(20)
+    const p = getPassProgress(3000)
+    expect(p.level).toBe(30)
     expect(p.percent).toBe(100)
     expect(p.xpForNext).toBe(0)
   })
