@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:12:21Z",
+  "last_session": "2026-12-08T03:17:45Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1543 Web Push: l'infra existe déjà (utils/pushNotifications.ts, usePushReminders.ts, reminderScheduler.ts, script push-notifier.ts lisant characters.push_endpoint/push_keys). La table push_subscriptions (#1540) stocke subscription_token = JSON(endpoint,p256dh,auth) + opt_in_status via upsert, sans toucher au schéma. Anti-spam: réutiliser bitbrawler_last_push_sent + push_keys.lastPushDay du notificateur serveur pour éviter double ping. Composant laissé non monté dans App.tsx (hors périmètre 2 fichiers) : câblage + arbitrage avec PushOptInBanner existant à faire en suivi.",
-      "issue": "#1543",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1508 ascension PvE: (1) les fixtures de test makePlayer/buildCharacter doivent recopier ascensionLevel depuis les overrides, sinon les tests passent en silence au palier 0. (2) La recovery quest est gardée en mémoire module (questMemory) par character.id : réutiliser le même id entre tests verse +40 essence parasite. (3) api/idle-processor et scripts/idle-processor ne connaissent pas encore ascension_level : le gain idle serveur diverge du client aux paliers > 0 (suivi suggéré, hors périmètre).",
       "issue": "#1508",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1542 référençait des fichiers inexistants (useArenaIdle.ts, idleCapUtils.ts) : le cap idle vivait déjà dans usePushNotifications.ts depuis #1749. Adapté plutôt que dupliqué : logique pure extraite dans src/utils/idleCapUtils.ts (getIdleCapState, getNextIdleSession) + hook refactoré, 13 tests dédiés.",
       "issue": "#1542",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1802 (sound juice): dépendance #1800 (src/utils/combatJuice.ts + getJuiceConfig) non mergée au moment du dev → échelles de pitch définies localement dans SOUND_DEFINITIONS de useSound.ts plutôt qu'importer un module inexistant (build cassé). À recâbler sur getJuiceConfig quand #1800 atterrit. Test des séquences via mock AudioContext: capturer createOscillator.mock.results (fréquence + stop) et grouper par son joué.",
+      "issue": "#1802",
       "date": "2026-12-08"
     }
   ]
