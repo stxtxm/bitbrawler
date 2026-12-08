@@ -3,6 +3,12 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { PassTrack } from '../../components/pass/PassTrack'
 import { SEASONAL_PASS_TIERS } from '../../data/seasonalPass'
 
+vi.mock('../../components/pass/SeasonLeaderboard', () => ({
+  SeasonLeaderboard: ({ seasonId }: { seasonId: string }) => (
+    <div data-testid="season-leaderboard" data-season={seasonId} />
+  ),
+}))
+
 const baseProps = {
   seasonId: '2026-09',
   passXp: 0,
@@ -130,5 +136,10 @@ describe('PassTrack', () => {
     expect(container.querySelector('.pass-track')).toBeTruthy()
     expect(container.querySelector('.pass-progress-bar')).toBeTruthy()
     expect(container.querySelector('.pass-tier-card')).toBeTruthy()
+  })
+
+  it('monte le leaderboard saisonnier avec la saison courante', () => {
+    render(<PassTrack {...baseProps} seasonId="2026-12" />)
+    expect(screen.getByTestId('season-leaderboard')).toHaveAttribute('data-season', '2026-12')
   })
 })

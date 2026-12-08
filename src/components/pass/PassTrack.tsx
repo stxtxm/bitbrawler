@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import type { PassTier } from '../../data/seasonalPass'
+import { SeasonLeaderboard } from './SeasonLeaderboard'
 
 export interface PassTrackProps {
   seasonId: string
@@ -96,6 +97,8 @@ export const PassTrack = memo(function PassTrack({
           )
         })}
       </div>
+
+      <SeasonLeaderboard seasonId={seasonId} />
     </div>
   )
 })
