@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:28:08Z",
+  "last_session": "2026-12-08T03:29:30Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Golden Wisp (#1552): le pity DOIT persister au changement de jour Paris — le plafond de combats est ~15/jour (5 PvP + 5 PvE + 5 boss) donc un pity remis à zéro chaque jour ne pourrait jamais atteindre PITY_THRESHOLD=20. Seul claimedToday (cap journalier) se reset via getDailyResetKey().",
-      "issue": "#1552",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1547: la routine Pixel Rebirth existe déjà (src/utils/rebirthUtils.ts + src/data/rebirth.ts) contrairement à la prémisse de l’issue. applyRebirth spread Character donc buildPresets survit, mais il n’est pas encore listé dans KEEP_ON_REBIRTH (suivi à faire dans la campagne #1163).",
       "issue": "#1547",
@@ -167,6 +162,11 @@
     {
       "lesson": "Campagne dispatchée en parallèle : les sous-issues peuvent arriver sans leurs dépendances mergées (#1805 avant #1800/#1801/#1802/#1803). Ne pas importer les modules des sœurs (ils n'existent pas sur la branche et créer les mêmes fichiers provoquerait des conflits de merge) : implémenter le périmètre en local dans les fichiers de l'issue, nommer les constantes comme points de bascule, et documenter le suivi dans le message de commit.",
       "issue": "#1805",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Reminder rival (#1562): getReminderType(char, now, events, rival?) lit le rival depuis localStorage seulement quand rival === undefined (null explicite désactive) ET qu'aucun rappel prioritaire (streak/lootbox/event) n'a matché. Filtre anti-spam rival = isRivalStale(rival, char.level, now) + isRivalOvertaking. Le 1/jour reste porté par shouldSendToday côté shouldSendPushReminder, tag bitbrawler-rival_overtake.",
+      "issue": "#1562",
       "date": "2026-12-08"
     }
   ]
