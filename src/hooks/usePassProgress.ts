@@ -18,6 +18,7 @@ import {
   PASS_MAX_XP,
   PASS_MAX_TIER,
   PASS_PREMIUM_REWARDS,
+  getMonthlySeasonId,
   type PassPremiumReward,
   type PassRewardType,
 } from '../data/seasonalPass'
@@ -34,6 +35,7 @@ import {
   getSeasonId as getMissionSeasonId,
   type MissionEventKind,
 } from '../utils/passMissionEvents'
+import { creditMissionRewards } from '../utils/passMissionRewards'
 
 export const PASS_STORAGE_KEY = 'bitbrawler_pass_progress'
 
@@ -176,12 +178,7 @@ function resolveInitialState(characterId: string | undefined, characterPass?: Pa
 }
 
 // --- SeasonId compat layer ---
-export function getDefaultSeasonId(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  return `${year}-${month}`
-}
+export const getDefaultSeasonId = getMonthlySeasonId
 
 export interface UsePassProgressOptions {
   seasonId?: string
@@ -273,6 +270,16 @@ export function usePassProgress(options?: UsePassProgressOptions): UsePassProgre
       listeners = listeners.filter(f => f !== fn)
     }
   }, [charId])
+
+  useEffect(() => {
+    if (!missions) return
+    const gained = creditMissionRewards({
+      passSeasonId: seasonId,
+      missionSeasonId,
+      characterId: characterId || undefined,
+    })
+    if (gained > 0) setProgressState(loadPassProgress(seasonId, characterId || undefined))
+  }, [missions, seasonId, missionSeasonId, characterId])
 
   const persistProgress = useCallback(
     (next: PassProgress) => {

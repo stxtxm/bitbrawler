@@ -93,7 +93,8 @@ import {
   recordWeekendSurgePveKill,
 } from '../utils/biomeSurge';
 import { setTelemetryLevel, trackEvent, trackFightOutcome } from '../utils/telemetry';
-import { getSeasonId, recordMissionEvent } from '../utils/passMissionEvents';
+import { getSeasonId } from '../utils/passMissionEvents';
+import { recordMissionProgress } from '../utils/passMissionRewards';
 import { useCrewState, type UseCrewResult } from '../hooks/useCrewState';
 import { calculateCrewRewards, type CrewMember, type CrewReward } from '../utils/crewUtils';
 import { applyAchievementReward } from '../utils/achievementUtils';
@@ -1746,7 +1747,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       }
 
       persistCharacter(updatedChar);
-      recordMissionEvent('streak', getSeasonId(), updatedChar.id);
+      recordMissionProgress('streak', getSeasonId(), updatedChar.id);
       trackEvent('lootbox_opened', { rarity: String(result.item.rarity ?? 'unknown') });
 
       // Best-effort pity persistence (lootbox_pity column, migration #692).
@@ -1960,7 +1961,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         })
         .eq('id', activeCharacter.id!);
       persistCharacter(normalized);
-      recordMissionEvent('salvage', getSeasonId(), normalized.id);
+      recordMissionProgress('salvage', getSeasonId(), normalized.id);
       if (activeCharacter?.id) {
         await awardDailyContracts(recordArtisanChallenge(activeCharacter.id));
       }
