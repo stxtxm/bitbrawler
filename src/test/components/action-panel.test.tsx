@@ -273,6 +273,34 @@ describe('ActionPanel', () => {
     expect(onSuggestCounter).toHaveBeenCalledTimes(1);
     expect(onOpenInventory).not.toHaveBeenCalled();
   });
+
+  it('replie les conseils tactiques par défaut sur mobile, et les déplie au tap', () => {
+    const original = window.innerWidth;
+    try {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 412 });
+      renderPanel({
+        mode: 'pvp',
+        fightsLeft: 3,
+        canFight: true,
+        tacticalOpponent: { name: 'Brute', strength: 20, vitality: 15, dexterity: 5, luck: 5, focus: 5, maxHp: 200, hp: 200 } as unknown as import('../../types/Character').Character,
+        tacticalIntel: { archetype: 'BRUTE', advice: 'LES BRUTES CRAIGNENT LES BURSTS DEX' },
+        suggestedCounter: null,
+        onSuggestCounter: vi.fn(),
+        onOpenInventory: vi.fn(),
+      });
+
+      const fold = screen.getByTestId('tactical-fold');
+      const toggle = screen.getByRole('button', { name: /conseil tactique/i });
+      expect(fold).toHaveAttribute('data-open', 'false');
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(toggle);
+      expect(fold).toHaveAttribute('data-open', 'true');
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: original });
+    }
+  });
 });
 
 describe('ActionPanel rival banner', () => {

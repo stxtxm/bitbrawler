@@ -396,6 +396,21 @@ body {
             bottom: auto;
         }
 
+        // PvP : le panneau est plafonné et défile, la nav reste collée en bas.
+        .action-panel-pvp {
+            > * {
+                flex-shrink: 0;
+            }
+
+            .arena-bottom-tabs {
+                position: sticky;
+                bottom: 0;
+                z-index: 2;
+                background: rgba(8, 4, 8, 0.92);
+                backdrop-filter: blur(6px);
+            }
+        }
+
         .arena-bottom-tab {
             min-height: 48px;
             flex-direction: column;
