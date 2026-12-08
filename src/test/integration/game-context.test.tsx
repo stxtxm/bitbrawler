@@ -30,8 +30,14 @@ vi.mock('../../utils/lootboxUtils', () => ({
   saveEpicPityState: vi.fn(),
 }));
 
+vi.mock('../../utils/passMissionEvents', () => ({
+  getMissionSeasonId: vi.fn(() => 'test-season'),
+  recordMissionEvent: vi.fn(),
+}));
+
 import { findOpponent } from '../../utils/matchmakingUtils';
 import { canRollLootbox, rollLootbox } from '../../utils/lootboxUtils';
+import { recordMissionEvent } from '../../utils/passMissionEvents';
 import { ESSENCE_YIELD } from '../../data/forgeConstants';
 import { getBurstBonusKey, getMiddayRefillKey } from '../../data/liveOps';
 import { GAME_RULES, getActiveWinEssence } from '../../config/gameRules';
@@ -727,6 +733,7 @@ describe('GameContext Integration', () => {
     });
 
     expect(result.current.activeCharacter?.inventory).toContain('test-item');
+    expect(recordMissionEvent).toHaveBeenCalledWith('streak', 'test-season', 'test-firestore-id');
     expect(mockSupabaseFrom).toHaveBeenCalledWith('characters');
   });
 
@@ -957,6 +964,8 @@ describe('GameContext Integration', () => {
     expect(salvaged!.inventory).not.toContain('rusty_sword');
     expect(salvaged!.equippedItems?.weapon).toBeNull();
     expect(salvaged!.essence ?? 0).toBeGreaterThan(0);
+    expect(recordMissionEvent).toHaveBeenCalledTimes(1);
+    expect(recordMissionEvent).toHaveBeenCalledWith('salvage', 'test-season', 'test-firestore-id');
   });
 
   it('should salvage the bag copy and keep the equipped duplicate', async () => {
@@ -1132,6 +1141,7 @@ describe('GameContext Integration', () => {
     expect(salvaged).toBeNull();
     expect(result.current.activeCharacter?.inventory).toEqual(['rusty_sword']);
     expect(result.current.activeCharacter?.essence).toBe(42);
+    expect(recordMissionEvent).not.toHaveBeenCalledWith('salvage', expect.anything(), expect.anything());
   });
 
   it('should handle logout correctly', async () => {
