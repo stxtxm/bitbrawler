@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T06:51:07Z",
+  "last_session": "2026-12-08T06:55:44Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1559 Golden Wisp dans IdleRunnerScene : (1) le listener document capture qui dismiss le level-up contourne le stopPropagation React du wisp — il faut exclure les events dont target.closest('.golden-wisp') ; (2) l'hook réel + localStorage stub + Math.random=0 permet de tester en intégration spawn au debut du phase 'combat', FX et cap journalier sans mocker useGoldenWisp ; (3) monster-utils.test.ts est flaky sur lastFightReset +/-1ms en suite complete, relancer le fichier avant de conclure.",
-      "issue": "#1559",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "CombatView + useGoldenWisp: useGame exige un GameProvider, or les tests CombatView existants rendent sans provider. Solution: monter le wisp dans un sous-composant CombatWisp conditionne par player.id (absent des fixtures) et mocker ../../context/GameContext dans le test wisp dedie qui rend un joueur avec id. Effet de transition combat via ref (pas cleanup) pour eviter le double onFightStart en StrictMode.",
       "issue": "#1560",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1827 : le pass a deux formats de saison (YYYY-MM cote usePassProgress, S01/S02 cote liveOps.getSeasonWindow) — modele missions sur S01-S03 ; 30 jours mais 20 paliers, et boucle reelle = 1 combat/jour donc viser <=30 combats cumules par saison, pas 5/jour. Couche declarative sans state ni stockage : getMissionsForSeason retourne une copie.",
       "issue": "#1827",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1830: les dependances declarees (#1826 getSeasonId, #1828) n etaient pas mergees sur la base de la branche. getSeasonId n existait nulle part dans le repo -> implemente localement dans passMissionEvents.ts en deleguant a getSeasonWindow() de src/data/liveOps.ts (source de saison canonique actuelle), et exporte pour consolidation quand #1826 atterrit. Toujours verifier les deps avant de coder : git grep + git ls-remote des branches feat/auto-N.",
+      "issue": "#1830",
       "date": "2026-12-08"
     }
   ]
