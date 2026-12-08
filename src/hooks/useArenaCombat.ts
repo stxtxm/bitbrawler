@@ -41,7 +41,8 @@ import {
   selectRivalCandidate,
   type RivalState,
 } from '../utils/rivalUtils';
-import { getSeasonId, recordMissionEvent } from '../utils/passMissionEvents';
+import { getSeasonId } from '../utils/passMissionEvents';
+import { recordMissionProgress } from '../utils/passMissionRewards';
 
 interface FightResult {
   xpGained: number;
@@ -521,7 +522,7 @@ export const useArenaCombat = ({
         syncBossPhaseFromHp(resolvedBossHpLeft, combatData.opponent.maxHp);
       }
       if (won) {
-        recordMissionEvent('fight', getSeasonId(), missionCharacterId);
+        recordMissionProgress('fight', getSeasonId(), missionCharacterId);
       }
       /* eslint-disable react-hooks/rules-of-hooks -- callbacks, not hooks */
       const result = combatData?.matchType === 'boss'

@@ -4,7 +4,9 @@ import { usePassProgress } from '../../hooks/usePassProgress'
 import { clearPassProgress, savePassProgress } from '../../utils/passStorage'
 import { resetStoredPassProgress } from '../../hooks/usePassProgress'
 import { SEASONAL_PASS_TIERS } from '../../data/seasonalPass'
-import { clearMissionEvents, recordMissionEvent } from '../../utils/passMissionEvents'
+import { computeMissionXp, resolveSeasonMissions } from '../../data/passMissions'
+import { clearMissionEvents, getSeasonId, recordMissionEvent } from '../../utils/passMissionEvents'
+import { clearMissionRewards } from '../../utils/passMissionRewards'
 
 const mockCharacter = {
   id: 'char-test',
@@ -410,6 +412,7 @@ describe('usePassProgress mission views', () => {
     localStorage.clear()
     resetStoredPassProgress('char-test')
     clearMissionEvents()
+    clearMissionRewards()
     gameMocks.addEssence.mockReset()
     gameMocks.setCharacter.mockReset()
   })
@@ -449,6 +452,17 @@ describe('usePassProgress mission views', () => {
       usePassProgress({ seasonId: SEASON, missions: source(), missionSeasonId: 'S01' }),
     )
     expect(result.current.missions.find(v => v.id === 'm-fight')?.progress).toBe(0)
+  })
+
+  it('credits completed missions when the pass view opens', () => {
+    const fightMissions = resolveSeasonMissions(SEASON).filter(m => m.kind === 'fight')
+    const fightCount = Math.max(...fightMissions.map(m => m.target))
+    const expectedXp = fightMissions.reduce((sum, m) => sum + computeMissionXp('fight', m.target), 0)
+    for (let i = 0; i < fightCount; i++) recordMissionEvent('fight', getSeasonId(), 'char-test')
+    const { result } = renderHook(() =>
+      usePassProgress({ seasonId: SEASON, missions: source() }),
+    )
+    expect(result.current.passXp).toBe(expectedXp)
   })
 })
 

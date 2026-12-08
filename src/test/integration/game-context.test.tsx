@@ -33,6 +33,7 @@ vi.mock('../../utils/lootboxUtils', () => ({
 vi.mock('../../utils/passMissionEvents', () => ({
   getSeasonId: vi.fn(() => 'test-season'),
   recordMissionEvent: vi.fn(),
+  countMissionEvents: vi.fn(() => 0),
 }));
 
 import { findOpponent } from '../../utils/matchmakingUtils';

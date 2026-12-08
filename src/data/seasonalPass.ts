@@ -227,6 +227,12 @@ export function getSeasonId(date: Date = new Date()): string {
   return `${year}-S${String(seasonNumber).padStart(2, '0')}`
 }
 
+export function getMonthlySeasonId(date: Date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  return `${year}-${month}`
+}
+
 export function getSeasonDay(date: Date = new Date()): number {
   const { dayOfYear } = getParisDayOfYear(date)
   return (dayOfYear % PASS_SEASON_CYCLE_DAYS) + 1
