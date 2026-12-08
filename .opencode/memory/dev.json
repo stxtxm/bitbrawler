@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T07:47:40Z",
+  "last_session": "2026-12-08T14:42:28Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1578 : SHOP.PRICE_MULTIPLIER est deja whiteliste dans remoteConfig (aucune migration) ; getShopPrice() est le point de lecture unique (buildOffer, tlmtrie, canBuyOffer, buyShopOffer, seuil welcome, sessionWrap) — ne jamais modifier les littéraux SHOP_OFFERS (sonde deploy-freshness). getRule garde un 0 explicite : le consommateur doit exclure multiplicateur <=0, non fini et debordement (Number.MAX_VALUE) puis Math.round + plancher 1.",
-      "issue": "#1578",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1585: la table src/data/dailyContracts.ts doit rester SANS import de dailyChallengeUtils (sinon cycle quand #1588 fera importer la table par le moteur). Les ids combattant/artisan/chasseur alignent les buckets COMBAT/FORGE/COLLECTION sur le storage existant. Record<Bucket, Def> garantit 1-par-bucket a la compilation.",
       "issue": "#1585",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1840: les deux pistes du Season Pass (legacy 100 XP/niveau vs paliers progressifs xpRequired) doivent partager le MÊME critère de déblocage. claimReward passait par claimStoredPassReward (niveau legacy) alors que claimTier utilise tier.xpRequired -> palier 1 débloqué à 10 XP mais non réclamable en legacy. Fix: seuil du palier + garde anti-double-crédit sur les deux stores.",
       "issue": "#1840",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Season pass hub (#1144): PassTrack etait monte dans SettingsPanel mais missions/premium n'etaient jamais passes. Branche resolveSeasonMissions + countMissionEvents dans usePassProgress (missionViews, premium, premiumRewards). Reste: le credit d'XP de mission n'est pas automatique (addMissionXp n'est appele nulle part) et le premium n'est ni achetable ni persiste (pas de premium_claimed en DB) - suivi a faire, pas de migration ecrite.",
+      "issue": "#1144",
       "date": "2026-12-08"
     }
   ]
