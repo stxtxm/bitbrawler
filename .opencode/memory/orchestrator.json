@@ -1,33 +1,35 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-06T03:40:00Z",
+  "last_session": "2026-12-08T03:07:56Z",
   "recent_failures": [],
   "active_campaign": {
-    "parent_issue": 1136,
-    "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
+    "parent_issue": 1320,
+    "title": "Combat Juice Pass — hit-stop, screen-shake, haptics et audio de combat",
     "sub_issues": [
-      1555,
-      1557,
-      1558,
-      1561,
-      1562
+      1800,
+      1801,
+      1802,
+      1803,
+      1804,
+      1805
     ],
     "level_0_dispatched": true,
     "level_0_sub_issues": [
-      1555
+      1800
     ],
     "level_1_sub_issues": [
-      1557,
-      1561,
-      1562
+      1801,
+      1802,
+      1803
     ],
     "level_2_sub_issues": [
-      1558
+      1804,
+      1805
     ],
-    "dispatch_run": 47199184218,
-    "created": "2026-12-03T20:41:53Z",
-    "note": "#1557/#1561/#1562 en attente de #1555; #1558 en attente de #1555 + #1557. Campagne déjà planifiée par un run précédent — aucune sous-issue recréée."
+    "dispatch_run": 47976326330,
+    "created": "2026-12-08T03:07:56Z",
+    "note": "Campagne neuve (campaign-1320 avait 0 sous-issue). Juice préexistant à recadrer, pas à recréer : useSound.ts complet, hit-stop 130ms CombatView, shake par coup, vibrate(80). #1801/#1802/#1803 attendent #1800; #1804/#1805 attendent les 4."
   },
   "known_limitations": [
     "Ne jamais créer de sub-issue qui modifie .github/workflows/",
@@ -42,6 +44,32 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-08T03:07:56Z",
+      "parent_issue": 1320,
+      "title": "Combat Juice Pass — hit-stop, shake, haptics, audio",
+      "sub_issues_created": [
+        1800,
+        1801,
+        1802,
+        1803,
+        1804,
+        1805
+      ],
+      "sub_issues_dispatched": [
+        1800
+      ],
+      "lessons_learned": [
+        "Anti-duplication: campaign-1320 label existed but had 0 issues (open or closed) → safe to create a fresh campaign",
+        "Avant de planifier du juice, inspecter l existant: useSound.ts deja complet (hit/crit/victory/pitchVar), hit-stop 130ms dans CombatView, shake par coup en SCSS, vibrate(80) — la campagne recadre, elle ne recrée pas",
+        "Ne pas créer src/utils/audio.ts: doublon du moteur WebAudio de useSound.ts; l issue proposait un nouveau fichier mais l infra est déjà là",
+        "3 phases / 6 sous-issues pour 4 couches: le plafond 1-2 fichiers (tests comptés) impose de séparer socle, haptiques, audio, réglage et 2 intégrations"
+      ],
+      "issues_encountered": [
+        "Parent #1320 porte dispatched/dev-retry-1 (re-dispatch orchestrator) mais aucune sous-issue n existait: le re-dispatch n était pas un doublon"
+      ],
+      "lesson": "Un proposal peut être 'validation humaine sur la PR' tout en étant planifiable: #1338 était sans livrable code (arbitrage), #1320 a un spec concret à découper. Distinguer les deux avant d'abstenir."
+    },
     {
       "session": "2026-12-06T03:40:00Z",
       "parent_issue": 1338,
