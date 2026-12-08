@@ -81,6 +81,15 @@ export function recordMissionEvent(
   return next
 }
 
+export function countMissionEvents(
+  seasonId: string,
+  kind: MissionEventKind,
+  characterId?: string,
+): number {
+  if (!seasonId || !MISSION_EVENT_KINDS.includes(kind)) return 0
+  return readMissionEvents(seasonId, characterId).filter(event => event.kind === kind).length
+}
+
 export function clearMissionEvents(seasonId?: string, characterId?: string): void {
   const matches = (key: string): boolean => {
     if (!seasonId) return key.startsWith(STORAGE_PREFIX)

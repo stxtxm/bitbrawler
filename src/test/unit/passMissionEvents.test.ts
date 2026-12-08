@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   MAX_MISSION_EVENTS,
   clearMissionEvents,
+  countMissionEvents,
   getMissionEventsKey,
   getSeasonId,
   readMissionEvents,
@@ -154,5 +155,32 @@ describe('getSeasonId', () => {
 
     expect(first).toBe(sameSeason)
     expect(nextSeason).not.toBe(first)
+  })
+})
+
+describe('countMissionEvents', () => {
+  beforeEach(() => {
+    clearMissionEvents()
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    clearMissionEvents()
+    localStorage.clear()
+  })
+
+  it('counts events of a single kind for one character', () => {
+    recordMissionEvent('salvage', SEASON, CHAR)
+    recordMissionEvent('salvage', SEASON, CHAR)
+    recordMissionEvent('streak', SEASON, CHAR)
+    recordMissionEvent('salvage', SEASON, 'other-char')
+
+    expect(countMissionEvents(SEASON, 'salvage', CHAR)).toBe(2)
+    expect(countMissionEvents(SEASON, 'streak', CHAR)).toBe(1)
+    expect(countMissionEvents(SEASON, 'idle_claim', CHAR)).toBe(0)
+  })
+
+  it('returns zero for an unknown season', () => {
+    expect(countMissionEvents('', 'salvage', CHAR)).toBe(0)
   })
 })
