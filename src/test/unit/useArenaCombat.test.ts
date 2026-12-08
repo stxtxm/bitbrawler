@@ -5,6 +5,7 @@ import type { MatchmakingResult } from '../../utils/matchmakingUtils';
 import { MONSTER_ASSETS } from '../../data/monsterAssets';
 import { getEffectiveFightsLeft } from '../../data/liveOps';
 import { useArenaCombat } from '../../hooks/useArenaCombat';
+import { assignRival, clearRival, getRival } from '../../utils/rivalUtils';
 
 const { consumeAdMock, canWatchAdMock } = vi.hoisted(() => ({
   consumeAdMock: vi.fn(),
@@ -655,5 +656,227 @@ describe('useArenaCombat - rewarded fight bonus (#1598)', () => {
     expect(result.current.canClaimRewardedFight).toBe(false);
     expect(result.current.actionPanelProps.canClaimRewardedFight).toBe(false);
     expect(canWatchAdMock).toHaveBeenCalledWith('fight_bonus', 'hero-id');
+  });
+});
+
+describe('useArenaCombat - rival wiring (#1557)', () => {
+  const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
+    id: 'hero-id',
+    seed: 'hero-seed',
+    name: 'Hero',
+    gender: 'male',
+    level: 10,
+    experience: 0,
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+    hp: 100,
+    maxHp: 100,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 5,
+    pveFightsLeft: 5,
+    lastFightReset: 0,
+    equippedItems: { weapon: null, armor: null, accessory: null },
+    ...overrides,
+  });
+
+  const makeOpponent = (id: string, overrides: Partial<Character> = {}): Character =>
+    makeCharacter({ id, seed: `seed-${id}`, name: 'Kael', ...overrides });
+
+  const buildOptions = (overrides: Partial<Parameters<typeof useArenaCombat>[0]> = {}) => ({
+    character: makeCharacter(),
+    isOfflineMode: false,
+    connectionMessage: 'offline',
+    ensureConnection: vi.fn().mockResolvedValue(true),
+    openModal: vi.fn(),
+    startMatchmaking: vi.fn().mockResolvedValue(null),
+    findPreviewOpponent: vi.fn().mockResolvedValue(null),
+    useFight: vi.fn().mockResolvedValue(null),
+    useBossFight: vi.fn().mockResolvedValue(null),
+    onLevelUp: vi.fn(),
+    salvageItems: vi.fn().mockResolvedValue(null),
+    ...overrides,
+  });
+
+  const enterPvp = async (result: { current: ReturnType<typeof useArenaCombat> }) => {
+    await act(async () => {
+      result.current.actionPanelProps.onModeChange?.('pvp');
+    });
+    await act(async () => {});
+    await act(async () => {});
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    clearRival();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    clearRival();
+  });
+
+  it('assigne un rival du même niveau au preview PvP quand aucun rival n’existe', async () => {
+    const opponent = makeOpponent('bot-kael');
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [opponent] };
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(match) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+
+    expect(result.current.previewOpponent?.id).toBe('bot-kael');
+    expect(result.current.rival?.id).toBe('bot-kael');
+    expect(getRival()?.id).toBe('bot-kael');
+    expect(result.current.rivalHeadline).toBe('RIVAL: Kael');
+    expect(result.current.isRivalMatch).toBe(true);
+  });
+
+  it('conserve un rival récent du même niveau', async () => {
+    const existing = assignRival(
+      { id: 'kept-rival', name: 'Kept', seed: 'kept-seed', gender: 'female', level: 10 },
+      Date.now(),
+    );
+    const opponent = makeOpponent('bot-kael');
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [opponent] };
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(match) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+
+    expect(result.current.rival).toEqual(existing);
+    expect(getRival()?.id).toBe('kept-rival');
+    expect(result.current.isRivalMatch).toBe(false);
+  });
+
+  it('rafraîchit un rival périmé (niveau trop éloigné) avec un candidat du preview', async () => {
+    assignRival({ id: 'stale-rival', name: 'Stale', seed: 'stale-seed', gender: 'male', level: 1 }, Date.now());
+    const opponent = makeOpponent('bot-kael');
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [opponent] };
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(match) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+
+    expect(result.current.rival?.id).toBe('bot-kael');
+    expect(result.current.rival?.wins).toBe(0);
+    expect(result.current.rival?.losses).toBe(0);
+  });
+
+  it('met à jour le H2H après un combat PvP contre le rival', async () => {
+    const opponent = makeOpponent('bot-kael');
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [opponent] };
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(match) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    expect(result.current.rival?.id).toBe('bot-kael');
+
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData?.opponent.id).toBe('bot-kael');
+
+    await act(async () => {
+      await result.current.onCombatComplete(true, 50);
+    });
+
+    expect(getRival()).toMatchObject({ id: 'bot-kael', wins: 0, losses: 1 });
+    expect(result.current.rivalHeadline).toBe('RIVAL: Kael (0-1 contre toi)');
+  });
+
+  it('compte une victoire du rival quand le joueur perd', async () => {
+    const opponent = makeOpponent('bot-kael');
+    const match: MatchmakingResult = { opponent, matchType: 'similar', candidates: [opponent] };
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(match) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFight();
+    });
+    await act(async () => {
+      await result.current.onCombatComplete(false, 10);
+    });
+
+    expect(getRival()).toMatchObject({ id: 'bot-kael', wins: 1, losses: 0 });
+  });
+
+  it('n’enregistre pas le H2H pour un combat PvE', async () => {
+    const rival = assignRival(
+      { id: 'bot-kael', name: 'Kael', seed: 'seed-bot-kael', gender: 'male', level: 10 },
+      Date.now(),
+    );
+    const options = buildOptions();
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData?.matchType).toBe('pve');
+
+    await act(async () => {
+      await result.current.onCombatComplete(true, 40);
+    });
+
+    expect(getRival()).toEqual(rival);
+  });
+
+  it('lance le combat contre le rival depuis le preview sans relancer le matchmaking', async () => {
+    const opponent = makeOpponent('bot-kael');
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [opponent] };
+    const startMatchmaking = vi.fn().mockResolvedValue(null);
+    const options = buildOptions({
+      findPreviewOpponent: vi.fn().mockResolvedValue(match),
+      startMatchmaking,
+    });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFightRival();
+    });
+
+    expect(result.current.combatData?.opponent.id).toBe('bot-kael');
+    expect(result.current.combatData?.matchType).toBe('balanced');
+    expect(startMatchmaking).not.toHaveBeenCalled();
+  });
+
+  it('rafraîchit le rival via le matchmaking quand aucun preview n’est disponible', async () => {
+    const opponent = makeOpponent('bot-kael');
+    const match: MatchmakingResult = { opponent, matchType: 'similar', candidates: [opponent] };
+    const startMatchmaking = vi.fn().mockResolvedValue(match);
+    const options = buildOptions({ startMatchmaking });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFightRival();
+    });
+
+    expect(startMatchmaking).toHaveBeenCalled();
+    expect(result.current.combatData?.opponent.id).toBe('bot-kael');
+    expect(result.current.combatData?.matchType).toBe('similar');
+    expect(getRival()?.id).toBe('bot-kael');
+  });
+
+  it('ne lance pas le combat rival hors mode PvP ou sans combat restant', async () => {
+    const pveOptions = buildOptions();
+    const pve = renderHook(() => useArenaCombat(pveOptions));
+    await act(async () => {
+      await pve.result.current.onFightRival();
+    });
+    expect(pve.result.current.combatData).toBeNull();
+
+    const noFightsOptions = buildOptions({ character: makeCharacter({ fightsLeft: 0 }) });
+    const noFights = renderHook(() => useArenaCombat(noFightsOptions));
+    await enterPvp(noFights.result);
+    await act(async () => {
+      await noFights.result.current.onFightRival();
+    });
+    expect(noFights.result.current.combatData).toBeNull();
   });
 });
