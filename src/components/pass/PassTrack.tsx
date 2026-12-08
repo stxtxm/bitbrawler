@@ -1,4 +1,5 @@
 import { memo, useState } from 'react'
+import { SeasonLeaderboard } from './SeasonLeaderboard'
 
 export interface PassTrackRewardView {
   type: string
@@ -288,6 +289,8 @@ export const PassTrack = memo(function PassTrack({
           )}
         </div>
       )}
+
+      <SeasonLeaderboard seasonId={seasonId} />
     </div>
   )
 })

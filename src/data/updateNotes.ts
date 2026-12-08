@@ -8,6 +8,40 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.42.0',
+    date: '2026-12-08',
+    title: 'feat: Combat Juice — socle presets light/heavy/crit + hit-stop centralisé (PR #1814)',
+    changes: [
+      '✅ feat: Combat Juice — socle presets light/heavy/crit + hit-stop centralisé — livré automatiquement apres le merge de la PR #1814.',
+    ],
+  },
+  {
+    version: '5.41.1',
+    date: '2026-12-08',
+    title: 'docs: patch notes 5.41.0 consolidées (QA Data Contract, Idle Cap Ping, Hall of Fame Rivalries) (PR #1842)',
+    changes: [
+      '✅ docs: patch notes 5.41.0 consolidées (QA Data Contract, Idle Cap Ping, Hall of Fame Rivalries) — livré automatiquement apres le merge de la PR #1842.',
+    ],
+  },
+  {
+    version: '5.41.0',
+    date: '2026-12-08',
+    title: 'Sprint 5.41.0 — QA Data Contract, Idle Cap Ping et Hall of Fame Rivalries',
+    changes: [
+      'QA Data Contract: fiabilisation des statistiques — les erreurs récurrentes qui faussaient 43.6% des runs QA sont éliminées.',
+      'Chaque métrique QA affiche désormais sa fiabilité (ex: "3 semaines sans signal boss fiable") et aucune décision de balance n\'est prise sur une métrique "confidence: low".',
+      'Runbook des erreurs récurrentes documenté automatiquement avec solutions préventives — base QA saine pour les décisions shop, idle, PvE et streak.',
+      'Idle Cap Ping: la progression idle hors-ligne plafonne à 8h, avec un rappel push quotidien opt-in quand le cap est atteint ou que la lootbox journalière est prête.',
+      'Écran "While You Were Away" récapitulant combats, XP, essence et niveaux gagnés hors-ligne, avec claim en un tap au lancement suivant.',
+      'Coffre de retour échelonné selon l\'absence: éligible à 2h, uncommon garanti à 8h, rare à 24h, epic ou double roll à 72h — un claim par absence.',
+      'Aucune décroissance, aucune perte de progression et aucun changement de balance: le bonus de retour ajoute seulement des récompenses, jamais de pay-to-win.',
+      'Hall of Fame Rivalries: un rival fantôme persistant du même niveau suit le joueur entre les sessions, avec un record head-to-head sauvegardé localement (aucune migration DB).',
+      'Bannière "RIVAL: nom (3-2 contre toi)" dans l\'Arène avec revanche en un tap via le matchmaking PvP existant, et carte YOUR RIVAL dans le Hall of Fame.',
+      'Le rival est renouvelé s\'il s\'écarte de plus de 3 niveaux ou devient obsolète après 7 jours; un rappel push opt-in (max 1/jour) signale qu\'il prend l\'avantage.',
+      'Matchmaking même niveau et balance de combat inchangés: le rival est un visage familier, jamais un raccourci pay-to-win.',
+    ],
+  },
+  {
     version: '5.40.0',
     date: '2026-12-07',
     title: 'feat: Daily Contracts — brancher tracking PvE, essence et toast dans GameContext (PR #1792)',

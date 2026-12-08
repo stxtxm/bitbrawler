@@ -48,23 +48,19 @@
     --impact-delay: 0ms;
 }
 
-.combat-action.action-hit     { --flash-color: rgba(255,224,102,0.18); --burst-color: rgba(255,224,102,0.12); --shake-intensity: 1;   animation: screenShakeLite 0.18s steps(2) both; }
-.combat-action.action-crit    { --flash-color: rgba(255,215,0,0.28);   --burst-color: rgba(255,215,0,0.18);   --shake-intensity: 1.5; animation: screenShake 0.25s steps(2) both; }
+.combat-action.action-hit     { --flash-color: rgba(255,224,102,0.18); --burst-color: rgba(255,224,102,0.12); }
+.combat-action.action-crit    { --flash-color: rgba(255,215,0,0.28);   --burst-color: rgba(255,215,0,0.18); }
 .combat-action.action-magic   { --flash-color: rgba(94,234,212,0.22);  --burst-color: rgba(94,234,212,0.14); }
-.combat-action.action-miss    { --flash-color: rgba(154,160,166,0.14); --burst-color: rgba(154,160,166,0.08); --shake-intensity: 0.5; animation: screenShakeLite 0.15s steps(2) both; }
-.combat-action.action-counter { --flash-color: rgba(255,107,107,0.22); --burst-color: rgba(255,107,107,0.14); --shake-intensity: 1.2; animation: screenShakeLite 0.2s steps(2) both; }
-.combat-action.action-ko      { --flash-color: rgba(255,50,50,0.35);   --burst-color: rgba(255,50,50,0.2);    --shake-intensity: 2;   animation: screenShakeHeavy 0.35s steps(3) both; }
+.combat-action.action-miss    { --flash-color: rgba(154,160,166,0.14); --burst-color: rgba(154,160,166,0.08); }
+.combat-action.action-counter { --flash-color: rgba(255,107,107,0.22); --burst-color: rgba(255,107,107,0.14); }
 
-.combat-action.action-hit,
-.combat-action.action-crit,
-.combat-action.action-miss,
-.combat-action.action-counter {
-    animation-delay: var(--impact-delay);
-}
-
-// action-ko is added when the blow lands (isKO is set on impact), so its
-// screen shake is already late and must not add the wind-up delay on top.
+// Shake is KO-only: the hit/crit/miss/counter feedback is carried by the
+// flash, the sparks and the hit-stop. action-ko is added when the blow lands
+// (isKO is set on impact), so no wind-up delay is added on top.
 .combat-action.action-ko {
+    --flash-color: rgba(255,50,50,0.35);
+    --burst-color: rgba(255,50,50,0.2);
+    animation: koShake 0.14s steps(3) both;
     animation-delay: 0ms;
 }
 
@@ -769,15 +765,13 @@
     100% { transform: translate(0, 0); }
 }
 
-// Heavy screen shake for KO — intense multi-axis shake
-@keyframes screenShakeHeavy {
-    0%   { transform: translate(0, 0); }
-    10%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * -5px), 3px); }
-    25%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * 4px), -3px); }
-    40%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * -3px), 2px); }
-    55%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * 3px), -1px); }
-    70%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * -2px), 1px); }
-    85%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * 1px), -1px); }
+// KO screen shake — directional (--shake-dir) and decaying, under 150 ms
+@keyframes koShake {
+    0%   { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * -6px), 3px); }
+    20%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * 5px), -2px); }
+    40%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * -4px), 2px); }
+    60%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * 3px), -1px); }
+    80%  { transform: translate(calc(var(--shake-intensity, 1) * var(--shake-dir, 1) * -1px), 1px); }
     100% { transform: translate(0, 0); }
 }
 
