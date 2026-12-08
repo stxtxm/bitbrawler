@@ -216,4 +216,17 @@ describe('mobile shell — géométrie des dialogs', () => {
   it('l’inventaire occupe tout l’écran, comme le Shop et la Fusion', () => {
     expect(SHELL).toMatch(/inventory-overlay > \.retro-modal\s*\{[^}]*min-height:\s*calc\(var\(--app-h/);
   });
+
+  it('le PvP mobile garde la scène prioritaire : panneau plafonné, nav collée', () => {
+    expect(ARENA_SCSS).toMatch(/\.action-panel-pvp\s*\{[^}]*max-height:\s*min\(52%,\s*480px\)/);
+    expect(ARENA_SCSS).toMatch(/\.action-panel-pvp\s*\{[^}]*overflow-y:\s*auto/);
+    // La nav reste atteignable quand le panneau défile (spécificité mobile-shell).
+    expect(SHELL).toMatch(/\.action-panel-pvp\s*\{[\s\S]*?\.arena-bottom-tabs\s*\{[^}]*position:\s*sticky/);
+  });
+
+  it('les conseils tactiques sont repliés par défaut sur mobile', () => {
+    expect(ARENA_SCSS).toMatch(/\.tactical-fold\[data-open='false'\]\s+\.tactical-fold-body\s*\{\s*display:\s*none/);
+    // Déplié, le corps est lui-même borné : jamais plus d'un tiers d'écran.
+    expect(ARENA_SCSS).toMatch(/\.tactical-fold\[data-open='true'\]\s+\.tactical-fold-body\s*\{[^}]*max-height:\s*32vh/);
+  });
 });

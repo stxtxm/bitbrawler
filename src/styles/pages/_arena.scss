@@ -3427,6 +3427,83 @@
     }
 }
 
+// ─── Conseil tactique repliable (mobile) ────────────────────────────────────
+// Le Lens + l'Intel sont optionnels : sur Pixel 9a dépliés ils poussaient la
+// scène du personnage hors de l'écran. Un seul en-tête compact, replié par
+// défaut sur mobile (ActionPanel décide via useViewportSize).
+.tactical-fold {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tactical-fold-toggle {
+    display: none;
+}
+
+.tactical-fold-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+@include mobile {
+    .tactical-fold-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 40px;
+        padding: 6px 10px;
+        border: 1px solid rgba(77, 208, 255, 0.35);
+        border-left: 4px solid #4dd0ff;
+        background: linear-gradient(135deg, rgba(77, 208, 255, 0.1), rgba(0, 0, 0, 0.45));
+        color: #bfeaff;
+        font-family: $font-pixel;
+        font-size: 0.46rem;
+        letter-spacing: 1px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .tactical-fold-title {
+        color: #4dd0ff;
+        flex: 0 0 auto;
+    }
+
+    .tactical-fold-meta {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: right;
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 0.4rem;
+    }
+
+    .tactical-fold-chevron {
+        flex: 0 0 auto;
+        color: #4dd0ff;
+        font-size: 0.5rem;
+    }
+
+    .tactical-fold[data-open='false'] .tactical-fold-body {
+        display: none;
+    }
+
+    // Déplié, le corps garde sa propre fenêtre : jamais plus d'un tiers d'écran.
+    .tactical-fold[data-open='true'] .tactical-fold-body {
+        max-height: 32vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 2px;
+    }
+}
+
 .inv-filter-banner {
     font-family: $font-pixel;
     font-size: 0.5rem;
@@ -4788,6 +4865,13 @@
     .action-panel-pvp {
         gap: 5px;
         padding-top: 5px;
+        // Budget de hauteur : le panneau ne peut pas manger la scène. Au-delà,
+        // il défile lui-même (le journal et les conseils tactiques ont leur
+        // propre scroll interne, donc le dépassement reste rare).
+        // Nav sticky + enfants non compressibles : _mobile-shell.scss.
+        max-height: min(52%, 480px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
 
         .daily-status-compact {
             min-height: 0;
@@ -4797,7 +4881,10 @@
         .mini-pips { gap: 3px; }
         .mini-pip { width: 7px; height: 7px; }
 
-        .hall-fame-btn { min-height: 40px; }
+        .hall-fame-btn {
+            min-height: 34px;
+            margin: 0;
+        }
 
         // Journal PvP plus compact mais lisible + scroll interne.
         .pvp-feed {
@@ -4806,7 +4893,8 @@
         }
 
         .pvp-feed-list {
-            max-height: clamp(104px, 20svh, 168px);
+            // ~2 lignes visibles : le journal ne prend plus un tiers de l'écran.
+            max-height: clamp(64px, 10svh, 96px);
             gap: 5px;
         }
 

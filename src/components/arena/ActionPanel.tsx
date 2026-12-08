@@ -11,6 +11,7 @@ import type { SettingsLogEntry } from '../../utils/arenaUtils';
 import { formatRelativeLogDate, formatSettingsLogDate } from '../../utils/arenaUtils';
 import { IDLE_BOOSTS, type IdleBoostId } from '../../config/idleBoostConfig';
 import { isAscensionUnlocked, nextAscensionLevel } from '../../utils/ascensionUtils';
+import { useViewportSize } from '../../hooks/useViewportSize';
 import { useEffect, useState } from 'react';
 
 interface ActionPanelProps {
@@ -105,10 +106,18 @@ export const ActionPanel = memo(function ActionPanel({
     const id = window.setInterval(() => setBoostNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [idleBoostActive?.until]);
+  // Les conseils tactiques sont optionnels : sur mobile ils masquaient la
+  // scène du personnage. Repliés par défaut sur petit écran, ouverts sur
+  // desktop ; le choix explicite du joueur prime sur l'auto.
+  const { width: viewportWidth } = useViewportSize();
+  const isCompactViewport = viewportWidth <= 768;
+  const [tacticalFoldChoice, setTacticalFoldChoice] = useState<boolean | null>(null);
+  const tacticalFoldOpen = tacticalFoldChoice ?? !isCompactViewport;
   const showTacticalLens = !isPve && tacticalOpponent && tacticalHint && onOpenInventory
     && !hasPendingFight && !autoMode;
   const showTacticalIntel = !isPve && tacticalOpponent && tacticalIntel && onSuggestCounter && onOpenInventory
     && !hasPendingFight && !autoMode;
+  const showTacticalFold = Boolean(showTacticalLens || showTacticalIntel);
   const visibleHistory = pvpHistory.slice(0, 8);
 
   return (
@@ -189,21 +198,48 @@ export const ActionPanel = memo(function ActionPanel({
         </>
       ) : (
         <>
-          {showTacticalLens && (
-            <TacticalLens
-              opponent={tacticalOpponent}
-              hint={tacticalHint}
-              onOpenInventory={onOpenInventory}
-            />
-          )}
-          {showTacticalIntel && (
-            <TacticalIntelCard
-              archetype={tacticalIntel.archetype}
-              advice={tacticalIntel.advice}
-              suggestion={suggestedCounter ?? null}
-              onSuggestCounter={onSuggestCounter}
-              onOpenInventory={() => onOpenInventory()}
-            />
+          {showTacticalFold && (
+            <section
+              className="tactical-fold"
+              data-open={tacticalFoldOpen ? 'true' : 'false'}
+              data-testid="tactical-fold"
+            >
+              <button
+                type="button"
+                className="tactical-fold-toggle"
+                aria-expanded={tacticalFoldOpen}
+                aria-controls="tactical-fold-body"
+                onClick={() => setTacticalFoldChoice(!tacticalFoldOpen)}
+              >
+                <span className="tactical-fold-title">CONSEIL TACTIQUE</span>
+                {!tacticalFoldOpen && (
+                  <span className="tactical-fold-meta">
+                    {tacticalIntel?.archetype ?? 'OPTIONNEL'}
+                  </span>
+                )}
+                <span className="tactical-fold-chevron" aria-hidden="true">
+                  {tacticalFoldOpen ? '▴' : '▾'}
+                </span>
+              </button>
+              <div className="tactical-fold-body" id="tactical-fold-body">
+                {showTacticalLens && (
+                  <TacticalLens
+                    opponent={tacticalOpponent}
+                    hint={tacticalHint}
+                    onOpenInventory={onOpenInventory}
+                  />
+                )}
+                {showTacticalIntel && (
+                  <TacticalIntelCard
+                    archetype={tacticalIntel.archetype}
+                    advice={tacticalIntel.advice}
+                    suggestion={suggestedCounter ?? null}
+                    onSuggestCounter={onSuggestCounter}
+                    onOpenInventory={() => onOpenInventory()}
+                  />
+                )}
+              </div>
+            </section>
           )}
 
           <div className="pvp-feed" aria-label="PvP and defense history">
