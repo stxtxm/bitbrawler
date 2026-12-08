@@ -458,6 +458,8 @@ const Arena = () => {
             <ActionPanel
               {...combat.actionPanelProps}
               onOpenInventory={inventory.openInventoryFiltered}
+              rivalHeadline={combat.rivalHeadline}
+              onFightRival={combat.onFightRival}
               pvpHistory={settings.combinedHistory}
               onViewHallOfFame={() => navigate('/rankings')}
               essence={essence}

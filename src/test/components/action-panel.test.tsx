@@ -274,3 +274,57 @@ describe('ActionPanel', () => {
     expect(onOpenInventory).not.toHaveBeenCalled();
   });
 });
+
+describe('ActionPanel rival banner', () => {
+  it('affiche le rival et son H2H en PvP et lance le combat rival', () => {
+    const onFightRival = vi.fn();
+    renderPanel({
+      mode: 'pvp',
+      fightsLeft: 3,
+      canFight: true,
+      rivalHeadline: 'RIVAL: Kael (3-2 contre toi)',
+      onFightRival,
+    });
+
+    expect(screen.getByText('RIVAL: Kael (3-2 contre toi)')).toBeInTheDocument();
+    expect(screen.getByText('REVANCHE ?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'REVANCHE' }));
+    expect(onFightRival).toHaveBeenCalledTimes(1);
+  });
+
+  it('masque la bannière rival en PvE ou quand aucun rival n’est connu', () => {
+    const base = { onFight: vi.fn(), onModeChange: vi.fn(), onFightRival: vi.fn() };
+    const { rerender } = render(
+      <ActionPanel {...base} mode="pve" rivalHeadline="RIVAL: Kael" />,
+    );
+    expect(screen.queryByText('RIVAL: Kael')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'REVANCHE' })).not.toBeInTheDocument();
+
+    rerender(<ActionPanel {...base} mode="pvp" />);
+    expect(screen.queryByRole('button', { name: 'REVANCHE' })).not.toBeInTheDocument();
+  });
+
+  it('désactive le CTA rival quand le combat PvP est impossible ou en matchmaking', () => {
+    const base = {
+      mode: 'pvp' as const,
+      rivalHeadline: 'RIVAL: Kael',
+      onFight: vi.fn(),
+      onModeChange: vi.fn(),
+      onFightRival: vi.fn(),
+    };
+    const { rerender } = render(<ActionPanel {...base} canFight={false} />);
+    expect(screen.getByRole('button', { name: 'REVANCHE' })).toBeDisabled();
+
+    rerender(<ActionPanel {...base} canFight={true} matchmaking={true} />);
+    expect(screen.getByRole('button', { name: 'REVANCHE' })).toBeDisabled();
+
+    rerender(<ActionPanel {...base} canFight={false} isOfflineMode={true} />);
+    expect(screen.getByRole('button', { name: 'REVANCHE' })).toBeDisabled();
+
+    rerender(<ActionPanel {...base} canFight={false} hasPendingFight={true} />);
+    expect(screen.getByRole('button', { name: 'REVANCHE' })).toBeDisabled();
+
+    rerender(<ActionPanel {...base} canFight={false} autoMode={true} />);
+    expect(screen.getByRole('button', { name: 'REVANCHE' })).toBeDisabled();
+  });
+});
