@@ -4,12 +4,12 @@ import type { Character } from '../../types/Character';
 import {
   createIdleCapMessage,
   createLootboxMessage,
-  getCapReachedAt,
   getNextIdlePing,
   savePushSubscription,
   setPushOptInStatus,
   usePushNotifications,
 } from '../../hooks/usePushNotifications';
+import { getIdleCapReachedAt } from '../../utils/idleCapUtils';
 import { LAST_PUSH_SENT_KEY } from '../../hooks/usePushReminders';
 
 const { mockUpsert, mockUpdateEq, mockUpdate, mockUpdateEqFirst } = vi.hoisted(() => {
@@ -158,12 +158,12 @@ describe('push subscription persistence', () => {
 
 describe('push idle cap scheduling', () => {
   it('calcule le moment où le plafond est atteint depuis la dernière activité', () => {
-    expect(getCapReachedAt(NOW - 2 * 3_600_000, NOW)).toBe(NOW + 6 * 3_600_000);
+    expect(getIdleCapReachedAt(NOW - 2 * 3_600_000, NOW)).toBe(NOW + 6 * 3_600_000);
   });
 
   it('considère le plafond déjà atteint sans horodatage valide', () => {
-    expect(getCapReachedAt(undefined, NOW)).toBe(NOW);
-    expect(getCapReachedAt('invalide', NOW)).toBe(NOW);
+    expect(getIdleCapReachedAt(undefined, NOW)).toBe(NOW);
+    expect(getIdleCapReachedAt('invalide', NOW)).toBe(NOW);
   });
 
   it('prépare un message de plafond avec le nombre d’heures configuré', () => {
