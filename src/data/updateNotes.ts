@@ -8,6 +8,19 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.41.0',
+    date: '2026-12-08',
+    title: 'Idle Cap Ping — capped offline gains, one daily reminder, and a comeback chest',
+    changes: [
+      'Offline idle progress is now capped at 8 hours: time away still earns fights, XP and essence, and the cap gives you a clear moment to come back.',
+      'Opt in to web push reminders and get at most one nudge a day, when your idle cap fills up or your daily lootbox is ready — with an easy off switch in Settings.',
+      'A "While You Were Away" screen sums up the fights, XP, essence and levels earned offline, with a one-tap claim on your next launch.',
+      'New comeback chest scales with time away: eligible after 2h, guaranteed uncommon at 8h, rare at 24h, and epic or a double roll at 72h — one claim per absence.',
+      'Push subscriptions are stored per character behind explicit consent, so no reminder is ever sent without your opt-in.',
+      'No decay, no lost progress and no combat balance changes: the comeback bonus only adds rewards, never punishes an absence, and nothing is pay-to-win.',
+    ],
+  },
+  {
     version: '5.40.0',
     date: '2026-12-07',
     title: 'feat: Daily Contracts — brancher tracking PvE, essence et toast dans GameContext (PR #1792)',
