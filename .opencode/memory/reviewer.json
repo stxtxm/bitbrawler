@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-08T09:29:13Z",
+  "last_session": "2026-12-08T14:56:43Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Sur une PR créée par le token github-actions, gh pr review --request-changes échoue (Review Can not request changes on your own pull request) : poster le feedback bloquant avec gh pr comment puis écrire CHANGES dans /tmp/review-verdict.txt. Autre garde-fou : un test qui vérifie seulement la présence de sélecteurs dans un fichier SCSS ne prouve pas que le composant rend ces classes — vérifier le JSX et exiger un test de rendu.",
-      "issue": "#1841"
+      "lesson": "Season Pass #1144: le track premium redevient inerte (onClaimPremium non transmis depuis SettingsPanel, premiumClaimed constant) — motif deja bloquant sur #1291 ; verifier le chemin UI→claim→persistance, pas l affichage. GitHub refuse request-changes sur PR auto-generee par le meme bot : feedback en commentaire + verdict CHANGES.",
+      "issue": "#1843"
     }
   ]
 }
