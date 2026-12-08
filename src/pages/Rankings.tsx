@@ -14,6 +14,7 @@ import { StreakLadderPanel } from '../components/streak/StreakLadderPanel'
 import { useRovingTabs } from '../hooks/useRovingTabs'
 import { useWeekendSurgeLeaderboard } from '../hooks/useWeekendSurgeLeaderboard'
 import { RANKINGS_SELECT_COLUMNS } from '../utils/supabaseUtils'
+import { getRival, isRivalStale } from '../utils/rivalUtils'
 
 type RankingsTab = 'hall' | 'weekend'
 
@@ -21,7 +22,7 @@ const RANKINGS_TABS: readonly RankingsTab[] = ['hall', 'weekend']
 
 const Rankings = () => {
     const navigate = useNavigate()
-    const { dbAvailable, retryConnection } = useGame()
+    const { dbAvailable, retryConnection, activeCharacter } = useGame()
     const streakLadder = useStreakLadder()
     const weekendKills = useWeekendSurgeLeaderboard()
     const [activeTab, setActiveTab] = useState<RankingsTab>('hall')
@@ -148,6 +149,28 @@ const Rankings = () => {
     const resetModalRef = useFocusTrap<HTMLDivElement>(showResetModal, resetStatus === 'confirm' ? cancelReset : undefined);
     useModalScrollLock(showResetModal);
 
+    const rival = getRival()
+    const rivalPlayerLevel = activeCharacter?.level ?? rival?.level ?? 1
+    const rivalCard = rival && !isRivalStale(rival, rivalPlayerLevel) ? (
+        <section className="rival-card" aria-label="Your rival">
+            <div className="rival-card-avatar">
+                <SpriteCanvas seed={rival.seed} gender={rival.gender} scale={2} animate="idle" />
+            </div>
+            <div className="rival-card-info">
+                <span className="rival-card-label">YOUR RIVAL</span>
+                <span className="rival-card-name">{rival.name}</span>
+                <span className="rival-card-meta">{`LVL ${rival.level} · ${rival.wins}-${rival.losses} CONTRE TOI`}</span>
+            </div>
+            <button
+                type="button"
+                className="button retro-btn rival-card-cta"
+                onClick={() => navigate('/arena?mode=pvp&rival=1')}
+            >
+                REVANCHE
+            </button>
+        </section>
+    ) : null
+
     return (
         <div className="container retro-container rankings-page">
             <header className="game-header">
@@ -189,6 +212,7 @@ const Rankings = () => {
             </div>
 
             <main className="rankings-content" {...rankingsTabs.getPanelProps(activeTab)}>
+                {activeTab === 'hall' && rivalCard}
                 {activeTab === 'hall' ? (
                     !isOnline || !dbAvailable ? (
                         <EmptyState
