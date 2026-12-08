@@ -1,7 +1,34 @@
 {
   "version": 1,
-  "last_updated": "2026-12-06T03:40:00Z",
+  "last_updated": "2026-12-08T03:07:56Z",
   "active_campaigns": [
+    {
+      "parent_issue": 1320,
+      "title": "Combat Juice Pass — hit-stop 30/50ms, shake KO seul, haptiques courtes, audio ladder",
+      "sub_issues": [
+        1800,
+        1801,
+        1802,
+        1803,
+        1804,
+        1805
+      ],
+      "level_0_dispatched": true,
+      "level_0_sub_issues": [
+        1800
+      ],
+      "level_1_sub_issues": [
+        1801,
+        1802,
+        1803
+      ],
+      "level_2_sub_issues": [
+        1804,
+        1805
+      ],
+      "dispatch_run": 47976326330,
+      "created": "2026-12-08T03:07:56Z"
+    },
     {
       "parent_issue": 1136,
       "title": "Hall of Fame Rivalries — rival fantôme persistant (hook compétitif async)",
@@ -156,7 +183,9 @@
     "Shop epic-replacement lvl>=10: toujours utiliser offer.index, pas la position tableau",
     "Après await syncIdleBeforeAction(): relire charRef.current ?? activeCharacter",
     "Flushes (debounce/logout): max par champ de progression vs serveur (jamais régresser le cron)",
-    "convertToSupabase: boss_progress omis si undefined — jamais null"
+    "convertToSupabase: boss_progress omis si undefined — jamais null",
+    "Combat Juice: ne JAMAIS créer src/utils/audio.ts — le moteur WebAudio existe déjà dans src/hooks/useSound.ts (hit/crit/victory/levelup, pitchVar); l étendre, pas le dupliquer",
+    "Combat Juice: le shake reste KO uniquement (décroissance <150ms) — supprimer les shakes par coup de _combat-fight.scss; respecter reduced-motion et lowPerf"
   ],
   "patterns": {
     "error_recovery": "Quand un workflow échoue, vérifier d'abord shared.json pour les problèmes connus",
