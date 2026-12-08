@@ -49,6 +49,8 @@ const mockCharacter = {
 vi.mock('../../context/GameContext', () => ({
   useGame: () => ({
     activeCharacter: mockCharacter,
+    addEssence: vi.fn(),
+    setCharacter: vi.fn(),
   }),
 }))
 
