@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.45.1',
+    date: '2026-12-08',
+    title: 'Proposition: Combat Juice Pass — hit-stop, screen-shake, haptics et audio de combat (feel du travail, pas balance) (PR #1809)',
+    changes: [
+      '✅ Proposition: Combat Juice Pass — hit-stop, screen-shake, haptics et audio de combat (feel du travail, pas balance) — livré automatiquement apres le merge de la PR #1809.',
+    ],
+  },
+  {
     version: '5.45.0',
     date: '2026-12-08',
     title: 'feat: Pixel Season Pass — compteurs salvage, idle claim et streak (PR #1838)',
