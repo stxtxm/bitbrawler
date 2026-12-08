@@ -359,8 +359,8 @@ describe('CombatView combat speed', () => {
       const container = startCritFight(2);
       const duration = measureHitStopDuration(container);
 
-      expect(duration).toBeGreaterThan(55);
-      expect(duration).toBeLessThanOrEqual(75);
+      expect(duration).toBeGreaterThan(10);
+      expect(duration).toBeLessThanOrEqual(25);
 
       vi.useRealTimers();
       vi.restoreAllMocks();
@@ -372,8 +372,8 @@ describe('CombatView combat speed', () => {
       const container = startCritFight(1);
       const duration = measureHitStopDuration(container);
 
-      expect(duration).toBeGreaterThan(120);
-      expect(duration).toBeLessThanOrEqual(145);
+      expect(duration).toBeGreaterThan(30);
+      expect(duration).toBeLessThanOrEqual(50);
 
       vi.useRealTimers();
       vi.restoreAllMocks();

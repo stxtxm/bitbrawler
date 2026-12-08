@@ -83,6 +83,7 @@ const SeasonPassView = ({ onClose }: { onClose: () => void }) => {
       maxXp={pass.maxXp}
       xpToNext={pass.xpToNext}
       onClaim={(tier) => { pass.claimTier(tier); }}
+      onResetSeason={pass.resetProgress}
       onClose={onClose}
     />
   );

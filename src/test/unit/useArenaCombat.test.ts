@@ -6,6 +6,7 @@ import { MONSTER_ASSETS } from '../../data/monsterAssets';
 import { getEffectiveFightsLeft } from '../../data/liveOps';
 import { useArenaCombat } from '../../hooks/useArenaCombat';
 import { assignRival, clearRival, getRival } from '../../utils/rivalUtils';
+import { clearMissionEvents, getSeasonId, readMissionEvents } from '../../utils/passMissionEvents';
 
 const { consumeAdMock, canWatchAdMock } = vi.hoisted(() => ({
   consumeAdMock: vi.fn(),
@@ -878,5 +879,152 @@ describe('useArenaCombat - rival wiring (#1557)', () => {
       await noFights.result.current.onFightRival();
     });
     expect(noFights.result.current.combatData).toBeNull();
+  });
+});
+
+describe('useArenaCombat - mission journal wiring (#1830)', () => {
+  const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
+    id: 'hero-id',
+    seed: 'hero-seed',
+    name: 'Hero',
+    gender: 'male',
+    level: 30,
+    experience: 0,
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+    hp: 100,
+    maxHp: 100,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 5,
+    pveFightsLeft: 5,
+    lastFightReset: 0,
+    equippedItems: { weapon: null, armor: null, accessory: null },
+    ...overrides,
+  });
+
+  const buildOptions = (overrides: Partial<Parameters<typeof useArenaCombat>[0]> = {}) => ({
+    character: makeCharacter(),
+    isOfflineMode: false,
+    connectionMessage: 'offline',
+    ensureConnection: vi.fn().mockResolvedValue(true),
+    openModal: vi.fn(),
+    startMatchmaking: vi.fn().mockResolvedValue(null),
+    findPreviewOpponent: vi.fn().mockResolvedValue(null),
+    useFight: vi.fn().mockResolvedValue(null),
+    useBossFight: vi.fn().mockResolvedValue(null),
+    onLevelUp: vi.fn(),
+    salvageItems: vi.fn().mockResolvedValue(null),
+    ...overrides,
+  });
+
+  const seasonId = getSeasonId();
+
+  beforeEach(() => {
+    localStorage.clear();
+    clearMissionEvents();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    clearMissionEvents();
+  });
+
+  it('enregistre un événement fight par victoire PvE', async () => {
+    const { result } = renderHook(() => useArenaCombat(buildOptions()));
+
+    await act(async () => {
+      await result.current.onFight();
+    });
+    await act(async () => {
+      await result.current.onCombatComplete(true, 40);
+    });
+
+    const events = readMissionEvents(seasonId, 'hero-id');
+    expect(events).toHaveLength(1);
+    expect(events[0].kind).toBe('fight');
+  });
+
+  it('ne compte pas une défaite', async () => {
+    const { result } = renderHook(() => useArenaCombat(buildOptions()));
+
+    await act(async () => {
+      await result.current.onFight();
+    });
+    await act(async () => {
+      await result.current.onCombatComplete(false, 10);
+    });
+
+    expect(readMissionEvents(seasonId, 'hero-id')).toEqual([]);
+  });
+
+  it('cumule une entrée par victoire', async () => {
+    const { result } = renderHook(() => useArenaCombat(buildOptions()));
+
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        await result.current.onFight();
+      });
+      await act(async () => {
+        await result.current.onCombatComplete(true, 20);
+      });
+    }
+
+    expect(readMissionEvents(seasonId, 'hero-id')).toHaveLength(3);
+  });
+
+  it('enregistre aussi les victoires de boss', async () => {
+    const { result } = renderHook(() => useArenaCombat(buildOptions()));
+
+    act(() => {
+      result.current.actionPanelProps.onModeChange?.('boss');
+    });
+    await act(async () => {
+      await result.current.onFight();
+    });
+    await act(async () => {
+      await result.current.onCombatComplete(true, 0, 500);
+    });
+
+    expect(readMissionEvents(seasonId, 'hero-id')).toHaveLength(1);
+  });
+
+  it('enregistre aussi les victoires PvP', async () => {
+    const opponent = makeCharacter({ id: 'bot-kael', seed: 'seed-bot-kael', name: 'Kael' });
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [opponent] };
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(match) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      result.current.actionPanelProps.onModeChange?.('pvp');
+    });
+    await act(async () => {});
+    await act(async () => {});
+    await act(async () => {
+      await result.current.onFight();
+    });
+    await act(async () => {
+      await result.current.onCombatComplete(true, 50);
+    });
+
+    expect(readMissionEvents(seasonId, 'hero-id')).toHaveLength(1);
+  });
+
+  it('isole le journal par personnage', async () => {
+    const { result } = renderHook(() => useArenaCombat(buildOptions()));
+
+    await act(async () => {
+      await result.current.onFight();
+    });
+    await act(async () => {
+      await result.current.onCombatComplete(true, 20);
+    });
+
+    expect(readMissionEvents(seasonId, 'hero-id')).toHaveLength(1);
+    expect(readMissionEvents(seasonId, 'other-id')).toEqual([]);
   });
 });

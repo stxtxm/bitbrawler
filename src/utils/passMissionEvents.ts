@@ -1,3 +1,5 @@
+import { getSeasonWindow } from '../data/liveOps'
+
 export type MissionEventKind = 'fight' | 'salvage' | 'idle_claim' | 'streak'
 
 export interface MissionEvent {
@@ -5,17 +7,24 @@ export interface MissionEvent {
   at: number
 }
 
-const STORAGE_PREFIX = 'pass_mission_events'
 export const MAX_MISSION_EVENTS = 200
+
+const MISSION_EVENT_KINDS: MissionEventKind[] = ['fight', 'salvage', 'idle_claim', 'streak']
+
+const STORAGE_PREFIX = 'pass_mission_events'
 
 const memoryStore = new Map<string, MissionEvent[]>()
 
 function isLocalStorageAvailable(): boolean {
   try {
-    return typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function'
+    return typeof localStorage !== 'undefined' && localStorage.getItem !== undefined
   } catch {
     return false
   }
+}
+
+export function getSeasonId(date: Date = new Date()): string {
+  return getSeasonWindow(date).id
 }
 
 export function getMissionEventsKey(seasonId: string, characterId?: string): string {
@@ -23,39 +32,32 @@ export function getMissionEventsKey(seasonId: string, characterId?: string): str
   return `${STORAGE_PREFIX}_${seasonId}`
 }
 
-function sanitizeEvents(value: unknown): MissionEvent[] {
-  if (!Array.isArray(value)) return []
-  const kinds: MissionEventKind[] = ['fight', 'salvage', 'idle_claim', 'streak']
-  return value
-    .filter((entry): entry is MissionEvent => {
-      if (!entry || typeof entry !== 'object') return false
-      const candidate = entry as Partial<MissionEvent>
-      return kinds.includes(candidate.kind as MissionEventKind) && typeof candidate.at === 'number'
-    })
-    .map((entry) => ({ kind: entry.kind, at: entry.at }))
-    .slice(-MAX_MISSION_EVENTS)
+function isMissionEvent(value: unknown): value is MissionEvent {
+  if (!value || typeof value !== 'object') return false
+  const record = value as Record<string, unknown>
+  if (typeof record.at !== 'number' || !Number.isFinite(record.at)) return false
+  return MISSION_EVENT_KINDS.includes(record.kind as MissionEventKind)
 }
 
-function writeEvents(key: string, events: MissionEvent[]): void {
-  memoryStore.set(key, events)
-  if (!isLocalStorageAvailable()) return
-  try {
-    localStorage.setItem(key, JSON.stringify(events))
-  } catch {
-    // quota or private mode: the in-memory journal still works for this session
-  }
+function normalize(raw: unknown): MissionEvent[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter(isMissionEvent)
+    .slice(-MAX_MISSION_EVENTS)
+    .map(event => ({ kind: event.kind, at: event.at }))
 }
 
 export function readMissionEvents(seasonId: string, characterId?: string): MissionEvent[] {
   if (!seasonId) return []
   const key = getMissionEventsKey(seasonId, characterId)
-  if (!isLocalStorageAvailable()) return [...(memoryStore.get(key) ?? [])]
+  const memory = memoryStore.get(key) ?? []
+  if (!isLocalStorageAvailable()) return [...memory]
   try {
     const raw = localStorage.getItem(key)
-    if (!raw) return []
-    return sanitizeEvents(JSON.parse(raw) as unknown)
+    if (!raw) return [...memory]
+    return normalize(JSON.parse(raw))
   } catch {
-    return []
+    return [...memory]
   }
 }
 
@@ -63,13 +65,19 @@ export function recordMissionEvent(
   kind: MissionEventKind,
   seasonId: string,
   characterId?: string,
-  now: number = Date.now(),
 ): MissionEvent[] {
-  if (!seasonId) return []
-  const next = [...readMissionEvents(seasonId, characterId), { kind, at: now }].slice(
-    -MAX_MISSION_EVENTS,
-  )
-  writeEvents(getMissionEventsKey(seasonId, characterId), next)
+  if (!seasonId || !MISSION_EVENT_KINDS.includes(kind)) return []
+  const key = getMissionEventsKey(seasonId, characterId)
+  const next = [...readMissionEvents(seasonId, characterId), { kind, at: Date.now() }]
+    .slice(-MAX_MISSION_EVENTS)
+  memoryStore.set(key, next)
+  if (isLocalStorageAvailable()) {
+    try {
+      localStorage.setItem(key, JSON.stringify(next))
+    } catch {
+      return next
+    }
+  }
   return next
 }
 
@@ -78,41 +86,31 @@ export function countMissionEvents(
   kind: MissionEventKind,
   characterId?: string,
 ): number {
-  return readMissionEvents(seasonId, characterId).filter((event) => event.kind === kind).length
+  if (!seasonId || !MISSION_EVENT_KINDS.includes(kind)) return 0
+  return readMissionEvents(seasonId, characterId).filter(event => event.kind === kind).length
 }
 
-export function purgeMissionEvents(seasonId: string, characterId?: string): void {
-  if (!seasonId) return
-  if (characterId) {
-    const key = getMissionEventsKey(seasonId, characterId)
-    memoryStore.delete(key)
-    if (isLocalStorageAvailable()) {
-      try {
-        localStorage.removeItem(key)
-      } catch {
-        // ignore
-      }
-    }
-    return
+export function clearMissionEvents(seasonId?: string, characterId?: string): void {
+  const matches = (key: string): boolean => {
+    if (!seasonId) return key.startsWith(STORAGE_PREFIX)
+    const seasonKey = getMissionEventsKey(seasonId)
+    if (!characterId) return key === seasonKey || key.startsWith(`${seasonKey}_`)
+    return key === getMissionEventsKey(seasonId, characterId)
   }
 
-  const prefix = `${STORAGE_PREFIX}_${seasonId}`
   for (const key of Array.from(memoryStore.keys())) {
-    if (key === prefix || key.startsWith(`${prefix}_`)) memoryStore.delete(key)
+    if (matches(key)) memoryStore.delete(key)
   }
+
   if (!isLocalStorageAvailable()) return
   try {
     const keys: string[] = []
-    for (let i = 0; i < localStorage.length; i += 1) {
+    for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i)
-      if (key && (key === prefix || key.startsWith(`${prefix}_`))) keys.push(key)
+      if (key && matches(key)) keys.push(key)
     }
-    keys.forEach((key) => localStorage.removeItem(key))
+    keys.forEach(key => localStorage.removeItem(key))
   } catch {
-    // ignore
+    return
   }
-}
-
-export function getMissionSeasonId(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }

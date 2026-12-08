@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useIdleCombat } from '../../hooks/useIdleCombat';
 import { Character } from '../../types/Character';
 import { MONSTER_ASSETS } from '../../data/monsterAssets';
-import { getMissionSeasonId, readMissionEvents } from '../../utils/passMissionEvents';
+import { getSeasonId, readMissionEvents } from '../../utils/passMissionEvents';
 
 const { generateMonsterForPlayerMock } = vi.hoisted(() => ({
   generateMonsterForPlayerMock: vi.fn(),
@@ -292,7 +292,7 @@ describe('useIdleCombat — offline server merge keeps a coherent level/XP pair'
     expect(credited).toBeTruthy();
     expect((credited![0] as Character).experience).toBe(5000);
 
-    const idleClaims = readMissionEvents(getMissionSeasonId(), 'double-hero')
+    const idleClaims = readMissionEvents(getSeasonId(), 'double-hero')
       .filter((event) => event.kind === 'idle_claim');
     expect(idleClaims).toHaveLength(1);
   });

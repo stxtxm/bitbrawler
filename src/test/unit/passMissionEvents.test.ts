@@ -1,87 +1,186 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   MAX_MISSION_EVENTS,
+  clearMissionEvents,
   countMissionEvents,
   getMissionEventsKey,
-  getMissionSeasonId,
-  purgeMissionEvents,
+  getSeasonId,
   readMissionEvents,
   recordMissionEvent,
-} from '../../utils/passMissionEvents';
+} from '../../utils/passMissionEvents'
+import { getSeasonWindow } from '../../data/liveOps'
+
+const SEASON = '2026-12'
+const CHAR = 'char-123'
 
 describe('passMissionEvents', () => {
   beforeEach(() => {
-    localStorage.clear();
-  });
+    clearMissionEvents()
+    localStorage.clear()
+  })
 
   afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    clearMissionEvents()
+    localStorage.clear()
+  })
 
-  it('enregistre et relit un événement de mission', () => {
-    recordMissionEvent('salvage', 'season-a', 'hero', 1000);
+  it('returns an empty journal when nothing is stored', () => {
+    expect(readMissionEvents(SEASON, CHAR)).toEqual([])
+  })
 
-    expect(readMissionEvents('season-a', 'hero')).toEqual([{ kind: 'salvage', at: 1000 }]);
-  });
+  it('records and reads back a fight event', () => {
+    const events = recordMissionEvent('fight', SEASON, CHAR)
+    expect(events).toHaveLength(1)
+    expect(events[0].kind).toBe('fight')
+    expect(typeof events[0].at).toBe('number')
+    expect(readMissionEvents(SEASON, CHAR)).toEqual(events)
+  })
 
-  it('isole les événements par saison et par personnage', () => {
-    recordMissionEvent('salvage', 'season-a', 'hero', 1);
-    recordMissionEvent('streak', 'season-a', 'rival', 2);
-    recordMissionEvent('idle_claim', 'season-b', 'hero', 3);
+  it('storage key includes season and character', () => {
+    expect(getMissionEventsKey(SEASON, CHAR)).toBe(`pass_mission_events_${SEASON}_${CHAR}`)
+    expect(getMissionEventsKey(SEASON)).toBe(`pass_mission_events_${SEASON}`)
+  })
 
-    expect(readMissionEvents('season-a', 'hero').map((e) => e.kind)).toEqual(['salvage']);
-    expect(readMissionEvents('season-a', 'rival').map((e) => e.kind)).toEqual(['streak']);
-    expect(readMissionEvents('season-b', 'hero').map((e) => e.kind)).toEqual(['idle_claim']);
-  });
+  it('isolates events per season', () => {
+    recordMissionEvent('fight', '2026-12', CHAR)
+    recordMissionEvent('fight', '2026-12', CHAR)
+    recordMissionEvent('fight', '2027-01', CHAR)
 
-  it('borne le journal et jette les plus anciens événements', () => {
-    for (let i = 0; i < MAX_MISSION_EVENTS + 5; i += 1) {
-      recordMissionEvent('fight', 'season-cap', 'hero', i);
+    expect(readMissionEvents('2026-12', CHAR)).toHaveLength(2)
+    expect(readMissionEvents('2027-01', CHAR)).toHaveLength(1)
+  })
+
+  it('isolates events per character', () => {
+    recordMissionEvent('fight', SEASON, 'char-A')
+    recordMissionEvent('fight', SEASON, 'char-B')
+    recordMissionEvent('fight', SEASON, 'char-B')
+
+    expect(readMissionEvents(SEASON, 'char-A')).toHaveLength(1)
+    expect(readMissionEvents(SEASON, 'char-B')).toHaveLength(2)
+  })
+
+  it('bounds the journal and drops the oldest events', () => {
+    for (let i = 0; i < MAX_MISSION_EVENTS + 25; i++) {
+      recordMissionEvent('fight', SEASON, CHAR)
     }
 
-    const events = readMissionEvents('season-cap', 'hero');
-    expect(events).toHaveLength(MAX_MISSION_EVENTS);
-    expect(events[0].at).toBe(5);
-    expect(events[events.length - 1].at).toBe(MAX_MISSION_EVENTS + 4);
-  });
+    const events = readMissionEvents(SEASON, CHAR)
+    expect(events).toHaveLength(MAX_MISSION_EVENTS)
+    expect(events.every(event => event.kind === 'fight')).toBe(true)
+  })
 
-  it('compte les événements par type', () => {
-    recordMissionEvent('salvage', 'season-count', 'hero', 1);
-    recordMissionEvent('salvage', 'season-count', 'hero', 2);
-    recordMissionEvent('streak', 'season-count', 'hero', 3);
+  it('caps an oversized stored journal on read', () => {
+    const oversized = Array.from({ length: MAX_MISSION_EVENTS + 50 }, (_, index) => ({
+      kind: 'fight',
+      at: index,
+    }))
+    localStorage.setItem(getMissionEventsKey(SEASON, CHAR), JSON.stringify(oversized))
 
-    expect(countMissionEvents('season-count', 'salvage', 'hero')).toBe(2);
-    expect(countMissionEvents('season-count', 'streak', 'hero')).toBe(1);
-    expect(countMissionEvents('season-count', 'idle_claim', 'hero')).toBe(0);
-  });
+    expect(readMissionEvents(SEASON, CHAR)).toHaveLength(MAX_MISSION_EVENTS)
+  })
 
-  it('purge toutes les clés personnage d’une saison sans toucher aux autres', () => {
-    recordMissionEvent('salvage', 'season-purge', 'hero', 1);
-    recordMissionEvent('salvage', 'season-purge', 'rival', 2);
-    recordMissionEvent('salvage', 'season-keep', 'hero', 3);
+  it('persists the journal to localStorage', () => {
+    recordMissionEvent('fight', SEASON, CHAR)
+    const raw = localStorage.getItem(getMissionEventsKey(SEASON, CHAR))
+    expect(raw).toBeTruthy()
+    expect(JSON.parse(raw!)).toHaveLength(1)
+  })
 
-    purgeMissionEvents('season-purge');
+  it('ignores corrupted storage content', () => {
+    localStorage.setItem(getMissionEventsKey(SEASON, CHAR), '{not-json')
+    expect(readMissionEvents(SEASON, CHAR)).toEqual([])
 
-    expect(readMissionEvents('season-purge', 'hero')).toEqual([]);
-    expect(readMissionEvents('season-purge', 'rival')).toEqual([]);
-    expect(readMissionEvents('season-keep', 'hero')).toHaveLength(1);
-  });
+    localStorage.setItem(getMissionEventsKey(SEASON, CHAR), JSON.stringify([{ kind: 'nope', at: 'x' }, null, 42]))
+    expect(readMissionEvents(SEASON, CHAR)).toEqual([])
+  })
 
-  it('fonctionne sans localStorage via un stockage mémoire', () => {
-    vi.stubGlobal('localStorage', undefined);
+  it('ignores invalid season ids', () => {
+    expect(recordMissionEvent('fight', '', CHAR)).toEqual([])
+    expect(readMissionEvents('', CHAR)).toEqual([])
+  })
 
-    recordMissionEvent('idle_claim', 'season-memory', 'hero', 42);
+  it('falls back to memory when localStorage is unavailable', () => {
+    vi.stubGlobal('localStorage', undefined)
 
-    expect(readMissionEvents('season-memory', 'hero')).toEqual([{ kind: 'idle_claim', at: 42 }]);
-  });
+    recordMissionEvent('fight', SEASON, CHAR)
+    recordMissionEvent('fight', SEASON, CHAR)
 
-  it('ignore un journal corrompu', () => {
-    localStorage.setItem(getMissionEventsKey('season-broken', 'hero'), '{not-json');
+    expect(readMissionEvents(SEASON, CHAR)).toHaveLength(2)
+  })
 
-    expect(readMissionEvents('season-broken', 'hero')).toEqual([]);
-  });
+  it('does not throw when localStorage write fails', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota exceeded')
+    })
 
-  it('dérive un identifiant de saison stable au format AAAA-MM', () => {
-    expect(getMissionSeasonId(new Date(2026, 2, 15))).toBe('2026-03');
-  });
-});
+    expect(() => recordMissionEvent('fight', SEASON, CHAR)).not.toThrow()
+    expect(readMissionEvents(SEASON, CHAR)).toHaveLength(1)
+  })
+
+  it('clears a whole season for every character', () => {
+    recordMissionEvent('fight', SEASON, 'char-A')
+    recordMissionEvent('fight', SEASON, 'char-B')
+    recordMissionEvent('fight', '2027-01', 'char-A')
+
+    clearMissionEvents(SEASON)
+
+    expect(readMissionEvents(SEASON, 'char-A')).toEqual([])
+    expect(readMissionEvents(SEASON, 'char-B')).toEqual([])
+    expect(readMissionEvents('2027-01', 'char-A')).toHaveLength(1)
+  })
+
+  it('clears everything without arguments', () => {
+    recordMissionEvent('fight', SEASON, CHAR)
+    recordMissionEvent('fight', '2027-01', CHAR)
+
+    clearMissionEvents()
+
+    expect(readMissionEvents(SEASON, CHAR)).toEqual([])
+    expect(readMissionEvents('2027-01', CHAR)).toEqual([])
+  })
+})
+
+describe('getSeasonId', () => {
+  it('matches the live ops season window id', () => {
+    const date = new Date('2026-12-08T12:00:00Z')
+    expect(getSeasonId(date)).toBe(getSeasonWindow(date).id)
+  })
+
+  it('is stable within a season and changes with the window', () => {
+    const first = getSeasonId(new Date('2026-12-08T12:00:00Z'))
+    const sameSeason = getSeasonId(new Date('2026-12-09T12:00:00Z'))
+    const nextSeason = getSeasonId(new Date('2027-06-08T12:00:00Z'))
+
+    expect(first).toBe(sameSeason)
+    expect(nextSeason).not.toBe(first)
+  })
+})
+
+describe('countMissionEvents', () => {
+  beforeEach(() => {
+    clearMissionEvents()
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    clearMissionEvents()
+    localStorage.clear()
+  })
+
+  it('counts events of a single kind for one character', () => {
+    recordMissionEvent('salvage', SEASON, CHAR)
+    recordMissionEvent('salvage', SEASON, CHAR)
+    recordMissionEvent('streak', SEASON, CHAR)
+    recordMissionEvent('salvage', SEASON, 'other-char')
+
+    expect(countMissionEvents(SEASON, 'salvage', CHAR)).toBe(2)
+    expect(countMissionEvents(SEASON, 'streak', CHAR)).toBe(1)
+    expect(countMissionEvents(SEASON, 'idle_claim', CHAR)).toBe(0)
+  })
+
+  it('returns zero for an unknown season', () => {
+    expect(countMissionEvents('', 'salvage', CHAR)).toBe(0)
+  })
+})

@@ -1,36 +1,39 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+import { getJuiceConfig, type JuiceHaptics, type JuiceIntensity, type JuicePreset } from '../utils/combatJuice';
 
-export type JuiceIntensity = 'off' | 'default' | 'strong';
-
-const HAPTIC_PATTERNS = {
-  hit: 10,
-  ko: [20],
-  levelUp: [10, 30, 10],
-} as const;
-
-type HapticPattern = number | number[];
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined'
-    && typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches === true;
+export interface HapticsControls {
+  vibrateHit: () => void;
+  vibrateKO: () => void;
+  vibrateLevelUp: () => void;
 }
 
-export function useHaptics(intensity: JuiceIntensity) {
-  const vibrate = useCallback((pattern: HapticPattern) => {
-    if (intensity === 'off') return;
-    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
-    if (prefersReducedMotion()) return;
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
+  const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  return query?.matches ?? false;
+}
+
+function canVibrate(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+}
+
+export function useHaptics(intensity: JuiceIntensity): HapticsControls {
+  const reducedMotion = useMemo(prefersReducedMotion, []);
+
+  const fire = useCallback((preset: JuicePreset, select: (haptics: JuiceHaptics) => number | number[]) => {
+    if (reducedMotion || !canVibrate()) return;
+    const config = getJuiceConfig(preset, intensity);
+    if (!config.hapticsEnabled) return;
     try {
-      navigator.vibrate(pattern);
+      navigator.vibrate(select(config.haptics));
     } catch {
       return;
     }
-  }, [intensity]);
+  }, [intensity, reducedMotion]);
 
   return {
-    vibrateHit: useCallback(() => vibrate(HAPTIC_PATTERNS.hit), [vibrate]),
-    vibrateKO: useCallback(() => vibrate([...HAPTIC_PATTERNS.ko]), [vibrate]),
-    vibrateLevelUp: useCallback(() => vibrate([...HAPTIC_PATTERNS.levelUp]), [vibrate]),
+    vibrateHit: useCallback(() => fire('light', (haptics) => haptics.hit), [fire]),
+    vibrateKO: useCallback(() => fire('critical', (haptics) => haptics.ko), [fire]),
+    vibrateLevelUp: useCallback(() => fire('heavy', (haptics) => haptics.levelUp), [fire]),
   };
 }

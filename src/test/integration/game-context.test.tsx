@@ -31,7 +31,7 @@ vi.mock('../../utils/lootboxUtils', () => ({
 }));
 
 vi.mock('../../utils/passMissionEvents', () => ({
-  getMissionSeasonId: vi.fn(() => 'test-season'),
+  getSeasonId: vi.fn(() => 'test-season'),
   recordMissionEvent: vi.fn(),
 }));
 

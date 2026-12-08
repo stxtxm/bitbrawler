@@ -33,7 +33,7 @@ import {
   type OfflineDoubleResult,
   type OfflineGainsSnapshot,
 } from '../utils/rewardedIdleUtils'
-import { getMissionSeasonId, recordMissionEvent } from '../utils/passMissionEvents'
+import { getSeasonId, recordMissionEvent } from '../utils/passMissionEvents'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -492,7 +492,7 @@ export function useIdleCombat({
     if (idleClaimRecordedRef.current === gains) return
     if (gains.xp <= 0 && gains.essence <= 0 && gains.fights <= 0 && gains.levels <= 0) return
     idleClaimRecordedRef.current = gains
-    recordMissionEvent('idle_claim', getMissionSeasonId(), charRef.current?.id)
+    recordMissionEvent('idle_claim', getSeasonId(), charRef.current?.id)
   }, [])
 
   const clearOfflineGains = useCallback(() => {
