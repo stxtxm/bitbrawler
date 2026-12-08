@@ -119,7 +119,7 @@ describe('persistance de l’intensité juice', () => {
 
   it('lit une intensité valide stockée', () => {
     for (const intensity of ['off', 'default', 'strong'] as const) {
-      window.localStorage.setItem('bitbrawler_juice_intensity', intensity);
+      window.localStorage.setItem('bitbrawler_juice_intensity', JSON.stringify(intensity));
       expect(readJuiceIntensity()).toBe(intensity);
     }
   });
@@ -137,7 +137,7 @@ describe('persistance de l’intensité juice', () => {
 
   it('écrit l’intensité choisie dans localStorage', () => {
     setJuiceIntensity('strong');
-    expect(window.localStorage.getItem('bitbrawler_juice_intensity')).toBe('strong');
+    expect(JSON.parse(window.localStorage.getItem('bitbrawler_juice_intensity') ?? 'null')).toBe('strong');
     expect(readJuiceIntensity()).toBe('strong');
 
     setJuiceIntensity('off');
@@ -145,7 +145,6 @@ describe('persistance de l’intensité juice', () => {
   });
 
   it('reste fonctionnel quand localStorage est indisponible', () => {
-    setJuiceIntensity('default');
     const original = window.localStorage;
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -160,8 +159,8 @@ describe('persistance de l’intensité juice', () => {
     });
     try {
       expect(readJuiceIntensity()).toBe('default');
-      setJuiceIntensity('strong');
-      expect(readJuiceIntensity()).toBe('strong');
+      expect(setJuiceIntensity('strong')).toBe('default');
+      expect(readJuiceIntensity()).toBe('default');
     } finally {
       Object.defineProperty(window, 'localStorage', {
         configurable: true,

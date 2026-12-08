@@ -5,6 +5,7 @@ import {
   getWeekendSurgeState,
 } from '../data/events';
 import { GAME_RULES } from '../config/gameRules';
+import { getRule } from '../config/remoteConfig';
 import { calculateIdleEssence } from './idleXpUtils';
 import { getDailyResetKey } from './dailyReset';
 import type { ActiveEvent } from './reminderScheduler';
@@ -76,7 +77,7 @@ export function getWeekendSurgeActiveEvents(date: Date = new Date()): ActiveEven
 export function getPveXpModifier(monsterId: MonsterId, date: Date = new Date()): number {
   const biomeSurgeModifier = isSurgeMonster(monsterId, date)
     ? SURGE_XP_MODIFIER
-    : GAME_RULES.PVE.XP_MODIFIER;
+    : getRule('PVE.XP_MODIFIER', GAME_RULES.PVE.XP_MODIFIER);
   return biomeSurgeModifier * getWeekendSurgeXpMultiplier(date);
 }
 

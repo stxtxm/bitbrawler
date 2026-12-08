@@ -3,6 +3,15 @@ import {
   SEASONAL_PASS_TIERS,
   PASS_MAX_TIER,
   PASS_MAX_XP,
+  PASS_MAX_LEVEL,
+  PASS_SEASON_DAYS,
+  PASS_BUFFER_DAYS,
+  PASS_SEASON_CYCLE_DAYS,
+  PASS_SEASON_THEMES,
+  getSeasonId,
+  getSeasonDay,
+  isSeasonBufferDay,
+  getSeasonTheme,
   getPassTierForXp,
   getPassTier,
   getPassProgressPct,
@@ -12,15 +21,19 @@ import {
 } from '../../data/seasonalPass'
 
 describe('seasonalPass config', () => {
-  it('has exactly 20 tiers', () => {
-    expect(SEASONAL_PASS_TIERS).toHaveLength(20)
-    expect(PASS_MAX_TIER).toBe(20)
+  it('has exactly 30 tiers', () => {
+    expect(SEASONAL_PASS_TIERS).toHaveLength(30)
+    expect(PASS_MAX_TIER).toBe(30)
   })
 
-  it('tiers are sequential level 1..20', () => {
+  it('tiers are sequential level 1..30', () => {
     SEASONAL_PASS_TIERS.forEach((t, i) => {
       expect(t.level).toBe(i + 1)
     })
+  })
+
+  it('PASS_MAX_LEVEL stays aligned with the tier track', () => {
+    expect(PASS_MAX_LEVEL).toBe(SEASONAL_PASS_TIERS.length)
   })
 
   it('xpRequired is strictly increasing', () => {
@@ -29,8 +42,8 @@ describe('seasonalPass config', () => {
     }
   })
 
-  it('reward types are only essence | reroll | pity | biome_token', () => {
-    const allowed = new Set(['essence', 'reroll', 'pity', 'biome_token'])
+  it('reward types are known free-track types', () => {
+    const allowed = new Set(['essence', 'reroll', 'pity', 'biome_token', 'skin', 'palette', 'frame'])
     SEASONAL_PASS_TIERS.forEach(t => {
       expect(allowed.has(t.reward.type)).toBe(true)
       expect(t.reward.amount).toBeGreaterThan(0)
@@ -57,14 +70,106 @@ describe('seasonalPass config', () => {
     expect(SEASONAL_PASS_TIERS.some(t => t.reward.type === 'biome_token')).toBe(true)
   })
 
+  it('exposes cosmetic rewards without any stat field', () => {
+    const cosmetics = SEASONAL_PASS_TIERS.filter(t => ['skin', 'palette', 'frame'].includes(t.reward.type))
+    expect(cosmetics.length).toBeGreaterThanOrEqual(3)
+    cosmetics.forEach(t => {
+      expect(Object.keys(t.reward).sort()).toEqual(['amount', 'type'])
+    })
+  })
+
   it('PASS_MAX_XP equals last tier xpRequired', () => {
-    expect(PASS_MAX_XP).toBe(SEASONAL_PASS_TIERS[19].xpRequired)
+    expect(PASS_MAX_XP).toBe(SEASONAL_PASS_TIERS[SEASONAL_PASS_TIERS.length - 1].xpRequired)
   })
 
   it('PASS_XP_SOURCES has fight, forge, idle', () => {
     expect(PASS_XP_SOURCES.fight).toBeGreaterThan(0)
     expect(PASS_XP_SOURCES.forge).toBeGreaterThan(0)
     expect(PASS_XP_SOURCES.idle).toBeGreaterThan(0)
+  })
+})
+
+describe('season calendar', () => {
+  it('runs 14 days plus 1-2 buffer days', () => {
+    expect(PASS_SEASON_DAYS).toBe(14)
+    expect(PASS_BUFFER_DAYS).toBeGreaterThanOrEqual(1)
+    expect(PASS_BUFFER_DAYS).toBeLessThanOrEqual(2)
+    expect(PASS_SEASON_CYCLE_DAYS).toBe(PASS_SEASON_DAYS + PASS_BUFFER_DAYS)
+  })
+
+  it('formats season ids as YYYY-Snn', () => {
+    const id = getSeasonId(new Date('2026-01-01T12:00:00+01:00'))
+    expect(id).toMatch(/^\d{4}-S\d{2}$/)
+    expect(id).toBe('2026-S01')
+  })
+
+  it('keeps the same key during buffer days then resets', () => {
+    const active = new Date('2026-01-14T12:00:00+01:00')
+    const buffer = new Date('2026-01-15T12:00:00+01:00')
+    const next = new Date('2026-01-17T12:00:00+01:00')
+    expect(getSeasonId(active)).toBe('2026-S01')
+    expect(getSeasonId(buffer)).toBe('2026-S01')
+    expect(getSeasonId(next)).toBe('2026-S02')
+    expect(isSeasonBufferDay(active)).toBe(false)
+    expect(isSeasonBufferDay(buffer)).toBe(true)
+    expect(getSeasonDay(buffer)).toBe(PASS_SEASON_DAYS + 1)
+  })
+
+  it('resolves the day in Europe/Paris, not UTC', () => {
+    expect(getSeasonId(new Date('2026-01-16T22:30:00Z'))).toBe('2026-S01')
+    expect(getSeasonId(new Date('2026-01-16T23:30:00Z'))).toBe('2026-S02')
+  })
+
+  it('numbers seasons with two digits', () => {
+    const id = getSeasonId(new Date('2026-12-31T12:00:00+01:00'))
+    expect(id).toMatch(/^2026-S\d{2}$/)
+    expect(id).toBe('2026-S23')
+  })
+})
+
+describe('season themes', () => {
+  it('has 2-3 unique cosmetic themes', () => {
+    expect(PASS_SEASON_THEMES.length).toBeGreaterThanOrEqual(2)
+    expect(PASS_SEASON_THEMES.length).toBeLessThanOrEqual(3)
+    expect(new Set(PASS_SEASON_THEMES.map(t => t.id)).size).toBe(PASS_SEASON_THEMES.length)
+  })
+
+  it('themes carry no stat fields', () => {
+    PASS_SEASON_THEMES.forEach(theme => {
+      expect('stats' in theme).toBe(false)
+      expect(theme.accent).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(theme.background).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(theme.frame).toMatch(/^#[0-9a-f]{6}$/i)
+    })
+  })
+
+  it('rotates the theme between consecutive seasons', () => {
+    const first = getSeasonTheme('2026-S01')
+    const second = getSeasonTheme('2026-S02')
+    expect(PASS_SEASON_THEMES).toContain(first)
+    expect(first).not.toBe(second)
+  })
+
+  it('falls back to the first theme for an invalid id', () => {
+    expect(getSeasonTheme('not-a-season')).toBe(PASS_SEASON_THEMES[0])
+  })
+})
+
+describe('season calibration', () => {
+  const dailyXp = PASS_XP_SOURCES.fight + PASS_XP_SOURCES.forge + PASS_XP_SOURCES.idle
+
+  it('reaches tier 30 in 10-12 days on a one-fight day', () => {
+    const days = PASS_MAX_XP / dailyXp
+    expect(days).toBeGreaterThanOrEqual(10)
+    expect(days).toBeLessThanOrEqual(12)
+  })
+
+  it('finishes before the season ends', () => {
+    expect(PASS_MAX_XP).toBeLessThan(PASS_SEASON_DAYS * dailyXp)
+  })
+
+  it('weights the single observed fight as the main source', () => {
+    expect(PASS_XP_SOURCES.fight).toBeGreaterThanOrEqual(PASS_XP_SOURCES.forge + PASS_XP_SOURCES.idle)
   })
 })
 
@@ -86,9 +191,9 @@ describe('getPassTierForXp', () => {
     expect(getPassTierForXp(t5 - 1)).toBe(4)
   })
 
-  it('returns 20 when xp >= max', () => {
-    expect(getPassTierForXp(PASS_MAX_XP)).toBe(20)
-    expect(getPassTierForXp(PASS_MAX_XP + 1000)).toBe(20)
+  it('returns 30 when xp >= max', () => {
+    expect(getPassTierForXp(PASS_MAX_XP)).toBe(30)
+    expect(getPassTierForXp(PASS_MAX_XP + 1000)).toBe(30)
   })
 })
 
@@ -130,7 +235,7 @@ describe('getNextTierXp / getXpToNextTier', () => {
 describe('getPassTier', () => {
   it('returns tier by level', () => {
     expect(getPassTier(1)?.level).toBe(1)
-    expect(getPassTier(20)?.level).toBe(20)
+    expect(getPassTier(30)?.level).toBe(30)
   })
 
   it('returns undefined for invalid level', () => {

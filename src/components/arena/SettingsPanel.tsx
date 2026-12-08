@@ -12,6 +12,7 @@ import { canRebirth } from '../../data/rebirth';
 import { getMedalsByCategory, getUnlockedCount, getTotalMedalCount } from '../../utils/medalUtils';
 import type { MedalCategory, MedalProgressMap } from '../../utils/medalUtils';
 import { GAME_RULES, type CombatSpeed } from '../../config/gameRules';
+import { JUICE_INTENSITIES, type JuiceIntensity } from '../../utils/combatJuice';
 import { getDefaultSeasonId, usePassProgress } from '../../hooks/usePassProgress';
 import { useCompanion } from '../../hooks/useCompanion';
 import { useRovingTabs } from '../../hooks/useRovingTabs';
@@ -41,11 +42,13 @@ interface SettingsPanelProps {
   isOfflineMode: boolean;
   medalProgress?: MedalProgressMap;
   combatSpeed: CombatSpeed;
+  juiceIntensity: JuiceIntensity;
   telemetryEnabled: boolean;
   characterLevel?: number;
   rebirthPreview?: RebirthPreview | null;
   rebirthPending?: boolean;
   onSelectCombatSpeed: (speed: CombatSpeed) => void;
+  onSelectJuiceIntensity: (intensity: JuiceIntensity) => void;
   onClose: () => void;
   onToggleAutoMode: () => void;
   onToggleSound: () => void;
@@ -106,11 +109,13 @@ export const SettingsPanel = memo(function SettingsPanel({
   settingsView, autoModeEnabled, autoModeUpdating, soundEnabled,
   deleteStep, deletePending, combinedHistory, isOfflineMode, medalProgress,
   combatSpeed,
+  juiceIntensity,
   telemetryEnabled,
   characterLevel,
   rebirthPreview,
   rebirthPending,
   onSelectCombatSpeed,
+  onSelectJuiceIntensity,
   onClose, onToggleAutoMode, onToggleSound, onToggleTelemetry, onDeleteCharacter,
   onOpenLogs, onOpenMedals, onOpenCompendium, onOpenPass, onOpenCompanion, onOpenNotes,
   onOpenRebirth, onConfirmRebirth, onCancelRebirth, onReturnToMain, onSetDeleteStep,
@@ -344,6 +349,32 @@ export const SettingsPanel = memo(function SettingsPanel({
                         onClick={() => onSelectCombatSpeed(speed)}
                       >
                         x{speed}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="settings-divider" />
+
+              <div className="settings-section">
+                <div className="settings-row">
+                  <div className="settings-label">
+                    <span>COMBAT FEEL</span>
+                    <span className="settings-sub">Hit-stop, shake, vibrations et SFX — aucun effet sur les récompenses.</span>
+                  </div>
+                  <div className="combat-speed-dial" role="radiogroup" aria-label="Combat feel">
+                    {JUICE_INTENSITIES.map((intensity) => (
+                      <button
+                        key={intensity}
+                        type="button"
+                        role="radio"
+                        aria-checked={juiceIntensity === intensity}
+                        aria-label={`Combat feel ${intensity}`}
+                        className={`combat-speed-dial-option${juiceIntensity === intensity ? ' active' : ''}`}
+                        onClick={() => onSelectJuiceIntensity(intensity)}
+                      >
+                        {intensity.toUpperCase()}
                       </button>
                     ))}
                   </div>

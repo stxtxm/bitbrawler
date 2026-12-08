@@ -1,6 +1,15 @@
 export type JuicePreset = 'light' | 'heavy' | 'critical';
 export type JuiceIntensity = 'off' | 'default' | 'strong';
 
+export const JUICE_INTENSITIES: readonly JuiceIntensity[] = ['off', 'default', 'strong'];
+
+export const DEFAULT_JUICE_INTENSITY: JuiceIntensity = 'default';
+
+export const JUICE_INTENSITY_STORAGE_KEY = 'bitbrawler_juice_intensity';
+
+export const isJuiceIntensity = (value: unknown): value is JuiceIntensity =>
+  value === 'off' || value === 'default' || value === 'strong';
+
 export interface JuiceHaptics {
   hit: number;
   ko: number[];
@@ -90,29 +99,24 @@ export function getJuiceConfig(
   };
 }
 
-export const JUICE_INTENSITY_STORAGE_KEY = 'bitbrawler_juice_intensity';
-
-let memoryIntensity: JuiceIntensity = 'default';
-
-function isJuiceIntensity(value: unknown): value is JuiceIntensity {
-  return value === 'off' || value === 'default' || value === 'strong';
-}
-
-export function readJuiceIntensity(): JuiceIntensity {
-  let raw: unknown;
+export const readJuiceIntensity = (): JuiceIntensity => {
   try {
-    raw = window.localStorage.getItem(JUICE_INTENSITY_STORAGE_KEY);
+    const raw = localStorage.getItem(JUICE_INTENSITY_STORAGE_KEY);
+    if (!raw) return DEFAULT_JUICE_INTENSITY;
+    const parsed: unknown = JSON.parse(raw);
+    if (isJuiceIntensity(parsed)) return parsed;
   } catch {
-    raw = memoryIntensity;
+    return DEFAULT_JUICE_INTENSITY;
   }
-  return isJuiceIntensity(raw) ? raw : 'default';
-}
+  return DEFAULT_JUICE_INTENSITY;
+};
 
-export function setJuiceIntensity(intensity: JuiceIntensity): void {
-  memoryIntensity = intensity;
+export const setJuiceIntensity = (intensity: JuiceIntensity): JuiceIntensity => {
+  if (!isJuiceIntensity(intensity)) return readJuiceIntensity();
   try {
-    window.localStorage.setItem(JUICE_INTENSITY_STORAGE_KEY, intensity);
+    localStorage.setItem(JUICE_INTENSITY_STORAGE_KEY, JSON.stringify(intensity));
   } catch {
-    return;
+    return readJuiceIntensity();
   }
-}
+  return intensity;
+};

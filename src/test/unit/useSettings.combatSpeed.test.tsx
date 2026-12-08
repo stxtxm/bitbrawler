@@ -5,6 +5,7 @@ import { GAME_RULES } from '../../config/gameRules';
 import { Character } from '../../types/Character';
 
 const STORAGE_KEY = 'bitbrawler_combat_speed';
+const JUICE_STORAGE_KEY = 'bitbrawler_juice_intensity';
 
 const baseCharacter: Character = {
   seed: 'speed-seed',
@@ -162,6 +163,61 @@ describe('useSettings combatSpeed', () => {
 
   it('does not persist anything while staying on default speed', () => {
     renderSettings();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe('useSettings juiceIntensity', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('defaults to the default intensity when nothing is stored', () => {
+    const { result } = renderSettings();
+    expect(result.current.juiceIntensity).toBe('default');
+  });
+
+  it('selects an exact intensity from the dial and persists it', () => {
+    const { result } = renderSettings();
+
+    act(() => {
+      result.current.onSelectJuiceIntensity('off');
+    });
+    expect(result.current.juiceIntensity).toBe('off');
+    expect(JSON.parse(localStorage.getItem(JUICE_STORAGE_KEY) ?? '')).toBe('off');
+
+    act(() => {
+      result.current.onSelectJuiceIntensity('strong');
+    });
+    expect(result.current.juiceIntensity).toBe('strong');
+    expect(JSON.parse(localStorage.getItem(JUICE_STORAGE_KEY) ?? '')).toBe('strong');
+  });
+
+  it('starts from a persisted intensity', () => {
+    localStorage.setItem(JUICE_STORAGE_KEY, JSON.stringify('strong'));
+    const { result } = renderSettings();
+    expect(result.current.juiceIntensity).toBe('strong');
+  });
+
+  it('ignores unsupported stored intensities and falls back to default', () => {
+    localStorage.setItem(JUICE_STORAGE_KEY, JSON.stringify('max'));
+    const { result } = renderSettings();
+    expect(result.current.juiceIntensity).toBe('default');
+  });
+
+  it('ignores corrupted storage payloads and falls back to default', () => {
+    localStorage.setItem(JUICE_STORAGE_KEY, 'not-json');
+    const { result } = renderSettings();
+    expect(result.current.juiceIntensity).toBe('default');
+  });
+
+  it('does not touch the combat speed preference', () => {
+    const { result } = renderSettings();
+    act(() => {
+      result.current.onSelectJuiceIntensity('off');
+    });
+    expect(result.current.combatSpeed).toBe(1);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
