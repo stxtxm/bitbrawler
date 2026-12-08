@@ -61,6 +61,86 @@
     }
 }
 
+.rival-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 2px solid #333;
+    background: linear-gradient(90deg, rgba($accent-gold, 0.14) 0%, #0d0d0d 70%);
+    flex-shrink: 0;
+
+    @include mobile {
+        gap: 8px;
+        padding: 8px 10px;
+    }
+}
+
+.rival-card-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba($accent-gold, 0.5);
+    border-radius: 8px;
+    background: #0b0b0b;
+    overflow: hidden;
+    flex-shrink: 0;
+
+    @include mobile {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+.rival-card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.rival-card-label {
+    font-size: 0.45rem;
+    letter-spacing: 1px;
+    color: $accent-gold;
+}
+
+.rival-card-name {
+    font-size: 0.8rem;
+    color: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    @include mobile {
+        font-size: 0.65rem;
+    }
+}
+
+.rival-card-meta {
+    font-size: 0.5rem;
+    color: $accent-green;
+    white-space: nowrap;
+
+    @include mobile {
+        font-size: 0.4rem;
+    }
+}
+
+.rival-card-cta {
+    flex-shrink: 0;
+    font-size: 0.5rem !important;
+    padding: 8px 12px !important;
+
+    @include mobile {
+        font-size: 0.4rem !important;
+        padding: 6px 8px !important;
+    }
+}
+
 .rankings-grid {
     display: flex;
     flex-direction: column;
