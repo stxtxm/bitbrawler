@@ -167,6 +167,7 @@ describe('useSound hook', () => {
     const types = [
       'nav', 'click', 'scanTick',
       'hit', 'crit', 'magic', 'miss', 'counter',
+      'hit_light', 'hit_heavy', 'hit_critical', 'ko',
       'vs', 'scan',
       'levelup', 'lootbox', 'loot', 'create',
       'victory', 'defeat',
@@ -234,6 +235,7 @@ describe('playSound()', () => {
     const types = [
       'nav', 'click', 'scanTick',
       'hit', 'crit', 'magic', 'miss', 'counter',
+      'hit_light', 'hit_heavy', 'hit_critical', 'ko',
       'vs', 'scan',
       'levelup', 'lootbox', 'loot', 'create',
       'victory', 'defeat',
@@ -288,6 +290,7 @@ describe('sound definitions', () => {
     const allTypes = [
       'nav', 'click', 'scanTick',
       'hit', 'crit', 'magic', 'miss', 'counter',
+      'hit_light', 'hit_heavy', 'hit_critical', 'ko',
       'vs', 'scan',
       'levelup', 'lootbox', 'loot', 'create',
       'victory', 'defeat',

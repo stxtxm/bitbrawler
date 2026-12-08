@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 export type SoundType =
   | 'nav' | 'click'
   | 'hit' | 'crit' | 'magic' | 'miss' | 'counter'
+  | 'hit_light' | 'hit_heavy' | 'hit_critical' | 'ko'
   | 'levelup' | 'lootbox' | 'loot'
   | 'victory' | 'defeat'
   | 'vs' | 'scan' | 'scanTick' | 'create'
@@ -101,6 +102,70 @@ const SOUND_DEFINITIONS: Record<SoundType, SoundConfig> = {
     decay: 45, gain: 0.52,
     noise: { gain: 0.05, dur: 0.025 },
     reverb: 0.12, pitchVar: 20,
+  },
+  // hit_light: thud grave, 2 pas ascendants
+  hit_light: {
+    voices: [
+      { type: 'triangle', freq: 70, gain: 0.4 },
+      { type: 'square', freq: 50, gain: 0.12 },
+      { type: 'triangle', freq: 110, gain: 0.16 },
+    ],
+    arp: [
+      { voice: 0, dur: 55, delay: 0 },
+      { voice: 2, dur: 45, delay: 25 },
+    ],
+    decay: 60, gain: 0.72,
+    noise: { gain: 0.13, dur: 0.03 },
+    reverb: 0.14, pitchVar: 10,
+  },
+  // hit_heavy: impact médian, 2 pas ascendants plus hauts
+  hit_heavy: {
+    voices: [
+      { type: 'triangle', freq: 90, gain: 0.4 },
+      { type: 'square', freq: 62, gain: 0.12 },
+      { type: 'triangle', freq: 140, gain: 0.18 },
+    ],
+    arp: [
+      { voice: 0, dur: 55, delay: 0 },
+      { voice: 2, dur: 50, delay: 25 },
+    ],
+    decay: 65, gain: 0.76,
+    noise: { gain: 0.15, dur: 0.035 },
+    reverb: 0.16, pitchVar: 9,
+  },
+  // hit_critical: éclat aigu, 3 pas ascendants
+  hit_critical: {
+    voices: [
+      { type: 'triangle', freq: 110, gain: 0.4 },
+      { type: 'square', freq: 74, gain: 0.12 },
+      { type: 'triangle', freq: 220, gain: 0.2 },
+      { type: 'sine', freq: 1320, gain: 0.1 },
+    ],
+    arp: [
+      { voice: 0, dur: 50, delay: 0 },
+      { voice: 2, dur: 45, delay: 20 },
+      { voice: 3, dur: 60, delay: 40 },
+    ],
+    decay: 75, gain: 0.8,
+    noise: { gain: 0.18, dur: 0.04 },
+    reverb: 0.2, pitchVar: 8,
+  },
+  // ko: stab court et descendant, distinct de la fanfare victory
+  ko: {
+    voices: [
+      { type: 'triangle', freq: 330, gain: 0.3 },
+      { type: 'triangle', freq: 247, gain: 0.26 },
+      { type: 'triangle', freq: 165, gain: 0.22 },
+      { type: 'sine', freq: 82, gain: 0.18 },
+    ],
+    arp: [
+      { voice: 0, dur: 60, delay: 0 },
+      { voice: 1, dur: 70, delay: 55 },
+      { voice: 2, dur: 110, delay: 115 },
+    ],
+    decay: 180, gain: 0.85,
+    noise: { gain: 0.2, dur: 0.05 },
+    reverb: 0.28, pitchVar: 5,
   },
   // counter: riposte sèche et agressive
   counter: {

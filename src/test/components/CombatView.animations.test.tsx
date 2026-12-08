@@ -31,6 +31,7 @@ describe('CombatView Animation Overhaul', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.restoreAllMocks();
+        localStorage.clear();
     });
 
     const player: Character = {
@@ -525,8 +526,9 @@ describe('CombatView Animation Overhaul', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(900); });
         act(() => { vi.advanceTimersByTime(500); });
-        act(() => { vi.advanceTimersByTime(600); });
-        advanceToImpact();
+        advanceUntil(
+            () => container.querySelector('.combat-action')?.classList.contains('hit-stop') === true,
+        );
 
         const combatAction = container.querySelector('.combat-action');
         expect(combatAction?.classList.contains('hit-stop')).toBe(true);
@@ -535,7 +537,7 @@ describe('CombatView Animation Overhaul', () => {
         vi.restoreAllMocks();
     });
 
-    it('should NOT apply hit-stop class on a regular hit (non-final round)', () => {
+    it('should apply hit-stop class on a regular hit (light preset)', () => {
         vi.useFakeTimers();
 
         vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
@@ -565,11 +567,22 @@ describe('CombatView Animation Overhaul', () => {
 
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(900); });
-        advanceUntilRoundPlayed(container, 2000);
+        advanceUntil(
+            () => container.querySelector('.combat-action')?.classList.contains('hit-stop') === true,
+        );
 
         const combatAction = container.querySelector('.combat-action');
         expect(combatAction).not.toBeNull();
-        expect(combatAction?.classList.contains('hit-stop')).toBe(false);
+        expect(combatAction?.classList.contains('hit-stop')).toBe(true);
+        expect((combatAction as HTMLElement).style.getPropertyValue('--shake-intensity')).toBe('0');
+
+        let elapsed = 0;
+        while (elapsed < 100 && container.querySelector('.combat-action')?.classList.contains('hit-stop')) {
+            act(() => { vi.advanceTimersByTime(2); });
+            elapsed += 2;
+        }
+        expect(elapsed).toBeGreaterThan(10);
+        expect(elapsed).toBeLessThanOrEqual(30);
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -802,8 +815,9 @@ describe('CombatView Animation Overhaul', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(900); });
         act(() => { vi.advanceTimersByTime(500); });
-        act(() => { vi.advanceTimersByTime(600); });
-        advanceToImpact();
+        advanceUntil(
+            () => container.querySelector('.combat-action')?.classList.contains('hit-stop') === true,
+        );
 
         const combatAction = container.querySelector('.combat-action');
         expect(combatAction?.classList.contains('hit-stop')).toBe(true);
@@ -845,6 +859,46 @@ describe('CombatView Animation Overhaul', () => {
 
         const combatAction = container.querySelector('.combat-action');
         expect(combatAction?.classList.contains('hit-stop')).toBe(false);
+
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('should disable hit-stop and shake when juice intensity is off', () => {
+        localStorage.setItem('bitbrawler_juice_intensity', 'off');
+        vi.useFakeTimers();
+
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+            winner: 'attacker',
+            rounds: 1,
+            details: ['Hero crits Villain for 100 DMG'],
+            timeline: [{ attackerHp: 100, defenderHp: 0 }]
+        });
+
+        vi.spyOn(combatLogUtils, 'parseCombatDetail').mockReturnValue({
+            actor: 'player',
+            type: 'crit'
+        });
+
+        const { container } = render(
+            <CombatView
+                player={player}
+                opponent={opponent}
+                matchType="balanced"
+                onComplete={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+
+        act(() => { vi.advanceTimersByTime(2000); });
+        act(() => { vi.advanceTimersByTime(900); });
+        act(() => { vi.advanceTimersByTime(500); });
+        act(() => { vi.advanceTimersByTime(600); });
+        advanceToImpact();
+
+        const combatAction = container.querySelector('.combat-action') as HTMLElement | null;
+        expect(combatAction?.classList.contains('hit-stop')).toBe(false);
+        expect(combatAction?.style.getPropertyValue('--shake-intensity')).toBe('0');
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -1007,8 +1061,9 @@ describe('CombatView Animation Overhaul', () => {
         act(() => { vi.advanceTimersByTime(600); });
         advanceToImpact();
 
-        const combatAction = container.querySelector('.combat-action');
+        const combatAction = container.querySelector('.combat-action') as HTMLElement | null;
         expect(combatAction?.classList.contains('action-ko')).toBe(true);
+        expect(combatAction?.style.getPropertyValue('--shake-intensity')).toBe('0.8');
 
         vi.useRealTimers();
         vi.restoreAllMocks();
