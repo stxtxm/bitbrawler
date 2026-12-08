@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-07T15:28:15Z",
+  "last_session": "2026-12-08T03:12:03Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1599 cosmétiques: clé de stockage = character.id ?? character.seed (comme CosmeticShopPanel) sinon les cosmétiques équipés ne se retrouvent pas; tests composants: capturer les props via vi.hoisted si le composant enfant est mocké (scene-box), et spy ParticleSystem.prototype.emit avec fake timers pour les trails.",
-      "issue": "#1599",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1502 deja livree sur master via la consolidation #1726 (commit 3aded5ed) : avant d'implementer une vieille sous-issue campaign-N, verifier git log -S <symbole> / gh pr view <numero> - le travail peut deja etre merge sous un autre numero de PR. Ne jamais regresser un comportement plus recent (ici le faucet essence #1318 a remplace le zero-essence de #1502).",
       "issue": "#1502",
@@ -168,6 +163,11 @@
       "lesson": "Weekend Surge: activer un 3e evenement decale la rotation (surgeIndex % activeEvents.length) et casse tous les tests qui pinent une date d'evenement (forge-utils FORGE_FRENZY_DATE 2026-09-04 devenu boss_bleed). Les tests boss sont date-dependants (maxHp, consolation) : pinner system time via vi.useFakeTimers({toFake:['Date']}) dans bossUtils/bossBalance/crewBalance/arena-boss*.",
       "issue": "#1618",
       "date": "2026-12-07"
+    },
+    {
+      "lesson": "Mémoire shared.json: compaction = 300c/string, 12 known_issues, 10 cross_agent_constraints, budget global 6000c → toute entrée ajoutée doit être compensée (curer les plus anciennes ou fusionner), sinon la compaction coupe silencieusement les plus vieilles. Vérifier via une copie du script dans /tmp avant commit.",
+      "issue": "#1483",
+      "date": "2026-12-08"
     }
   ]
 }
