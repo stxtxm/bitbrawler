@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:18:33Z",
+  "last_session": "2026-12-08T03:19:04Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1753: PushNotificationManager monté en permanence dans App (scheduler idle actif même modale fermée via open=false) ; coordination PushOptInBanner par route (modale /arena, bandeau ailleurs) + clés de dismissal partagées lues au mount. Tout test qui rend App doit désormais envelopper NotificationProvider car le manager appelle useNotification même caché.",
-      "issue": "#1753",
-      "date": "2026-12-06"
-    },
     {
       "lesson": "Issue #1757 : selectFleetMember (src/utils/qa-bot-helpers.js) excluait tout membre hors bande dès qu'un candidat in-band existait → le seul profil in-band affamait les autres et le reset/gain de niveau post-sélection n'arrivait jamais. Fix : constante FLEET_REHAB_STALE_MS = 24h, paramètre now optionnel, pool = in-band OU last_run plus vieux que 24h (missing last_run = stale), tri par last_run puis inBand en tie-break, fallback sur tous les candidats si le pool est vide. Ne pas toucher à qa/qa-bot.mjs : le reset existant s'applique dès que le membre est resélectionné.",
       "issue": "#1757",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1801: le socle #1800 (src/utils/combatJuice.ts) etait encore ouvert — hook useHaptics livre avec un type JuiceIntensity local (union identique) et des patterns locaux, a remplacer par l import des config centralisee des que #1800 est merge. Dans vibrate([10,30,10]) le 30 est une PAUSE, pas une impulsion: la limite 20 ms porte sur les impulsions seul.",
       "issue": "#1801",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1803 (Combat Juice SETTINGS): dépendances #1800/#1320 non mergées au dispatch → impossible d importer readJuiceIntensity/getJuiceConfig. Créé src/utils/combatJuice.ts avec le sous-ensemble minimal (JuiceIntensity, JUICE_INTENSITIES, isJuiceIntensity, read/setJuiceIntensity, clé bitbrawler_juice_intensity) ; #1800 devra étendre ce fichier (presets/getJuiceConfig) plutôt que le recréer. Réutiliser les classes .combat-speed-dial pour le nouveau dial évite de toucher au SCSS.",
+      "issue": "#1803",
       "date": "2026-12-08"
     }
   ]
