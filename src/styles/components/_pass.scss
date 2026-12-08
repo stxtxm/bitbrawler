@@ -227,3 +227,119 @@
     transform: translateY(-2px);
   }
 }
+
+.season-leaderboard {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid #3a2818;
+  min-width: 0;
+
+  @include mobile {
+    padding: 8px;
+    gap: 6px;
+  }
+}
+
+.season-leaderboard-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.season-leaderboard-title {
+  font-family: $font-pixel;
+  font-size: 0.5rem;
+  letter-spacing: 1px;
+  color: $accent-gold;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.season-leaderboard-season {
+  font-size: 0.4rem;
+  letter-spacing: 1px;
+  color: #8b7355;
+  white-space: nowrap;
+}
+
+.season-leaderboard-offline,
+.season-leaderboard-empty,
+.season-leaderboard-loading {
+  margin: 0;
+  padding: 10px 8px;
+  border: 1px dashed #3a2818;
+  color: #9aa0a6;
+  font-size: 0.45rem;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.season-leaderboard-offline {
+  color: $accent-orange;
+}
+
+.season-leaderboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 30vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: $accent-gold #000;
+}
+
+.season-leaderboard-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid #1d1d1d;
+  background: #0d0d0d;
+  font-size: 0.45rem;
+  min-width: 0;
+
+  &.rank-1 {
+    border-color: rgba(255, 215, 0, 0.55);
+  }
+
+  &.rank-2 {
+    border-color: rgba(192, 192, 192, 0.45);
+  }
+
+  &.rank-3 {
+    border-color: rgba(205, 127, 50, 0.45);
+  }
+}
+
+.season-leaderboard-rank {
+  color: $accent-gold;
+  text-align: center;
+}
+
+.season-leaderboard-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.season-leaderboard-premium {
+  color: $accent-gold;
+  text-shadow: 0 0 6px rgba(255, 204, 0, 0.6);
+}
+
+.season-leaderboard-xp {
+  color: #9aa0a6;
+  white-space: nowrap;
+}
