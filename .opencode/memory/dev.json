@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T03:32:52Z",
+  "last_session": "2026-12-08T03:33:29Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "QA instrumentation (#1510): un champ stats.json se fait en 3 endroits liés — helper pur dans src/utils/qa-bot-helpers.js (+ .d.ts) pour le parse, runRecord dans qa/qa-bot.mjs, puis RunRecord + bloc du rapport dans scripts/analyze-qa-stats.ts. Oublier le RunRecord local de qa-analysis.test.ts casse tsc sur les overrides.",
-      "issue": "#1510",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1569 crew raids : (1) anti-fantôme = reset crew_contrib UNIQUEMENT dans leaveCrew — create/join ne doivent jamais écraser la contribution (join update seulement crew_id, contribution conservée via input) ; (2) lastActivityAt du pool = max(last_active des membres), PAS created_at sinon un crew inactif paraît actif ; (3) helper de mock nommé useDb déclenche react-hooks/rules-of-hooks → préfixer setupDb dans les tests",
       "issue": "#1569",
@@ -167,6 +162,11 @@
     {
       "lesson": "useArenaCombat: previewLoading en dépendance de son propre effet annulait la requête (cleanup avant résolution) → previewMatch jamais set ; fix = ref in-flight. Rival H2H: lire getRival() dans onCombatComplete plutôt que l’état React (closure périmée).",
       "issue": "#1557",
+      "date": "2026-12-08"
+    },
+    {
+      "lesson": "Sous-issue dispatchée avant ses dépendances (#1804 avant #1800-#1803) : rendre la branche autonome en implémentant le socle minimal exactement selon les specs des dépendances (combatJuice.ts, useHaptics.ts, types de sons) plutôt que d'importer des modules absents qui cassent le build.",
+      "issue": "#1804",
       "date": "2026-12-08"
     }
   ]
