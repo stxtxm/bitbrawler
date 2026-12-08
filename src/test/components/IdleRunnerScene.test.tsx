@@ -1,11 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { IdleRunnerScene } from '../../components/IdleRunnerScene'
 import type { ReturnRitualGains } from '../../utils/returnRitualUtils'
 import { SPRITE_ATTACK_IMPACT_MS } from '../../components/sprite/SpriteCanvas'
 import { ParticleSystem } from '../../utils/particleSystem'
 import { clearCosmetics, equipCosmetic, grantCosmetic } from '../../utils/cosmeticStorage'
+
+const sound = vi.hoisted(() => ({ playSound: vi.fn() }))
+vi.mock('../../hooks/useSound', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../hooks/useSound')>()
+  return { ...actual, playSound: sound.playSound }
+})
 
 // Mock PixelCharacter — renders a simple div with provided props
 vi.mock('../../components/PixelCharacter', () => ({
@@ -94,17 +100,39 @@ describe('IdleRunnerScene', () => {
     )
   }
 
+  type SceneOverrides = Partial<ComponentProps<typeof IdleRunnerScene>>
+
+  const goToImpact = (ui: ReturnType<typeof render>, overrides: SceneOverrides = {}) => {
+    ui.rerender(<IdleRunnerScene {...defaultProps} {...overrides} scenePhase="monster_appears" />)
+    ui.rerender(<IdleRunnerScene {...defaultProps} {...overrides} scenePhase="combat" />)
+    act(() => {
+      vi.advanceTimersByTime(SPRITE_ATTACK_IMPACT_MS)
+    })
+  }
+
+  const runnerBox = (ui: ReturnType<typeof render>) =>
+    ui.container.querySelector('.idle-runner-box') as HTMLElement
+
+  const vibrateMock = vi.fn()
+
   beforeEach(() => {
     vi.useFakeTimers()
     perf.low = false
     ads.remaining = 3
     clearCosmetics()
     localStorage.clear()
+    Object.defineProperty(window.navigator, 'vibrate', {
+      value: vibrateMock,
+      configurable: true,
+    })
+    vibrateMock.mockClear()
+    sound.playSound.mockClear()
     defaultProps.onClearOfflineGains.mockClear()
   })
 
   afterEach(() => {
     perf.low = false
+    vi.restoreAllMocks()
     vi.useRealTimers()
   })
 
@@ -639,5 +667,110 @@ describe('IdleRunnerScene', () => {
 
     expect(emitSpy.mock.calls.length).toBe(callsBeforeUnmount)
     emitSpy.mockRestore()
+  })
+
+  describe('combat juice', () => {
+    it('applique un hit-stop de 30 ms sur un coup léger', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5)
+      const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+      goToImpact(ui)
+
+      const box = runnerBox(ui)
+      expect(box.classList.contains('hit-stop')).toBe(true)
+      act(() => { vi.advanceTimersByTime(29) })
+      expect(box.classList.contains('hit-stop')).toBe(true)
+      act(() => { vi.advanceTimersByTime(1) })
+      expect(box.classList.contains('hit-stop')).toBe(false)
+    })
+
+    it('applique un hit-stop de 50 ms sur un coup critique', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.1)
+      const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+      goToImpact(ui)
+
+      const box = runnerBox(ui)
+      expect(box.classList.contains('hit-stop')).toBe(true)
+      act(() => { vi.advanceTimersByTime(49) })
+      expect(box.classList.contains('hit-stop')).toBe(true)
+      act(() => { vi.advanceTimersByTime(1) })
+      expect(box.classList.contains('hit-stop')).toBe(false)
+    })
+
+    it('ne déclenche ni hit-stop ni haptique en mode basse performance', () => {
+      perf.low = true
+      const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+      goToImpact(ui)
+
+      expect(runnerBox(ui).classList.contains('hit-stop')).toBe(false)
+      expect(vibrateMock).not.toHaveBeenCalled()
+    })
+
+    it('ne déclenche pas de hit-stop quand la scène est en pause', () => {
+      const ui = render(<IdleRunnerScene {...defaultProps} paused />)
+
+      goToImpact(ui, { paused: true })
+
+      expect(runnerBox(ui).classList.contains('hit-stop')).toBe(false)
+      expect(sound.playSound).not.toHaveBeenCalled()
+      expect(vibrateMock).not.toHaveBeenCalled()
+    })
+
+    it('secoue l’écran uniquement sur le KO, en 120 ms et de façon directionnelle', () => {
+      const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+      ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="result" lastCombatResult="lose" />)
+      expect(runnerBox(ui).classList.contains('shake-screen')).toBe(false)
+
+      ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="result" lastCombatResult="win" />)
+      const box = runnerBox(ui)
+      expect(box.classList.contains('shake-screen')).toBe(true)
+      expect(box.style.getPropertyValue('--shake-dir')).toBe('-1')
+
+      act(() => { vi.advanceTimersByTime(119) })
+      expect(box.classList.contains('shake-screen')).toBe(true)
+      act(() => { vi.advanceTimersByTime(1) })
+      expect(box.classList.contains('shake-screen')).toBe(false)
+    })
+
+    it('ne secoue pas l’écran en mode basse performance', () => {
+      perf.low = true
+      const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+      ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="result" lastCombatResult="win" />)
+
+      expect(runnerBox(ui).classList.contains('shake-screen')).toBe(false)
+      expect(vibrateMock).not.toHaveBeenCalled()
+    })
+
+    it('joue les SFX de hit, KO et level-up', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5)
+      const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+      goToImpact(ui)
+      expect(sound.playSound).toHaveBeenCalledWith('hit')
+
+      ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="result" lastCombatResult="win" />)
+      expect(sound.playSound).toHaveBeenCalledWith('victory')
+
+      renderLevelUpTo(ui, 6)
+      expect(sound.playSound).toHaveBeenCalledWith('levelup')
+    })
+
+    it('déclenche des vibrations courtes sur hit, KO et level-up', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5)
+      const ui = render(<IdleRunnerScene {...defaultProps} />)
+
+      goToImpact(ui)
+      expect(vibrateMock).toHaveBeenCalledWith(10)
+
+      ui.rerender(<IdleRunnerScene {...defaultProps} scenePhase="result" lastCombatResult="win" />)
+      expect(vibrateMock).toHaveBeenCalledWith(20)
+
+      renderLevelUpTo(ui, 6)
+      expect(vibrateMock).toHaveBeenCalledWith([10, 30, 10])
+    })
   })
 })
