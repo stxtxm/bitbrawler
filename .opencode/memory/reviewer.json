@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-08T07:39:47Z",
+  "last_session": "2026-12-08T08:05:49Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,7 +21,7 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR créée par le bot github-actions : `gh pr review --request-changes` échoue avec 'Can not request changes on your own pull request'. Contournement : poster le feedback via `gh pr comment` puis `echo CHANGES > /tmp/review-verdict.txt` (le workflow lit le verdict).",
+      "lesson": "PR #1841 : le dev agent a répondu à deux demandes de changements par un commit fix hors périmètre (claimReward) sans corriger le CSS mort ni le test tautologique signalés — à chaque tour, vérifier que les blocages listés sont réellement traités et non contournés par un commit additionnel.",
       "issue": "#1841"
     }
   ]
