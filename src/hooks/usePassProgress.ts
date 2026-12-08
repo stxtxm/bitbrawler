@@ -391,8 +391,16 @@ export function usePassProgress(options?: UsePassProgressOptions): UsePassProgre
     (level: number): boolean => {
       if (!charId) return false
       const progressive = loadPassProgress(seasonId, characterId || undefined)
-      if (progressive.claimed.includes(level)) {
-        const legacy = getStoredPassProgress(charId)
+      const legacy = getStoredPassProgress(charId)
+      if (progressive.claimed.includes(level) || legacy.claimed.includes(level)) {
+        if (!progressive.claimed.includes(level)) {
+          const synced: PassProgress = {
+            ...progressive,
+            claimed: sortUnique([...progressive.claimed, level]),
+          }
+          savePassProgress(seasonId, synced, characterId || undefined)
+          setProgressState(synced)
+        }
         if (!legacy.claimed.includes(level)) {
           setStoredPassProgress(charId, {
             xp: legacy.xp,
@@ -402,8 +410,16 @@ export function usePassProgress(options?: UsePassProgressOptions): UsePassProgre
         }
         return false
       }
-      const ok = claimStoredPassReward(charId, level, seasonId)
-      if (!ok) return false
+      const tierDef = SEASONAL_PASS_TIERS.find(t => t.level === level)
+      const unlocked = tierDef
+        ? Math.max(progressive.xp, legacy.xp) >= tierDef.xpRequired
+        : getPassLevel(legacy.xp) >= level
+      if (!unlocked) return false
+      setStoredPassProgress(charId, {
+        xp: legacy.xp,
+        claimed: sortUnique([...legacy.claimed, level]),
+        seasonId,
+      })
       const next: PassProgress = {
         ...progressive,
         claimed: sortUnique([...progressive.claimed, level]),
