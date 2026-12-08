@@ -17,6 +17,8 @@ import {
   getXpToNextTier,
   PASS_MAX_XP,
   PASS_MAX_TIER,
+  PASS_PREMIUM_REWARDS,
+  type PassPremiumReward,
   type PassRewardType,
 } from '../data/seasonalPass'
 import {
@@ -27,6 +29,11 @@ import {
   saveSeasonProgress,
   type PassProgress,
 } from '../utils/passStorage'
+import {
+  countMissionEvents,
+  getSeasonId as getMissionSeasonId,
+  type MissionEventKind,
+} from '../utils/passMissionEvents'
 
 export const PASS_STORAGE_KEY = 'bitbrawler_pass_progress'
 
@@ -41,8 +48,19 @@ interface StoredPassMap {
 }
 
 export interface PassMissionLike {
+  id?: string
   kind: string
   target?: number
+  label?: string
+}
+
+export interface PassMissionView {
+  id: string
+  label: string
+  progress: number
+  target: number
+  xp: number
+  complete: boolean
 }
 
 export interface PassMissionSource {
@@ -51,6 +69,7 @@ export interface PassMissionSource {
 }
 
 const defaultState: PassProgressState = { xp: 0, claimed: [] }
+const NO_PREMIUM_CLAIMED: number[] = []
 
 let memoryStore: StoredPassMap = {}
 let listeners: Array<(map: StoredPassMap) => void> = []
@@ -167,6 +186,7 @@ export function getDefaultSeasonId(): string {
 export interface UsePassProgressOptions {
   seasonId?: string
   missions?: PassMissionSource
+  missionSeasonId?: string
 }
 
 export interface UsePassProgressReturn {
@@ -178,6 +198,10 @@ export interface UsePassProgressReturn {
   progress: ReturnType<typeof getPassProgress>
   progressPct: number
   claimed: number[]
+  premium: boolean
+  premiumClaimed: number[]
+  premiumRewards: PassPremiumReward[]
+  missions: PassMissionView[]
   nextTierXp: number | null
   xpToNext: number
   maxXp: number
@@ -207,6 +231,7 @@ export function usePassProgress(options?: UsePassProgressOptions): UsePassProgre
   const { activeCharacter, addEssence, setCharacter } = useGame()
   const seasonId = options?.seasonId ?? getDefaultSeasonId()
   const missions = options?.missions
+  const missionSeasonId = options?.missionSeasonId ?? getMissionSeasonId()
   const characterId = (activeCharacter?.id ?? activeCharacter?.seed ?? '') as string
   const charId = characterId
   const essenceQueue = useRef<Promise<unknown>>(Promise.resolve())
@@ -457,6 +482,32 @@ export function usePassProgress(options?: UsePassProgressOptions): UsePassProgre
   const nextTierXp = useMemo(() => getNextTierXp(effectiveXp), [effectiveXp])
   const xpToNext = useMemo(() => getXpToNextTier(effectiveXp), [effectiveXp])
 
+  const missionViews = useMemo<PassMissionView[]>(() => {
+    if (!missions) return []
+    return missions.getMissionsForSeason(seasonId).map((mission, index) => {
+      const target = typeof mission.target === 'number' && mission.target > 0 ? Math.floor(mission.target) : 1
+      const count = countMissionEvents(
+        missionSeasonId,
+        mission.kind as MissionEventKind,
+        characterId || undefined,
+      )
+      const progress = Math.min(Math.max(0, count), target)
+      const complete = progress >= target
+      return {
+        id: mission.id ?? `${mission.kind}-${index}`,
+        label: mission.label ?? mission.kind,
+        progress,
+        target,
+        xp: complete ? missions.computeMissionXp(mission.kind, target) : 0,
+        complete,
+      }
+    })
+  }, [missions, seasonId, missionSeasonId, characterId])
+
+  const premium = progressState.premium === true
+  const premiumClaimed = NO_PREMIUM_CLAIMED
+  const premiumRewards = PASS_PREMIUM_REWARDS
+
   const level = getPassLevel(legacyState.xp)
   const progress = getPassProgress(legacyState.xp)
 
@@ -501,6 +552,10 @@ export function usePassProgress(options?: UsePassProgressOptions): UsePassProgre
     progress,
     progressPct,
     claimed: effectiveClaimed,
+    premium,
+    premiumClaimed,
+    premiumRewards,
+    missions: missionViews,
     nextTierXp,
     xpToNext,
     maxXp: PASS_MAX_XP,

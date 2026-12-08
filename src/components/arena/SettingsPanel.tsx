@@ -13,7 +13,8 @@ import { getMedalsByCategory, getUnlockedCount, getTotalMedalCount } from '../..
 import type { MedalCategory, MedalProgressMap } from '../../utils/medalUtils';
 import { GAME_RULES, type CombatSpeed } from '../../config/gameRules';
 import { JUICE_INTENSITIES, type JuiceIntensity } from '../../utils/combatJuice';
-import { getDefaultSeasonId, usePassProgress } from '../../hooks/usePassProgress';
+import { getDefaultSeasonId, usePassProgress, type PassMissionSource } from '../../hooks/usePassProgress';
+import { computeMissionXp, resolveSeasonMissions, type PassMissionKind } from '../../data/passMissions';
 import { useCompanion } from '../../hooks/useCompanion';
 import { useRovingTabs } from '../../hooks/useRovingTabs';
 import { ModalShell } from '../ui/ModalShell';
@@ -68,9 +69,14 @@ interface SettingsPanelProps {
   closing?: boolean;
 }
 
+const PASS_MISSION_SOURCE: PassMissionSource = {
+  getMissionsForSeason: resolveSeasonMissions,
+  computeMissionXp: (kind, count) => computeMissionXp(kind as PassMissionKind, count),
+};
+
 const SeasonPassView = ({ onClose }: { onClose: () => void }) => {
   const seasonId = getDefaultSeasonId();
-  const pass = usePassProgress({ seasonId });
+  const pass = usePassProgress({ seasonId, missions: PASS_MISSION_SOURCE });
 
   return (
     <PassTrack
@@ -82,6 +88,10 @@ const SeasonPassView = ({ onClose }: { onClose: () => void }) => {
       tiers={pass.tiers}
       maxXp={pass.maxXp}
       xpToNext={pass.xpToNext}
+      premium={pass.premium}
+      premiumClaimed={pass.premiumClaimed}
+      premiumRewards={pass.premiumRewards}
+      missions={pass.missions}
       onClaim={(tier) => { pass.claimTier(tier); }}
       onResetSeason={pass.resetProgress}
       onClose={onClose}

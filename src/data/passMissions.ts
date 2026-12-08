@@ -57,6 +57,21 @@ export function getMissionsForSeason(seasonId: string): PassMissionDefinition[] 
   return [...(PASS_MISSIONS[seasonId] ?? [])]
 }
 
+function getRotationIndex(seasonId: string): number {
+  const seasonMatch = /^S(\d+)$/i.exec(seasonId)
+  if (seasonMatch) return Number(seasonMatch[1]) - 1
+  const monthMatch = /^\d{4}-(\d{2})$/.exec(seasonId)
+  if (monthMatch) return Number(monthMatch[1]) - 1
+  return 0
+}
+
+export function resolveSeasonMissions(seasonId: string): PassMissionDefinition[] {
+  if (PASS_MISSIONS[seasonId]) return getMissionsForSeason(seasonId)
+  const count = PASS_MISSION_SEASON_IDS.length
+  const index = ((getRotationIndex(seasonId) % count) + count) % count
+  return getMissionsForSeason(PASS_MISSION_SEASON_IDS[index])
+}
+
 export function computeMissionXp(kind: PassMissionKind, count: number): number {
   if (!Number.isInteger(count) || count <= 0) return 0
   return count * PASS_MISSION_XP_PER_ACTION[kind]

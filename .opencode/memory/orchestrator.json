@@ -45,32 +45,6 @@
   },
   "session_notes": [
     {
-      "session": "2026-12-08T03:07:56Z",
-      "parent_issue": 1320,
-      "title": "Combat Juice Pass — hit-stop, shake, haptics, audio",
-      "sub_issues_created": [
-        1800,
-        1801,
-        1802,
-        1803,
-        1804,
-        1805
-      ],
-      "sub_issues_dispatched": [
-        1800
-      ],
-      "lessons_learned": [
-        "Anti-duplication: campaign-1320 label existed but had 0 issues (open or closed) → safe to create a fresh campaign",
-        "Avant de planifier du juice, inspecter l existant: useSound.ts deja complet (hit/crit/victory/pitchVar), hit-stop 130ms dans CombatView, shake par coup en SCSS, vibrate(80) — la campagne recadre, elle ne recrée pas",
-        "Ne pas créer src/utils/audio.ts: doublon du moteur WebAudio de useSound.ts; l issue proposait un nouveau fichier mais l infra est déjà là",
-        "3 phases / 6 sous-issues pour 4 couches: le plafond 1-2 fichiers (tests comptés) impose de séparer socle, haptiques, audio, réglage et 2 intégrations"
-      ],
-      "issues_encountered": [
-        "Parent #1320 porte dispatched/dev-retry-1 (re-dispatch orchestrator) mais aucune sous-issue n existait: le re-dispatch n était pas un doublon"
-      ],
-      "lesson": "Un proposal peut être 'validation humaine sur la PR' tout en étant planifiable: #1338 était sans livrable code (arbitrage), #1320 a un spec concret à découper. Distinguer les deux avant d'abstenir."
-    },
-    {
       "session": "2026-12-06T03:40:00Z",
       "parent_issue": 1338,
       "title": "Proposition: Backlog Decision Session — human arbitration, no code",

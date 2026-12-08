@@ -6,6 +6,7 @@ import {
   computeMissionXp,
   getMissionsForSeason,
   getMissionProgress,
+  resolveSeasonMissions,
 } from '../../data/passMissions'
 import type { PassMissionDefinition, PassMissionKind } from '../../data/passMissions'
 
@@ -91,6 +92,38 @@ describe('passMissions catalogue', () => {
     const mutated = [...first]
     mutated.pop()
     expect(getMissionsForSeason(PASS_MISSION_SEASON_IDS[0])).toHaveLength(first.length)
+  })
+})
+
+describe('resolveSeasonMissions', () => {
+  it('returns the exact catalogue when the season is defined', () => {
+    for (const seasonId of PASS_MISSION_SEASON_IDS) {
+      expect(resolveSeasonMissions(seasonId)).toEqual(getMissionsForSeason(seasonId))
+    }
+  })
+
+  it('rotates the catalogue for undeclared S seasons', () => {
+    const count = PASS_MISSION_SEASON_IDS.length
+    expect(resolveSeasonMissions('S12')).toEqual(getMissionsForSeason(PASS_MISSION_SEASON_IDS[(12 - 1) % count]))
+    expect(resolveSeasonMissions('S04')).toEqual(getMissionsForSeason(PASS_MISSION_SEASON_IDS[(4 - 1) % count]))
+  })
+
+  it('rotates the catalogue for YYYY-MM storage seasons', () => {
+    const count = PASS_MISSION_SEASON_IDS.length
+    expect(resolveSeasonMissions('2026-12')).toEqual(getMissionsForSeason(PASS_MISSION_SEASON_IDS[(12 - 1) % count]))
+    expect(resolveSeasonMissions('2026-01')).toEqual(getMissionsForSeason(PASS_MISSION_SEASON_IDS[0]))
+  })
+
+  it('falls back to the first catalogue for empty or unparseable ids', () => {
+    expect(resolveSeasonMissions('')).toEqual(getMissionsForSeason(PASS_MISSION_SEASON_IDS[0]))
+    expect(resolveSeasonMissions('garbage')).toEqual(getMissionsForSeason(PASS_MISSION_SEASON_IDS[0]))
+  })
+
+  it('returns a copy so callers cannot mutate the rotation source', () => {
+    const first = resolveSeasonMissions('S12')
+    const mutated = [...first]
+    mutated.pop()
+    expect(resolveSeasonMissions('S12')).toHaveLength(first.length)
   })
 })
 

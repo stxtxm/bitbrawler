@@ -8,6 +8,7 @@ import {
   PASS_BUFFER_DAYS,
   PASS_SEASON_CYCLE_DAYS,
   PASS_SEASON_THEMES,
+  PASS_PREMIUM_REWARDS,
   getSeasonId,
   getSeasonDay,
   isSeasonBufferDay,
@@ -241,5 +242,30 @@ describe('getPassTier', () => {
   it('returns undefined for invalid level', () => {
     expect(getPassTier(99)).toBeUndefined()
     expect(getPassTier(0)).toBeUndefined()
+  })
+})
+
+describe('PASS_PREMIUM_REWARDS', () => {
+  it('exposes at least one cosmetic reward', () => {
+    expect(PASS_PREMIUM_REWARDS.length).toBeGreaterThan(0)
+  })
+
+  it('only contains cosmetic reward types, never stats', () => {
+    const cosmetics = new Set(['skin', 'palette', 'frame', 'cosmetic_frag'])
+    PASS_PREMIUM_REWARDS.forEach(r => {
+      expect(cosmetics.has(r.type)).toBe(true)
+      expect(r.label.length).toBeGreaterThan(0)
+      expect(r.amount).toBeGreaterThan(0)
+    })
+  })
+
+  it('uses unique tiers within the 1..30 track', () => {
+    const tiers = PASS_PREMIUM_REWARDS.map(r => r.tier)
+    expect(new Set(tiers).size).toBe(tiers.length)
+    tiers.forEach(tier => {
+      expect(Number.isInteger(tier)).toBe(true)
+      expect(tier).toBeGreaterThanOrEqual(1)
+      expect(tier).toBeLessThanOrEqual(PASS_MAX_LEVEL)
+    })
   })
 })
