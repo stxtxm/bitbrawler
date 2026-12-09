@@ -63,6 +63,7 @@ const STREAK_BONUS_CAP = 0.25
 const ESSENCE_BASE_RATE = 0.18
 const ESSENCE_LOSS_RATIO = 0.3
 const ESSENCE_LEVEL_SCALE = 0.03
+export const IDLE_MONSTER_POWER_MULT = 1.1
 export const ESSENCE_EARLY_GAME_MAX_LEVEL = 5
 export const ESSENCE_EARLY_GAME_MULT = 2
 export const DAILY_LOGIN_ESSENCE = 5
@@ -115,14 +116,15 @@ function monsterStatForLevel(base: number, level: number, multiplier: number): n
   return Math.round(base + (level - 1) * 0.5 * multiplier)
 }
 
-function generateMonster(monsterId: string, level: number): Character {
+function generateMonster(monsterId: string, level: number, powerMultiplier = 1): Character {
   const def = MONSTER_DEFS[monsterId] || MONSTER_DEFS.GOBLIN
-  const m = def.statMultiplier
+  const m = def.statMultiplier * powerMultiplier
   const b = def.baseStats
+  const hp = Math.round((20 + level * 5 + Math.round(b.vitality * def.statMultiplier * 2)) * powerMultiplier)
   return {
     level,
-    hp: 20 + level * 5 + Math.round(b.vitality * m * 2),
-    maxHp: 20 + level * 5 + Math.round(b.vitality * m * 2),
+    hp,
+    maxHp: hp,
     strength: monsterStatForLevel(b.strength, level, m),
     vitality: monsterStatForLevel(b.vitality, level, m),
     dexterity: monsterStatForLevel(b.dexterity, level, m),
@@ -442,7 +444,7 @@ function simulateIdleGains(char: Character, idleMs: number, essenceBaseRate: num
 
   for (let f = 0; f < totalFights; f++) {
     const monsterId = getRandomMonsterId()
-    const monster = generateMonster(monsterId, current.level)
+    const monster = generateMonster(monsterId, current.level, IDLE_MONSTER_POWER_MULT)
     const combat = simulateCombat(current, monster)
     const won = combat.winner === 'attacker'
 

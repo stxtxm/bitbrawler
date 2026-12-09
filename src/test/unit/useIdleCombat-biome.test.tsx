@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useIdleCombat } from '../../hooks/useIdleCombat';
 import { Character } from '../../types/Character';
 import { MONSTER_ASSETS } from '../../data/monsterAssets';
+import { IDLE_CONFIG } from '../../config/idleConfig';
 
 const { generateMonsterForPlayerMock } = vi.hoisted(() => ({
   generateMonsterForPlayerMock: vi.fn(),
@@ -116,7 +117,7 @@ describe('useIdleCombat — biome propagation', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'volcanic', 0);
+    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'volcanic', 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT);
   });
 
   it('runs the combat tick in the plains biome before the first boss kill', () => {
@@ -127,7 +128,7 @@ describe('useIdleCombat — biome propagation', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'plains', 0);
+    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'plains', 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT);
   });
 
   it('uses the current character biome during background catch-up fights', () => {

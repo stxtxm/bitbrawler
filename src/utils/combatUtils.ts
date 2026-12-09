@@ -41,6 +41,8 @@ export interface SimulateCombatOptions {
    */
   seed?: number | string;
   bossPatterns?: boolean;
+  /** Hit-chance points removed from the attacker's strikes (idle difficulty knob). */
+  attackerHitPenalty?: number;
 }
 
 /** Structured combat event — richer machine-readable mirror of `details`. */
@@ -220,6 +222,7 @@ export function simulateCombat(
   let rounds = 0
   const startTime = Date.now()
   const bossPatternsEnabled = options?.bossPatterns === true
+  const attackerHitPenalty = Math.max(0, options?.attackerHitPenalty ?? 0)
   const bossMaxHp = effectiveDefender.maxHp || effectiveDefender.hp
   let bossPatternState = createBossPatternState()
 
@@ -282,8 +285,11 @@ export function simulateCombat(
       COMBAT_BALANCE.hitChance.min,
       COMBAT_BALANCE.hitChance.max
     )
+    const effectiveHitChance = side === 'attacker'
+      ? Math.max(0, finalHitChance - attackerHitPenalty)
+      : finalHitChance
 
-    if (rng() * 100 < finalHitChance) {
+    if (rng() * 100 < effectiveHitChance) {
       let damageMultiplier = 1
       let msg = ""
 
