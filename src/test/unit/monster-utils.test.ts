@@ -205,6 +205,29 @@ describe('monsterUtils', () => {
     });
   });
 
+  describe('idle power scaling', () => {
+    it('scales stats and HP with the power multiplier', () => {
+      const base = generateMonster('goblin', 10);
+      const idle = generateMonster('goblin', 10, 0, 1.10);
+      expect(idle.strength).toBeGreaterThan(base.strength);
+      expect(idle.vitality).toBeGreaterThan(base.vitality);
+      expect(idle.maxHp).toBeGreaterThan(base.maxHp);
+      expect(idle.hp).toBe(idle.maxHp);
+    });
+
+    it('keeps the default generation unscaled', () => {
+      expect(generateMonster('goblin', 10)).toEqual(generateMonster('goblin', 10, 0, 1));
+    });
+
+    it('generateMonsterForPlayer forwards the power multiplier', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const base = generateMonsterForPlayer(10, 'plains', 0);
+      const idle = generateMonsterForPlayer(10, 'plains', 0, 1.10);
+      expect(idle.character.strength).toBeGreaterThan(base.character.strength);
+      expect(idle.def.id).toBe(base.def.id);
+    });
+  });
+
   describe('biome-filtered monster selection', () => {
     it('getRandomMonsterId with volcanic biome only returns volcanic pool monsters', () => {
       const volcanicPool = getBiomeMonsterPool('volcanic');

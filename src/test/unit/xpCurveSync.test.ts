@@ -8,6 +8,7 @@ import {
   ESSENCE_EARLY_GAME_MAX_LEVEL,
   ESSENCE_EARLY_GAME_MULT,
   OFFLINE_ESSENCE_MODIFIER,
+  IDLE_MONSTER_POWER_MULT,
   xpForNextLevel,
   totalXpForLevel,
   calculateIdleEssence as serverIdleEssence,
@@ -67,6 +68,10 @@ describe('XP curve sync between client and server API', () => {
   it('should keep the early-game essence constants in sync', () => {
     expect(ESSENCE_EARLY_GAME_MAX_LEVEL).toBe(IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL);
     expect(ESSENCE_EARLY_GAME_MULT).toBe(IDLE_CONFIG.ESSENCE.EARLY_GAME_MULT);
+  });
+
+  it('should keep the idle monster difficulty in sync', () => {
+    expect(IDLE_MONSTER_POWER_MULT).toBe(IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT);
   });
 
   it('should award identical early-game essence ratios (client vs server)', () => {

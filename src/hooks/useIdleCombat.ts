@@ -225,8 +225,8 @@ export function useIdleCombat({
 
     for (let i = 0; i < numFights; i++) {
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0)
-        const result = simulateCombat(char, monster.character)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
         const baseXp = calculateOfflineIdleXp(won, char.level)
@@ -553,7 +553,7 @@ export function useIdleCombat({
     const members: Array<{ character: Character; def: { id: MonsterId; name: string }; elite: boolean }> = []
     try {
       for (let i = 0; i < packSize; i++) {
-        const rolled = generateMonsterForPlayer(level, biomeId, currentChar.ascensionLevel ?? 0)
+        const rolled = generateMonsterForPlayer(level, biomeId, currentChar.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
         members.push({ ...rolled, elite: false })
       }
       if (eliteVisit && members.length > 0) {
@@ -564,6 +564,7 @@ export function useIdleCombat({
             lead.def.id,
             level + IDLE_CONFIG.ELITE.LEVEL_BOOST - GAME_RULES.PVE.LEVEL_BOOST,
             currentChar.ascensionLevel ?? 0,
+            IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT,
           ),
           elite: true,
         }
@@ -629,7 +630,7 @@ export function useIdleCombat({
       after(IDLE_CONFIG.MONSTER_APPEAR_DURATION, () => {
         setScenePhase('combat')
 
-        const result = simulateCombat({ ...running }, member.character)
+        const result = simulateCombat({ ...running }, member.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
         // Calculate XP with bonuses
@@ -848,8 +849,8 @@ export function useIdleCombat({
         break
       }
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0)
-        const result = simulateCombat(char, monster.character)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
         const baseXp = calculateOfflineIdleXp(won, char.level)

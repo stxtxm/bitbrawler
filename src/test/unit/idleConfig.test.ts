@@ -56,3 +56,17 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(essence).toBeCloseTo(0.18 * (1 + (level - 1) * 0.03), 5)
   })
 })
+
+describe('idleConfig — combat difficulty #1847', () => {
+  it('targets a ~65% idle win rate', () => {
+    expect(IDLE_CONFIG.COMBAT.TARGET_WIN_RATE).toBe(0.65)
+  })
+
+  it('strengthens idle monsters by 10%', () => {
+    expect(IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT).toBe(1.1)
+  })
+
+  it('applies a 5-point miss malus to idle player attacks', () => {
+    expect(IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY).toBe(5)
+  })
+})
