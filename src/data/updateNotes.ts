@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.46.0',
+    date: '2026-12-09',
+    title: 'feat: Réduire le idle win rate de 77% à ~65% pour équilibrer le mode idle (PR #1851)',
+    changes: [
+      '✅ feat: Réduire le idle win rate de 77% à ~65% pour équilibrer le mode idle — livré automatiquement apres le merge de la PR #1851.',
+    ],
+  },
+  {
     version: '5.45.1',
     date: '2026-12-08',
     title: 'Proposition: Combat Juice Pass — hit-stop, screen-shake, haptics et audio de combat (feel du travail, pas balance) (PR #1809)',
