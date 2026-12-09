@@ -98,6 +98,8 @@ import { recordMissionProgress } from '../utils/passMissionRewards';
 import { useCrewState, type UseCrewResult } from '../hooks/useCrewState';
 import { calculateCrewRewards, type CrewMember, type CrewReward } from '../utils/crewUtils';
 import { applyAchievementReward } from '../utils/achievementUtils';
+import { planAutoSalvage } from '../utils/inventoryFilter';
+import { loadAutoSalvageState } from '../utils/inventoryAutopilotStorage';
 
 interface GameContextType {
   activeCharacter: Character | null;
@@ -139,6 +141,7 @@ interface GameContextType {
   addEssence: (amount: number) => Promise<Character | null>;
   spendEssence: (amount: number) => Promise<Character | null>;
   salvageItems: (itemId: string) => Promise<Character | null>;
+  salvageBatch: (itemIds: string[]) => Promise<Character | null>;
   fuseItems: (items: PixelItemAsset[]) => Promise<{ result: PixelItemAsset | null; updatedChar: Character | null }>;
   upgradeItem: (itemId: string) => Promise<Character | null>;
   buyShopOffer: (index: number) => Promise<ShopPurchase | null>;
@@ -1710,6 +1713,27 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       saveClaimedStreakMilestones(char.id, [...new Set([...claimedMilestones, ...newMilestones])]);
     }
 
+    let autopilotEssence = 0;
+    const autopilotState = loadAutoSalvageState();
+    if (autopilotState.rules.enabled) {
+      const plan = planAutoSalvage(nextInventory, ITEM_ASSETS, autopilotState.rules, {
+        protectedIds: autopilotState.lockedIds,
+        equippedIds: Object.values(char.equippedItems ?? {}).filter((id): id is string => typeof id === 'string'),
+        characterLevel: char.level,
+      });
+      if (plan.ids.length > 0) {
+        const toRemove = new Map<string, number>();
+        for (const id of plan.ids) toRemove.set(id, (toRemove.get(id) ?? 0) + 1);
+        nextInventory = nextInventory.filter((id) => {
+          const remaining = toRemove.get(id) ?? 0;
+          if (remaining <= 0) return true;
+          toRemove.set(id, remaining - 1);
+          return false;
+        });
+        autopilotEssence = plan.essence;
+      }
+    }
+
     const updatedChar = normalizeCharacter({
       ...char,
       inventory: nextInventory,
@@ -1718,7 +1742,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       lootboxPityCount: result.pityCount,
       lootboxEpicPityCount: nextEpicPity,
       lootboxCommonStreak: nextCommonStreak,
-      essence: (char.essence ?? 0) + milestoneEssence,
+      essence: (char.essence ?? 0) + milestoneEssence + autopilotEssence,
       legendaryLooted: (char.legendaryLooted ?? 0) + (result.item.rarity === 'legendary' ? 1 : 0),
     });
 
@@ -1910,15 +1934,49 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   // ─── Forge System ──────────────────────────────────────────────────────────
 
+  const commitSalvage = useCallback(async (
+    current: Character,
+    inventory: string[],
+    equippedItems: Character['equippedItems'],
+    essenceGain: number,
+  ): Promise<Character | null> => {
+    const normalized = normalizeCharacter({
+      ...current,
+      inventory,
+      equippedItems,
+      essence: (current.essence ?? 0) + essenceGain,
+    });
+    try {
+      await supabase
+        .from('characters')
+        .update({
+          inventory: normalized.inventory,
+          essence: normalized.essence,
+          equipped_items: normalized.equippedItems,
+        })
+        .eq('id', current.id!);
+      persistCharacter(normalized);
+      recordMissionProgress('salvage', getSeasonId(), normalized.id);
+      if (activeCharacter?.id) {
+        await awardDailyContracts(recordArtisanChallenge(activeCharacter.id));
+      }
+      checkAndApplyMedals(normalized, {}).then(charWithMedals => {
+        persistCharacter(charWithMedals);
+        if (hasMedalChanges(normalized, charWithMedals)) {
+          syncCharacterToBackend(charWithMedals).catch(() => {});
+        }
+      }).catch(() => {});
+      return normalized;
+    } catch (error: any) {
+      handleDbError(error, 'salvage');
+      throw new Error('Connection error - salvage not saved.');
+    }
+  }, [activeCharacter, awardDailyContracts, handleDbError, persistCharacter]);
+
   const salvageItems = useCallback(async (itemId: string): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
-
-    // Process idle gains before salvage
     await syncIdleBeforeAction();
-
-    // Re-read freshest character: idle sync may have changed state since render
     const current = charRef.current ?? activeCharacter;
-
     const item = getItemById(itemId, ITEM_ASSETS);
     if (!item) return null;
 
@@ -1930,56 +1988,41 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const equippedSlot = (['weapon', 'armor', 'accessory'] as ItemSlot[])
       .find((s) => equipped[s] === itemId);
 
-    // Prefer salvaging an unequipped copy from the bag: remove a single
-    // occurrence and leave the equipped item untouched. Only when the item is
-    // solely equipped (no spare in the bag) do we clear the slot and salvage it.
-    // This prevents destroying the equipped item when an identical spare exists.
     if (invIdx !== -1) {
-      inventory.splice(invIdx, 1);
-    } else if (equippedSlot) {
+      const nextInventory = [...inventory];
+      nextInventory.splice(invIdx, 1);
+      return commitSalvage(current, nextInventory, equipped, getEssenceYield(item));
+    }
+    if (equippedSlot) {
       equipped[equippedSlot] = null;
-    } else {
-      return null; // nothing to salvage
+      return commitSalvage(current, inventory, equipped, getEssenceYield(item));
     }
+    return null;
+  }, [activeCharacter, commitSalvage]);
 
-    const currentEssence = current.essence ?? 0;
-    const newEssence = currentEssence + getEssenceYield(item);
-
-    const normalized = normalizeCharacter({
-      ...current,
-      inventory,
-      equippedItems: equipped,
-      essence: newEssence,
-    });
-    try {
-      await supabase
-        .from('characters')
-        .update({
-          inventory: normalized.inventory,
-          essence: normalized.essence,
-          equipped_items: normalized.equippedItems,
-        })
-        .eq('id', activeCharacter.id!);
-      persistCharacter(normalized);
-      recordMissionProgress('salvage', getSeasonId(), normalized.id);
-      if (activeCharacter?.id) {
-        await awardDailyContracts(recordArtisanChallenge(activeCharacter.id));
-      }
-
-      // Non-blocking medal/achievement check after salvage
-      checkAndApplyMedals(normalized, {}).then(charWithMedals => {
-        persistCharacter(charWithMedals);
-        if (hasMedalChanges(normalized, charWithMedals)) {
-          syncCharacterToBackend(charWithMedals).catch(() => {});
-        }
-      }).catch(() => {});
-
-      return normalized;
-    } catch (error: any) {
-      handleDbError(error, 'salvage');
-      throw new Error('Connection error - salvage not saved.');
+  const salvageBatch = useCallback(async (itemIds: string[]): Promise<Character | null> => {
+    if (!activeCharacter?.id || itemIds.length === 0) return null;
+    await syncIdleBeforeAction();
+    const current = charRef.current ?? activeCharacter;
+    const inventory = [...(current.inventory ?? [])];
+    const protectedCopies = new Map<string, number>();
+    for (const id of Object.values(current.equippedItems ?? {})) {
+      if (typeof id === 'string') protectedCopies.set(id, (protectedCopies.get(id) ?? 0) + 1);
     }
-  }, [activeCharacter, awardDailyContracts, handleDbError, persistCharacter]);
+    const removed: PixelItemAsset[] = [];
+    for (const id of itemIds) {
+      const guarded = protectedCopies.get(id) ?? 0;
+      if (inventory.filter((entry) => entry === id).length <= guarded) continue;
+      const idx = inventory.indexOf(id);
+      if (idx === -1) continue;
+      inventory.splice(idx, 1);
+      const item = getItemById(id, ITEM_ASSETS);
+      if (item) removed.push(item);
+    }
+    if (removed.length === 0) return null;
+    const essenceGain = removed.reduce((total, item) => total + getEssenceYield(item), 0);
+    return commitSalvage(current, inventory, current.equippedItems, essenceGain);
+  }, [activeCharacter, commitSalvage]);
 
   const fuseItems = useCallback(async (items: PixelItemAsset[]): Promise<{
     result: PixelItemAsset | null;
@@ -2272,6 +2315,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     addEssence,
     spendEssence,
     salvageItems,
+    salvageBatch,
     fuseItems,
     upgradeItem,
     buyShopOffer: buyShopOfferAction,

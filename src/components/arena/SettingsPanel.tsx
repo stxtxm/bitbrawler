@@ -52,6 +52,8 @@ interface SettingsPanelProps {
   onSelectJuiceIntensity: (intensity: JuiceIntensity) => void;
   onClose: () => void;
   onToggleAutoMode: () => void;
+  autopilotEnabled?: boolean;
+  onToggleAutopilot?: () => void;
   onToggleSound: () => void;
   onToggleTelemetry: () => void;
   onDeleteCharacter: () => void;
@@ -127,7 +129,7 @@ export const SettingsPanel = memo(function SettingsPanel({
   rebirthPending,
   onSelectCombatSpeed,
   onSelectJuiceIntensity,
-  onClose, onToggleAutoMode, onToggleSound, onToggleTelemetry, onDeleteCharacter,
+  onClose, onToggleAutoMode, autopilotEnabled = false, onToggleAutopilot, onToggleSound, onToggleTelemetry, onDeleteCharacter,
   onOpenLogs, onOpenMedals, onOpenCompendium, onOpenPass, onOpenCompanion, onOpenNotes,
   onOpenRebirth, onConfirmRebirth, onCancelRebirth, onReturnToMain, onSetDeleteStep,
   closing = false,
@@ -296,6 +298,32 @@ export const SettingsPanel = memo(function SettingsPanel({
                 </div>
                 <div className="settings-hint">Switching off returns full manual control.</div>
               </div>
+
+              {onToggleAutopilot && (
+                <>
+                  <div className="settings-divider" />
+                  <div className="settings-section">
+                    <div className="settings-row">
+                      <div className="settings-label">
+                        <span>INVENTORY AUTOPILOT</span>
+                        <span className="settings-sub">Auto-salvage par rareté, avec protections.</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={`pixel-switch ${autopilotEnabled ? 'on' : 'off'}`}
+                        onClick={onToggleAutopilot}
+                        role="switch"
+                        aria-checked={autopilotEnabled}
+                        aria-label="Inventory autopilot"
+                      >
+                        <span className="switch-knob" />
+                        <span className="switch-text">{autopilotEnabled ? 'ON' : 'OFF'}</span>
+                      </button>
+                    </div>
+                    <div className="settings-hint">Règles détaillées dans l’inventaire, bouton AUTO-SALVAGE.</div>
+                  </div>
+                </>
+              )}
 
               <div className="settings-divider" />
 

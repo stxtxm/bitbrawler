@@ -150,3 +150,22 @@ describe('SettingsPanel — Pixel Rebirth', () => {
     expect(props.onCancelRebirth).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('SettingsPanel — autopilot inventaire', () => {
+  it('affiche le switch et déclenche la bascule', () => {
+    const props = renderSettings({
+      autopilotEnabled: false,
+      onToggleAutopilot: vi.fn(),
+    });
+
+    const toggle = screen.getByRole('switch', { name: 'Inventory autopilot' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(toggle);
+    expect(props.onToggleAutopilot).toHaveBeenCalledTimes(1);
+  });
+
+  it('masque le switch si le callback n’est pas fourni', () => {
+    renderSettings();
+    expect(screen.queryByRole('switch', { name: 'Inventory autopilot' })).not.toBeInTheDocument();
+  });
+});
