@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-09T03:28:17Z",
+  "last_session": "2026-12-09T03:28:24Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Flaky deep-equality test on generateMonster: lastFightReset: Date.now() differs by 1ms between two calls. Fix in the TEST with vi.useFakeTimers()+vi.setSystemTime (do not change production Date.now behavior). Same pattern protects getReferenceMonster equality assertions.",
-      "issue": "#1608",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "game-context.test.tsx > repairs luck overflow est flaky en suite complète (échec aléatoire), passe seul — ne pas conclure à une régression, relancer le fichier isolément.",
       "issue": "#1786",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1324 : avant de coder une proposition, verifier l'etat courant — l'essentiel (budgets 30/58/90, rotation, price_points, garde-fous n<10) etait deja livre par #1469. Delta reel : blocked_at_price calcule comme le MAX des offres dans le budget au lieu du MIN des offres abordables hors budget, champ ecrit par le bot mais jamais type/consomme par analyze-qa-stats.ts, et garde-fou n/accessibilite contournable sur la suggestion aggregatee. Pattern retenu : helper pur resolveBlockedAtPrice dans src/utils/qa-bot-helpers.js + .d.ts, importe par qa/qa-bot.mjs ; le rapport lit blocked_at_price ?? budget_blocked_price (retro-compat runs historiques) et les flags par offre (attempted/affordable/purchased) avec fallback sur purchased_offer. TDD via src/test/unit/shop-demand-curve.test.ts (9 tests) : verifier que les fixtures produisent bien le chemin de suggestion vise (cheapest_offer_share doit etre <0.95 pour tester la hausse aggregatee).",
       "issue": "#1324",
+      "date": "2026-12-09"
+    },
+    {
+      "lesson": "Ajout de contenu (monstres/items) : vérifier les collisions d'ID avant d'ajouter (solar_crest existait déjà en tier 35) et mettre à jour TOUS les Record<MonsterId, ...> typés (MONSTER_PALETTES, MONSTER_VISUAL_SCALE) + les tests de comptage (monster-assets, item-assets, codexData) et les pools de biomes exacts (biomes.test).",
+      "issue": "#1848",
       "date": "2026-12-09"
     }
   ]
