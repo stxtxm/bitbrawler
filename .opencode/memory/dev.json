@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-09T04:35:08Z",
+  "last_session": "2026-12-09T04:39:47Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1591 Daily Contracts wiring: (1) le suivi chasseur doit etre dans useFight (options.pveMonsterId), seul chemin reel des combats PvE — resolvePendingFight ne traite que des matchs PvP pendants et n'a pas d'id monstre; (2) addEssence doit lire charRef.current ?? activeCharacter sinon le reward ecrase les gains d'essence du combat deja persistes; (3) garde anti-doublon: ne crediter le reward que si loadDailyChallenges(id) relit la completion — indispensable car des tests (combat-pve.test.ts) mockent localStorage.getItem=null et les recorder renvoient completed a chaque appel; (4) GameProvider est souvent rendu SANS NotificationProvider dans les tests -> useContext(NotificationContext) avec optional chaining, pas useNotification() qui throw.",
-      "issue": "#1591",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1794 boss/chasseur: awardDailyContracts n existait que sur la branche non mergee de #1591/#1792 -> implemente localement comme un sum des completedContracts (essence integree a l update Supabase du boss, pas de second write). Les tests boss/crew qui mockent localStorage en no-op re-awardent +12 a chaque fight: mettre a jour leurs assertions avec DAILY_CONTRACTS.COLLECTION.essenceReward.",
       "issue": "#1794",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1854: (1) apres extraction d'un callback (commitSalvage), le narrow TS du guard activeCharacter disparait -> utiliser current.id! du parametre Character. (2) Dans les tests, let x: T | null = null puis x?.prop apres affectation dans act() -> TS narrow a null et erreur TS2339 sur never; convention repo: expect(x).not.toBeNull() + x!.prop. (3) Helper de test enabledRules: typer actions en Partial<Record<ItemRarity, AutoSalvageAction>>, pas Partial<AutoSalvageRules>.",
       "issue": "#1854",
+      "date": "2026-12-09"
+    },
+    {
+      "lesson": "Tier 29 itemAssets: grille 8x8 = 8 lignes de 8 valeurs, chaque valeur doit exister dans ITEM_PALETTE. Ajout ditems = mettre a jour item-assets.test.ts ET codexData.test.ts (compteur, grid rows = ceil(n/12), unique ids).",
+      "issue": "#1853",
       "date": "2026-12-09"
     }
   ]
