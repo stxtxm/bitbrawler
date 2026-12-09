@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-08T15:56:25Z",
+  "last_session": "2026-12-09T03:28:17Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1549 Build Presets persistance: convertFromSupabase lit build_presets ?? [] (toujours un tableau, sanitize: max 3 via MAX_BUILD_PRESETS, slots inconnus ignorés), convertToSupabase = conditional spread identique à item_upgrades, normalizeCharacter doit défault buildPresets ?? [] sinon les stances sont perdues au reload localStorage. Import MAX_BUILD_PRESETS depuis buildPresetUtils (pas de constante 3 dupliquée).",
-      "issue": "#1549",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Flaky deep-equality test on generateMonster: lastFightReset: Date.now() differs by 1ms between two calls. Fix in the TEST with vi.useFakeTimers()+vi.setSystemTime (do not change production Date.now behavior). Same pattern protects getReferenceMonster equality assertions.",
       "issue": "#1608",
@@ -168,6 +163,11 @@
       "lesson": "Issue #1844 : le crédit XP du pass est câblé via recordMissionProgress (fight/salvage/idle_claim/streak) + un ledger local idempotent (clé = saison liveOps + personnage), tandis que la progression du pass est mensuelle (getMonthlySeasonId). Les deux missions 'fight' d'un palier ont souvent le même target : elles se complètent au même compteur, donc le XP attendu est la somme des deux, pas une seule. Le hook usePassProgress recharge le crédit à l'ouverture de la vue (effet backfill).",
       "issue": "#1844",
       "date": "2026-12-08"
+    },
+    {
+      "lesson": "Issue #1324 : avant de coder une proposition, verifier l'etat courant — l'essentiel (budgets 30/58/90, rotation, price_points, garde-fous n<10) etait deja livre par #1469. Delta reel : blocked_at_price calcule comme le MAX des offres dans le budget au lieu du MIN des offres abordables hors budget, champ ecrit par le bot mais jamais type/consomme par analyze-qa-stats.ts, et garde-fou n/accessibilite contournable sur la suggestion aggregatee. Pattern retenu : helper pur resolveBlockedAtPrice dans src/utils/qa-bot-helpers.js + .d.ts, importe par qa/qa-bot.mjs ; le rapport lit blocked_at_price ?? budget_blocked_price (retro-compat runs historiques) et les flags par offre (attempted/affordable/purchased) avec fallback sur purchased_offer. TDD via src/test/unit/shop-demand-curve.test.ts (9 tests) : verifier que les fixtures produisent bien le chemin de suggestion vise (cheapest_offer_share doit etre <0.95 pour tester la hausse aggregatee).",
+      "issue": "#1324",
+      "date": "2026-12-09"
     }
   ]
 }
