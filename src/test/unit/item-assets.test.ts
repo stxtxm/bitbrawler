@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 190 items', () => {
-    expect(ITEM_ASSETS.length).toBe(190);
+  it('defines 195 items', () => {
+    expect(ITEM_ASSETS.length).toBe(195);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -210,6 +210,28 @@ describe('Item assets', () => {
         rarity: entry.rarity,
         element: entry.element,
         requiredLevel: entry.requiredLevel,
+      });
+      expect(item?.stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 29 elemental identity items', () => {
+    const expected = [
+      { id: 'tidecaller_trident', name: 'Tidecaller Trident', slot: 'weapon', rarity: 'rare', element: 'water', stats: { strength: 5, dexterity: 2 } },
+      { id: 'cinderplate_armor', name: 'Cinderplate Armor', slot: 'armor', rarity: 'epic', element: 'fire', stats: { vitality: 5, hp: 15, strength: 2 } },
+      { id: 'zephyr_sigil', name: 'Zephyr Sigil', slot: 'accessory', rarity: 'rare', element: 'wind', stats: { dexterity: 4, focus: 2 } },
+      { id: 'stoneguard_gauntlets', name: 'Stoneguard Gauntlets', slot: 'armor', rarity: 'uncommon', element: 'earth', stats: { vitality: 4, hp: 8 } },
+      { id: 'dawnprism_crown', name: 'Dawnprism Crown', slot: 'accessory', rarity: 'epic', element: 'light', stats: { intelligence: 4, focus: 3, luck: 2 } },
+    ];
+    expected.forEach((entry) => {
+      const item = ITEM_ASSETS.find((candidate) => candidate.id === entry.id);
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 29,
       });
       expect(item?.stats).toEqual(entry.stats);
     });
