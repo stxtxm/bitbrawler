@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.46.1',
+    date: '2026-12-09',
+    title: 'Proposition: Shop Demand Curve — rendre le signal prix mesurable avant le 6e cycle de hausse à l\'aveugle (QA harness, zéro changement joueur) (PR #1849)',
+    changes: [
+      '✅ Proposition: Shop Demand Curve — rendre le signal prix mesurable avant le 6e cycle de hausse à l\'aveugle (QA harness, zéro changement joueur) — livré automatiquement apres le merge de la PR #1849.',
+    ],
+  },
+  {
     version: '5.46.0',
     date: '2026-12-09',
     title: 'feat: Réduire le idle win rate de 77% à ~65% pour équilibrer le mode idle (PR #1851)',
