@@ -39,6 +39,13 @@ import {
   selectFleetMember,
   resolvePersistentCharacter,
   resolveFleetBandViolation,
+  resolveOverlayDismissTarget,
+  resolveRetroModalDismissAction,
+  OVERLAY_DISMISS_RETURN_RITUAL,
+  OVERLAY_DISMISS_INVENTORY,
+  OVERLAY_DISMISS_COMBAT,
+  RETRO_MODAL_DISMISS_PRIMARY_BUTTON,
+  RETRO_MODAL_DISMISS_BACKDROP,
 } from '../src/utils/qa-bot-helpers.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -49,6 +56,7 @@ const QA_TIME_ZONE = config.timeZone || 'Europe/Paris'
 
 let runStartTime = Date.now()
 let suppressInventoryHandler = false
+let suppressReturnRitualHandler = false
 /** QA Combat Fleet (#1387 Phase 1): fleet member selected for the current run
  *  — shared with persistQaState so the per-member bookkeeping lands in state. */
 let activeFleetMember = null
@@ -565,12 +573,60 @@ async function loginOrCreatePersistentCharacter(page, runKey, charName) {
   throw new Error(`Persistent QA fighter ${charName} could not be created or reused`)
 }
 
+async function dismissReturnRitual(page) {
+  const claimBtn = page.locator('.return-ritual-overlay button.return-ritual-claim').first()
+  if (await claimBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await claimBtn.click({ timeout: 5000 }).catch(() => {})
+  }
+  await page.waitForSelector('.return-ritual-overlay', { state: 'detached', timeout: 5000 }).catch(() => {})
+}
+
+async function dismissInventoryOverlay(page) {
+  const closeBtn = page.locator('button[aria-label="Close inventory"], .inventory-close').first()
+  if (await closeBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+    await closeBtn.click({ force: true, timeout: 2000 }).catch(() => {})
+  } else {
+    await page.locator('.inventory-overlay').first().click({ force: true, timeout: 2000 }).catch(() => {})
+  }
+  await page.waitForSelector('.inventory-overlay', { state: 'detached', timeout: 3000 }).catch(() => {})
+}
+
+async function readVisibleOverlays(page) {
+  const isVisible = (selector) =>
+    page.locator(selector).first().isVisible({ timeout: 500 }).catch(() => false)
+  return {
+    returnRitual: await isVisible('.return-ritual-overlay'),
+    inventory: await isVisible('.inventory-overlay'),
+    combat: await isVisible('.combat-overlay'),
+  }
+}
+
 async function dismissModals(page) {
   await page.keyboard.press('Escape').catch(() => {})
   await page.waitForTimeout(300)
 
+  for (let pass = 0; pass < 3; pass += 1) {
+    const target = resolveOverlayDismissTarget(await readVisibleOverlays(page))
+    if (target === OVERLAY_DISMISS_RETURN_RITUAL) {
+      await dismissReturnRitual(page)
+    } else if (target === OVERLAY_DISMISS_INVENTORY) {
+      await dismissInventoryOverlay(page)
+    } else if (target === OVERLAY_DISMISS_COMBAT) {
+      await waitForCombatOverlayHidden(page)
+    } else {
+      break
+    }
+  }
+
   const overlay = page.locator('.retro-modal-overlay').first()
-  if (await overlay.isVisible({ timeout: 500 }).catch(() => false)) {
+  const overlayVisible = await overlay.isVisible({ timeout: 500 }).catch(() => false)
+  const primaryBtn = overlay.locator('button.primary-btn').first()
+  const primaryButtonVisible = overlayVisible && (await primaryBtn.isVisible({ timeout: 500 }).catch(() => false))
+  const fallbackAction = resolveRetroModalDismissAction({ overlayVisible, primaryButtonVisible })
+  if (fallbackAction === RETRO_MODAL_DISMISS_PRIMARY_BUTTON) {
+    await primaryBtn.click({ timeout: 3000 }).catch(() => {})
+    await page.waitForTimeout(300)
+  } else if (fallbackAction === RETRO_MODAL_DISMISS_BACKDROP) {
     await overlay.click({ force: true }).catch(() => {})
     await page.waitForTimeout(300)
   }
@@ -1383,6 +1439,7 @@ export async function checkOfflineGains(page, runKey) {
     claimed: false,
   }
 
+  suppressReturnRitualHandler = true
   try {
     await page.reload({ waitUntil: 'networkidle', timeout: 30000 })
     await page.waitForTimeout(2000)
@@ -1476,6 +1533,8 @@ export async function checkOfflineGains(page, runKey) {
     await page.screenshot({ path: join(SCREENSHOTS_DIR, `${runKey}-offline-gains.png`) })
   } catch (err) {
     console.log(`   ⚠️ Offline gains check failed: ${err.message}`)
+  } finally {
+    suppressReturnRitualHandler = false
   }
 
   return result
@@ -3767,6 +3826,17 @@ async function run() {
         await page.locator('.inventory-overlay').first().click({ force: true, timeout: 2000 }).catch(() => {})
       }
       await page.waitForSelector('.inventory-overlay', { state: 'hidden', timeout: 3000 }).catch(() => {})
+    },
+    { noWaitAfter: true }
+  )
+
+  // The Return Ritual is non-dismissible and shows after >= 1h away while QA runs
+  // are ~3h apart: auto-claim it so it never intercepts clicks (#1852).
+  page.addLocatorHandler(
+    page.locator('.return-ritual-overlay'),
+    async () => {
+      if (suppressReturnRitualHandler) return
+      await dismissReturnRitual(page)
     },
     { noWaitAfter: true }
   )

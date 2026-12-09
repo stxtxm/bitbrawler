@@ -599,3 +599,27 @@ export function isPurchaseWithinBudget(price, budget) {
   if (typeof budget !== 'number' || !Number.isFinite(budget) || budget <= 0) return true
   return price <= budget
 }
+
+export const OVERLAY_DISMISS_NONE = 'none'
+export const OVERLAY_DISMISS_RETURN_RITUAL = 'return-ritual'
+export const OVERLAY_DISMISS_INVENTORY = 'inventory'
+export const OVERLAY_DISMISS_COMBAT = 'combat'
+
+export function resolveOverlayDismissTarget(visible = {}) {
+  if (!visible || typeof visible !== 'object') return OVERLAY_DISMISS_NONE
+  if (visible.returnRitual === true) return OVERLAY_DISMISS_RETURN_RITUAL
+  if (visible.inventory === true) return OVERLAY_DISMISS_INVENTORY
+  if (visible.combat === true) return OVERLAY_DISMISS_COMBAT
+  return OVERLAY_DISMISS_NONE
+}
+
+export const RETRO_MODAL_DISMISS_NONE = 'none'
+export const RETRO_MODAL_DISMISS_PRIMARY_BUTTON = 'primary-button'
+export const RETRO_MODAL_DISMISS_BACKDROP = 'backdrop'
+
+export function resolveRetroModalDismissAction(input = {}) {
+  const { overlayVisible, primaryButtonVisible } = input && typeof input === 'object' ? input : {}
+  if (overlayVisible !== true) return RETRO_MODAL_DISMISS_NONE
+  if (primaryButtonVisible === true) return RETRO_MODAL_DISMISS_PRIMARY_BUTTON
+  return RETRO_MODAL_DISMISS_BACKDROP
+}

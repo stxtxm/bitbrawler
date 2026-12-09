@@ -317,3 +317,40 @@ export declare function resolveShopCohort(
 ): QaCohort | null
 
 export declare function isPurchaseWithinBudget(price: number | null | undefined, budget: number | null | undefined): boolean
+
+export declare const OVERLAY_DISMISS_NONE: 'none'
+export declare const OVERLAY_DISMISS_RETURN_RITUAL: 'return-ritual'
+export declare const OVERLAY_DISMISS_INVENTORY: 'inventory'
+export declare const OVERLAY_DISMISS_COMBAT: 'combat'
+
+export declare type OverlayDismissTarget =
+  | 'none'
+  | 'return-ritual'
+  | 'inventory'
+  | 'combat'
+
+export declare interface VisibleOverlays {
+  returnRitual?: boolean
+  inventory?: boolean
+  combat?: boolean
+}
+
+/** Priorité de fermeture des overlays bloquants : return-ritual > inventory > combat (#1852). */
+export declare function resolveOverlayDismissTarget(
+  visible?: VisibleOverlays | null,
+): OverlayDismissTarget
+
+export declare const RETRO_MODAL_DISMISS_NONE: 'none'
+export declare const RETRO_MODAL_DISMISS_PRIMARY_BUTTON: 'primary-button'
+export declare const RETRO_MODAL_DISMISS_BACKDROP: 'backdrop'
+
+export declare type RetroModalDismissAction =
+  | 'none'
+  | 'primary-button'
+  | 'backdrop'
+
+/** Après Escape, choisit entre bouton primaire et backdrop pour une .retro-modal-overlay encore visible (#1852). */
+export declare function resolveRetroModalDismissAction(input?: {
+  overlayVisible?: boolean
+  primaryButtonVisible?: boolean
+} | null): RetroModalDismissAction
