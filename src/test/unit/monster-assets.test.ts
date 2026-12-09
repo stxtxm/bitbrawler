@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 29 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(29);
+  it('defines exactly 31 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(31);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -302,6 +302,43 @@ describe('Monster assets', () => {
     });
     expect(MONSTER_PALETTES.sand_wyrm).toBe(sandWyrm!.palette);
     expect(MONSTER_PALETTES.glacier_wisp).toBe(glacierWisp!.palette);
+  });
+
+  it('includes the tier 25-30 magma colossus and adolescent frost wyrm', () => {
+    const magmaColossus = MONSTER_ASSETS.find((m) => m.id === 'magma_colossus');
+    const frostWyrmAdolescent = MONSTER_ASSETS.find((m) => m.id === 'frost_wyrm_adolescent');
+    expect(magmaColossus).toBeDefined();
+    expect(frostWyrmAdolescent).toBeDefined();
+    expect(magmaColossus).toMatchObject({
+      name: 'Magma Colossus',
+      element: 'earth',
+      specialty: 'Magma Burst',
+      minLevel: 26,
+      maxLevel: 40,
+    });
+    expect(frostWyrmAdolescent).toMatchObject({
+      name: 'Frost Wyrm Adolescent',
+      element: 'water',
+      specialty: 'Glacial Trap',
+      minLevel: 30,
+      maxLevel: 45,
+    });
+    expect(magmaColossus!.baseStats).toEqual({
+      strength: 14, vitality: 16, dexterity: 5, luck: 4, intelligence: 3, focus: 6, hp: 180,
+    });
+    expect(magmaColossus!.growthRates).toEqual({
+      strength: 2.0, vitality: 2.8, dexterity: 0.5, luck: 0.4, intelligence: 0.3, focus: 0.7,
+    });
+    expect(frostWyrmAdolescent!.baseStats).toEqual({
+      strength: 10, vitality: 14, dexterity: 8, luck: 5, intelligence: 12, focus: 10, hp: 150,
+    });
+    expect(frostWyrmAdolescent!.growthRates).toEqual({
+      strength: 1.2, vitality: 2.2, dexterity: 0.9, luck: 0.6, intelligence: 1.5, focus: 1.3,
+    });
+    expect(MONSTER_PALETTES.magma_colossus).toBe(MONSTER_PALETTES.earth_elemental);
+    expect(MONSTER_PALETTES.frost_wyrm_adolescent).toBe(MONSTER_PALETTES.glacier_wisp);
+    expect(getBiomeMonsterPool('volcanic')).toContain('magma_colossus');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_wyrm_adolescent');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {

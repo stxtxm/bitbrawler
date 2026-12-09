@@ -1425,6 +1425,26 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,7,0,0,0],[0,0,0,7,7,0,0,0],[0,0,7,6,7,0,0,0],[0,0,0,7,7,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
+    { id: 'runic_hammer', name: 'Runic Hammer', slot: 'weapon', rarity: 'rare', stats: { strength: 3 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,2,2,2,0,0],[2,2,7,2,7,2,2,0],[2,2,2,2,2,2,2,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'mystic_visor', name: 'Mystic Visor', slot: 'accessory', rarity: 'rare', stats: { intelligence: 1, focus: 1 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,8,8,8,0,0,0],[0,8,8,7,8,8,0,0],[8,8,7,4,7,8,8,0],
+      [0,8,8,7,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 26, items: [
+    { id: 'tempest_voile', name: 'Tempest Voile', slot: 'accessory', rarity: 'uncommon', stats: { dexterity: 1, focus: 1 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,7,7,7,0,0],[7,7,6,7,6,7,7,0],[0,7,7,7,7,7,0,0],
+      [0,7,6,7,6,7,0,0],[0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 27, items: [
+    { id: 'obsidian_blade', name: 'Obsidian Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 3, dexterity: 1 }, element: 'dark', pixels: [
+      [0,0,0,8,0,0,0,0],[0,0,0,8,2,0,0,0],[0,0,0,8,2,0,0,0],[0,0,0,8,2,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 28, items: [
     { id: 'rime_reaver', name: 'Rime Reaver', slot: 'weapon', rarity: 'epic', stats: { dexterity: 5, strength: 3 }, element: 'water', pixels: [
@@ -1465,6 +1485,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,5,5,0,0,5,5,0],[5,5,4,5,5,4,5,5],[5,5,5,5,5,5,5,5],
       [5,5,5,5,5,5,5,5],[0,5,5,4,4,5,5,0],[0,0,5,5,5,5,0,0],[0,0,0,5,5,0,0,0],
     ]},
+    { id: 'solar_crest', name: 'Solar Crest', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 2, focus: 2, luck: 1 }, element: 'light', pixels: [
+      [0,0,4,0,0,4,0,0],[0,0,0,4,4,0,0,0],[4,0,0,4,4,0,0,4],[0,4,4,4,4,4,4,0],
+      [0,4,4,4,4,4,4,0],[4,0,0,4,4,0,0,4],[0,0,0,4,4,0,0,0],[0,0,4,0,0,4,0,0],
+    ]},
   ]},
   { level: 35, items: [
     { id: 'trident_depths', name: 'Trident of the Depths', slot: 'weapon', rarity: 'rare', stats: { strength: 2 }, element: 'water', pixels: [
@@ -1478,10 +1502,6 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'runic_shield', name: 'Runic Shield', slot: 'armor', rarity: 'uncommon', stats: { vitality: 2 }, element: 'light', pixels: [
       [0,0,2,2,2,2,0,0],[0,2,8,8,8,8,2,0],[2,8,8,4,4,8,8,2],[2,8,4,4,4,4,8,2],
       [2,8,8,4,4,8,8,2],[0,2,8,8,8,8,2,0],[0,0,2,8,8,2,0,0],[0,0,0,2,2,0,0,0],
-    ]},
-    { id: 'solar_crest', name: 'Solar Crest', slot: 'accessory', rarity: 'rare', stats: { focus: 2 }, element: 'light', pixels: [
-      [0,0,0,4,4,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,7,7,4,4,0],[4,4,7,7,7,7,4,4],
-      [4,4,7,7,7,7,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
     { id: 'stoneheart_amulet', name: 'Stoneheart Amulet', slot: 'accessory', rarity: 'common', stats: { strength: 1 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,3,3,0,0,0],[0,0,3,2,2,3,0,0],[0,3,2,2,2,2,3,0],
