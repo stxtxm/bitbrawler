@@ -46,6 +46,19 @@ case "$FAKE_MODE" in
   auth) echo 'timestamp=x level=ERROR error.error="AI_APICallError: This API key has expired"'; sleep 60 ;;
   model) echo 'timestamp=x level=ERROR error.error="UnknownError: Unexpected server error"'; sleep 60 ;;
   zai_quota) echo 'timestamp=x level=ERROR error.error="AI_APICallError: Insufficient balance or no resource package."'; sleep 60 ;;
+  degraded_progress)
+    for i in 1 2 3 4 5 6; do
+      echo "timestamp=x level=INFO message=loop session.id=s step=$i"
+      echo 'timestamp=x level=ERROR error.error="AI_APICallError: The service may be temporarily overloaded, please try again later"'
+      sleep 0.5
+    done
+    exit 0 ;;
+  degraded_stuck)
+    for i in 1 2 3 4 5; do
+      echo 'timestamp=x level=ERROR error.error="AI_APICallError: The service may be temporarily overloaded, please try again later"'
+      sleep 0.5
+    done
+    sleep 60 ;;
   slow) sleep 60 ;;
 esac
 `
@@ -106,6 +119,24 @@ describe('run-agent-model watchdog', () => {
     const { code, elapsed } = run('model', '60s')
     expect(code).toBe(44)
     expect(elapsed).toBeLessThan(20_000)
+  })
+
+  it('keeps a flaky-but-working provider alive (45 requires zero progress)', () => {
+    // Incident 2026-12-08: Z.AI answered "temporarily overloaded" 4 times over
+    // 8 minutes while the tech-lead agent kept reading files and running gh.
+    // The cumulative counter killed the only remaining fallback, so the run
+    // failed with 12 minutes of budget left.
+    const { code, elapsed, output } = run('degraded_progress', '30s')
+    expect(code).toBe(0)
+    expect(elapsed).toBeGreaterThanOrEqual(2_500)
+    expect(output).not.toContain('sans progression')
+  })
+
+  it('aborts after 4 provider errors with no agent progress (45)', () => {
+    const { code, elapsed, output } = run('degraded_stuck', '60s')
+    expect(code).toBe(45)
+    expect(elapsed).toBeLessThan(20_000)
+    expect(output).toContain('sans progression')
   })
 
   it('does not mistake the agent transcript for a provider error', () => {

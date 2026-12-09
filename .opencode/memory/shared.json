@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_updated": "2026-12-08T03:07:56Z",
+  "last_updated": "2026-12-09",
   "active_campaigns": [
     {
       "parent_issue": 1320,
@@ -113,16 +113,6 @@
   ],
   "known_issues": [
     {
-      "id": "reviewer-dismiss-stale-blocks",
-      "title": "Reviews CHANGES_REQUESTED obsolètes bloquaient des PRs déjà corrigées",
-      "status": "known_pattern"
-    },
-    {
-      "id": "bot-created-issues-dont-trigger",
-      "title": "Issues créées par l'agent (GITHUB_TOKEN) ne déclenchent jamais issues:opened/edited",
-      "status": "fixed"
-    },
-    {
       "id": "orchestrator-fanout-2026-09-11",
       "title": "Orchestrator re-planifiait les campagnes + dev créait des sous-campagnes → ~200 runs, rate limit, doublons (#940×4, #950×5)",
       "status": "fixed"
@@ -161,6 +151,11 @@
       "id": "qa-data-quality-navigation",
       "title": "QA navigation (top-3) : SITE_DOWN/HTTP 4xx-5xx, net::ERR_*, ECONNRESET → vérifier hébergement/déploiement, PAS les sélecteurs ; pas de décision de balance dessus (#1477)",
       "status": "known_pattern"
+    },
+    {
+      "id": "degraded-provider-false-positive-2026-12-08",
+      "title": "2026-12-08 tech-lead échoue : 4 erreurs Z.AI « temporarily overloaded » cumulées ont tué un run qui avançait (7 min de budget restant) ; fix = code 45 seulement sur 4 erreurs SANS nouveau tour d'agent (message=loop step=N)",
+      "status": "fixed"
     }
   ],
   "cross_agent_constraints": [

@@ -29,7 +29,8 @@
 #   42   free quota exhausted (shared by every opencode/*-free slug)
 #   43   credential rejected / expired
 #   44   model unknown or retired
-#   45   repeated provider errors (service instable) — bail to save budget
+#   45   provider producing repeated errors AND no agent progress — bail to
+#        save budget (a flaky provider that keeps working is NOT fatal)
 #   124  wall-clock budget exhausted (timeout)
 #   *    opencode's own exit code
 #
@@ -85,8 +86,17 @@ QUOTA_RE='level=ERROR.*(Free usage limit reached|FreeUsageLimitError|FreeTierErr
 AUTH_RE='level=ERROR.*(This API key has expired|Incorrect API key|invalid_api_key|authentication_error|AI_APICallError: 401)'
 MODEL_RE='level=ERROR.*(UnknownError: Unexpected server error|model_not_found|Model not found|does not exist or you do not have access)'
 # Transient-but-stuck: repeated provider failures waste budget (observed Z.AI
-# "Operation failed" / "temporarily overloaded" burning 15 min). Bail after 4.
+# "Operation failed" / "temporarily overloaded" burning 15 min). Bail after 4
+# *consecutive* errors — an error only counts when the agent stopped
+# progressing. Incident 2026-12-08: four "temporarily overloaded" errors spread
+# over 8 minutes killed the run 7 minutes before its budget, although the agent
+# had already produced 14 tool steps on that very provider (the only fallback
+# left, since every `*-free` slug shared an empty quota bucket). The counter
+# above is cumulative in the log, so without the progress check the bail fired
+# on every long run and guaranteed a total failure.
 DEGRADED_RE='level=ERROR.*(AI_APICallError: Operation failed|temporarily overloaded, please try again later)'
+# Progress marker emitted by the CLI once per LLM turn: `message=loop … step=N`.
+PROGRESS_RE='message="?loop"?'
 
 echo "opencode: modèle=$MODEL budget=$BUDGET agent=${AGENT:-default}"
 
@@ -101,6 +111,9 @@ AUTH=0
 MODEL_ERR=0
 
 DEGRADED=0
+DEGRADED_SEEN=0
+DEGRADED_STUCK=0
+STEPS_AT_LAST_ERR=0
 while kill -0 "$PID" 2>/dev/null; do
   sleep 1
   if grep -qE "$QUOTA_RE" "$LOG" 2>/dev/null; then
@@ -115,9 +128,24 @@ while kill -0 "$PID" 2>/dev/null; do
     MODEL_ERR=1
     break
   fi
-  if grep -cE "$DEGRADED_RE" "$LOG" 2>/dev/null | grep -qE '^[4-9]|^[1-9][0-9]'; then
-    DEGRADED=1
-    break
+  # Only new degraded errors are evaluated (the log is cumulative). When the
+  # agent advanced a step since the previous error, the provider is flaky but
+  # functional: reset the stall counter instead of aborting a working run.
+  ERR_NOW=$(grep -cE "$DEGRADED_RE" "$LOG" 2>/dev/null || true)
+  if [[ "${ERR_NOW:-0}" -gt "$DEGRADED_SEEN" ]]; then
+    STEPS_NOW=$(grep -cE "$PROGRESS_RE" "$LOG" 2>/dev/null || true)
+    STEPS_NOW="${STEPS_NOW:-0}"
+    if [[ "$STEPS_NOW" -gt "$STEPS_AT_LAST_ERR" ]]; then
+      DEGRADED_STUCK=0
+    else
+      DEGRADED_STUCK=$(( DEGRADED_STUCK + ERR_NOW - DEGRADED_SEEN ))
+    fi
+    DEGRADED_SEEN=$ERR_NOW
+    STEPS_AT_LAST_ERR=$STEPS_NOW
+    if [[ "$DEGRADED_STUCK" -ge 4 ]]; then
+      DEGRADED=1
+      break
+    fi
   fi
 done
 
@@ -148,7 +176,7 @@ if [[ "$MODEL_ERR" -eq 1 ]]; then
   exit 44
 fi
 if [[ "$DEGRADED" -eq 1 ]]; then
-  echo "run-agent-model: erreurs provider répétées pour $MODEL (service instable) — repli/abandon pour économiser le quota."
+  echo "run-agent-model: erreurs provider répétées sans progression de l'agent pour $MODEL (service instable) — repli/abandon pour économiser le quota."
   exit 45
 fi
 

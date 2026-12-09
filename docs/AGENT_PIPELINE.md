@@ -181,8 +181,13 @@ la chaîne historique reste utilisée (défauts credential-less).
   `timeout … opencode run`). Le watchdog lit le log en continu et coupe dès
   l'erreur fatale au lieu de laisser le CLI retenter ~2 min :
   `0` succès, `42` quota gratuit épuisé, `43` credential refusé, `44` slug
-  retiré, `124` budget dépassé. Un test (`run-agent-model.test.ts`) verrouille
-  ces codes ; `workflow-integrity.test.ts` interdit l'appel direct.
+  retiré, `45` provider instable **sans progression de l'agent**, `124` budget
+  dépassé. Une erreur transitoire du provider ne coupe plus la tentative tant
+  que l'agent avance d'un tour (`message=loop … step=N`) : sans cette nuance,
+  4 erreurs « temporarily overloaded » cumulées tuaient un run qui travaillait
+  normalement (incident 2026-12-08, tech-lead Z.AI). Un test
+  (`run-agent-model.test.ts`) verrouille ces codes ; `workflow-integrity.test.ts`
+  interdit l'appel direct.
 - Si un modèle disparaît : vérifier `opencode models | grep '^opencode/'`,
   puis `sed` global du slug, push, relancer
   `gh workflow run reviewer.yml -f pr_number=N`.
