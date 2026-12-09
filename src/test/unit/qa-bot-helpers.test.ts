@@ -47,6 +47,15 @@ import {
   resolveRunCohortName,
   QA_COHORT_CONTRACT_VERSION,
   QA_COHORT_CONTRACT_DATE,
+  OVERLAY_DISMISS_NONE,
+  OVERLAY_DISMISS_RETURN_RITUAL,
+  OVERLAY_DISMISS_INVENTORY,
+  OVERLAY_DISMISS_COMBAT,
+  RETRO_MODAL_DISMISS_NONE,
+  RETRO_MODAL_DISMISS_PRIMARY_BUTTON,
+  RETRO_MODAL_DISMISS_BACKDROP,
+  resolveOverlayDismissTarget,
+  resolveRetroModalDismissAction,
 } from '../../utils/qa-bot-helpers'
 
 describe('qa-bot-helpers combat speed', () => {
@@ -991,5 +1000,81 @@ describe('qa-bot-helpers fleet band guards (#1675)', () => {
       initial_level: 20,
       cohort: { name: 'QA-MID', essence_budget: 58 },
     }, fleet)).toEqual({ name: 'QA-MID', essence_budget: 58 })
+  })
+})
+
+describe('qa-bot-helpers overlay dismiss priority (#1852)', () => {
+  it('expose les cibles et les actions de fermeture', () => {
+    expect(OVERLAY_DISMISS_NONE).toBe('none')
+    expect(OVERLAY_DISMISS_RETURN_RITUAL).toBe('return-ritual')
+    expect(OVERLAY_DISMISS_INVENTORY).toBe('inventory')
+    expect(OVERLAY_DISMISS_COMBAT).toBe('combat')
+    expect(RETRO_MODAL_DISMISS_NONE).toBe('none')
+    expect(RETRO_MODAL_DISMISS_PRIMARY_BUTTON).toBe('primary-button')
+    expect(RETRO_MODAL_DISMISS_BACKDROP).toBe('backdrop')
+  })
+
+  it('ferme le Return Ritual en priorité, quel que soit l ordre des clés', () => {
+    expect(resolveOverlayDismissTarget({
+      combat: true,
+      inventory: true,
+      returnRitual: true,
+    })).toBe(OVERLAY_DISMISS_RETURN_RITUAL)
+    expect(resolveOverlayDismissTarget({
+      returnRitual: true,
+      inventory: false,
+      combat: false,
+    })).toBe(OVERLAY_DISMISS_RETURN_RITUAL)
+  })
+
+  it('ferme l inventaire avant le combat quand le ritual est absent', () => {
+    expect(resolveOverlayDismissTarget({
+      inventory: true,
+      combat: true,
+    })).toBe(OVERLAY_DISMISS_INVENTORY)
+  })
+
+  it('ferme le combat quand il est le seul overlay visible', () => {
+    expect(resolveOverlayDismissTarget({ combat: true })).toBe(OVERLAY_DISMISS_COMBAT)
+  })
+
+  it('ne fait rien quand aucun overlay connu n est visible', () => {
+    expect(resolveOverlayDismissTarget({})).toBe(OVERLAY_DISMISS_NONE)
+    expect(resolveOverlayDismissTarget({
+      returnRitual: false,
+      inventory: false,
+      combat: false,
+    })).toBe(OVERLAY_DISMISS_NONE)
+    expect(resolveOverlayDismissTarget(null)).toBe(OVERLAY_DISMISS_NONE)
+    expect(resolveOverlayDismissTarget(undefined)).toBe(OVERLAY_DISMISS_NONE)
+  })
+
+  it('ignore les valeurs non booléennes vraies', () => {
+    expect(resolveOverlayDismissTarget({ returnRitual: 'yes' as unknown as boolean })).toBe(OVERLAY_DISMISS_NONE)
+    expect(resolveOverlayDismissTarget({ inventory: 1 as unknown as boolean })).toBe(OVERLAY_DISMISS_NONE)
+  })
+
+  it('préfère un bouton primaire visible au clic sur le backdrop', () => {
+    expect(resolveRetroModalDismissAction({
+      overlayVisible: true,
+      primaryButtonVisible: true,
+    })).toBe(RETRO_MODAL_DISMISS_PRIMARY_BUTTON)
+  })
+
+  it('retombe sur le backdrop quand aucun bouton primaire n est visible', () => {
+    expect(resolveRetroModalDismissAction({
+      overlayVisible: true,
+      primaryButtonVisible: false,
+    })).toBe(RETRO_MODAL_DISMISS_BACKDROP)
+    expect(resolveRetroModalDismissAction({ overlayVisible: true })).toBe(RETRO_MODAL_DISMISS_BACKDROP)
+  })
+
+  it('ne fait rien quand la modale n est plus visible', () => {
+    expect(resolveRetroModalDismissAction({
+      overlayVisible: false,
+      primaryButtonVisible: true,
+    })).toBe(RETRO_MODAL_DISMISS_NONE)
+    expect(resolveRetroModalDismissAction({})).toBe(RETRO_MODAL_DISMISS_NONE)
+    expect(resolveRetroModalDismissAction(null)).toBe(RETRO_MODAL_DISMISS_NONE)
   })
 })
