@@ -18,6 +18,7 @@ import { useArenaLevelUp } from '../hooks/useArenaLevelUp';
 import { useConnectionGate } from '../hooks/useConnectionGate';
 import { useIdleCombat } from '../hooks/useIdleCombat';
 import { useInventory } from '../hooks/useInventory';
+import { useInventoryAutopilot } from '../hooks/useInventoryAutopilot';
 import { useModalExitTransition } from '../hooks/useModalExitTransition';
 import { useNotification } from '../hooks/useNotification';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -66,6 +67,7 @@ const Arena = () => {
     pityTriggered,
     essence,
     salvageItems,
+    salvageBatch,
     upgradeItem,
     purchaseIdleBoost,
     setAscensionLevel,
@@ -129,6 +131,12 @@ const Arena = () => {
     setCharacter,
     saveEquipment,
   });
+
+  const autopilot = useInventoryAutopilot();
+  const handleApplyAutopilot = useCallback((ids: string[]) => salvageBatch(ids), [salvageBatch]);
+  const handleToggleAutopilot = useCallback(() => {
+    autopilot.setEnabled(!autopilot.rules.enabled);
+  }, [autopilot]);
 
   const settings = useSettings({
     character: activeCharacter,
@@ -492,6 +500,9 @@ const Arena = () => {
           essence={essence}
           onSalvage={salvageItems}
           onUpgrade={upgradeItem}
+          autopilot={autopilot}
+          onApplyAutopilot={handleApplyAutopilot}
+          characterLevel={activeCharacter.level}
           inventoryFilterElement={inventory.inventoryFilterElement}
         />
       )}
@@ -500,6 +511,8 @@ const Arena = () => {
         <SettingsPanel
           {...settings}
           closing={settingsTransition.closing}
+          autopilotEnabled={autopilot.rules.enabled}
+          onToggleAutopilot={handleToggleAutopilot}
           soundEnabled={enabled}
           onToggleSound={handleToggleSound}
           medalProgress={activeCharacter?.medalProgress}

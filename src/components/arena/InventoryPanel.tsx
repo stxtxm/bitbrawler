@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ItemSlot, PixelItemAsset } from '../../types/Item';
 import type { Character } from '../../types/Character';
 import { getItemStatEntries } from '../../hooks/useInventory';
+import type { InventoryAutopilotApi } from '../../hooks/useInventoryAutopilot';
 import { useInventoryPanel, type InventoryTab } from '../../hooks/useInventoryPanel';
 import { useRovingTabs } from '../../hooks/useRovingTabs';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -10,6 +11,7 @@ import { ModalHeader } from '../ui/ModalHeader';
 import { useNotification } from '../../hooks/useNotification';
 import { useSound } from '../../hooks/useSound';
 import { ESSENCE_YIELD, MAX_UPGRADE_LEVEL } from '../../data/forgeConstants';
+import { ITEM_ASSETS } from '../../data/itemAssets';
 import { FusionPanel } from '../forge/FusionPanel';
 import { getUpgradeCost } from '../../utils/forgeUtils';
 import { AffinityBadge } from '../AffinityBadge';
@@ -24,6 +26,7 @@ import { LOOTBOX_PITY, PITY_THRESHOLD, getEpicBoostBonus, getEpicPityRemaining }
 import { EQUIPMENT_SLOTS, getRarityFrameClass } from '../../utils/equipmentPresentation';
 import { getSetForItem } from '../../data/equipmentSets';
 import { calculateSetBonuses } from '../../utils/setBonusUtils';
+import { ITEM_RARITIES, planAutoSalvage } from '../../utils/inventoryFilter';
 import type {
   InventoryStatEntry,
   InventoryStatMetaMap,
@@ -66,6 +69,9 @@ interface InventoryPanelProps {
   onSalvage?: (itemId: string) => Promise<Character | null>;
   onUpgrade?: (itemId: string) => Promise<Character | null>;
   essence?: number;
+  autopilot?: InventoryAutopilotApi;
+  onApplyAutopilot?: (ids: string[]) => Promise<Character | null>;
+  characterLevel?: number;
 }
 
 const SLOT_LABELS: Record<ItemSlot, string> = {
@@ -120,6 +126,9 @@ export const InventoryPanel = memo(function InventoryPanel({
   onSalvage,
   onUpgrade,
   essence = 0,
+  autopilot,
+  onApplyAutopilot,
+  characterLevel = 0,
   inventoryFilterElement = null,
   characterId,
   closing = false,
@@ -206,6 +215,38 @@ export const InventoryPanel = memo(function InventoryPanel({
       setSalvaging(false);
     }
   }, [previewItem, salvaging, onSalvage, onDeselect, notify, play]);
+
+  const [autopilotOpen, setAutopilotOpen] = useState(false);
+  const [applyingAutopilot, setApplyingAutopilot] = useState(false);
+  const autopilotPlan = useMemo(
+    () => autopilot
+      ? planAutoSalvage(inventory, ITEM_ASSETS, autopilot.rules, {
+          protectedIds: autopilot.lockedIds,
+          equippedIds: equippedItems.map((item) => item.id),
+          characterLevel,
+        })
+      : { ids: [], essence: 0 },
+    [autopilot, inventory, equippedItems, characterLevel],
+  );
+
+  const handleApplyAutopilot = useCallback(async () => {
+    if (!autopilot || !onApplyAutopilot || applyingAutopilot || isOfflineMode) return;
+    if (autopilotPlan.ids.length === 0) return;
+    const { ids, essence: gain } = autopilotPlan;
+    setApplyingAutopilot(true);
+    try {
+      const result = await onApplyAutopilot(ids);
+      if (!result) throw new Error('salvage failed');
+      play('salvage');
+      notify(`${ids.length} objet${ids.length > 1 ? 's' : ''} salvagé${ids.length > 1 ? 's' : ''} → +${gain} essence`, 'success', 3000);
+      onDeselect?.();
+    } catch {
+      play('error');
+      notify('Échec de l’auto-salvage. Réessayez.', 'error', 3000);
+    } finally {
+      setApplyingAutopilot(false);
+    }
+  }, [autopilot, onApplyAutopilot, applyingAutopilot, isOfflineMode, autopilotPlan, play, notify, onDeselect]);
 
   // ─── Upgrade in the detail view (mutualisé avec la Forge, #1387) ────────────
   const [upgrading, setUpgrading] = useState(false);
@@ -348,7 +389,95 @@ export const InventoryPanel = memo(function InventoryPanel({
               )}
               <StreakIndicator streak={streak} canRoll={canRollDailyLoot} />
               <DailyContractsPanel characterId={characterId} />
+              {autopilot && (
+                <button
+                  type="button"
+                  className={`inv-autopilot-toggle ${autopilot.rules.enabled ? 'on' : ''}`}
+                  data-testid="autopilot-toggle"
+                  aria-expanded={autopilotOpen}
+                  aria-label="Configurer l’auto-salvage"
+                  onClick={() => setAutopilotOpen((open) => !open)}
+                >
+                  🤖 AUTO-SALVAGE {autopilot.rules.enabled ? 'ON' : 'OFF'}
+                </button>
+              )}
             </div>
+            {autopilot && autopilotOpen && (
+              <div className="inv-autopilot-panel" data-testid="autopilot-panel">
+                <div className="settings-row">
+                  <div className="settings-label">
+                    <span>AUTO-SALVAGE</span>
+                    <span className="settings-sub">Salvage automatique des objets après chaque loot.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`pixel-switch ${autopilot.rules.enabled ? 'on' : 'off'}`}
+                    role="switch"
+                    aria-checked={autopilot.rules.enabled}
+                    aria-label="Auto-salvage"
+                    onClick={() => autopilot.setEnabled(!autopilot.rules.enabled)}
+                  >
+                    <span className="switch-knob" />
+                    <span className="switch-text">{autopilot.rules.enabled ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+                <div className="inv-autopilot-rarities">
+                  {ITEM_RARITIES.map((rarity) => (
+                    <div className="inv-autopilot-rarity" key={rarity} role="radiogroup" aria-label={`Auto-salvage ${rarity}`}>
+                      <span className="inv-autopilot-rarity-label">{rarity.toUpperCase()}</span>
+                      {(['keep', 'salvage'] as const).map((action) => (
+                        <button
+                          key={action}
+                          type="button"
+                          role="radio"
+                          aria-checked={autopilot.rules.actions[rarity] === action}
+                          aria-label={`Autosalvage ${rarity} : ${action === 'keep' ? 'garder' : 'salvager'}`}
+                          className={`inv-autopilot-choice ${autopilot.rules.actions[rarity] === action ? 'active' : ''}`}
+                          onClick={() => autopilot.setRarityAction(rarity, action)}
+                        >
+                          {action === 'keep' ? 'GARDER' : 'SALVAGER'}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <div className="settings-row">
+                  <div className="settings-label">
+                    <span>PROTÉGER LES SETS</span>
+                    <span className="settings-sub">Garde les pièces d’ensemble, même en rareté salvager.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`pixel-switch ${autopilot.rules.protectSets ? 'on' : 'off'}`}
+                    role="switch"
+                    aria-checked={autopilot.rules.protectSets}
+                    aria-label="Protéger les sets"
+                    onClick={() => autopilot.setProtectSets(!autopilot.rules.protectSets)}
+                  >
+                    <span className="switch-knob" />
+                    <span className="switch-text">{autopilot.rules.protectSets ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+                <div className="inv-autopilot-apply">
+                  <span data-testid="autopilot-preview">
+                    {autopilotPlan.ids.length} objet{autopilotPlan.ids.length > 1 ? 's' : ''} · +{autopilotPlan.essence} essence
+                  </span>
+                  <button
+                    type="button"
+                    className="forge-action-btn"
+                    data-testid="autopilot-apply"
+                    aria-label="Appliquer l’autopilot"
+                    disabled={autopilotPlan.ids.length === 0 || isOfflineMode || !onApplyAutopilot || applyingAutopilot}
+                    onClick={handleApplyAutopilot}
+                  >
+                    {applyingAutopilot ? 'APPLICATION...' : 'APPLIQUER AUX SLOTS'}
+                  </button>
+                </div>
+                <div className="settings-hint">
+                  {autopilot.lockedIds.length} verrou{autopilot.lockedIds.length > 1 ? 's' : ''} · les objets verrouillés sont toujours conservés.
+                </div>
+              </div>
+            )}
             <div className="inv-loadout">
               <div className="inv-loadout-label">EQUIPPED</div>
               {activeSetBonus.activeSet && (
@@ -447,6 +576,9 @@ export const InventoryPanel = memo(function InventoryPanel({
                               {itemSet && <span className="inv-set-pip" title={itemSet.name}>{itemSet.icon}</span>}
                               {(itemUpgradeLevels[item.id] ?? 0) > 0 && (
                                 <span className="inv-upgrade-badge">+{itemUpgradeLevels[item.id]}</span>
+                              )}
+                              {autopilot?.lockedIds.includes(item.id) && (
+                                <span className="inv-lock-pip" aria-label="Objet verrouillé">🔒</span>
                               )}
                             </button>
                           );
@@ -581,6 +713,17 @@ export const InventoryPanel = memo(function InventoryPanel({
                             }
                           >
                             {salvagedGone ? 'SALVAGED ✓' : 'SALVAGE'}
+                          </button>
+                        )}
+                        {autopilot && (
+                          <button
+                            type="button"
+                            className="forge-action-btn inv-lock-btn"
+                            aria-label={`${autopilot.lockedIds.includes(previewItem.id) ? 'Déverrouiller' : 'Verrouiller'} ${previewItem.name}`}
+                            aria-pressed={autopilot.lockedIds.includes(previewItem.id)}
+                            onClick={() => autopilot.toggleLockedId(previewItem.id)}
+                          >
+                            {autopilot.lockedIds.includes(previewItem.id) ? '🔓 DÉVERROUILLER' : '🔒 VERROUILLER'}
                           </button>
                         )}
                       </div>

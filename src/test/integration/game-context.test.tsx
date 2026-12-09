@@ -47,6 +47,8 @@ import { getSecondWindEssence } from '../../utils/comebackUtils';
 import { getDailyResetKey } from '../../utils/dailyReset';
 import { getLuckAllocationCap } from '../../utils/statUtils';
 import { getWeekendSurgeKillsKey, getWeekendSurgeState } from '../../data/events';
+import { AUTO_SALVAGE_STORAGE_KEY } from '../../utils/inventoryAutopilotStorage';
+import { getItemById } from '../../utils/equipmentUtils';
 
 function setupMockCharacter(char: any, options?: { error?: any }) {
   const row = { ...characterToSupabaseRow(char), essence: char.essence ?? 0 };
@@ -1746,5 +1748,70 @@ describe('GameContext burst bonus matchmaking', () => {
 
     expect(match).toBeNull();
     expect(findOpponent).not.toHaveBeenCalled();
+  });
+
+  it('salvageBatch retire plusieurs objets en une seule mise à jour', async () => {
+    const bagChar: Character = { ...baseChar, inventory: ['rusty_sword', 'lucky_charm'], essence: 0 };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(bagChar));
+    const builder = setupMockCharacter(bagChar);
+
+    const { result } = renderHook(() => useGame(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let salvaged: Character | null = null;
+    await act(async () => {
+      salvaged = await result.current.salvageBatch(['rusty_sword', 'lucky_charm']);
+    });
+
+    expect(salvaged).not.toBeNull();
+    expect(salvaged!.inventory).toEqual([]);
+    expect(salvaged!.essence).toBe(ESSENCE_YIELD.common * 2);
+    expect(builder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ inventory: [], essence: ESSENCE_YIELD.common * 2 })
+    );
+  });
+
+  it('applique l’autopilot au loot dans la même mise à jour que l’inventaire', async () => {
+    vi.setSystemTime(new Date('2025-01-01T00:00:00Z'));
+    const emptyChar: Character = { ...baseChar, inventory: [], essence: 0 };
+    const autopilot = {
+      rules: {
+        enabled: true,
+        actions: {
+          common: 'salvage',
+          uncommon: 'keep',
+          rare: 'keep',
+          epic: 'keep',
+          legendary: 'keep',
+        },
+        protectSets: true,
+        recentLevelWindow: 0,
+      },
+      lockedIds: [],
+    };
+    (localStorage.getItem as any).mockImplementation((key: string) =>
+      key === AUTO_SALVAGE_STORAGE_KEY ? JSON.stringify(autopilot) : JSON.stringify(emptyChar)
+    );
+    const builder = setupMockCharacter(emptyChar);
+    (canRollLootbox as any).mockReturnValue(true);
+    (rollLootbox as any).mockReturnValue({
+      item: getItemById('rusty_sword'),
+      pityCount: 0,
+      pityTriggered: false,
+    });
+
+    const { result } = renderHook(() => useGame(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.rollLootbox();
+    });
+
+    const updated = result.current.activeCharacter;
+    expect(updated?.inventory).toEqual([]);
+    expect(updated?.essence).toBe(ESSENCE_YIELD.common);
+    expect(builder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ inventory: [], essence: ESSENCE_YIELD.common })
+    );
   });
 });
