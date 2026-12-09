@@ -354,3 +354,8 @@ export declare function resolveRetroModalDismissAction(input?: {
   overlayVisible?: boolean
   primaryButtonVisible?: boolean
 } | null): RetroModalDismissAction
+
+export declare function resolveBlockedAtPrice(
+  offers: Array<{ price: number | null | undefined; affordable?: boolean | null }> | null | undefined,
+  budget: number | null | undefined,
+): number | null

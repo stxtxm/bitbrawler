@@ -29,6 +29,7 @@ import {
   formatSkipSummary,
   resolveShopCohort,
   isPurchaseWithinBudget,
+  resolveBlockedAtPrice,
   resolveReusableDailyCharacter,
   shouldReplaceExhaustedCharacter,
   isQaRunFailed,
@@ -3269,7 +3270,7 @@ async function leaveForge(page) {
 
 /**
  * Navigate to the Shop tab inside the Inventory modal, read offers, and attempt
- * to purchase the cheapest.
+ * the rotating eligible one.
  * Returns an object with shop stats or null if inaccessible.
  * @param {import('playwright').Page} page
  * @param {string} runKey
@@ -3416,15 +3417,13 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   }
   shopResult.shop_data.offers = offersArr
 
-  const blockedAtPrice = affordableWithinBudget.length > 0
-    ? affordableWithinBudget.reduce((max, offer) => offer.price !== null && (max === null || offer.price > max) ? offer.price : max, null)
-    : null
+  const blockedAtPrice = resolveBlockedAtPrice(offersArr, essenceBudget)
   shopResult.shop_data.blocked_at_price = blockedAtPrice
 
   let purchasedIndex = null
   let purchaseBtn = null
   let attemptedIndex = null
-  let budgetBlockedPrice = null
+  const budgetBlockedPrice = blockedAtPrice
 
   if (affordableWithinBudget.length > 0) {
     const rotationIndex = ((dayOfRun + Math.max(0, cohortIndex)) % affordableWithinBudget.length + affordableWithinBudget.length) % affordableWithinBudget.length
@@ -3435,18 +3434,6 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
     purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
     purchasedIndex = attemptedIndex
     console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=${affordableWithinBudget.length} -> offer #${attemptedIndex + 1}`)
-  } else {
-    for (let i = 0; i < shopResult.offers_count; i++) {
-      const btn = offerCards.nth(i).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)')
-      if (await btn.count().catch(() => 0) > 0) {
-        const price = offersArr[i]?.price ?? null
-        if (!isPurchaseWithinBudget(price, essenceBudget)) {
-          if (price !== null && (budgetBlockedPrice === null || price < budgetBlockedPrice)) {
-            budgetBlockedPrice = price
-          }
-        }
-      }
-    }
   }
 
   if (purchasedIndex !== null && purchaseBtn !== null) {
