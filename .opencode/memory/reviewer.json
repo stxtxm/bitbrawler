@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-08T15:17:16Z",
+  "last_session": "2026-12-09T03:55:12Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Season Pass: IDs de saison divergents — getDefaultSeasonId() renvoie YYYY-MM (stockage XP) tandis que passMissionEvents.getSeasonId() renvoie Snn sur cycle 14j (evenements missions) ; les vues reliant les deux via missionSeasonId par defaut fonctionnent, mais tout suivi doit verifier la cle. addMissionXp reste sans appelant en production : l XP affichee par les missions n est pas creditée (suivi #1844).",
-      "issue": "#1843"
+      "lesson": "Idle balance (#1847, PR #1851): le malus de touche est client-only — api/idle-processor.ts utilise un combat simplifié sans hit chance, donc seul MONSTER_POWER_MULT est synchronisé via xpCurveSync.test.ts. Taux idle simulé vérifié ~64,6% avec seed mulberry32 ; vérifier la calibration réelle en re-mesurant idle_win_rate après déploiement.",
+      "issue": "#1847"
     }
   ]
 }
