@@ -1468,6 +1468,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,4,0,0,0,0],
     ]},
   ]},
+  { level: 29, items: [
+    { id: 'tidecaller_trident', name: 'Tidecaller Trident', slot: 'weapon', rarity: 'rare', stats: { strength: 5, dexterity: 2 }, element: 'water', pixels: [
+      [0,0,7,0,7,0,7,0],[0,0,7,0,7,0,7,0],[0,0,7,7,7,7,7,0],[0,0,0,0,2,0,0,0],
+      [0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+    { id: 'cinderplate_armor', name: 'Cinderplate Armor', slot: 'armor', rarity: 'epic', stats: { vitality: 5, hp: 15, strength: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,1,1,2,2,1,1,2],[2,1,5,1,1,5,1,2],
+      [2,1,1,4,4,1,1,2],[0,2,5,4,4,5,2,0],[0,0,1,5,5,1,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+    { id: 'zephyr_sigil', name: 'Zephyr Sigil', slot: 'accessory', rarity: 'rare', stats: { dexterity: 4, focus: 2 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,6,6,6,6,0,0],[0,6,0,0,0,0,6,0],[6,0,6,6,6,0,0,6],
+      [6,0,0,2,6,0,0,6],[0,6,0,0,0,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'stoneguard_gauntlets', name: 'Stoneguard Gauntlets', slot: 'armor', rarity: 'uncommon', stats: { vitality: 4, hp: 8 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,9,9,0,0,9,9,0],[9,3,3,9,9,3,3,9],[9,3,4,3,3,4,3,9],
+      [9,3,3,3,3,3,3,9],[0,9,3,3,3,3,9,0],[0,0,9,3,3,9,0,0],[0,0,0,9,9,0,0,0],
+    ]},
+    { id: 'dawnprism_crown', name: 'Dawnprism Crown', slot: 'accessory', rarity: 'epic', stats: { intelligence: 4, focus: 3, luck: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,0,4,0,4,0,0],[0,4,8,4,8,4,0,0],[0,4,4,8,4,4,0,0],
+      [4,4,4,8,4,4,4,0],[4,4,2,4,2,4,4,0],[0,4,4,4,4,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 30, items: [
     { id: 'guardian_helm', name: 'Guardian Helm', slot: 'armor', rarity: 'rare', stats: { vitality: 5, hp: 15 }, element: 'earth', pixels: [
       [0,0,2,2,2,2,0,0],[0,2,2,2,2,2,2,0],[2,2,2,2,2,2,2,2],[2,2,2,1,1,2,2,2],
