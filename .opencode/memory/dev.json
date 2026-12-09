@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-09T03:38:21Z",
+  "last_session": "2026-12-09T04:28:53Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "monster-utils.test.ts est flaky (course de 1ms sur lastFightReset via Date.now entre deux getReferenceMonster) : il peut échouer seul sans rapport avec la PR en cours — relancer pour confirmer, ne pas corriger hors périmètre",
-      "issue": "#1588",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Weekend Surge wiring (#1612): le XP PvE est calcule dans CombatView (pas GameContext) -> brancher getPveXpModifier la, et composer Biome Surge x Weekend dans le helper. L'annonce push doit passer par l'unique effet usePushReminders (events injectes) sinon deux notifications le meme jour (lootbox + event). pveFightsLeft (pas fightsLeft) est la ressource PvE a ne pas consommer pendant Goblin Rush.",
       "issue": "#1612",
@@ -167,6 +162,11 @@
     {
       "lesson": "Issue #1847 idle win rate: le combat idle passe par 3 chemins client (tick live, catch-up local du popup offline, catch-up background) + le miroir api/idle-processor. Pour nerfer sans toucher PvE/PvP/boss, ajouter un paramètre optionnel (powerMultiplier) à generateMonster/generateMonsterForPlayer et une option à simulateCombat (attackerHitPenalty) plutôt que modifier GAME_RULES.PVE ou monsterAssets. Le reference monster d'efficacité reste volontairement non scalé. QA stats.json: le win rate idle agrégé est dominé par les bas niveaux; une calibration exacte est impossible, verrouiller la cible via un profil de référence seedé dans un test.",
       "issue": "#1847",
+      "date": "2026-12-09"
+    },
+    {
+      "lesson": "QA #1852: ReturnRitualModal est non-dismissible (dismissible={false}) donc Escape et le force-clic backdrop ne la ferment jamais; seul button.return-ritual-claim ferme. Fix = priorité d'overlays pure (resolveOverlayDismissTarget) + addLocatorHandler sur .return-ritual-overlay. Un locator handler se déclenche aussi sur les actions faites DANS son overlay: checkOfflineGains doit le supprimer (suppressReturnRitualHandler) pour capturer/claim explicitement.",
+      "issue": "#1852",
       "date": "2026-12-09"
     }
   ]
