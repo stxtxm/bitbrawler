@@ -623,3 +623,15 @@ export function resolveRetroModalDismissAction(input = {}) {
   if (primaryButtonVisible === true) return RETRO_MODAL_DISMISS_PRIMARY_BUTTON
   return RETRO_MODAL_DISMISS_BACKDROP
 }
+
+export function resolveBlockedAtPrice(offers, budget) {
+  if (typeof budget !== 'number' || !Number.isFinite(budget) || budget <= 0) return null
+  const prices = (Array.isArray(offers) ? offers : [])
+    .filter(offer => offer
+      && offer.affordable === true
+      && typeof offer.price === 'number'
+      && Number.isFinite(offer.price)
+      && offer.price > budget)
+    .map(offer => offer.price)
+  return prices.length > 0 ? Math.min(...prices) : null
+}

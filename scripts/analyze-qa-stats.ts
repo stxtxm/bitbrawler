@@ -96,6 +96,10 @@ interface ShopOffer {
   name: string
   rarity?: string | null
   price: number | null
+  affordable?: boolean | null
+  within_budget?: boolean | null
+  attempted?: boolean | null
+  purchased?: boolean | null
 }
 
 interface EssenceData {
@@ -246,6 +250,8 @@ export interface RunRecord {
     essence_budget?: number | null
     budget_limited?: boolean | null
     budget_blocked_price?: number | null
+    blocked_at_price?: number | null
+    attempted_index?: number | null
   }
   comeback?: ComebackRunData | null
   errors: string[]
@@ -418,6 +424,7 @@ interface ShopPricePointCell {
   purchase_rate: number | null
   budget_limited_runs: number
   affordable_runs: number
+  attempted_runs: number
 }
 
 interface ShopCohortAnalysis extends ShopFunnel {
@@ -1336,19 +1343,42 @@ function computeRecentOfferPriceStats(runs: RunRecord[]): {
 }
 
 function computeShopPricePointCells(runsWithOffers: RunRecord[]): ShopPricePointCell[] {
+  const offersAtPrice = (run: RunRecord, price: number): ShopOffer[] =>
+    (run.shop_data?.offers ?? []).filter(o => o.price === price)
+  const purchasedAtIndex = (run: RunRecord, price: number): boolean => {
+    const purchasedIndex = run.shop_data?.purchased_offer
+    return typeof purchasedIndex === 'number' && run.shop_data?.offers?.[purchasedIndex]?.price === price
+  }
+
   return SHOP_PRICE_POINTS.map(price => {
-    const relevant = runsWithOffers.filter(r => (r.shop_data?.offers ?? []).some(o => o.price === price))
+    const relevant = runsWithOffers.filter(r => offersAtPrice(r, price).length > 0)
     const purchases = relevant.filter(r => {
-      if (r.shop?.purchased !== true) return false
-      const purchasedIndex = r.shop_data?.purchased_offer
-      if (typeof purchasedIndex !== 'number') return false
-      return r.shop_data?.offers?.[purchasedIndex]?.price === price
+      const atPrice = offersAtPrice(r, price)
+      if (atPrice.some(o => typeof o.purchased === 'boolean')) {
+        return atPrice.some(o => o.purchased === true)
+      }
+      return purchasedAtIndex(r, price)
     }).length
     const affordableRuns = relevant.filter(r => {
+      const atPrice = offersAtPrice(r, price)
+      if (atPrice.some(o => typeof o.affordable === 'boolean')) {
+        return atPrice.some(o => o.affordable === true)
+      }
       const essenceBefore = r.shop?.essence_before ?? r.essence?.shop_before
       return typeof essenceBefore === 'number' && essenceBefore >= price
     }).length
-    const budgetLimitedRuns = relevant.filter(r => r.shop_data?.budget_limited === true && r.shop_data?.budget_blocked_price === price).length
+    const attemptedRuns = relevant.filter(r => {
+      const atPrice = offersAtPrice(r, price)
+      if (atPrice.some(o => typeof o.attempted === 'boolean')) {
+        return atPrice.some(o => o.attempted === true)
+      }
+      return purchasedAtIndex(r, price)
+    }).length
+    const budgetLimitedRuns = relevant.filter(r => {
+      if (r.shop_data?.budget_limited !== true) return false
+      const blockedPrice = r.shop_data?.blocked_at_price ?? r.shop_data?.budget_blocked_price
+      return blockedPrice === price
+    }).length
     const runs = relevant.length
     return {
       price,
@@ -1357,6 +1387,7 @@ function computeShopPricePointCells(runsWithOffers: RunRecord[]): ShopPricePoint
       purchase_rate: runs >= SHOP_PRICE_CELL_MIN_RUNS ? Math.round((purchases / runs) * 1000) / 1000 : null,
       budget_limited_runs: budgetLimitedRuns,
       affordable_runs: affordableRuns,
+      attempted_runs: attemptedRuns,
     }
   })
 }
@@ -1505,7 +1536,9 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
       const indexedPurchases = groupWithOffers.filter(
         r => r.shop?.purchased === true && typeof r.shop_data?.purchased_offer === 'number'
       ).length
-      const budgetLimitedRunsByPrice = group.filter(r => typeof r.shop_data?.budget_blocked_price === 'number').length
+      const budgetLimitedRunsByPrice = group.filter(r =>
+        typeof (r.shop_data?.blocked_at_price ?? r.shop_data?.budget_blocked_price) === 'number'
+      ).length
       return {
         cohort: name,
         essence_budget: lastRun ? resolveRunCohort(lastRun)?.essence_budget ?? null : null,
@@ -2733,7 +2766,15 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         : 'The cheapest-offer concentration is carried by unsegmented runs; no price action until segmented runs confirm it.'
       suggestions.push(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs) — measurement pending: ${pendingReasons.join('; ')}. ${pendingClosing} [insufficiently segmented]`)
     } else if (shopReal.real_purchase_rate > 0.6 && !cheapestOnly) {
-      suggestions.push(aggregateLabel(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs, avg cost ${shopReal.avg_purchase_cost?.toFixed(0) ?? 'n/a'} 💎) — offers are trivially affordable for players. Consider raising SHOP_OFFERS prices.`))
+      const entryCells = segmentedCohorts
+        .map(cohort => cohort.price_points.find(cell => cell.price === SHOP_PRICE_POINTS[0]))
+        .filter((cell): cell is ShopPricePointCell => cell !== undefined && cell.runs >= SHOP_PRICE_CELL_MIN_RUNS)
+      const entryCellMeasured = entryCells.length > 0 && entryCells.some(cell => cell.affordable_runs > 0)
+      if (entryCellMeasured) {
+        suggestions.push(aggregateLabel(`Real shop purchase rate is ${ratePct}% (${shopReal.runs_with_purchase}/${shopReal.runs_with_shop_data} runs, avg cost ${shopReal.avg_purchase_cost?.toFixed(0) ?? 'n/a'} 💎) — offers are trivially affordable for players. Consider raising SHOP_OFFERS prices.`))
+      } else {
+        suggestions.push(`Real shop purchase rate is ${ratePct}% — no measured entry price cell (n >= ${SHOP_PRICE_CELL_MIN_RUNS} with accessible offers). No uniform price action until the demand curve is populated.`)
+      }
     }
     if (cheapestOnly && !freshOutOfReach && avgEssenceBefore !== null) {
       suggestions.push(aggregateLabel(`Real shop purchases target the cheapest offer (share ${(shopReal.cheapest_offer_share! * 100).toFixed(0)}%) — available essence${avgEssenceBefore !== null ? ` (avg ${avgEssenceBefore.toFixed(0)} 💎)` : ''} is ${essenceCostRatio !== null ? `~${essenceCostRatio.toFixed(1)}× ` : ''}the purchased offer cost (avg ${avgPurchaseCost?.toFixed(0) ?? 'n/a'} 💎): hoarding / offer-structure, not a price signal. A uniform price increase will not change the behaviour; calibrate on cost relative to essence, not the raw purchase rate.`))
@@ -2745,7 +2786,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         const rate = cell.purchase_rate
         if (rate === null) continue
         const cellLabel = `${cohort.cohort} @ ${cell.price}💎 (${cell.purchases}/${cell.runs}, n=${cell.runs})`
-        if (rate < 0.1) {
+        if (cell.affordable_runs === 0) {
+          suggestions.push(`Shop price point ${cell.price}💎 is not affordable in ${cohort.cohort} (n=${cell.runs}, 0 accessible) — faucet/essence supply issue (#1318), not a price signal. Do not change SHOP_OFFERS prices.`)
+        } else if (rate < 0.1) {
           suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider lowering this price point.`)
         } else if (rate > 0.6) {
           suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider raising this price point.`)
@@ -3150,7 +3193,7 @@ function printReport(report: AnalysisReport): void {
       console.log(`  Cohort ${cohort.cohort}: ${cohort.runs_with_purchase}/${cohort.runs_with_shop_data} buys (${((cohort.real_purchase_rate ?? 0) * 100).toFixed(0)}%, n=${cohort.runs_with_shop_data}), budget_limited=${cohort.budget_limited_runs}`)
       for (const cell of cohort.price_points) {
         const rate = cell.purchase_rate === null ? 'n/a' : `${(cell.purchase_rate * 100).toFixed(0)}%`
-        console.log(`    ${cell.price}💎: ${rate} (${cell.purchases}/${cell.runs}, n=${cell.runs}, affordable=${cell.affordable_runs}, budget_limited=${cell.budget_limited_runs})`)
+        console.log(`    ${cell.price}💎: ${rate} (${cell.purchases}/${cell.runs}, n=${cell.runs}, attempted=${cell.attempted_runs}, affordable=${cell.affordable_runs}, budget_limited=${cell.budget_limited_runs})`)
       }
     }
     console.log('')
