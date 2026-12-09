@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-09T03:28:24Z",
+  "last_session": "2026-12-09T03:38:21Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "game-context.test.tsx > repairs luck overflow est flaky en suite complète (échec aléatoire), passe seul — ne pas conclure à une régression, relancer le fichier isolément.",
-      "issue": "#1786",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "monster-utils.test.ts est flaky (course de 1ms sur lastFightReset via Date.now entre deux getReferenceMonster) : il peut échouer seul sans rapport avec la PR en cours — relancer pour confirmer, ne pas corriger hors périmètre",
       "issue": "#1588",
@@ -167,6 +162,11 @@
     {
       "lesson": "Ajout de contenu (monstres/items) : vérifier les collisions d'ID avant d'ajouter (solar_crest existait déjà en tier 35) et mettre à jour TOUS les Record<MonsterId, ...> typés (MONSTER_PALETTES, MONSTER_VISUAL_SCALE) + les tests de comptage (monster-assets, item-assets, codexData) et les pools de biomes exacts (biomes.test).",
       "issue": "#1848",
+      "date": "2026-12-09"
+    },
+    {
+      "lesson": "Issue #1847 idle win rate: le combat idle passe par 3 chemins client (tick live, catch-up local du popup offline, catch-up background) + le miroir api/idle-processor. Pour nerfer sans toucher PvE/PvP/boss, ajouter un paramètre optionnel (powerMultiplier) à generateMonster/generateMonsterForPlayer et une option à simulateCombat (attackerHitPenalty) plutôt que modifier GAME_RULES.PVE ou monsterAssets. Le reference monster d'efficacité reste volontairement non scalé. QA stats.json: le win rate idle agrégé est dominé par les bas niveaux; une calibration exacte est impossible, verrouiller la cible via un profil de référence seedé dans un test.",
+      "issue": "#1847",
       "date": "2026-12-09"
     }
   ]
