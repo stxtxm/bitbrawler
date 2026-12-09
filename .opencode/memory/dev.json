@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-09T04:28:53Z",
+  "last_session": "2026-12-09T04:35:08Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Weekend Surge wiring (#1612): le XP PvE est calcule dans CombatView (pas GameContext) -> brancher getPveXpModifier la, et composer Biome Surge x Weekend dans le helper. L'annonce push doit passer par l'unique effet usePushReminders (events injectes) sinon deux notifications le meme jour (lootbox + event). pveFightsLeft (pas fightsLeft) est la ressource PvE a ne pas consommer pendant Goblin Rush.",
-      "issue": "#1612",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1591 Daily Contracts wiring: (1) le suivi chasseur doit etre dans useFight (options.pveMonsterId), seul chemin reel des combats PvE — resolvePendingFight ne traite que des matchs PvP pendants et n'a pas d'id monstre; (2) addEssence doit lire charRef.current ?? activeCharacter sinon le reward ecrase les gains d'essence du combat deja persistes; (3) garde anti-doublon: ne crediter le reward que si loadDailyChallenges(id) relit la completion — indispensable car des tests (combat-pve.test.ts) mockent localStorage.getItem=null et les recorder renvoient completed a chaque appel; (4) GameProvider est souvent rendu SANS NotificationProvider dans les tests -> useContext(NotificationContext) avec optional chaining, pas useNotification() qui throw.",
       "issue": "#1591",
@@ -167,6 +162,11 @@
     {
       "lesson": "QA #1852: ReturnRitualModal est non-dismissible (dismissible={false}) donc Escape et le force-clic backdrop ne la ferment jamais; seul button.return-ritual-claim ferme. Fix = priorité d'overlays pure (resolveOverlayDismissTarget) + addLocatorHandler sur .return-ritual-overlay. Un locator handler se déclenche aussi sur les actions faites DANS son overlay: checkOfflineGains doit le supprimer (suppressReturnRitualHandler) pour capturer/claim explicitement.",
       "issue": "#1852",
+      "date": "2026-12-09"
+    },
+    {
+      "lesson": "Issue #1854: (1) apres extraction d'un callback (commitSalvage), le narrow TS du guard activeCharacter disparait -> utiliser current.id! du parametre Character. (2) Dans les tests, let x: T | null = null puis x?.prop apres affectation dans act() -> TS narrow a null et erreur TS2339 sur never; convention repo: expect(x).not.toBeNull() + x!.prop. (3) Helper de test enabledRules: typer actions en Partial<Record<ItemRarity, AutoSalvageAction>>, pas Partial<AutoSalvageRules>.",
+      "issue": "#1854",
       "date": "2026-12-09"
     }
   ]
