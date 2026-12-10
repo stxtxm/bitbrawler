@@ -108,11 +108,15 @@ describe('getBiomeMonsterPool', () => {
     const pool = getBiomeMonsterPool('volcanic');
     expect(pool.length).toBeGreaterThan(0);
     expect(pool).not.toEqual(getBiomeMonsterPool('plains'));
-    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus']);
+    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus']);
   });
 
   it('includes the adolescent frost wyrm in the abyssal pool', () => {
     expect(getBiomeMonsterPool('abyssal')).toContain('frost_wyrm_adolescent');
+  });
+
+  it('includes the frost bite wolf in the abyssal pool', () => {
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_bite_wolf');
   });
 
   it('includes sand wyrm and glacier wisp in plains and mountain pools', () => {

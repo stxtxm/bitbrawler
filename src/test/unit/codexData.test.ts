@@ -3,10 +3,10 @@ import { CODEX_ENTRIES, CODEX_IDS, CODEX_BY_ID, CODEX_GRID_COLS, getCodexEntry }
 import { ITEM_ASSETS } from '../../data/itemAssets';
 
 describe('codex data', () => {
-  it('exports 195 entries', () => {
-    expect(CODEX_ENTRIES.length).toBe(195);
-    expect(CODEX_IDS.length).toBe(195);
-    expect(Object.keys(CODEX_BY_ID).length).toBe(195);
+  it('exports 200 entries', () => {
+    expect(CODEX_ENTRIES.length).toBe(200);
+    expect(CODEX_IDS.length).toBe(200);
+    expect(Object.keys(CODEX_BY_ID).length).toBe(200);
   });
 
   it('all ids exist in itemAssets', () => {
@@ -80,7 +80,7 @@ describe('codex data', () => {
     }
   });
 
-  it('grid is complete: 12 cols cover 195 entries', () => {
+  it('grid is complete: 12 cols cover 200 entries', () => {
     expect(CODEX_GRID_COLS).toBe(12);
     const rows = Math.ceil(CODEX_ENTRIES.length / CODEX_GRID_COLS);
     expect(rows).toBe(17);
@@ -89,7 +89,7 @@ describe('codex data', () => {
   });
 
   it('all items have unique ids', () => {
-    expect(new Set(CODEX_IDS).size).toBe(195);
+    expect(new Set(CODEX_IDS).size).toBe(200);
   });
 
   it('does not duplicate pixels', () => {
