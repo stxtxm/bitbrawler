@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 195 items', () => {
-    expect(ITEM_ASSETS.length).toBe(195);
+  it('defines 200 items', () => {
+    expect(ITEM_ASSETS.length).toBe(200);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -232,6 +232,28 @@ describe('Item assets', () => {
         rarity: entry.rarity,
         element: entry.element,
         requiredLevel: 29,
+      });
+      expect(item?.stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 31-40 equipment expansion', () => {
+    const expected = [
+      { id: 'runic_axe', name: 'Runic Axe', slot: 'weapon', rarity: 'rare', element: 'earth', stats: { strength: 4 } },
+      { id: 'sapphire_circlet', name: 'Sapphire Circlet', slot: 'accessory', rarity: 'rare', element: 'light', stats: { intelligence: 2, focus: 1 } },
+      { id: 'emberplate_breastplate', name: 'Emberplate Breastplate', slot: 'armor', rarity: 'epic', element: 'fire', stats: { vitality: 3, hp: 8 } },
+      { id: 'winters_talon', name: 'Winter\'s Talon', slot: 'weapon', rarity: 'epic', element: 'water', stats: { dexterity: 3, intelligence: 1 } },
+      { id: 'celestial_sigil', name: 'Celestial Sigil', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { intelligence: 3, focus: 2, luck: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const item = ITEM_ASSETS.find((candidate) => candidate.id === entry.id);
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 31,
       });
       expect(item?.stats).toEqual(entry.stats);
     });

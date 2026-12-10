@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 31 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(31);
+  it('defines exactly 33 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(33);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -339,6 +339,43 @@ describe('Monster assets', () => {
     expect(MONSTER_PALETTES.frost_wyrm_adolescent).toBe(MONSTER_PALETTES.glacier_wisp);
     expect(getBiomeMonsterPool('volcanic')).toContain('magma_colossus');
     expect(getBiomeMonsterPool('abyssal')).toContain('frost_wyrm_adolescent');
+  });
+
+  it('includes the tier 31-40 lava colossus and frost bite wolf', () => {
+    const lavaColossus = MONSTER_ASSETS.find((m) => m.id === 'lava_colossus');
+    const frostBiteWolf = MONSTER_ASSETS.find((m) => m.id === 'frost_bite_wolf');
+    expect(lavaColossus).toBeDefined();
+    expect(frostBiteWolf).toBeDefined();
+    expect(lavaColossus).toMatchObject({
+      name: 'Lava Colossus',
+      element: 'earth',
+      specialty: 'Molten Surge',
+      minLevel: 30,
+      maxLevel: 50,
+    });
+    expect(frostBiteWolf).toMatchObject({
+      name: 'Frost Bite Wolf',
+      element: 'water',
+      specialty: 'Glacial Bite',
+      minLevel: 30,
+      maxLevel: 45,
+    });
+    expect(lavaColossus!.baseStats).toEqual({
+      strength: 14, vitality: 16, dexterity: 5, luck: 4, intelligence: 3, focus: 6, hp: 180,
+    });
+    expect(lavaColossus!.growthRates).toEqual({
+      strength: 2.0, vitality: 2.8, dexterity: 0.5, luck: 0.4, intelligence: 0.3, focus: 0.7,
+    });
+    expect(frostBiteWolf!.baseStats).toEqual({
+      strength: 7, vitality: 3, dexterity: 13, luck: 6, intelligence: 2, focus: 5, hp: 45,
+    });
+    expect(frostBiteWolf!.growthRates).toEqual({
+      strength: 1.5, vitality: 0.3, dexterity: 1.8, luck: 0.8, intelligence: 0.2, focus: 0.5,
+    });
+    expect(lavaColossus!.growthRates.vitality).toBeGreaterThan(lavaColossus!.growthRates.dexterity);
+    expect(frostBiteWolf!.growthRates.dexterity).toBeGreaterThan(frostBiteWolf!.growthRates.vitality);
+    expect(getBiomeMonsterPool('volcanic')).toContain('lava_colossus');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_bite_wolf');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {
