@@ -21,12 +21,23 @@ Documentation de référence du système de boss PvE. À lire **avant toute modi
 | `MAX_DAILY_ATTACKS` | 5 | Attaques/jour, reset à minuit Paris |
 | `LEVEL_BOOST` | 2 | Le boss combat à `playerLevel + 2` |
 | `STAT_MULTIPLIER` | 1.1 | Stats du boss = stats brutes du joueur × 1.1 (avant facteur de phase) |
-| `HP_MULTIPLIER` | 10.0 | Pool HP = `player.maxHp × 10` (avant facteur de phase/pitié) |
+| `HP_MULTIPLIER` | 2.1 → 3.85 (par palier) | Pool HP = `player.maxHp × HP_MULTIPLIER du palier × facteur de phase` (avant pitié, ascension et surge week-end) |
 | `XP_MODIFIER` | 4.0 | XP de kill = `XP_WIN × levelScaling × 4` |
 | `ESSENCE_REWARD` | 60 | Essence au kill |
 | `CONSOLATION_XP` | 20 | XP accordé à chaque défaite (dans la limite de `CONSOLATION_CAP`) |
 | `CONSOLATION_ESSENCE` | 15 | Essence de consolation (adaptée à la phase) |
 | `PITY_STEP_DEFEATS` / `PITY_STEP_REDUCTION` / `PITY_CAP` | 3 / 0.2 / 0.6 | Pitié : -20 % de pool tous les 3 échecs, plafond -60 % |
+
+### Multiplicateurs HP par boss (`GAME_RULES.BOSS_TIERS`)
+
+| Boss | `HP_MULTIPLIER` | Facteur de phase |
+|---|---|---|
+| `void_titan` | 2.1 | 0.25 / 0.5 / 0.75 (`BOSS_ACCESSIBILITY`) |
+| `stone_colossus` | 3.85 | 1.0 |
+| `abyssal_monarch` | 2.8 | 1.0 |
+| `eclipse_warden` | 3.15 | 1.0 |
+
+`GAME_RULES.BOSS.HP_MULTIPLIER` (2.1) sert de repli quand aucun palier n'est déclaré. Seul `void_titan` a des facteurs de phase ; les autres bosses utilisent `hpFactor = 1`.
 
 ### Paliers `void_titan` (`GAME_RULES.BOSS_ACCESSIBILITY`)
 
@@ -34,17 +45,17 @@ Documentation de référence du système de boss PvE. À lire **avant toute modi
 |---|---|---|---|---|
 | Phase 1 (learning) | 30-40 | 0.25 | 0.5 | 30 |
 | Phase 2 (challenge) | 41-60 | 0.5 | 1.0 | 45 |
-| Phase 3 (mastery) | 61+ | 1.0 | 1.0 | 60 |
+| Phase 3 (mastery) | 61+ | 0.75 | 1.0 | 60 |
 
 ## Invariants de design (NE PAS "corriger")
 
 Mesurés par le test Monte-Carlo `src/test/unit/bossBalance.test.ts` :
 
-- **Phase 3** : taux de kill journalier **25-35 %**, médiane **3 jours**, 100 % des campagnes terminées avant 7 jours (5 attaques/jour).
-- **Phase 1** reste le palier d'apprentissage : le pool réduit peut être drainé dès le premier jour.
+- **Phase 3** : taux de victoire par attaque **10-25 %** (#1858), ≥ 80 % des campagnes tuées en 10 jours, médiane **1-5 jours**, ≥ 85 % terminées avant 7 jours (5 attaques/jour).
+- **Phase 1** reste le palier d'apprentissage : > 80 % des campagnes tuées en 10 jours, médiane ≤ 5 jours ; le pool réduit peut être drainé dès le premier jour.
 - Le pool persistant et la pitié garantissent qu'une campagne finit toujours par tomber ; un joueur plus fort n'est pas significativement plus rapide car le boss scale avec lui.
 
-Si ces chiffres dérivent (par ex. après une modification de `combatBalance.ts`), ajuster `HP_MULTIPLIER`/`STAT_MULTIPLIER` et relancer `npm test -- src/test/unit/bossBalance.test.ts`.
+Si ces chiffres dérivent (par ex. après une modification de `combatBalance.ts`), ajuster `HP_MULTIPLIER`/`STAT_MULTIPLIER` du palier concerné dans `GAME_RULES.BOSS_TIERS` et relancer `npm test -- src/test/unit/bossBalance.test.ts`.
 
 ## Persistance (`boss_progress`)
 
@@ -97,7 +108,7 @@ Chaque boss déclare un `background: BossBackgroundDef` dans son entrée `BOSS_A
 ## Tests
 
 - `src/test/unit/bossUtils.test.ts` (26) — logique pure : scaling, reset quotidien, résolution win/loss, récompenses, simulation.
-- `src/test/unit/bossBalance.test.ts` (3) — Monte-Carlo : invariants ci-dessus, dont le taux de kill journalier 25-35 % en Phase 3.
+- `src/test/unit/bossBalance.test.ts` (4) — Monte-Carlo : invariants ci-dessus, dont le taux de victoire par attaque 10-25 % en Phase 3.
 - `src/test/integration/arena-boss.test.tsx` (4) — `useBossFight` réel : création du progress, perte (pool persiste, `losses` intact), kill (nouveau cycle, essence, wins), payload Supabase `boss_progress`, refill quotidien.
 - `src/test/unit/supabase-utils.test.ts` — round-trip `boss_progress` (omis si `undefined`).
 - `src/test/components/BossBackground.test.tsx` (3) — moteur de fonds : complétude du def, rendu (gradient, éléments, tag, vignette), timing/positionnement des éléments.
