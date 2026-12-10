@@ -1,13 +1,13 @@
 {
   "run": "2026-12-10",
-  "character": "QA-END",
+  "character": null,
   "exhausted": false,
   "updated_at": "2026-12-10T11:04:27.237Z",
   "source": "reused",
-  "character_type": "persistent",
+  "character_type": null,
   "persistent_generation": 0,
   "persistent_created_at": "2026-11-23T08:01:24.748Z",
-  "persistent_reset_ready": false,
+  "persistent_reset_ready": true,
   "pvp_since_last_pve": 2,
   "generation": 0,
   "created_at": "2026-11-23T08:01:24.748Z",
@@ -30,13 +30,13 @@
       "needs_reseed": true
     },
     "QA-FRESH": {
-      "character": "QA-FRESH",
+      "character": null,
       "generation": 0,
       "created_at": "2026-11-24T08:09:01.006Z",
       "level": 20,
       "last_run": "2026-12-09T11:05:41.531Z",
       "exhausted": false,
-      "last_run_failed": false,
+      "last_run_failed": true,
       "persistent_reset_ready": true,
       "band_violation": {
         "member": "QA-FRESH",
@@ -44,7 +44,9 @@
         "minLevel": 1,
         "maxLevel": 5
       },
-      "needs_reseed": true
+      "needs_reseed": true,
+      "last_abort_reason": "character_bootstrap",
+      "last_abort_at": "2026-12-10T14:03:23.859Z"
     },
     "QA-MID": {
       "character": "QA-MID",
@@ -58,5 +60,8 @@
       "band_violation": null,
       "needs_reseed": false
     }
-  }
+  },
+  "last_abort_at": "2026-12-10T14:03:23.859Z",
+  "last_abort_reason": "character_bootstrap",
+  "last_abort_character": "QA-END"
 }
