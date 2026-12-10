@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-09T04:39:47Z",
+  "last_session": "2026-12-10T09:09:46Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1794 boss/chasseur: awardDailyContracts n existait que sur la branche non mergee de #1591/#1792 -> implemente localement comme un sum des completedContracts (essence integree a l update Supabase du boss, pas de second write). Les tests boss/crew qui mockent localStorage en no-op re-awardent +12 a chaque fight: mettre a jour leurs assertions avec DAILY_CONTRACTS.COLLECTION.essenceReward.",
-      "issue": "#1794",
-      "date": "2026-12-07"
-    },
     {
       "lesson": "Issue #1615 Weekend Kills leaderboard: le compteur #1612 (bitbrawler_weekend_surge_kills_<weekKey>) est UN nombre global par semaine, pas une liste de scores. Pour un classement local sans DB: board localStorage par weekKey (upsert max kills du joueur courant), tri kills desc puis updatedAt asc (premier atteint gagne), top 10 affiche mais rang calcule sur la liste complete. Reuse settings-medals-category-btn pour le tablist ARIA et streak-ladder-* pour le panneau; helpers purs exportes depuis le hook pour tester sans render."
     },
@@ -168,6 +163,11 @@
       "lesson": "Tier 29 itemAssets: grille 8x8 = 8 lignes de 8 valeurs, chaque valeur doit exister dans ITEM_PALETTE. Ajout ditems = mettre a jour item-assets.test.ts ET codexData.test.ts (compteur, grid rows = ceil(n/12), unique ids).",
       "issue": "#1853",
       "date": "2026-12-09"
+    },
+    {
+      "lesson": "Issue #1862 doc resync: BOSS_PVE.md derivait de gameRules depuis des PRs de balance successives. Pour resynchroniser: lire les VALEURS reelles dans src/config/gameRules.ts (BOSS_TIERS par boss, BOSS_ACCESSIBILITY phases) ET les bandes assertees dans bossBalance.test.ts, pas l historique git. Les invariants documentes (taux de kill, mediane) doivent mirroir les expect() du test, sinon le seuil de reequilibrage est faux.",
+      "issue": "#1862",
+      "date": "2026-12-10"
     }
   ]
 }
