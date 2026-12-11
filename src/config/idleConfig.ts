@@ -16,7 +16,7 @@ export const IDLE_CONFIG = {
     PLAYER_HIT_PENALTY: 5,
   },
   ESSENCE: {
-    BASE_RATE: 0.18,
+    BASE_RATE: 0.36,
     LOSS_RATIO: 0.3,
     LEVEL_SCALE: 0.03,
     EARLY_GAME_MAX_LEVEL: 5,
