@@ -1382,6 +1382,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 21, items: [
+    { id: 'runic_hatchet', name: 'Runic Hatchet', slot: 'weapon', rarity: 'uncommon', stats: { strength: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,2,2,2,0,0],[0,0,2,2,6,2,0,0],[0,0,2,6,2,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'void_sigil', name: 'Void Sigil', slot: 'accessory', rarity: 'rare', stats: { focus: 2, intelligence: 1 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,8,4,8,0,0,0],[0,8,8,8,8,8,0,0],
+      [0,0,8,4,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 }, element: 'light', pixels: [
+      [0,0,4,0,4,0,0,0],[0,4,4,4,4,4,0,0],[0,4,7,7,7,4,0,0],[0,4,7,4,7,4,0,0],
+      [0,0,4,4,4,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', stats: { vitality: 2, hp: 4 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,2,7,7,2,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'cinder_blade', name: 'Cinder Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 3, dexterity: 1 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,4,5,0,0],[0,0,0,5,5,4,0,0],[0,0,5,5,4,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
   { level: 22, items: [
     { id: 'gale_spear', name: 'Gale Spear', slot: 'weapon', rarity: 'rare', stats: { strength: 3, dexterity: 2 }, element: 'wind', pixels: [
       [0,0,0,0,2,0,0,0],[0,0,0,2,2,2,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,2,0,0,0],
