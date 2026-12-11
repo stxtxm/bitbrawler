@@ -5,7 +5,7 @@
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 1866,
-    "title": "Biome Rush \u2014 \u00e9v\u00e9nement week-end 48h par biome",
+    "title": "Biome Rush — événement week-end 48h par biome",
     "sub_issues": [
       1870,
       1871,
@@ -29,53 +29,25 @@
     ],
     "dispatch_run": 48757486597,
     "created": "2026-12-11T09:45:00Z",
-    "note": "Campagne neuve (campaign-1866 avait 0 sous-issue). Rotation ISO 5 biomes, fen\u00eatre sam\u2192dim Europe/Paris, +0,5 idle, fallback plains, z\u00e9ro DB. R\u00e9utiliser biomeSurge/liveOps (surge existant, rotation diff\u00e9rente) et timezoneUtils. #1871 d\u00e9pend #1870 ; #1872-1875 d\u00e9pendent #1870+#1871 et sont parall\u00e8les. updateNotes = supervisor en cl\u00f4ture, pas de sous-issue."
+    "note": "Campagne neuve (campaign-1866 avait 0 sous-issue). Rotation ISO 5 biomes, fenêtre sam→dim Europe/Paris, +0,5 idle, fallback plains, zéro DB. Réutiliser biomeSurge/liveOps (surge existant, rotation différente) et timezoneUtils. #1871 dépend #1870 ; #1872-1875 dépendent #1870+#1871 et sont parallèles…"
   },
   "known_limitations": [
-    "Ne jamais cr\u00e9er de sub-issue qui modifie .github/workflows/",
-    "Chaque sub-issue doit \u00eatre 1-2 fichiers max",
-    "Le body de chaque sub-issue DOIT contenir /oc pour \u00eatre dispatch\u00e9",
+    "Ne jamais créer de sub-issue qui modifie .github/workflows/",
+    "Chaque sub-issue doit être 1-2 fichiers max",
+    "Le body de chaque sub-issue DOIT contenir /oc pour être dispatché",
     "Le body de chaque sub-issue DOIT mentionner depends-on: #N quand pertinent",
-    "Ne pas cr\u00e9er de sub-issue si le parent peut \u00eatre fait en 1 shot",
+    "Ne pas créer de sub-issue si le parent peut être fait en 1 shot",
     "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue"
   ],
   "dag_patterns": {
-    "linear_chain": "Sub-issue 1 (no deps) \u2192 Sub-issue 2 (depends-on #1) \u2192 Sub-issue 3 (depends-on #2)",
-    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) \u2192 Sub-issue C (depends-on #A, #B)"
+    "linear_chain": "Sub-issue 1 (no deps) → Sub-issue 2 (depends-on #1) → Sub-issue 3 (depends-on #2)",
+    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
     {
-      "session": "2026-12-11T09:45:00Z",
-      "parent_issue": 1866,
-      "title": "Proposition: Biome Rush \u2014 \u00e9v\u00e9nement week-end 48h par biome",
-      "sub_issues_created": [
-        1870,
-        1871,
-        1872,
-        1873,
-        1874,
-        1875
-      ],
-      "sub_issues_dispatched": [
-        1870
-      ],
-      "lessons_learned": [
-        "Anti-duplication campaign-1866 -> 0 sub-issue; cr\u00e9ation OK",
-        "gh issue create de cette version ne supporte PAS --json : capturer l'URL stdout et parser ${url##*/} pour le num\u00e9ro",
-        "gh issue create --parent 1866 fonctionne et \u00e9vite de perdre le lien de parent\u00e9",
-        "R\u00e9utiliser l'existant plutot que dupliquer : biomeSurge.ts + liveOps.ts (surge), timezoneUtils.ts (Europe/Paris), ArenaHeader.surgeBiome (banni\u00e8re)",
-        "Arena.tsx = 563 lignes : placer la banni\u00e8re dans SceneBox.tsx (re\u00e7oit character) pour ne pas ajouter de prop et rester 1-2 fichiers",
-        "api/idle-processor.ts n'applique AUCUN multiplicateur de biome : le miroir Rush est indispensable (pattern IDLE_CONFIG.ESSENCE)"
-      ],
-      "issues_encountered": [
-        "Premier create rejet\u00e9 pour --json non support\u00e9 (aucune issue cr\u00e9\u00e9e) \u2014 relanc\u00e9 avec parsing d'URL"
-      ],
-      "lesson": "Pour une feature idle client/serveur, toujours pr\u00e9voir une sous-issue de miroir serveur : le client et le cron calculent des gains s\u00e9par\u00e9ment."
-    },
-    {
       "session": "2026-12-06T03:40:00Z",
       "parent_issue": 1338,
-      "title": "Proposition: Backlog Decision Session \u2014 human arbitration, no code",
+      "title": "Proposition: Backlog Decision Session — human arbitration, no code",
       "sub_issues_created": [],
       "sub_issues_dispatched": [],
       "lessons_learned": [
@@ -91,18 +63,18 @@
     {
       "session": "2026-08-03T20:40:00Z",
       "parent_issue": 605,
-      "title": "QA bot PvE timeout fix \u2014 detectPveResult helper",
+      "title": "QA bot PvE timeout fix — detectPveResult helper",
       "sub_issues_created": [],
       "sub_issues_dispatched": [],
       "lessons_learned": [
-        "AVANT de cr\u00e9er des sub-issues, toujours v\u00e9rifier si #N est d\u00e9j\u00e0 marqu\u00e9 sub-issue + campaign-X (labels) \u2014 ne PAS re-d\u00e9composer une feuille",
-        "Un parent peut avoir DEUX plans comment\u00e9s sur la m\u00eame campagne (#608/#609 EN et #610/#611 FR) \u2192 d\u00e9tecter les doublons et traiter le chemin non-encore-fait",
-        "Si un sous-issue Level 0 a d\u00e9j\u00e0 sa branche feat/auto-N en vol, ne pas re-dispatching ni re-cr\u00e9er de campagne-nich\u00e9e",
-        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nich\u00e9e campaign-N \u2192 violation \u22642 fichiers"
+        "AVANT de créer des sub-issues, toujours vérifier si #N est déjà marqué sub-issue + campaign-X (labels) — ne PAS re-décomposer une feuille",
+        "Un parent peut avoir DEUX plans commentés sur la même campagne (#608/#609 EN et #610/#611 FR) → détecter les doublons et traiter le chemin non-encore-fait",
+        "Si un sous-issue Level 0 a déjà sa branche feat/auto-N en vol, ne pas re-dispatching ni re-créer de campagne-nichée",
+        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nichée campaign-N → violation ≤2 fichiers"
       ],
       "issues_encountered": [
-        "Issue #608 d\u00e9j\u00e0 label sub-issue + campagne-605 : inutile de cr\u00e9er campaign-608",
-        "#610/#611 (plan FR) cl\u00f4tur\u00e9s parce que redondants de #608/#609 (plan EN)"
+        "Issue #608 déjà label sub-issue + campagne-605 : inutile de créer campaign-608",
+        "#610/#611 (plan FR) clôturés parce que redondants de #608/#609 (plan EN)"
       ],
       "lesson": ""
     },
@@ -126,15 +98,15 @@
         482
       ],
       "lessons_learned": [
-        "Ne pas utiliser 'agent' comme param\u00e8tre \u2014 le workflow opencode.yml utilise 'mode'",
-        "V\u00e9rifier les labels existants avant cr\u00e9ation car des conflits peuvent arriver",
-        "Issue #472 couvre Phase 1 partiellement \u2014 cr\u00e9er nos propres sub-issues QA est plus fiable",
-        "L'Option C (Prestige) d\u00e9pend de #321 et #309 \u2014 cross-campaign blocker",
-        "La Phase 2 (#483) n\u00e9cessite 7 jours de donn\u00e9es apr\u00e8s merge de #478+#479"
+        "Ne pas utiliser 'agent' comme paramètre — le workflow opencode.yml utilise 'mode'",
+        "Vérifier les labels existants avant création car des conflits peuvent arriver",
+        "Issue #472 couvre Phase 1 partiellement — créer nos propres sub-issues QA est plus fiable",
+        "L'Option C (Prestige) dépend de #321 et #309 — cross-campaign blocker",
+        "La Phase 2 (#483) nécessite 7 jours de données après merge de #478+#479"
       ],
       "issues_encountered": [
-        "gh label create campaign-476 a d\u00fb utiliser --force car label d\u00e9j\u00e0 existant dans l'API",
-        "gh workflow run a rejet\u00e9 'agent' comme input \u2014 a d\u00fb utiliser uniquement issue_number"
+        "gh label create campaign-476 a dû utiliser --force car label déjà existant dans l'API",
+        "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
       ],
       "lesson": ""
     }
