@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-11T10:26:06Z",
+  "last_session": "2026-12-11T10:30:14Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "useArenaCombat: previewLoading en dépendance de son propre effet annulait la requête (cleanup avant résolution) → previewMatch jamais set ; fix = ref in-flight. Rival H2H: lire getRival() dans onCombatComplete plutôt que l’état React (closure périmée).",
-      "issue": "#1557",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Sous-issue dispatchée avant ses dépendances (#1804 avant #1800-#1803) : rendre la branche autonome en implémentant le socle minimal exactement selon les specs des dépendances (combatJuice.ts, useHaptics.ts, types de sons) plutôt que d'importer des modules absents qui cassent le build.",
       "issue": "#1804",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1873 (campagne #1866 Biome Rush) : la branche locale master était périmée — faire `git fetch origin master` + `git reset --hard origin/master` avant de coder. Le module `src/utils/biomeRushUtils.ts` livré par #1870 est arrivé sur master via la PR #1879 (bannière), alors que la PR #1880 de #1870 restait en conflit ; #1871 (helper dans biomes.ts) n'était toujours pas mergé -> utiliser les helpers déjà disponibles (isRushActive, getEffectiveRushBiome, BIOME_RUSH_BONUS) sans dupliquer le module ni toucher biomes.ts. Pattern retenu : `getIdleRushRewardMultiplier` exporté depuis useIdleCombat.ts, multiplicateur permanent hors fenêtre, biome Rush effectif (fallback plains) pendant le week-end, appliqué via biomeRewardRef à TOUS les chemins (tick live, catch-up offline, catch-up background, estimation efficiency). Le surge reste un facteur indépendant appliqué une seule fois, pas un +0,5 supplémentaire. Tests hook : figer Math.random (simulateCombat utilise Math.random non seedé sinon win/lose diffère entre deux dates) et choisir un dimanche 20h UTC (Rush actif, burst inactif) vs lundi (hors Rush).",
       "issue": "#1873",
+      "date": "2026-12-11"
+    },
+    {
+      "lesson": "Issue #1888 Biome Rush spawn wiring: rush spawn context is date-dependent (isRushActive window) -> any test asserting exact spawn args (generateMonsterForPlayer/getRandomMonsterId) must pin the clock with vi.useFakeTimers + vi.setSystemTime; 2026-09-14 is a Monday (rush off), 2026-12-12 a Saturday (rush on). Build the context once per tick/catch-up loop via getRushSpawnContext(unlockedBiomeIds) in biomeRushUtils (type-only import of RushSpawnContext from monsterUtils -> no runtime cycle). Compute unlocked biomes from the character ref inside callbacks, not from render-scope state, to avoid stale closures.",
+      "issue": "#1888",
       "date": "2026-12-11"
     }
   ]
