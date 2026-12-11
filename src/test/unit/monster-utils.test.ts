@@ -1,8 +1,36 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { generateMonster, getRandomMonsterId, getMonsterDef, generateMonsterForPlayer, getReferenceMonster } from '../../utils/monsterUtils';
+import { generateMonster, getRandomMonsterId, getMonsterDef, generateMonsterForPlayer, getReferenceMonster, type RushSpawnContext } from '../../utils/monsterUtils';
 import { MONSTER_ASSETS, type MonsterId } from '../../data/monsterAssets';
-import { getBiomeMonsterPool } from '../../data/biomes';
+import { getBiomeMonsterPool, type BiomeId } from '../../data/biomes';
 import { GAME_RULES } from '../../config/gameRules';
+
+function eligiblePool(level: number, biomeId: BiomeId): MonsterId[] {
+  const biomePool = getBiomeMonsterPool(biomeId);
+  return MONSTER_ASSETS
+    .filter(m => biomePool.includes(m.id))
+    .filter(m => m.minLevel === undefined || level >= m.minLevel)
+    .filter(m => m.maxLevel === undefined || level <= m.maxLevel)
+    .map(m => m.id);
+}
+
+function sweepMonsterIdsWithRush(
+  level: number,
+  biomeId: BiomeId,
+  rush?: RushSpawnContext,
+  draws = 240
+): MonsterId[] {
+  const randomSpy = vi.spyOn(Math, 'random');
+  const ids = Array.from({ length: draws }, (_, i) => {
+    randomSpy.mockReturnValue((i + 0.5) / draws);
+    return getRandomMonsterId(level, biomeId, undefined, rush);
+  });
+  randomSpy.mockRestore();
+  return ids;
+}
+
+function countInPool(ids: MonsterId[], pool: MonsterId[]): number {
+  return ids.filter(id => pool.includes(id)).length;
+}
 
 function sweepMonsterIds(playerLevel: number, draws = 50): MonsterId[] {
   const randomSpy = vi.spyOn(Math, 'random');
@@ -296,6 +324,72 @@ describe('monsterUtils', () => {
       ids.forEach(id => {
         expect(MONSTER_ASSETS.some(m => m.id === id)).toBe(true);
       });
+    });
+  });
+
+  describe('rush spawn weighting', () => {
+    it('keeps the historical distribution when no rush is active', () => {
+      const level = 30;
+      const pool = eligiblePool(level, 'plains');
+      const ids = sweepMonsterIdsWithRush(level, 'plains');
+      ids.forEach((id, i) => {
+        const roll = (i + 0.5) / ids.length;
+        expect(id).toBe(pool[Math.floor(roll * pool.length)]);
+      });
+    });
+
+    it('gives the rush biome pool one extra spawn weight during the rush window', () => {
+      const mountainPool = getBiomeMonsterPool('mountain');
+      const withoutRush = sweepMonsterIdsWithRush(30, 'plains');
+      const withRush = sweepMonsterIdsWithRush(30, 'plains', { biomeId: 'mountain' });
+      expect(countInPool(withRush, mountainPool)).toBeGreaterThan(countInPool(withoutRush, mountainPool));
+    });
+
+    it('only duplicates monsters that belong to the rush biome pool', () => {
+      const level = 25;
+      const rushPool = getBiomeMonsterPool('volcanic');
+      const weighted = eligiblePool(level, 'eclipse').flatMap(id => (rushPool.includes(id) ? [id, id] : [id]));
+      const ids = sweepMonsterIdsWithRush(level, 'eclipse', { biomeId: 'volcanic' });
+      ids.forEach((id, i) => {
+        const roll = (i + 0.5) / ids.length;
+        expect(id).toBe(weighted[Math.floor(roll * weighted.length)]);
+      });
+    });
+
+    it('applies the rush weight to plains when the planned biome is locked', () => {
+      const locked = sweepMonsterIdsWithRush(30, 'plains', { biomeId: 'mountain', unlockedBiomeIds: ['plains'] });
+      const plainsFallback = sweepMonsterIdsWithRush(30, 'plains', { biomeId: 'plains', unlockedBiomeIds: ['plains'] });
+      const unlocked = sweepMonsterIdsWithRush(30, 'plains', { biomeId: 'mountain', unlockedBiomeIds: ['plains', 'mountain'] });
+      expect(locked).toEqual(plainsFallback);
+      expect(unlocked).not.toEqual(locked);
+    });
+
+    it('keeps every spawn inside the selected biome pool even during rush', () => {
+      const volcanicPool = getBiomeMonsterPool('volcanic');
+      const ids = sweepMonsterIdsWithRush(30, 'volcanic', { biomeId: 'plains' });
+      ids.forEach(id => {
+        expect(volcanicPool).toContain(id);
+      });
+    });
+
+    it('still honours exclude during rush', () => {
+      const ids = Array.from({ length: 80 }, () => getRandomMonsterId(30, 'plains', 'goblin', { biomeId: 'mountain' }));
+      ids.forEach(id => {
+        expect(id).not.toBe('goblin');
+      });
+    });
+
+    it('forwards the rush context from generateMonsterForPlayer', () => {
+      const sweepGenerated = (rush?: RushSpawnContext): MonsterId[] => {
+        const randomSpy = vi.spyOn(Math, 'random');
+        const ids = Array.from({ length: 120 }, (_, i) => {
+          randomSpy.mockReturnValue((i + 0.5) / 120);
+          return generateMonsterForPlayer(30, 'plains', 0, 1, rush).def.id;
+        });
+        randomSpy.mockRestore();
+        return ids;
+      };
+      expect(sweepGenerated({ biomeId: 'mountain' })).not.toEqual(sweepGenerated());
     });
   });
 });
