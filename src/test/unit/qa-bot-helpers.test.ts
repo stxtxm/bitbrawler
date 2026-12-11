@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import {
   getXpRequiredForNextLevel as getGameXpRequiredForNextLevel,
   getTotalXpForLevel as getGameTotalXpForLevel,
@@ -37,6 +39,7 @@ import {
   selectFleetMember,
   FLEET_REHAB_STALE_MS,
   resolvePersistentCharacter,
+  QA_FLEET_RESEED_GRACE_HOURS,
   shouldForcePersistentReset,
   resolveShopCohort,
   isPurchaseWithinBudget,
@@ -609,6 +612,133 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
     )
     expect(result.reset).toBe(true)
     expect(result.generation).toBe(1)
+  })
+})
+
+describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z')
+
+  it('expose une grâce de 6h avant de reseeder un membre hors bande', () => {
+    expect(QA_FLEET_RESEED_GRACE_HOURS).toBe(6)
+  })
+
+  it('reset un membre sous sa bande depuis plus de 6h (QA-END 18/30)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 1,
+        created_at: '2026-11-23T12:00:00.000Z',
+        level: 18,
+      },
+      now,
+      'QA-END',
+      30,
+      99,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(2)
+    expect(result.name).toBe('QA-END-3')
+  })
+
+  it('reset un membre retombé sous sa bande (QA-MID 1/15)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-01T12:00:00.000Z',
+        level: 1,
+        band_violation: { member: 'QA-MID', level: 1, minLevel: 15, maxLevel: 25 },
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(true)
+  })
+
+  it('reset un membre au-dessus de maxLevel (QA-FRESH 20/5)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 2,
+        created_at: '2026-11-23T12:00:00.000Z',
+        level: 20,
+      },
+      now,
+      'QA-FRESH',
+      1,
+      5,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.name).toBe('QA-FRESH-4')
+  })
+
+  it('ne reset pas un membre créé il y a moins de 6h sous minLevel', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.generation).toBe(0)
+  })
+
+  it('reset dès que needs_reseed est posé, même sans bande ni ancienneté', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+        needs_reseed: true,
+      },
+      now,
+      'QA-FRESH',
+      1,
+      5,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.createdAt).toBeNull()
+  })
+
+  it('garde le comportement #1323 du persistant legacy sans maxLevel, même juste avant le boss lvl 30', () => {
+    const result = resolvePersistentCharacter(
+      {
+        persistent_generation: 2,
+        persistent_created_at: '2026-11-01T00:00:00.000Z',
+        persistent_reset_ready: true,
+        level: 29,
+      },
+      now,
+      'QA-PERSIST',
+      30,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.name).toBe('QA-PERSI-3')
+    expect(shouldForcePersistentReset(29, 36, 2)).toBe(false)
+    expect(shouldForcePersistentReset(34, 36, 2)).toBe(true)
+  })
+})
+
+describe('qa-bot.mjs reseed de la flotte (#1864)', () => {
+  const source = readFileSync(join(process.cwd(), 'qa', 'qa-bot.mjs'), 'utf-8')
+
+  it('passe maxLevel au résolveur de personnage de flotte', () => {
+    const call = source.match(/resolvePersistentCharacter\(state\?\.fleet[^\n]*\)/)?.[0] ?? ''
+    expect(call).toContain('fleetMember.name')
+    expect(call).toContain('fleetMember.minLevel')
+    expect(call).toContain('fleetMember.maxLevel')
+  })
+
+  it('abandonne le run quand le bootstrap du nouveau personnage de flotte échoue', () => {
+    expect(source).toContain('allowFreshFallback = true')
+    expect(source).toContain('createCharacterWithName(page, persistentInfo.name, { allowFreshFallback: !useFleet })')
+    const strictCalls = source.match(/allowFreshFallback: !useFleet/g) ?? []
+    expect(strictCalls).toHaveLength(2)
   })
 })
 

@@ -500,7 +500,7 @@ async function createCharacterFromAppGenerator(page) {
   throw new Error('Could not create a QA fighter from app-generated names after multiple attempts')
 }
 
-async function createCharacterWithName(page, charName) {
+async function createCharacterWithName(page, charName, { allowFreshFallback = true } = {}) {
   await openCharacterCreation(page)
 
   const nameInput = page.locator('input[type="text"], .retro-input').first()
@@ -532,6 +532,9 @@ async function createCharacterWithName(page, charName) {
     }
   }
 
+  if (!allowFreshFallback) {
+    throw new Error(`Persistent fighter ${charName} could not be created or reused`)
+  }
   console.log(`   Persistent fighter ${charName} could not be created or reused — falling back to a fresh app-generated QA name`)
   const fallback = await createCharacterFromAppGenerator(page)
   if (fallback.outcome === 'created') {
@@ -3712,7 +3715,7 @@ async function run() {
   const persistentInfo = usePersistent
     ? resolvePersistentCharacter(state, now)
     : useFleet
-      ? resolvePersistentCharacter(state?.fleet?.[fleetMember.name] ?? {}, now, fleetMember.name, fleetMember.minLevel)
+      ? resolvePersistentCharacter(state?.fleet?.[fleetMember.name] ?? {}, now, fleetMember.name, fleetMember.minLevel, fleetMember.maxLevel)
       : null
   runStartTime = Date.now()
 
@@ -3929,8 +3932,8 @@ async function run() {
     let authResult
     if (persistentInfo) {
       if (persistentInfo.reset) {
-        console.log(`♻️ Persistent QA fighter reset (level cap / max age reached) — creating ${persistentInfo.name}`)
-        authResult = await createCharacterWithName(page, persistentInfo.name)
+        console.log(`♻️ Persistent QA fighter reset (level cap / max age / out of band reached) — creating ${persistentInfo.name}`)
+        authResult = await createCharacterWithName(page, persistentInfo.name, { allowFreshFallback: !useFleet })
       } else if (memberFailed) {
         console.log(`   ♻️ Fleet member ${fleetMember.name} — last run failed, retrying with its own character (#1387)`)
         authResult = await loginOrCreatePersistentCharacter(page, runKey, persistentInfo.name)
@@ -3972,6 +3975,7 @@ async function run() {
         const forcedReset = await createCharacterWithName(
           page,
           persistentNameForGeneration(activeFleetMember?.name ?? config.persistentCharacterName, nextGeneration),
+          { allowFreshFallback: !useFleet },
         )
         runRecord.replaced_character = runRecord.character
         authResult = forcedReset

@@ -35,6 +35,9 @@ export declare interface QaStateLike {
   created_at?: string | null
   persistent_reset_ready?: boolean | null
   level?: number | null
+  needs_reseed?: boolean | null
+  band_violation?: QaFleetBandViolation | null
+  last_abort_reason?: string | null
 }
 
 export declare function resolveReusableDailyCharacter(
@@ -56,6 +59,10 @@ export declare interface QaFleetStateMember {
   last_run?: string | null
   created_at?: string | null
   level?: number | null
+  needs_reseed?: boolean | null
+  band_violation?: QaFleetBandViolation | null
+  last_abort_reason?: string | null
+  persistent_reset_ready?: boolean | null
 }
 
 export declare interface QaFleetState {
@@ -133,6 +140,9 @@ export declare function classifyQaRunErrors(runRecord: QaRunRecordShape | null |
 /** QA Data Quality Phase 2.3 (#1387) : validate run completeness (fights + character + initial_level + final_stats.level). */
 export declare function isRunDataComplete(runRecord: QaRunRecordShape | null | undefined): boolean
 
+export declare const QA_FLEET_RESEED_GRACE_HOURS: number
+export declare const QA_FLEET_RESEED_GRACE_MS: number
+
 export declare function persistentNameForGeneration(baseName: string, generation: number): string
 
 export declare interface PersistentCharacterResolution {
@@ -147,6 +157,7 @@ export declare function resolvePersistentCharacter(
   now: Date,
   baseName?: string,
   minLevel?: number | null,
+  maxLevel?: number | null,
 ): PersistentCharacterResolution
 
 export declare function shouldForcePersistentReset(

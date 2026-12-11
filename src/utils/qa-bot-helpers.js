@@ -6,6 +6,14 @@ export const BOSS_DATA_STALE_DAYS = 14
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+const HOUR_MS = 60 * 60 * 1000
+
+const graceHours = Number(process.env.QA_FLEET_RESEED_GRACE_HOURS)
+
+export const QA_FLEET_RESEED_GRACE_HOURS = Number.isFinite(graceHours) && graceHours >= 0 ? graceHours : 6
+
+export const QA_FLEET_RESEED_GRACE_MS = QA_FLEET_RESEED_GRACE_HOURS * HOUR_MS
+
 export const FLEET_REHAB_STALE_MS = DAY_MS
 
 export function computeBossDataFreshness(dates, now = new Date(), staleDays = BOSS_DATA_STALE_DAYS) {
@@ -234,7 +242,7 @@ export function persistentNameForGeneration(baseName, generation) {
   return `${base}${suffix}`
 }
 
-export function resolvePersistentCharacter(state, now, baseName = config.persistentCharacterName, minLevel = null) {
+export function resolvePersistentCharacter(state, now, baseName = config.persistentCharacterName, minLevel = null, maxLevel = null) {
   const generation = state?.persistent_generation ?? state?.generation ?? 0
   const createdAtRaw = state?.persistent_created_at ?? state?.created_at ?? null
   const createdAt = createdAtRaw ? new Date(createdAtRaw) : null
@@ -245,7 +253,12 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
     ageMs > config.persistentCharacterMaxAgeDays * 24 * 60 * 60 * 1000
   const level = typeof state?.level === 'number' && Number.isFinite(state.level) ? state.level : null
   const belowBand = typeof minLevel === 'number' && level !== null && level < minLevel
-  const shouldReset = !belowBand && (state?.persistent_reset_ready === true || ageExceeded)
+  const aboveBand = typeof maxLevel === 'number' && level !== null && level > maxLevel
+  const graceElapsed = ageMs === null || !Number.isFinite(ageMs) || ageMs > QA_FLEET_RESEED_GRACE_MS
+  const bandReset = typeof maxLevel === 'number' && (belowBand || aboveBand) && graceElapsed
+  const shouldReset = state?.needs_reseed === true
+    || bandReset
+    || (!belowBand && (state?.persistent_reset_ready === true || ageExceeded))
   if (!shouldReset) {
     return {
       name: persistentNameForGeneration(baseName, generation),
