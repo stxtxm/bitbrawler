@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-11T10:17:18Z",
+  "last_session": "2026-12-11T10:26:06Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Reminder rival (#1562): getReminderType(char, now, events, rival?) lit le rival depuis localStorage seulement quand rival === undefined (null explicite désactive) ET qu'aucun rappel prioritaire (streak/lootbox/event) n'a matché. Filtre anti-spam rival = isRivalStale(rival, char.level, now) + isRivalOvertaking. Le 1/jour reste porté par shouldSendToday côté shouldSendPushReminder, tag bitbrawler-rival_overtake.",
-      "issue": "#1562",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "useArenaCombat: previewLoading en dépendance de son propre effet annulait la requête (cleanup avant résolution) → previewMatch jamais set ; fix = ref in-flight. Rival H2H: lire getRival() dans onCombatComplete plutôt que l’état React (closure périmée).",
       "issue": "#1557",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1883 (meta-chore depends-on, sans changement de code) : les placeholders SUB1/SUB2 avaient DÉJÀ été remplacés par un run précédent (updated_at des bodies postérieurs à la création de #1883, sans événement 'edited' visible dans le timeline API). Réflexe : toujours lire l'état ACTUEL des issues avant d'éditer ; si la tâche est déjà faite, vérifier que le parseur du gate résout bien les deps, commenter la vérification, clôturer l'issue et NE PAS fabriquer de PR vide (le workflow libère le claim `dispatched` tout seul).",
       "issue": "#1883",
+      "date": "2026-12-11"
+    },
+    {
+      "lesson": "Issue #1873 (campagne #1866 Biome Rush) : la branche locale master était périmée — faire `git fetch origin master` + `git reset --hard origin/master` avant de coder. Le module `src/utils/biomeRushUtils.ts` livré par #1870 est arrivé sur master via la PR #1879 (bannière), alors que la PR #1880 de #1870 restait en conflit ; #1871 (helper dans biomes.ts) n'était toujours pas mergé -> utiliser les helpers déjà disponibles (isRushActive, getEffectiveRushBiome, BIOME_RUSH_BONUS) sans dupliquer le module ni toucher biomes.ts. Pattern retenu : `getIdleRushRewardMultiplier` exporté depuis useIdleCombat.ts, multiplicateur permanent hors fenêtre, biome Rush effectif (fallback plains) pendant le week-end, appliqué via biomeRewardRef à TOUS les chemins (tick live, catch-up offline, catch-up background, estimation efficiency). Le surge reste un facteur indépendant appliqué une seule fois, pas un +0,5 supplémentaire. Tests hook : figer Math.random (simulateCombat utilise Math.random non seedé sinon win/lose diffère entre deux dates) et choisir un dimanche 20h UTC (Rush actif, burst inactif) vs lundi (hors Rush).",
+      "issue": "#1873",
       "date": "2026-12-11"
     }
   ]
