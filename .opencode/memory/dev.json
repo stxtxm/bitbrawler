@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-10T09:09:46Z",
+  "last_session": "2026-12-11T09:44:37Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,9 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1615 Weekend Kills leaderboard: le compteur #1612 (bitbrawler_weekend_surge_kills_<weekKey>) est UN nombre global par semaine, pas une liste de scores. Pour un classement local sans DB: board localStorage par weekKey (upsert max kills du joueur courant), tri kills desc puis updatedAt asc (premier atteint gagne), top 10 affiche mais rang calcule sur la liste complete. Reuse settings-medals-category-btn pour le tablist ARIA et streak-ladder-* pour le panneau; helpers purs exportes depuis le hook pour tester sans render."
-    },
     {
       "lesson": "Weekend Surge Phase 2 (#1617): getScheduledEvent rotates active events per surge occurrence (Math.floor(weekIndex/2) % activeEvents.length), so 2026-09-04 is now Forge Frenzy and Goblin Rush tests must use 2026-09-18. Forge functions read getWeekendSurgeModifiers(date) with an optional trailing date param; freeze Date in forge/salvage/rebirth tests to stay deterministic during a real event weekend.",
       "issue": "#1617",
@@ -168,6 +165,11 @@
       "lesson": "Issue #1862 doc resync: BOSS_PVE.md derivait de gameRules depuis des PRs de balance successives. Pour resynchroniser: lire les VALEURS reelles dans src/config/gameRules.ts (BOSS_TIERS par boss, BOSS_ACCESSIBILITY phases) ET les bandes assertees dans bossBalance.test.ts, pas l historique git. Les invariants documentes (taux de kill, mediane) doivent mirroir les expect() du test, sinon le seuil de reequilibrage est faux.",
       "issue": "#1862",
       "date": "2026-12-10"
+    },
+    {
+      "lesson": "Issue #1865 (5 items lvl 42-49): ajouter des items dans ITEM_TIERS impose de mettre à jourDans codexData.test.ts non seulement les 3 counts 200→205 mais AUSSI 'grid is complete' (rows 17→18, 12*rows 204→216 car rows=Math.ceil(205/12)) et 'all items have unique ids' (Set size 200→205). src/data/codex.ts dérive de ITEM_ASSETS : aucune édition manuelle du codex. Tests ciblés d'abord (vitest run item-assets.test.ts codexData.test.ts) puis npm test complet (4436 tests verts).",
+      "issue": "#1865",
+      "date": "2026-12-11"
     }
   ]
 }
