@@ -1645,6 +1645,16 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,2,0,0,0],[0,0,0,2,7,0,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,3,0,0,0],
       [0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,6,3,6,0,0],[0,0,0,0,1,0,0,0],
     ]},
+    { id: 'emberfang_sabre', name: 'Emberfang Sabre', slot: 'weapon', rarity: 'rare', stats: { strength: 5, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,5,0],[0,0,0,0,0,2,5,4],[0,0,0,0,2,2,4,4],[0,0,0,2,2,5,4,0],
+      [0,0,2,2,5,4,0,0],[0,2,1,1,2,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 44, items: [
+    { id: 'tideglass_ward', name: 'Tideglass Ward', slot: 'armor', rarity: 'rare', stats: { vitality: 5, hp: 12, focus: 2 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[0,2,7,7,7,7,2,0],[2,7,8,7,7,8,7,2],
+      [2,7,7,1,1,7,7,2],[0,2,7,8,8,7,2,0],[0,0,7,7,7,7,0,0],[0,0,0,2,2,0,0,0],
+    ]},
   ]},
   { level: 45, items: [
     { id: 'harpy_talon_ring', name: 'Harpy Talon Ring', slot: 'accessory', rarity: 'rare', stats: { luck: 2, dexterity: 1 }, element: 'wind', pixels: [
@@ -1652,10 +1662,26 @@ const ITEM_TIERS: ItemTier[] = [
       [0,2,2,1,1,2,2,0],[0,0,2,2,2,2,0,0],[0,0,0,2,5,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 46, items: [
+    { id: 'cyclone_crest', name: 'Cyclone Crest', slot: 'accessory', rarity: 'epic', stats: { dexterity: 5, luck: 3 }, element: 'wind', pixels: [
+      [0,0,6,0,6,0,6,0],[0,6,7,6,7,6,7,6],[0,6,6,6,6,6,6,0],[6,6,7,6,6,7,6,6],
+      [6,6,6,1,1,6,6,6],[2,2,2,6,6,2,2,2],[0,2,2,2,2,2,2,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 48, items: [
     { id: 'runic_bulwark', name: 'Runic Bulwark', slot: 'armor', rarity: 'epic', stats: { vitality: 3, hp: 8 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,3,2,2,3,2,2],[2,3,3,6,6,3,3,2],
       [2,3,2,3,3,2,3,2],[0,2,3,6,6,3,2,0],[0,0,2,2,2,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+    { id: 'duskshade_band', name: 'Duskshade Band', slot: 'accessory', rarity: 'epic', stats: { intelligence: 5, focus: 4, luck: 2 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,8,8,8,8,0,0],[0,8,9,1,1,9,8,0],[8,9,1,7,7,1,9,8],
+      [8,9,1,7,7,1,9,8],[0,8,9,1,1,9,8,0],[0,0,8,8,8,8,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 49, items: [
+    { id: 'terraheart_maul', name: 'Terraheart Maul', slot: 'weapon', rarity: 'legendary', stats: { strength: 8, vitality: 4, hp: 15 }, element: 'earth', pixels: [
+      [0,1,1,1,1,1,1,0],[1,3,9,3,3,9,3,1],[1,9,3,4,4,3,9,1],[1,3,3,9,9,3,3,1],
+      [0,1,3,4,4,3,1,0],[0,0,1,3,3,1,0,0],[0,0,0,9,9,0,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 50, items: [
