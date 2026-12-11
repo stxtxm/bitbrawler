@@ -1,6 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { onRequest, onRequestPost } from '../../../functions/api/idle-processor';
 import { runIdleProcessor } from '../../../api/runIdleProcessor';
+import {
+  BIOME_RUSH_BONUS,
+  buildIdleBatchUpdate,
+  getBiomeRushMultiplier,
+  isBiomeRushActive,
+} from '../../../api/idle-processor';
+import { getBiomeRewardMultiplier } from '../../data/biomes';
 
 const post = (body: string): Request =>
   new Request('https://example.test/api/idle-processor', {
@@ -8,6 +15,42 @@ const post = (body: string): Request =>
     headers: { 'Content-Type': 'application/json' },
     body,
   });
+
+const FRIDAY_NOON_UTC = Date.parse('2026-12-11T10:00:00Z');
+const SATURDAY_NOON_UTC = Date.parse('2026-12-12T10:00:00Z');
+const THURSDAY_NOON_UTC = Date.parse('2026-12-10T10:00:00Z');
+
+type ServerCharacter = Parameters<typeof buildIdleBatchUpdate>[0]['char'];
+
+const makeServerCharacter = (lastCheck: number): ServerCharacter => ({
+  id: 'hero-id',
+  level: 30,
+  hp: 500,
+  maxHp: 500,
+  strength: 40,
+  vitality: 40,
+  dexterity: 40,
+  luck: 40,
+  intelligence: 40,
+  focus: 40,
+  experience: 0,
+  statPoints: 0,
+  idleStreak: 0,
+  idleMaxStreak: 0,
+  idleTotalKills: 0,
+  idleTotalXp: 0,
+  essence: 0,
+  lastIdleCheck: lastCheck,
+});
+
+const buildRow = (now: number) => {
+  const lastCheck = now - 13 * 60_000;
+  return buildIdleBatchUpdate(
+    { id: 'hero-id', char: makeServerCharacter(lastCheck), lastCheck, dailyTrackingAvailable: false },
+    1,
+    now,
+  );
+};
 
 describe('cloudflare idle-processor function', () => {
   it('is a Web-standard handler, not a Node http handler', () => {
@@ -67,6 +110,50 @@ describe('cloudflare idle-processor function', () => {
     } finally {
       if (descriptor) Object.defineProperty(globalThis, 'process', descriptor);
     }
+  });
+
+  describe('Biome Rush server mirror', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('activates only inside the Paris weekend window', () => {
+      expect(isBiomeRushActive(Date.parse('2026-12-11T22:59:59Z'))).toBe(false);
+      expect(isBiomeRushActive(Date.parse('2026-12-11T23:00:00Z'))).toBe(true);
+      expect(isBiomeRushActive(Date.parse('2026-12-13T22:59:59Z'))).toBe(true);
+      expect(isBiomeRushActive(Date.parse('2026-12-13T23:00:00Z'))).toBe(false);
+    });
+
+    it('matches the client plains multiplier during the rush and falls back outside it', () => {
+      expect(getBiomeRushMultiplier(SATURDAY_NOON_UTC)).toBe(
+        getBiomeRewardMultiplier('plains') + BIOME_RUSH_BONUS,
+      );
+      expect(getBiomeRushMultiplier(SATURDAY_NOON_UTC)).toBe(1.5);
+      expect(getBiomeRushMultiplier(FRIDAY_NOON_UTC)).toBe(getBiomeRewardMultiplier('plains'));
+      expect(getBiomeRushMultiplier(FRIDAY_NOON_UTC)).toBe(1);
+    });
+
+    it('boosts idle XP and essence during the rush without any extra DB input', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const normal = buildRow(FRIDAY_NOON_UTC);
+      const rush = buildRow(SATURDAY_NOON_UTC);
+      expect(normal).not.toBeNull();
+      expect(rush).not.toBeNull();
+
+      const normalXp = Number(normal?.idle_total_xp);
+      const rushXp = Number(rush?.idle_total_xp);
+      expect(rushXp).toBeGreaterThan(normalXp);
+      expect([Math.floor(normalXp * 1.5), Math.floor(normalXp * 1.5) + 1]).toContain(rushXp);
+      expect(Number(rush?.essence)).toBeCloseTo(Number(normal?.essence) * 1.5, 10);
+    });
+
+    it('leaves idle gains unchanged outside the rush window', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const friday = buildRow(FRIDAY_NOON_UTC);
+      const thursday = buildRow(THURSDAY_NOON_UTC);
+      expect(Number(thursday?.idle_total_xp)).toBe(Number(friday?.idle_total_xp));
+      expect(Number(thursday?.essence)).toBe(Number(friday?.essence));
+    });
   });
 
   it('reads its credentials from the handler bindings, not from process.env', async () => {
