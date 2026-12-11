@@ -724,6 +724,48 @@ describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {
   })
 })
 
+describe('qa-bot-helpers needs_reseed réservé au bootstrap (#1881)', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z')
+
+  it('ne court-circuite plus la grâce quand un personnage est déjà en place', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+        character: 'QA-MID',
+        needs_reseed: true,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.generation).toBe(0)
+    expect(result.name).toBe('QA-MID')
+  })
+
+  it('reseed immédiatement un abandon de bootstrap sans personnage', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: null,
+        level: 3,
+        character: null,
+        needs_reseed: true,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.name).toBe('QA-MID-2')
+  })
+})
+
 describe('qa-bot.mjs reseed de la flotte (#1864)', () => {
   const source = readFileSync(join(process.cwd(), 'qa', 'qa-bot.mjs'), 'utf-8')
 
@@ -739,6 +781,12 @@ describe('qa-bot.mjs reseed de la flotte (#1864)', () => {
     expect(source).toContain('createCharacterWithName(page, persistentInfo.name, { allowFreshFallback: !useFleet })')
     const strictCalls = source.match(/allowFreshFallback: !useFleet/g) ?? []
     expect(strictCalls).toHaveLength(2)
+  })
+
+  it('ne dérive plus needs_reseed d’une violation de bande et garde le bootstrap (#1881)', () => {
+    expect(source).not.toContain('needs_reseed: bandViolation !== null')
+    expect(source).toContain('needs_reseed: false')
+    expect(source).toContain('needs_reseed: true')
   })
 })
 
