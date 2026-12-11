@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-11T10:15:40Z",
+  "last_session": "2026-12-11T10:17:18Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Campagne dispatchée en parallèle : les sous-issues peuvent arriver sans leurs dépendances mergées (#1805 avant #1800/#1801/#1802/#1803). Ne pas importer les modules des sœurs (ils n'existent pas sur la branche et créer les mêmes fichiers provoquerait des conflits de merge) : implémenter le périmètre en local dans les fichiers de l'issue, nommer les constantes comme points de bascule, et documenter le suivi dans le message de commit.",
-      "issue": "#1805",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Reminder rival (#1562): getReminderType(char, now, events, rival?) lit le rival depuis localStorage seulement quand rival === undefined (null explicite désactive) ET qu'aucun rappel prioritaire (streak/lootbox/event) n'a matché. Filtre anti-spam rival = isRivalStale(rival, char.level, now) + isRivalOvertaking. Le 1/jour reste porté par shouldSendToday côté shouldSendPushReminder, tag bitbrawler-rival_overtake.",
       "issue": "#1562",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1867 (balance idle essence): BASE_RATE 0.18 -> 0.36. Miroir API OBLIGATOIRE dans api/idle-processor.ts (const ESSENCE_BASE_RATE) — sinon xpCurveSync.test.ts echoue; scripts/idle-processor.ts importe deja IDLE_CONFIG (rien a faire). La valeur est verrouillee dans 5 fichiers de test eloignes: idleConfig.test.ts, idleBackgroundEssence.test.ts, economyBalance.test.ts, qa-analysis.test.ts (message de suggestion dynamique) + idleEssenceRemoteConfig.test.ts (utilise la constante, pas de dur). Chercher '0.18' dans src/test AVANT de changer le taux. Protocole: un seul levier (BASE_RATE), LEVEL_SCALE reste 0.03, re-mesurer en QA avant un 2e ajustement.",
       "issue": "#1867",
+      "date": "2026-12-11"
+    },
+    {
+      "lesson": "Issue #1883 (meta-chore depends-on, sans changement de code) : les placeholders SUB1/SUB2 avaient DÉJÀ été remplacés par un run précédent (updated_at des bodies postérieurs à la création de #1883, sans événement 'edited' visible dans le timeline API). Réflexe : toujours lire l'état ACTUEL des issues avant d'éditer ; si la tâche est déjà faite, vérifier que le parseur du gate résout bien les deps, commenter la vérification, clôturer l'issue et NE PAS fabriquer de PR vide (le workflow libère le claim `dispatched` tout seul).",
+      "issue": "#1883",
       "date": "2026-12-11"
     }
   ]
