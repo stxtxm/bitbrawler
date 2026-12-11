@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 200 items', () => {
-    expect(ITEM_ASSETS.length).toBe(200);
+  it('defines 205 items', () => {
+    expect(ITEM_ASSETS.length).toBe(205);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -254,6 +254,28 @@ describe('Item assets', () => {
         rarity: entry.rarity,
         element: entry.element,
         requiredLevel: 31,
+      });
+      expect(item?.stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 21 elemental synergy expansion', () => {
+    const expected = [
+      { id: 'runic_hatchet', name: 'Runic Hatchet', slot: 'weapon', rarity: 'uncommon', element: 'earth', stats: { strength: 2 } },
+      { id: 'void_sigil', name: 'Void Sigil', slot: 'accessory', rarity: 'rare', element: 'dark', stats: { focus: 2, intelligence: 1 } },
+      { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 } },
+      { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', element: 'water', stats: { vitality: 2, hp: 4 } },
+      { id: 'cinder_blade', name: 'Cinder Blade', slot: 'weapon', rarity: 'epic', element: 'fire', stats: { strength: 3, dexterity: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const item = ITEM_ASSETS.find((candidate) => candidate.id === entry.id);
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 21,
       });
       expect(item?.stats).toEqual(entry.stats);
     });
