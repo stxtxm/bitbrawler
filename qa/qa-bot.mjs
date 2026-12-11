@@ -1832,7 +1832,7 @@ function persistFleetMemberState(runRecord, generation = null, createdAt = null)
     last_run: lastRunAt,
     last_run_failed: isQaRunFailed(runRecord),
     band_violation: bandViolation,
-    needs_reseed: bandViolation !== null,
+    needs_reseed: false,
   }
   saveState(memberState)
   return memberState.fleet[activeFleetMember.name]

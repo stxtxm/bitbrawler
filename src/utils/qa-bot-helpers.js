@@ -256,7 +256,8 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
   const aboveBand = typeof maxLevel === 'number' && level !== null && level > maxLevel
   const graceElapsed = ageMs === null || !Number.isFinite(ageMs) || ageMs > QA_FLEET_RESEED_GRACE_MS
   const bandReset = typeof maxLevel === 'number' && (belowBand || aboveBand) && graceElapsed
-  const shouldReset = state?.needs_reseed === true
+  const bootstrapAbandon = state?.needs_reseed === true && !state?.character
+  const shouldReset = bootstrapAbandon
     || bandReset
     || (!belowBand && (state?.persistent_reset_ready === true || ageExceeded))
   if (!shouldReset) {
