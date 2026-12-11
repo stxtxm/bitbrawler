@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-11T09:50:20Z",
+  "last_session": "2026-12-11T09:58:33Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Mémoire shared.json: compaction = 300c/string, 12 known_issues, 10 cross_agent_constraints, budget global 6000c → toute entrée ajoutée doit être compensée (curer les plus anciennes ou fusionner), sinon la compaction coupe silencieusement les plus vieilles. Vérifier via une copie du script dans /tmp avant commit.",
-      "issue": "#1483",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Issue #1542 référençait des fichiers inexistants (useArenaIdle.ts, idleCapUtils.ts) : le cap idle vivait déjà dans usePushNotifications.ts depuis #1749. Adapté plutôt que dupliqué : logique pure extraite dans src/utils/idleCapUtils.ts (getIdleCapState, getNextIdleSession) + hook refactoré, 13 tests dédiés.",
       "issue": "#1542",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1868 items tier 21: les IDs fournis dans une issue content ne sont PAS fiables (runic_axe existait déjà au tier 31 depuis #1860) -> toujours grep chaque ID avant ajout ; le test all-items-unique-IDs échoue sinon. Renommer l item (runic_hatchet) plutôt que supprimer l existant. Mettre à jour TOUS les compteurs de tests (item-assets, codexData dont la grille 12 cols).",
       "issue": "#1868",
+      "date": "2026-12-11"
+    },
+    {
+      "lesson": "Issue #1875 (campagne #1866 Biome Rush) : les sous-issues avec depends-on sont dispatchées EN PARALLÈLE, avant le merge des dépendances. Le module utilitaire attendu (src/utils/biomeRushUtils.ts de #1870) n'existait pas au moment du codage -> import cassé, build rouge. J'ai dû fournir une implémentation minimale fidèle à la spec de #1870 dans ma PR et signaler dans le message de commit que #1870 doit réutiliser ce module. Pattern pour les prochaines sous-issues de campagne : vérifier si le module dépendant existe ; sinon le créer en signalant l'empiètement, plutôt que de laisser un import non résolu. Bannière SceneBox : réutiliser .surge-badge (style pixel/mobile existant) + getBiomeLighting/sceneLightingStyle, style inline position absolute/pointer-events none -> pas de SCSS à toucher.",
+      "issue": "#1875",
       "date": "2026-12-11"
     }
   ]
