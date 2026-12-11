@@ -3,14 +3,17 @@ import { Character } from '../../types/Character';
 import { MONSTER_ASSETS } from '../../data/monsterAssets';
 import {
   BIOMES,
+  BIOME_RUSH_BONUS,
   BiomeId,
   getBiomeForCharacter,
   getBiomeMonsterPool,
   getBiomeRewardMultiplier,
+  getBiomeRushRewardMultiplier,
   getSelectedBiomeId,
   getUnlockedBiomes,
   setSelectedBiomeId,
 } from '../../data/biomes';
+import { getRushBiomeId } from '../../utils/biomeRushUtils';
 
 const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
   seed: 'player-test',
@@ -238,5 +241,56 @@ describe('biome unlock and selection', () => {
     expect(getBiomeRewardMultiplier('mountain')).toBeGreaterThan(getBiomeRewardMultiplier('volcanic'));
     expect(getBiomeRewardMultiplier('abyssal')).toBeGreaterThan(getBiomeRewardMultiplier('mountain'));
     expect(getBiomeRewardMultiplier('eclipse')).toBeGreaterThan(getBiomeRewardMultiplier('abyssal'));
+  });
+});
+
+describe('getBiomeRushRewardMultiplier', () => {
+  const saturdayRush = new Date('2026-12-12T12:00:00Z');
+  const mondayOutsideRush = new Date('2026-12-14T12:00:00Z');
+
+  it('exposes the rush bonus constant', () => {
+    expect(BIOME_RUSH_BONUS).toBe(0.5);
+  });
+
+  it('adds the bonus once to the permanent multiplier during the rush window', () => {
+    const rushBiomeId = getRushBiomeId(saturdayRush);
+    expect(getBiomeRushRewardMultiplier(rushBiomeId, saturdayRush)).toBe(
+      getBiomeRewardMultiplier(rushBiomeId) + BIOME_RUSH_BONUS,
+    );
+  });
+
+  it('keeps the permanent multiplier for a biome that is not in rush', () => {
+    const rushBiomeId = getRushBiomeId(saturdayRush);
+    const otherBiomeId = BIOMES.map((biome) => biome.id).find((id) => id !== rushBiomeId)!;
+    expect(getBiomeRushRewardMultiplier(otherBiomeId, saturdayRush)).toBe(
+      getBiomeRewardMultiplier(otherBiomeId),
+    );
+  });
+
+  it('keeps the permanent multiplier outside the rush window', () => {
+    const rushBiomeId = getRushBiomeId(saturdayRush);
+    expect(getBiomeRushRewardMultiplier(rushBiomeId, mondayOutsideRush)).toBe(
+      getBiomeRewardMultiplier(rushBiomeId),
+    );
+  });
+
+  it('keeps the five permanent multipliers unchanged', () => {
+    const expected: Record<BiomeId, number> = {
+      plains: 1,
+      volcanic: 1.2,
+      mountain: 1.35,
+      abyssal: 1.5,
+      eclipse: 1.7,
+    };
+    BIOMES.forEach((biome) => {
+      expect(biome.rewardMultiplier).toBe(expected[biome.id]);
+      expect(getBiomeRewardMultiplier(biome.id)).toBe(expected[biome.id]);
+    });
+  });
+
+  it('keeps every monster pool unchanged between permanent and rush lookups', () => {
+    BIOMES.forEach((biome) => {
+      expect(getBiomeMonsterPool(biome.id)).toEqual(biome.monsterPool);
+    });
   });
 });
