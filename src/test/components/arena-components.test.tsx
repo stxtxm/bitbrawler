@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Arena from '../../pages/Arena';
 import { ArenaHeader } from '../../components/arena/ArenaHeader';
 import { CharacterDisplay } from '../../components/arena/CharacterDisplay';
@@ -12,6 +12,9 @@ import { StatsPanel } from '../../components/arena/StatsPanel';
 import { ArenaIdleViewModel, ArenaStatOption } from '../../components/arena/arenaTypes';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import { getSurgeBiome } from '../../data/liveOps';
+import { BIOMES } from '../../data/biomes';
+import { BIOME_LIGHTING } from '../../components/arena/sceneLighting';
+import { getRushBiomeId } from '../../utils/biomeRushUtils';
 import { GAME_RULES } from '../../config/gameRules';
 import { Character } from '../../types/Character';
 import { PixelItemAsset } from '../../types/Item';
@@ -1485,5 +1488,102 @@ describe('Arena — bandeau Eclipse débloqué', () => {
     });
     view.rerender(<MemoryRouter><Arena /></MemoryRouter>);
     expect(notifySpy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('SceneBox — bannière Biome Rush', () => {
+  const saturdayRush = new Date('2026-12-12T12:00:00Z');
+  const mondayOutsideRush = new Date('2026-12-14T12:00:00Z');
+  const unlockedCharacter = {
+    ...character,
+    bossProgresses: {
+      void_titan: { totalKills: 1 },
+      stone_colossus: { totalKills: 1 },
+      abyssal_monarch: { totalKills: 1 },
+      eclipse_warden: { totalKills: 1 },
+    },
+  } as Character;
+
+  const lockedBiomeSaturday = [
+    new Date('2026-12-12T12:00:00Z'),
+    new Date('2026-12-19T12:00:00Z'),
+    new Date('2026-12-26T12:00:00Z'),
+    new Date('2027-01-02T12:00:00Z'),
+    new Date('2027-01-09T12:00:00Z'),
+  ].find((date) => getRushBiomeId(date) !== 'plains')!;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('affiche une bannière discrète avec le label et la couleur du biome en Rush', () => {
+    vi.setSystemTime(saturdayRush);
+    const rushBiomeId = getRushBiomeId(saturdayRush);
+    const label = BIOMES.find((biome) => biome.id === rushBiomeId)!.label;
+
+    const { container } = render(
+      <SceneBox
+        character={unlockedCharacter}
+        effectiveCharacter={unlockedCharacter}
+        pveMode
+        idle={idle}
+      />,
+    );
+
+    const banner = screen.getByLabelText(`Biome Rush: ${label}`);
+    expect(banner).toHaveClass('biome-rush-banner');
+    expect(banner).toHaveAttribute('data-biome', rushBiomeId);
+    expect(banner.style.getPropertyValue('--rush-tint')).toBe(BIOME_LIGHTING[rushBiomeId].tint);
+    expect(container.querySelector('.scene-box')!.getAttribute('style')).toContain(BIOME_LIGHTING[rushBiomeId].tint);
+  });
+
+  it('n’affiche pas la bannière hors de la fenêtre Rush', () => {
+    vi.setSystemTime(mondayOutsideRush);
+
+    render(
+      <SceneBox
+        character={unlockedCharacter}
+        effectiveCharacter={unlockedCharacter}
+        pveMode
+        idle={idle}
+      />,
+    );
+
+    expect(screen.queryByLabelText(/Biome Rush/)).toBeNull();
+    expect(document.querySelector('.biome-rush-banner')).toBeNull();
+  });
+
+  it('affiche Plains quand le biome planifié est verrouillé pour le personnage', () => {
+    vi.setSystemTime(lockedBiomeSaturday);
+    expect(getRushBiomeId(lockedBiomeSaturday)).not.toBe('plains');
+
+    render(<SceneBox character={character} effectiveCharacter={character} pveMode idle={idle} />);
+
+    const banner = screen.getByLabelText('Biome Rush: Plains');
+    expect(banner).toHaveAttribute('data-biome', 'plains');
+    expect(banner).toHaveTextContent('Plains');
+    expect(banner.style.getPropertyValue('--rush-tint')).toBe(BIOME_LIGHTING.plains.tint);
+  });
+
+  it('ne rend ni modale ni popup bloquante pendant le Rush', () => {
+    vi.setSystemTime(saturdayRush);
+
+    const { container } = render(
+      <SceneBox
+        character={unlockedCharacter}
+        effectiveCharacter={unlockedCharacter}
+        pveMode
+        idle={idle}
+      />,
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.querySelectorAll('.scene-box')).toHaveLength(1);
   });
 });
