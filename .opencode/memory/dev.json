@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-11T10:00:17Z",
+  "last_session": "2026-12-11T10:03:25Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1801: le socle #1800 (src/utils/combatJuice.ts) etait encore ouvert — hook useHaptics livre avec un type JuiceIntensity local (union identique) et des patterns locaux, a remplacer par l import des config centralisee des que #1800 est merge. Dans vibrate([10,30,10]) le 30 est une PAUSE, pas une impulsion: la limite 20 ms porte sur les impulsions seul.",
-      "issue": "#1801",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Issue #1803 (Combat Juice SETTINGS): dépendances #1800/#1320 non mergées au dispatch → impossible d importer readJuiceIntensity/getJuiceConfig. Créé src/utils/combatJuice.ts avec le sous-ensemble minimal (JuiceIntensity, JUICE_INTENSITIES, isJuiceIntensity, read/setJuiceIntensity, clé bitbrawler_juice_intensity) ; #1800 devra étendre ce fichier (presets/getJuiceConfig) plutôt que le recréer. Réutiliser les classes .combat-speed-dial pour le nouveau dial évite de toucher au SCSS.",
       "issue": "#1803",
@@ -169,6 +164,11 @@
     {
       "lesson": "Biome Rush server mirror (#1874): deps #1870-#1873 non mergées → helper local dans api/idle-processor (pas d'import src). Le serveur ne connaît ni biome sélectionné ni unlocks → applique uniquement le bonus Rush sur base plains: ×1.5 samedi/dimanche Europe/Paris via getServerDailyResetKey + getUTCDay. simulateIdleGains reçoit désormais nowMs pour rester déterministe (batch + on-demand).",
       "issue": "#1874",
+      "date": "2026-12-11"
+    },
+    {
+      "lesson": "Campagne dispatchée en parallèle : les dépendances (biomeRushUtils #1870) ne sont pas mergées quand la sous-issue arrive. Ne PAS créer le fichier d une autre sous-issue (conflit garanti) ni importer un module absent (CI rouge) : injecter le contexte effectif en paramètre optionnel, tester fallback/window par égalité exacte de séquences avec Math.random mocké, et noter le follow-up dans le commit.",
+      "issue": "#1872",
       "date": "2026-12-11"
     }
   ]
