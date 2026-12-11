@@ -1,5 +1,6 @@
 import { Character } from '../types/Character';
 import { MONSTER_ASSETS, MonsterId } from './monsterAssets';
+import { getRushBiomeId, isRushActive } from '../utils/biomeRushUtils';
 
 export type BiomeId = 'plains' | 'volcanic' | 'mountain' | 'abyssal' | 'eclipse';
 
@@ -137,6 +138,13 @@ export function getBiomeForCharacter(character: Character): BiomeDef {
 
 export function getBiomeRewardMultiplier(biomeId: BiomeId): number {
   return BIOMES.find((b) => b.id === biomeId)?.rewardMultiplier ?? 1;
+}
+
+export const BIOME_RUSH_BONUS = 0.5;
+
+export function getBiomeRushRewardMultiplier(biomeId: BiomeId, now: Date = new Date()): number {
+  const base = getBiomeRewardMultiplier(biomeId);
+  return isRushActive(now) && getRushBiomeId(now) === biomeId ? base + BIOME_RUSH_BONUS : base;
 }
 
 export function getBiomeMonsterPool(biomeId: BiomeId): MonsterId[] {
