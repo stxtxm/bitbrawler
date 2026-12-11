@@ -24,6 +24,7 @@ import {
 import { MonsterId } from '../data/monsterAssets'
 import { getBiomeForCharacter, getBiomeRewardMultiplier, getSelectedBiomeId, getUnlockedBiomes, setSelectedBiomeId, type BiomeId } from '../data/biomes'
 import { getSurgeEssenceMultiplier, incrementBountyProgress } from '../utils/biomeSurge'
+import { getRushSpawnContext } from '../utils/biomeRushUtils'
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils'
 import { toFiniteTimestamp } from '../utils/timestampUtils'
 import { applyCompanionIdleXp, mergeCompanionState } from '../utils/companionUtils'
@@ -222,10 +223,11 @@ export function useIdleCombat({
     let totalXpGained = 0
 
     const biomeId = getBiomeForCharacter(currentChar).id
+    const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
 
     for (let i = 0; i < numFights; i++) {
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, rush)
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
@@ -544,6 +546,7 @@ export function useIdleCombat({
       return
     }
     visitsRef.current += 1
+    const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
     const packSize = rollPackSize(level, visitsRef.current)
     // Enraged elite leading the visit: same species, boosted levels, bonus
     // essence. Rare but punctual: every 20th visit (every 10th in burst).
@@ -553,7 +556,7 @@ export function useIdleCombat({
     const members: Array<{ character: Character; def: { id: MonsterId; name: string }; elite: boolean }> = []
     try {
       for (let i = 0; i < packSize; i++) {
-        const rolled = generateMonsterForPlayer(level, biomeId, currentChar.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const rolled = generateMonsterForPlayer(level, biomeId, currentChar.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, rush)
         members.push({ ...rolled, elite: false })
       }
       if (eliteVisit && members.length > 0) {
@@ -841,6 +844,7 @@ export function useIdleCombat({
     let totalXpGained = 0
 
     const biomeId = getBiomeForCharacter(currentChar).id
+    const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
 
     for (let i = 0; i < numFights; i++) {
       // Check total catch-up wall-clock time — stop if exceeding hard timeout
@@ -849,7 +853,7 @@ export function useIdleCombat({
         break
       }
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, rush)
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 

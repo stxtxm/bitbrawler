@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MonsterId } from '../data/monsterAssets';
 import { ABYSSAL_BOSS_ID, BOSS_ID, STONE_BOSS_ID, BossId } from '../data/bossAssets';
-import { getBiomeForCharacter } from '../data/biomes';
+import { getBiomeForCharacter, getUnlockedBiomes } from '../data/biomes';
 import { GAME_RULES } from '../config/gameRules';
 import { Character } from '../types/Character';
 import { MatchmakingResult } from '../utils/matchmakingUtils';
 import { generateMonster, getRandomMonsterId } from '../utils/monsterUtils';
+import { getRushSpawnContext } from '../utils/biomeRushUtils';
 import { getTacticalHint } from '../utils/tacticalLens';
 import { getIntelAdvice, getIntelArchetype, suggestCounterItem } from '../utils/tacticalIntel';
 import type { IntelCounterSuggestion } from '../utils/tacticalIntel';
@@ -358,7 +359,8 @@ export const useArenaCombat = ({
     if (mode === 'pve') {
       try {
         const biomeId = getBiomeForCharacter(character).id;
-        const monsterId = getRandomMonsterId(character.level, biomeId);
+        const rush = getRushSpawnContext(getUnlockedBiomes(character).map((biome) => biome.id));
+        const monsterId = getRandomMonsterId(character.level, biomeId, undefined, rush);
         const monster = generateMonster(monsterId, character.level, character.ascensionLevel ?? 0);
         setPveMonster({ monsterId });
         setCombatData({ opponent: monster, matchType: 'pve', candidates: [] });
