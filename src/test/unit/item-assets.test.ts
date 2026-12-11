@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 200 items', () => {
-    expect(ITEM_ASSETS.length).toBe(200);
+  it('defines 205 items', () => {
+    expect(ITEM_ASSETS.length).toBe(205);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -257,6 +257,29 @@ describe('Item assets', () => {
       });
       expect(item?.stats).toEqual(entry.stats);
     });
+  });
+
+  it('includes the 42-49 elemental synergy items', () => {
+    const expected = [
+      { id: 'emberfang_sabre', name: 'Emberfang Sabre', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 42, stats: { strength: 5, dexterity: 2 } },
+      { id: 'tideglass_ward', name: 'Tideglass Ward', slot: 'armor', rarity: 'rare', element: 'water', requiredLevel: 44, stats: { vitality: 5, hp: 12, focus: 2 } },
+      { id: 'cyclone_crest', name: 'Cyclone Crest', slot: 'accessory', rarity: 'epic', element: 'wind', requiredLevel: 46, stats: { dexterity: 5, luck: 3 } },
+      { id: 'duskshade_band', name: 'Duskshade Band', slot: 'accessory', rarity: 'epic', element: 'dark', requiredLevel: 48, stats: { intelligence: 5, focus: 4, luck: 2 } },
+      { id: 'terraheart_maul', name: 'Terraheart Maul', slot: 'weapon', rarity: 'legendary', element: 'earth', requiredLevel: 49, stats: { strength: 8, vitality: 4, hp: 15 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+    expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
   });
 
   it('includes the mid-late 44-60 content items', () => {
