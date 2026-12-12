@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-12T10:53:48Z",
+  "last_session": "2026-12-12T10:55:00Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1830: les dependances declarees (#1826 getSeasonId, #1828) n etaient pas mergees sur la base de la branche. getSeasonId n existait nulle part dans le repo -> implemente localement dans passMissionEvents.ts en deleguant a getSeasonWindow() de src/data/liveOps.ts (source de saison canonique actuelle), et exporte pour consolidation quand #1826 atterrit. Toujours verifier les deps avant de coder : git grep + git ls-remote des branches feat/auto-N.",
-      "issue": "#1830",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Issue #1832 leaderboard pass: (1) react-refresh/only-export-components interdit d'exporter helpers + composants du meme fichier -> garder les helpers INTERNES (non exportes) ou splitter, jamais d'eslint-disable (consigne no comments). (2) Le nom du joueur n'est pas dans season_progress -> embed PostgREST characters(name) via la FK character_id. (3) Detecter 42P01/PGRST205 ET le message 'schema cache' avant d'afficher l'etat offline. (4) Un enfant qui fetch tout seul casse les tests du parent (act/reseau) -> mocker le module enfant dans passTrack.test.",
       "issue": "#1832",
@@ -169,6 +164,11 @@
     {
       "lesson": "Tests dépendants du temps réel (weekend) : Biome Rush (#1879) et Weekend Surge PvE gratuit (#1791) changent le comportement le samedi/dimanche → scene-box et combat-pve échouaient le 2026-12-12 (samedi). Fix = vi.useFakeTimers({toFake:[\"Date\"]}) + vi.setSystemTime(date hors rush, ex. 2026-12-09T12:00:00Z) + afterEach useRealTimers, comme useArenaCombat-rush/salvageSurge. Ne jamais modifier la prod pour faire passer un test dépendant du calendrier.",
       "issue": "#1892",
+      "date": "2026-12-12"
+    },
+    {
+      "lesson": "Checks rouges non déterministes : geler la Date (vi.useFakeTimers({toFake:[\"Date\"]}) + setSystemTime) pour tout test touchant Biome Rush (SceneBox) ou Weekend Surge (PvE gratuit) ; pour un combat de boss, fixer Math.random (0.5) car le one-shot Phase 3 sous Boss Bleed arrive ~3% du temps. Aucune migration SQL nécessaire.",
+      "issue": "#1895",
       "date": "2026-12-12"
     }
   ]
