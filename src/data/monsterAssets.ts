@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -69,6 +69,24 @@ const FROST_BITE_WOLF_PALETTE: Record<number, string> = {
   4: '#a8e4ff',
   5: '#e6faff',
   6: '#7ff0e0',
+};
+
+const GLACIER_SENTINEL_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0b2233',
+  2: '#2f7fa8',
+  3: '#8fdcf2',
+  4: '#eafcff',
+  5: '#ffffff',
+};
+
+const RUNE_TITAN_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a1410',
+  2: '#4a3a2c',
+  3: '#8a6a48',
+  4: '#ff8a3d',
+  5: '#ffd08a',
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
@@ -317,6 +335,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   frost_wyrm_adolescent: GLACIER_WISP_PALETTE,
   lava_colossus: LAVA_COLOSSUS_PALETTE,
   frost_bite_wolf: FROST_BITE_WOLF_PALETTE,
+  glacier_sentinel: GLACIER_SENTINEL_PALETTE,
+  rune_titan: RUNE_TITAN_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1267,6 +1287,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,1,2,4,4,2,2,4,4,1,0,0,0,0,0,0],
       [0,0,1,4,4,1,1,4,4,0,0,0,0,0,0,0],
       [0,0,0,1,1,0,0,1,1,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'glacier_sentinel',
+    name: 'Glacier Sentinel',
+    element: 'water',
+    specialty: 'Frozen Aegis',
+    baseStats: { strength: 8, vitality: 13, dexterity: 7, luck: 5, intelligence: 10, focus: 9, hp: 105 },
+    growthRates: { strength: 0.7, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 1.3, focus: 1.1 },
+    palette: MONSTER_PALETTES.glacier_sentinel,
+    minLevel: 52,
+    maxLevel: 68,
+    pixels: [
+      [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,0,1,2,3,3,3,3,2,1,0,0,0,0],
+      [0,0,0,0,1,2,4,3,3,4,2,1,0,0,0,0],
+      [0,0,0,0,1,2,3,3,3,3,2,1,0,0,0,0],
+      [0,0,0,1,1,2,2,2,2,2,2,1,0,0,0,0],
+      [0,0,1,2,2,2,3,3,3,3,2,2,1,0,0,0],
+      [0,1,2,3,2,2,3,4,4,3,2,2,3,1,0,0],
+      [1,2,3,3,2,3,3,4,4,3,3,2,3,2,1,0],
+      [1,2,4,3,2,3,4,4,4,4,3,2,3,4,2,1],
+      [1,2,3,3,2,0,3,3,3,3,0,2,3,3,2,1],
+      [0,1,2,3,0,0,2,3,3,2,0,0,3,2,1,0],
+      [0,0,1,1,0,0,2,2,2,2,0,0,1,1,0,0],
+      [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,0,0,1,2,1,1,2,1,0,0,0,0,0],
+      [0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'rune_titan',
+    name: 'Rune Titan',
+    element: 'earth',
+    specialty: 'Runic Quake',
+    baseStats: { strength: 15, vitality: 16, dexterity: 4, luck: 3, intelligence: 6, focus: 7, hp: 165 },
+    growthRates: { strength: 2.1, vitality: 2.6, dexterity: 0.4, luck: 0.3, intelligence: 0.7, focus: 0.8 },
+    palette: MONSTER_PALETTES.rune_titan,
+    minLevel: 56,
+    maxLevel: 70,
+    pixels: [
+      [0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,1,2,2,3,3,2,2,1,0,0,0,0,0],
+      [0,0,1,2,2,3,4,4,3,2,2,1,0,0,0,0],
+      [0,0,1,2,3,3,4,4,3,3,2,1,0,0,0,0],
+      [0,0,1,2,2,3,3,3,3,2,2,1,0,0,0,0],
+      [0,1,2,2,2,2,2,2,2,2,2,2,1,0,0,0],
+      [1,2,3,3,2,2,4,4,2,2,3,3,2,1,0,0],
+      [1,2,3,3,2,3,4,4,3,2,3,3,2,1,0,0],
+      [1,2,2,2,2,3,3,3,3,2,2,2,2,1,0,0],
+      [1,2,3,2,2,2,4,4,2,2,2,3,2,1,0,0],
+      [1,2,3,3,2,2,2,2,2,2,3,3,2,1,0,0],
+      [0,1,2,2,2,4,4,2,2,4,4,2,2,1,0,0],
+      [0,1,2,2,2,2,2,2,2,2,2,2,1,0,0,0],
+      [0,0,1,2,2,1,0,0,0,0,1,2,2,1,0,0],
+      [0,0,1,3,3,1,0,0,0,0,1,3,3,1,0,0],
+      [0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
     ],
   },
 ];

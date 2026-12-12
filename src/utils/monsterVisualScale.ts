@@ -34,6 +34,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   frost_wyrm_adolescent: 1.15,
   lava_colossus: 1.5,
   frost_bite_wolf: 0.9,
+  glacier_sentinel: 1.15,
+  rune_titan: 1.5,
 }
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {
