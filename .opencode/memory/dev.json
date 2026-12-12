@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-12T10:44:24Z",
+  "last_session": "2026-12-12T10:52:05Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1544 coffret de retour: paliers d'absence (2/8/24/72h) dans lootboxUtils + option comebackBonus sur rollLootbox (minRarity/weightBonus/doubleRoll) — évite un roller dupliqué. Claim local = timestamp de lastActive déjà réclamé (comparer claimed < activeAt), pas timestamp du clic : un refresh sans nouvelle activité ne redonne pas de coffret, une nouvelle absence en redonne un. Composant ComebackChest props-only avec ModalShell, sans câblage App (cf. PR #1755 pour le précédent precedent).",
-      "issue": "#1544",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Issue #1827 : le pass a deux formats de saison (YYYY-MM cote usePassProgress, S01/S02 cote liveOps.getSeasonWindow) — modele missions sur S01-S03 ; 30 jours mais 20 paliers, et boucle reelle = 1 combat/jour donc viser <=30 combats cumules par saison, pas 5/jour. Couche declarative sans state ni stockage : getMissionsForSeason retourne une copie.",
       "issue": "#1827",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1894: deux tests échouaient uniquement le week-end (Biome Rush actif → éclairage SceneBox = biome rush ; Weekend Surge Goblin Rush → PvE gratuit donc jauge non décrémentée). Fix = vi.setSystemTime(date hors fenêtre) + try/finally vi.useRealTimers(), convention déjà utilisée dans game-context/useArenaCombat-rush. Ne PAS changer le code de prod : le comportement rush/surge est voulu.",
       "issue": "#1894",
+      "date": "2026-12-12"
+    },
+    {
+      "lesson": "Tests date-dépendants : scene-box (Biome Rush écrase l éclairage biome le week-end) et combat-pve (Weekend Surge rend le PvE gratuit donc pveFightsLeft ne décrémente pas) échouaient le samedi. Fix = vi.useFakeTimers({toFake:[\"Date\"]}) + vi.setSystemTime(jour de semaine) + vi.useRealTimers() en afterEach, jamais toucher au code source.",
+      "issue": "#1898",
       "date": "2026-12-12"
     }
   ]
