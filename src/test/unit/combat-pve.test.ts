@@ -233,18 +233,23 @@ describe('Field Ops rewards (useFight)', () => {
   });
 
   it('decrements the PvE gauge and leaves the PvP gauge untouched', async () => {
-    const result = await setupProvider();
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+    try {
+      const result = await setupProvider();
 
-    await act(async () => {
-      await result.current.useFight(true, 250, 'Goblin', '', {
-        characterOverride: buildCharacter(),
-        consumeEnergy: false,
-        pveMonsterId: 'goblin',
+      await act(async () => {
+        await result.current.useFight(true, 250, 'Goblin', '', {
+          characterOverride: buildCharacter(),
+          consumeEnergy: false,
+          pveMonsterId: 'goblin',
+        });
       });
-    });
 
-    expect(result.current.activeCharacter?.pveFightsLeft).toBe(4);
-    expect(result.current.activeCharacter?.fightsLeft).toBe(3);
+      expect(result.current.activeCharacter?.pveFightsLeft).toBe(4);
+      expect(result.current.activeCharacter?.fightsLeft).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('floors the PvE gauge at zero without consuming the PvP gauge', async () => {
