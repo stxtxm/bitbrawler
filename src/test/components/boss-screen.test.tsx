@@ -57,7 +57,7 @@ const progress: BossProgress = {
 const renderBoss = (overrides: Partial<Parameters<typeof BossScreen>[0]> = {}) => {
   const onFight = vi.fn();
   const onModeChange = vi.fn();
-  render(
+  const { container } = render(
     <BossScreen
       character={character}
       effectiveCharacter={character}
@@ -72,7 +72,7 @@ const renderBoss = (overrides: Partial<Parameters<typeof BossScreen>[0]> = {}) =
       {...overrides}
     />,
   );
-  return { onFight, onModeChange };
+  return { onFight, onModeChange, container };
 };
 
 describe('BossScreen', () => {
@@ -326,5 +326,71 @@ describe('BossScreen', () => {
 
     expect(screen.queryByRole('status', { name: /PHASE/ })).not.toBeInTheDocument();
     expect(document.querySelector('.boss-hp-bar')?.className).not.toContain('phase-tell-');
+  });
+
+  describe('attunement gauge', () => {
+    it('shows four crystals, none lit and +0% without accumulated damage', () => {
+      const { container } = renderBoss({
+        bossProgress: { ...progress, totalDamageDealt: 0 },
+      });
+
+      expect(screen.getByText('ATTUNEMENT +0%')).toBeInTheDocument();
+      expect(container.querySelectorAll('.attunement-crystal')).toHaveLength(4);
+      expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(0);
+      expect(screen.getByText('+2% à 5 000')).toBeInTheDocument();
+    });
+
+    it('treats a missing totalDamageDealt as zero', () => {
+      const { container } = renderBoss();
+
+      expect(screen.getByText('ATTUNEMENT +0%')).toBeInTheDocument();
+      expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(0);
+    });
+
+    it('lights the first crystal and shows the next tier at 5 000 damage', () => {
+      const { container } = renderBoss({
+        bossProgress: { ...progress, totalDamageDealt: 5000 },
+      });
+
+      expect(screen.getByText('ATTUNEMENT +2%')).toBeInTheDocument();
+      expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(1);
+      expect(screen.getByText('+4% à 15 000')).toBeInTheDocument();
+    });
+
+    it('lights all four crystals at the +8% cap and hides the next tier', () => {
+      const { container } = renderBoss({
+        bossProgress: { ...progress, totalDamageDealt: 60000 },
+      });
+
+      expect(screen.getByText('ATTUNEMENT +8%')).toBeInTheDocument();
+      expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(4);
+      expect(screen.queryByText(/à 60 000/)).not.toBeInTheDocument();
+    });
+
+    it('caps above 60 000 damage', () => {
+      const { container } = renderBoss({
+        bossProgress: { ...progress, totalDamageDealt: 250000 },
+      });
+
+      expect(screen.getByText('ATTUNEMENT +8%')).toBeInTheDocument();
+      expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(4);
+    });
+
+    it.each([
+      [4999, 0],
+      [5000, 1],
+      [14999, 1],
+      [15000, 2],
+      [29999, 2],
+      [30000, 3],
+      [59999, 3],
+      [60000, 4],
+    ])('at %i accumulated damage, lights %i crystals', (damage, crystals) => {
+      const { container } = renderBoss({
+        bossProgress: { ...progress, totalDamageDealt: damage },
+      });
+
+      expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(crystals);
+    });
   });
 });

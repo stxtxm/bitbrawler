@@ -234,6 +234,15 @@ describe('monsterUtils', () => {
   });
 
   describe('idle power scaling', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     it('scales stats and HP with the power multiplier', () => {
       const base = generateMonster('goblin', 10);
       const idle = generateMonster('goblin', 10, 0, 1.10);

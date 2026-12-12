@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const perf = { low: false };
 const idleCapture = vi.hoisted(() => ({ appearance: undefined as unknown }));
@@ -133,11 +133,17 @@ const getBox = (container: HTMLElement) => {
 
 describe('SceneBox v2 — ombre portée + éclairage biome', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-14T12:00:00Z'));
     perf.low = false;
     clearCosmetics();
     localStorage.clear();
     idleCapture.appearance = undefined;
     spriteCapture.appearance = undefined;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('se rend sans GameProvider (composant props-only)', () => {
