@@ -1,7 +1,18 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-11T09:49:53Z",
+  "last_session": "2026-12-12T10:31:00Z",
+  "parent_issue": 1893,
+  "sub_issues_created": [1895, 1896, 1897, 1898],
+  "sub_issues_dispatched": [1895],
+  "lessons_learned": [
+    "Ne jamais passer --assignee github-actions à gh issue create avec le token GitHub App : erreur GraphQL replaceActorsForAssignable",
+    "Quand gh issue create échoue sur l'assignation, l'issue EST créée mais le --parent est perdu : re-linker via POST /repos/.../issues/PARENT/sub_issues avec -F sub_issue_id=<id> (typed, pas -f)",
+    "Vérifier le code réel avant de recopier les noms de fichiers de la proposition : écran boss = BossScreen.tsx (pas ActionPanel), capture QA = captureBossStatus (pas captureBossState), pas d'objet boss_analysis (champs plats de PveAnalysis)"
+  ],
+  "issues_encountered": [
+    "gh issue create #1895 : --assignee github-actions rejeté par le token App ; issue créée sans lien parent, corrigé via API sub_issues"
+  ],
   "recent_failures": [],
   "active_campaign": {
     "parent_issue": 1866,
@@ -44,6 +55,23 @@
     "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
   },
   "session_notes": [
+    {
+      "session": "2026-12-12T10:31:00Z",
+      "parent_issue": 1893,
+      "title": "Titan Ledger — progression permanente par boss qui capitalise les défaites",
+      "sub_issues_created": [1895, 1896, 1897, 1898],
+      "sub_issues_dispatched": [1895],
+      "lessons_learned": [
+        "Campagne neuve (0 sous-issue campaign-1893) → DAG diamond : #1895 utilitaire pur (L0) ; #1896 combat + #1897 UI en parallèle (L1) ; #1898 QA (L2) dépend des deux",
+        "Zéro migration SQL : BossProgress.totalDamageDealt? existe déjà dans bossUtils.ts",
+        "Difficulté non touchée : correctif HP #1858/PR #1861 pas encore re-mesuré (boss_last_fight_at 2026-12-10T05:02Z)"
+      ],
+      "issues_encountered": [
+        "--assignee github-actions rejeté (token App) : l'issue #1895 a été créée mais le --parent a été perdu ; re-liée via API POST sub_issues -F sub_issue_id=6963469446",
+        "Noms de la proposition obsolètes : BossScreen.tsx (pas ActionPanel.tsx), captureBossStatus (pas captureBossState), champs plats PveAnalysis.boss_* (pas de boss_analysis)"
+      ],
+      "lesson": "Corriger les références de fichiers de la proposition par une lecture du code avant de créer les sous-issues, et re-vérifier le lien parent après toute erreur gh issue create partielle."
+    },
     {
       "session": "2026-12-06T03:40:00Z",
       "parent_issue": 1338,

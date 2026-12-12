@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { simulateCombat } from '../../utils/combatUtils';
@@ -189,6 +189,8 @@ describe('Field Ops rewards (useFight)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
     const store = new Map<string, string>();
     Object.defineProperty(window, 'localStorage', {
       value: {
@@ -203,6 +205,10 @@ describe('Field Ops rewards (useFight)', () => {
       },
       writable: true,
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('increments encounters on every fight and kills only on victory', async () => {

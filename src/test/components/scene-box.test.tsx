@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
 const perf = { low: false };
 const idleCapture = vi.hoisted(() => ({ appearance: undefined as unknown }));
@@ -140,6 +140,10 @@ describe('SceneBox v2 — ombre portée + éclairage biome', () => {
     spriteCapture.appearance = undefined;
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('se rend sans GameProvider (composant props-only)', () => {
     const { container } = render(
       <SceneBox character={baseCharacter} effectiveCharacter={baseCharacter} pveMode idle={idle} />,
@@ -166,6 +170,8 @@ describe('SceneBox v2 — ombre portée + éclairage biome', () => {
   });
 
   it('fait suivre l’éclairage au biome selon la progression boss', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     const volcanic = render(
       <SceneBox character={bossSlayer} effectiveCharacter={bossSlayer} pveMode idle={idle} />,
     );
