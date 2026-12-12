@@ -46,7 +46,7 @@
       },
       "needs_reseed": true,
       "last_abort_reason": "character_bootstrap",
-      "last_abort_at": "2026-12-12T11:02:05.119Z"
+      "last_abort_at": "2026-12-12T14:02:06.518Z"
     },
     "QA-MID": {
       "character": "QA-MID",
@@ -61,7 +61,7 @@
       "needs_reseed": false
     }
   },
-  "last_abort_at": "2026-12-12T11:02:05.119Z",
+  "last_abort_at": "2026-12-12T14:02:06.518Z",
   "last_abort_reason": "character_bootstrap",
   "last_abort_character": null
 }
