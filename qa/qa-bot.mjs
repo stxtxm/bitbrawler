@@ -2417,9 +2417,25 @@ async function captureBossStatus(page) {
         bossMaxHp = parseInt(hpMatch[2], 10)
       }
     }
-    return { boss_name: bossName, boss_level: bossLevel, boss_hp: bossHp, boss_max_hp: bossMaxHp }
+    let bossAttunementPct = null
+    const attunementText = [
+      await page.locator('.boss-hp-meta').first().textContent().catch(() => ''),
+      await page.locator('.boss-hp-strip').first().textContent().catch(() => ''),
+    ].filter(Boolean).join(' ')
+    const attunementMatch = attunementText.match(/ATTUNEMENT\s*\+?\s*(\d+(?:[.,]\d+)?)\s*%/i)
+    if (attunementMatch) {
+      const parsed = parseFloat(attunementMatch[1].replace(',', '.'))
+      bossAttunementPct = Number.isFinite(parsed) ? parsed : null
+    }
+    return {
+      boss_name: bossName,
+      boss_level: bossLevel,
+      boss_hp: bossHp,
+      boss_max_hp: bossMaxHp,
+      boss_attunement_pct: bossAttunementPct,
+    }
   } catch {
-    return { boss_name: BOSS_NAME, boss_level: null, boss_hp: null, boss_max_hp: null }
+    return { boss_name: BOSS_NAME, boss_level: null, boss_hp: null, boss_max_hp: null, boss_attunement_pct: null }
   }
 }
 
@@ -2509,6 +2525,7 @@ async function captureBossFight(page, runKey, fightNumber) {
     monster_name: bossStatus.boss_name || BOSS_NAME,
     boss_hp_left: bossStatus.boss_hp,
     boss_max_hp: bossStatus.boss_max_hp,
+    boss_attunement_pct: bossStatus.boss_attunement_pct,
   }
 }
 

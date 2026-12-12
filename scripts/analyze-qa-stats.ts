@@ -43,6 +43,7 @@ interface FightRecord {
   xp_after_modifier?: number | null   // PvE XP after 2.5x modifier (actual saved value)
   boss_hp_left?: number | null  // boss HP remaining after a boss fight (persistent pool)
   boss_max_hp?: number | null   // boss max HP pool
+  boss_attunement_pct?: number | null  // Titan Ledger attunement bonus (%) read from the boss screen
 }
 
 interface LevelUpEvent {
@@ -297,6 +298,7 @@ interface PveAnalysis {
   boss_avg_xp_per_fight: number | null    // average XP per won boss fight (losses never grant XP)
   boss_avg_xp_per_loss: number | null     // average XP per lost boss fight (expected 0)
   boss_avg_hp_left: number | null         // average boss HP remaining after boss fights (pool progress)
+  boss_avg_attunement_pct: number | null  // average Titan Ledger attunement bonus (%) over boss fights carrying it
   boss_last_fight_at: string | null       // most recent run date carrying a boss fight
   boss_data_stale: boolean                // true when boss metrics are older than BOSS_DATA_STALE_DAYS (#1323)
   eclipse_unlocked_runs: number
@@ -2310,6 +2312,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     const bossHpLeftFights = bossFights.filter((f): f is FightRecord & { boss_hp_left: number } =>
       f.boss_hp_left !== null && f.boss_hp_left !== undefined
     )
+    const bossAttunementFights = bossFights.filter((f): f is FightRecord & { boss_attunement_pct: number } =>
+      f.boss_attunement_pct !== null && f.boss_attunement_pct !== undefined
+    )
 
     pveAnalysis = {
       total_fights: pveFights.length,
@@ -2334,6 +2339,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         : null,
       boss_avg_hp_left: bossHpLeftFights.length > 0
         ? Math.round((bossHpLeftFights.reduce((s, f) => s + f.boss_hp_left, 0) / bossHpLeftFights.length) * 100) / 100
+        : null,
+      boss_avg_attunement_pct: bossAttunementFights.length > 0
+        ? Math.round((bossAttunementFights.reduce((s, f) => s + f.boss_attunement_pct, 0) / bossAttunementFights.length) * 100) / 100
         : null,
       boss_last_fight_at: bossFreshness.boss_last_fight_at,
       boss_data_stale: bossFreshness.boss_data_stale,
@@ -3098,6 +3106,9 @@ function printReport(report: AnalysisReport): void {
       }
       if (report.pve_analysis.boss_avg_hp_left !== null) {
         console.log(`  Boss HP left:   ${report.pve_analysis.boss_avg_hp_left.toFixed(0)} (pool progress)`)
+      }
+      if (report.pve_analysis.boss_avg_attunement_pct !== null) {
+        console.log(`  Boss attune:    +${report.pve_analysis.boss_avg_attunement_pct.toFixed(1)}% (Titan Ledger)`)
       }
       if (report.pve_analysis.boss_last_fight_at !== null) {
         const staleLabel = report.pve_analysis.boss_data_stale ? ` ${red}STALE${reset}` : ''
