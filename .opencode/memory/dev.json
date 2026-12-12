@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-11T10:30:14Z",
+  "last_session": "2026-12-12T10:44:24Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Sous-issue dispatchée avant ses dépendances (#1804 avant #1800-#1803) : rendre la branche autonome en implémentant le socle minimal exactement selon les specs des dépendances (combatJuice.ts, useHaptics.ts, types de sons) plutôt que d'importer des modules absents qui cassent le build.",
-      "issue": "#1804",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Issue #1544 coffret de retour: paliers d'absence (2/8/24/72h) dans lootboxUtils + option comebackBonus sur rollLootbox (minRarity/weightBonus/doubleRoll) — évite un roller dupliqué. Claim local = timestamp de lastActive déjà réclamé (comparer claimed < activeAt), pas timestamp du clic : un refresh sans nouvelle activité ne redonne pas de coffret, une nouvelle absence en redonne un. Composant ComebackChest props-only avec ModalShell, sans câblage App (cf. PR #1755 pour le précédent precedent).",
       "issue": "#1544",
@@ -170,6 +165,11 @@
       "lesson": "Issue #1888 Biome Rush spawn wiring: rush spawn context is date-dependent (isRushActive window) -> any test asserting exact spawn args (generateMonsterForPlayer/getRandomMonsterId) must pin the clock with vi.useFakeTimers + vi.setSystemTime; 2026-09-14 is a Monday (rush off), 2026-12-12 a Saturday (rush on). Build the context once per tick/catch-up loop via getRushSpawnContext(unlockedBiomeIds) in biomeRushUtils (type-only import of RushSpawnContext from monsterUtils -> no runtime cycle). Compute unlocked biomes from the character ref inside callbacks, not from render-scope state, to avoid stale closures.",
       "issue": "#1888",
       "date": "2026-12-11"
+    },
+    {
+      "lesson": "Issue #1894: deux tests échouaient uniquement le week-end (Biome Rush actif → éclairage SceneBox = biome rush ; Weekend Surge Goblin Rush → PvE gratuit donc jauge non décrémentée). Fix = vi.setSystemTime(date hors fenêtre) + try/finally vi.useRealTimers(), convention déjà utilisée dans game-context/useArenaCombat-rush. Ne PAS changer le code de prod : le comportement rush/surge est voulu.",
+      "issue": "#1894",
+      "date": "2026-12-12"
     }
   ]
 }
