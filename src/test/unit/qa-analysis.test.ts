@@ -53,6 +53,7 @@ interface FightRecord {
   monster_name?: string | null
   boss_hp_left?: number | null
   boss_max_hp?: number | null
+  boss_attunement_pct?: number | null
 }
 
 interface LootboxResult {
@@ -1317,6 +1318,53 @@ describe('QA Boss Data Freshness (#1323)', () => {
     expect(source).toContain('boss_last_fight_at')
     expect(source).toContain('boss_data_stale')
     expect(source).toContain('buildBossDataStaleIssue')
+  })
+})
+
+describe('QA Boss Attunement Aggregate (#1906)', () => {
+  const makeAttunementRun = (fights: FightRecord[]): QARunRecord => ({
+    run: 'attune-run',
+    character: 'QA-ATTUNE',
+    date: '2026-12-03T00:00:00Z',
+    initial_level: 30,
+    final_stats: { level: 30, xp: 0, wins: 0, losses: 0 },
+    fights,
+    errors: [],
+  } as unknown as QARunRecord)
+
+  it('moyenne les combats boss portant une valeur', () => {
+    const report = analyze([
+      makeAttunementRun([
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 10 },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 20 },
+      ]),
+    ])
+    expect(report.pve_analysis?.boss_fights).toBe(2)
+    expect(report.pve_analysis?.boss_avg_attunement_pct).toBe(15)
+  })
+
+  it('retourne null quand aucun combat boss ne porte de valeur', () => {
+    const report = analyze([
+      makeAttunementRun([
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN' },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: null },
+      ]),
+    ])
+    expect(report.pve_analysis?.boss_fights).toBe(2)
+    expect(report.pve_analysis?.boss_avg_attunement_pct).toBeNull()
+  })
+
+  it('ignore les entrées nulles ou absentes parmi des valeurs numériques', () => {
+    const report = analyze([
+      makeAttunementRun([
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 5 },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: null },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN' },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 15 },
+      ]),
+    ])
+    expect(report.pve_analysis?.boss_fights).toBe(4)
+    expect(report.pve_analysis?.boss_avg_attunement_pct).toBe(10)
   })
 })
 
