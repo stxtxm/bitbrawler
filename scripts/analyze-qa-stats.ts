@@ -137,6 +137,8 @@ interface FleetAnalysis {
   runs_with_fleet: number
   members: Record<string, number>
   fleet_band_violations: FleetBandViolationReport[]
+  violations_window_days: number
+  violations_recent_count: number
 }
 
 interface FleetCoverage {
@@ -850,6 +852,10 @@ const MIN_LEVEL_PROGRESSION_SESSIONS = 5
 // dominant invisible share to be actionable.
 const MIN_XP_ACCOUNTING_RUNS = 5
 const XP_UNACCOUNTED_MIN_PCT = 60
+
+// Fenêtre glissante (jours) des violations de bande re-signalées (#1892),
+// ancrée sur le dernier run valide et non sur la date du rapport.
+const FLEET_VIOLATION_WINDOW_DAYS = 7
 
 function computeDataFreshness(stats: RunRecord[]): DataFreshness {
   let trailing_error_runs = 0
@@ -1804,7 +1810,28 @@ export function computeFleetAnalysis(runs: RunRecord[]): FleetAnalysis {
     runs_with_fleet: runsWithFleet.length,
     members,
     fleet_band_violations,
+    violations_window_days: FLEET_VIOLATION_WINDOW_DAYS,
+    violations_recent_count: 0,
   }
+}
+
+// #1892 : les violations de bande antérieures aux correctifs #1876/#1885/#1864
+// (mergés le 11/12) restaient rejouées chaque jour comme des bugs vivants. Seules
+// les violations de la fenêtre glissante ancrée sur le dernier run valide sont
+// re-signalées, et en une seule suggestion consolidée.
+export function countRecentFleetViolations(
+  violations: FleetBandViolationReport[],
+  lastValidRunAt: string | null,
+  windowDays = FLEET_VIOLATION_WINDOW_DAYS,
+): number {
+  if (!lastValidRunAt) return 0
+  const anchorMs = Date.parse(lastValidRunAt)
+  if (!Number.isFinite(anchorMs)) return 0
+  const windowStartMs = anchorMs - windowDays * 24 * 60 * 60 * 1000
+  return violations.filter(v => {
+    const violationMs = Date.parse(v.date)
+    return Number.isFinite(violationMs) && violationMs >= windowStartMs && violationMs <= anchorMs
+  }).length
 }
 
 /**
@@ -2575,6 +2602,11 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const shopReal = computeShopRealAnalysis(stats)
   const comebackAnalysis = computeComebackAnalysis(stats)
   const fleet = computeFleetAnalysis(stats)
+  fleet.violations_recent_count = countRecentFleetViolations(
+    fleet.fleet_band_violations,
+    data_freshness.last_valid_run_at,
+    fleet.violations_window_days,
+  )
   const ascension = computeAscensionAnalysis(stats)
   const recentFleetRuns = stats
     .slice(-RECENT_WINDOW_RUNS)
@@ -2832,17 +2864,10 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     }
   }
 
-  if (fleet.fleet_band_violations.length > 0) {
-    const counts = new Map<string, { member: string; level: number | null; min: number | null; max: number | null; count: number }>()
-    for (const v of fleet.fleet_band_violations) {
-      const key = `${v.member}|${v.level}|${v.min_level}|${v.max_level}`
-      const entry = counts.get(key)
-      if (entry) entry.count++
-      else counts.set(key, { member: v.member, level: v.level, min: v.min_level, max: v.max_level, count: 1 })
-    }
-    for (const { member, level, min, max, count } of counts.values()) {
-      suggestions.push(`${member} ran at level ${level ?? 'unknown'} outside band ${min ?? '?'}-${max ?? '?'} (${count} run(s)) — fleet rotation/reset bug`)
-    }
+  if (fleet.violations_recent_count > 0) {
+    suggestions.push(
+      `⚠️ ${fleet.violations_recent_count} violations de bande sur les ${fleet.violations_window_days} derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)`,
+    )
   }
 
   // Idle suggestions
@@ -3256,6 +3281,8 @@ function printReport(report: AnalysisReport): void {
   } else {
     console.log(`  ${green}All bands present (QA-FRESH, QA-MID, QA-END)${reset}`)
   }
+  const recentViolations = report.fleet.violations_recent_count
+  console.log(`  Band violations: ${report.fleet.fleet_band_violations.length} total, ${recentViolations} in the last ${report.fleet.violations_window_days} days (window anchored on last valid run)`)
   console.log('')
 
   if (report.issues.length > 0) {

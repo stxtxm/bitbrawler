@@ -6979,14 +6979,28 @@ describe('fleet band violations analysis (#1408)', () => {
     }
   }
 
-  it('expose une violation de bande avec la suggestion associée', () => {
+  function violatingRun(date: string, run: string): RunRecord {
+    return makeRun({
+      date,
+      run,
+      fleet_member: 'QA-END',
+      fights: [{ result: 'victory', xp: 10, fight_duration_ms: 1000 }],
+      fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
+    })
+  }
+
+  function validRun(date: string, run: string): RunRecord {
+    return makeRun({
+      date,
+      run,
+      character: 'QA-END',
+      fights: [{ result: 'victory', xp: 10, fight_duration_ms: 1000 }],
+    })
+  }
+
+  it('expose une violation de bande avec la suggestion consolidée', () => {
     const report = analyze([
-      makeRun({
-        fleet_member: 'QA-END',
-        fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
-        run: 'run-1',
-        date: '2026-11-23T10:00:00.000Z',
-      }),
+      violatingRun('2026-11-23T10:00:00.000Z', 'run-1'),
     ] as Parameters<typeof analyze>[0])
 
     expect(report.fleet.runs_with_fleet).toBe(1)
@@ -7001,8 +7015,10 @@ describe('fleet band violations analysis (#1408)', () => {
         date: '2026-11-23T10:00:00.000Z',
       },
     ])
+    expect(report.fleet.violations_window_days).toBe(7)
+    expect(report.fleet.violations_recent_count).toBe(1)
     expect(report.suggestions).toContain(
-      'QA-END ran at level 2 outside band 30-99 (1 run(s)) — fleet rotation/reset bug'
+      '⚠️ 1 violations de bande sur les 7 derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)'
     )
   })
 
@@ -7015,28 +7031,63 @@ describe('fleet band violations analysis (#1408)', () => {
     expect(report.fleet.runs_with_fleet).toBe(2)
     expect(report.fleet.members).toEqual({ 'QA-FRESH': 1, 'QA-MID': 1 })
     expect(report.fleet.fleet_band_violations).toEqual([])
-    expect(report.suggestions.some(s => s.includes('fleet rotation/reset bug'))).toBe(false)
+    expect(report.fleet.violations_recent_count).toBe(0)
+    expect(report.suggestions.some(s => s.includes('violations de bande'))).toBe(false)
   })
 
-  it('agrege les violations identiques dans la suggestion', () => {
+  it('consolide toutes les violations récentes en une seule suggestion', () => {
     const report = analyze([
-      makeRun({
-        run: 'r1',
-        fleet_member: 'QA-END',
-        fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
-      }),
-      makeRun({
-        run: 'r2',
-        date: '2026-11-23T11:00:00.000Z',
-        fleet_member: 'QA-END',
-        fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
-      }),
+      violatingRun('2026-11-22T09:00:00.000Z', 'r3'),
+      violatingRun('2026-11-23T10:00:00.000Z', 'r1'),
+      violatingRun('2026-11-23T11:00:00.000Z', 'r2'),
     ] as Parameters<typeof analyze>[0])
 
-    expect(report.fleet.fleet_band_violations).toHaveLength(2)
-    expect(report.suggestions).toContain(
-      'QA-END ran at level 2 outside band 30-99 (2 run(s)) — fleet rotation/reset bug'
+    expect(report.fleet.fleet_band_violations).toHaveLength(3)
+    expect(report.fleet.violations_recent_count).toBe(3)
+    const fleetSuggestions = report.suggestions.filter(s => s.includes('violations de bande'))
+    expect(fleetSuggestions).toHaveLength(1)
+    expect(fleetSuggestions[0]).toBe(
+      '⚠️ 3 violations de bande sur les 7 derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)'
     )
+  })
+
+  it('ignore les violations plus anciennes que la fenêtre de 7 jours', () => {
+    const report = analyze([
+      violatingRun('2026-11-24T10:00:00.000Z', 'old-1'),
+      violatingRun('2026-12-01T10:00:00.000Z', 'old-2'),
+      validRun('2026-12-10T10:00:00.000Z', 'valid'),
+    ] as Parameters<typeof analyze>[0], '2026-12-12T00:00:00.000Z')
+
+    expect(report.fleet.fleet_band_violations).toHaveLength(2)
+    expect(report.fleet.violations_window_days).toBe(7)
+    expect(report.fleet.violations_recent_count).toBe(0)
+    expect(report.suggestions.some(s => s.includes('violations de bande'))).toBe(false)
+  })
+
+  it('émet une seule suggestion consolidée pour les violations dans la fenêtre', () => {
+    const report = analyze([
+      violatingRun('2026-11-24T10:00:00.000Z', 'old-1'),
+      violatingRun('2026-12-09T10:00:00.000Z', 'recent-1'),
+      violatingRun('2026-12-10T10:00:00.000Z', 'recent-2'),
+      validRun('2026-12-10T12:00:00.000Z', 'valid'),
+    ] as Parameters<typeof analyze>[0], '2026-12-12T00:00:00.000Z')
+
+    expect(report.fleet.violations_recent_count).toBe(2)
+    const fleetSuggestions = report.suggestions.filter(s => s.includes('violations de bande'))
+    expect(fleetSuggestions).toHaveLength(1)
+    expect(fleetSuggestions[0]).toBe(
+      '⚠️ 2 violations de bande sur les 7 derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)'
+    )
+  })
+
+  it('ancre la fenêtre sur last_valid_run_at, jamais sur la date du rapport', () => {
+    const report = analyze([
+      violatingRun('2026-12-04T10:00:00.000Z', 'edge'),
+      validRun('2026-12-10T10:00:00.000Z', 'valid'),
+    ] as Parameters<typeof analyze>[0], '2026-12-12T00:00:00.000Z')
+
+    expect(report.data_freshness.last_valid_run_at).toBe('2026-12-10T10:00:00.000Z')
+    expect(report.fleet.violations_recent_count).toBe(1)
   })
 
   it('computeFleetAnalysis expose le comptage des membres et les violations', () => {
