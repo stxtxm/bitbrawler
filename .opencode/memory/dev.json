@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-12T10:57:07Z",
+  "last_session": "2026-12-12T11:33:53Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "seasonalPass.ts porte DEUX tracks paralleles (legacy PASS_MAX_LEVEL/PASS_REWARDS + progressif SEASONAL_PASS_TIERS). Tout changement de longueur de tiers casse 4 fichiers de test au-dela de seasonalPass.test.ts : seasonal-pass.test.ts, passTrack.test.tsx (compte de cartes + header), usePassProgress.test.tsx (index 19 -> dernier tier) et arena-settings.test.tsx (texte 'Tier N / 20'). PassTrack.tsx affichait '20 paliers' en dur -> derive de tiers.length. getSeasonId: jour calendaire Europe/Paris via Intl.formatToParts puis jours-depuis-le-1er-janvier, cycle 14+2 = cle stable pendant le tampon, reset au 17e jour.",
-      "issue": "#1826",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "#1831: dépendances S1/S5 non mergées sur master (passMissionEvents.ts absent) -> fournir le module avec l'API exacte de la dépendance, seasonId local AAAA-MM en attendant getSeasonId, documenter l'alignement dans le commit. Salvage réellement centralisé dans GameContext.salvageItems (pas useInventory). Idle claim = clearOfflineGains/doubleOfflineGains : dédoublonner par identité de l'objet gains car l'overlay et le bouton déclenchent le handler deux fois.",
       "issue": "#1831",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1897 (CI fix): monster-utils 'idle power scaling' equality test was flaky because generateMonster stamps lastFightReset with Date.now() -> two calls differ by a few ms. Fix: pin time with vi.useFakeTimers()+vi.setSystemTime in the describe (same pattern as the ascension block), no production change. Always pin the clock for deep-equality tests on objects containing timestamps.",
       "issue": "#1897",
+      "date": "2026-12-12"
+    },
+    {
+      "lesson": "Issue #1906 boss_avg_attunement_pct: les tests d agrégat passent par analyze() réel (pas de miroir) avec un run complet (initial_level + final_stats) car isBalanceRun filtre les runs incomplets; le champ doit être ajouté au FightRecord local du test.",
+      "issue": "#1906",
       "date": "2026-12-12"
     }
   ]
