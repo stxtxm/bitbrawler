@@ -3,6 +3,7 @@ import { GAME_RULES } from '../../config/gameRules';
 import { BOSS_ID, ECLIPSE_BOSS_ID, getBossDef } from '../../data/bossAssets';
 import { setWeekendSurgeEnabled } from '../../data/events';
 import { Character } from '../../types/Character';
+import { simulateCombat } from '../../utils/combatUtils';
 import {
   BossProgress,
   isBossUnlocked,
@@ -11,6 +12,8 @@ import {
   ensureBossDailyReset,
   getBossAttacksLeft,
   getBossPityReduction,
+  getBossPityReductionPct,
+  getBossPityStacks,
   isBossUnlockedForCharacter,
   resolveBossAttack,
   getBossConsolationXp,
@@ -20,6 +23,11 @@ import {
   getBossRewards,
   simulateBossAttack,
 } from '../../utils/bossUtils';
+
+vi.mock('../../utils/combatUtils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/combatUtils')>();
+  return { ...actual, simulateCombat: vi.fn(actual.simulateCombat) };
+});
 
 const makePlayer = (overrides: Record<string, any> = {}): Character => ({
   seed: 'player-test',
@@ -509,6 +517,103 @@ describe('simulateBossAttack', () => {
     if (!outcome.won) {
       expect(outcome.bossHpLeft).toBeLessThan(progress.bossHp);
     }
+  });
+});
+
+describe('simulateBossAttack — attunement Titan Ledger', () => {
+  const fixedPlayer = () => makePlayer({ level: 65, maxHp: 792, hp: 792 });
+  const fixedProgress = (totalDamageDealt?: number): BossProgress => ({
+    ...createBossProgress(fixedPlayer()),
+    bossHp: 20000,
+    bossMaxHp: 20000,
+    totalDamageDealt,
+  });
+  const combatResult = (defenderHp: number) => ({
+    winner: 'defender' as const,
+    rounds: 5,
+    details: [],
+    timeline: [{ attackerHp: 0, defenderHp }],
+    events: [],
+  });
+  const stageDamage = (defenderHp = 19000) => {
+    vi.mocked(simulateCombat).mockReturnValueOnce(combatResult(defenderHp));
+  };
+
+  beforeEach(() => {
+    vi.mocked(simulateCombat).mockClear();
+  });
+
+  afterEach(() => {
+    vi.mocked(simulateCombat).mockClear();
+  });
+
+  it('applique les paliers 1.00 / 1.02 / 1.04 / 1.06 / 1.08 aux dégâts du boss', () => {
+    const player = fixedPlayer();
+    const totals = [0, 5000, 15000, 30000, 60000];
+    const expected = [1000, 1020, 1040, 1060, 1080];
+
+    expect(totals.map((total) => {
+      stageDamage();
+      return simulateBossAttack(player, fixedProgress(total)).damageDealt;
+    })).toEqual(expected);
+  });
+
+  it('plafonne le bonus à +8 % au-delà de 60 000 dégâts cumulés', () => {
+    const player = fixedPlayer();
+    stageDamage();
+    const capped = simulateBossAttack(player, fixedProgress(60000));
+    stageDamage();
+    const overCap = simulateBossAttack(player, fixedProgress(250000));
+
+    expect(capped.damageDealt).toBe(1080);
+    expect(overCap.damageDealt).toBe(capped.damageDealt);
+    expect(overCap.bossHpLeft).toBe(20000 - overCap.damageDealt);
+  });
+
+  it('ignore les cumuls absents, négatifs ou NaN (aucun bonus négatif)', () => {
+    const player = fixedPlayer();
+    for (const total of [undefined, -5000, Number.NaN]) {
+      stageDamage();
+      expect(simulateBossAttack(player, fixedProgress(total)).damageDealt).toBe(1000);
+    }
+  });
+
+  it('ne prélève le bonus que sur la progression du boss attaqué', () => {
+    const player = {
+      ...fixedPlayer(),
+      bossProgresses: {
+        abyssal_monarch: { ...fixedProgress(0), bossId: 'abyssal_monarch', totalDamageDealt: 60000 },
+      },
+    } as Character;
+
+    stageDamage();
+    const voidTitan = simulateBossAttack(player, fixedProgress(0));
+    stageDamage();
+    const attunedOtherBoss = simulateBossAttack(player, {
+      ...fixedProgress(0),
+      bossId: 'abyssal_monarch',
+      totalDamageDealt: 60000,
+    });
+
+    expect(voidTitan.damageDealt).toBe(1000);
+    expect(attunedOtherBoss.damageDealt).toBe(1080);
+  });
+
+  it('laisse le pity indépendant de l attunement', () => {
+    const progress = { ...fixedProgress(60000), pityStacks: 3 };
+
+    expect(GAME_RULES.BOSS.PITY_STEP_DEFEATS).toBe(3);
+    expect(getBossPityStacks(progress)).toBe(3);
+    expect(getBossPityReductionPct(progress)).toBe(20);
+    expect(getBossPityReduction(3)).toBe(0.2);
+  });
+
+  it('cumule totalDamageDealt sur victoire comme sur défaite', () => {
+    const player = fixedPlayer();
+    const progress = fixedProgress(5000);
+
+    expect(resolveBossAttack(player, progress, 0, true).progress.totalDamageDealt).toBe(25000);
+    expect(resolveBossAttack(player, progress, 19000, false).progress.totalDamageDealt).toBe(6000);
   });
 });
 
