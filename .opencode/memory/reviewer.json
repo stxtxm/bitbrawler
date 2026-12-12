@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-12T11:10:38Z",
+  "last_session": "2026-12-12T11:12:29Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Campagne Titan Ledger : deux PRs ouvertes (#1904 et #1903) ajoutent le meme fichier src/utils/titanLedgerUtils.ts — verifier les PRs soeurs d une campagne avant d approuver un utilitaire nouveau ; scope #1896 exclut l utilitaire (objet de #1895)",
-      "issue": "#1896"
+      "lesson": "PR de campagne : ne jamais recréer l utilitaire d une dépendance encore ouverte (#1903 vs #1905) — conflit add/add et imports introuvables ; limiter au périmètre de l issue. Outil : request-changes refusé sur sa propre PR de bot → gh pr comment + verdict CHANGES.",
+      "issue": "#1905"
     }
   ]
 }
