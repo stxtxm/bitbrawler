@@ -1740,6 +1740,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,4,4,4,7,4,4,0],[0,4,7,7,7,7,4,0],[0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
+  { level: 58, items: [
+    { id: 'frostfang_spear', name: 'Frostfang Spear', slot: 'weapon', rarity: 'rare', stats: { dexterity: 5, strength: 3 }, element: 'water', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,7,7,0,0],[0,0,0,0,7,0,0,0],[0,0,0,0,7,0,0,0],
+      [0,0,0,1,1,1,0,0],[0,0,0,0,7,0,0,0],[0,0,0,0,7,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+    { id: 'glacial_bulwark', name: 'Glacial Bulwark', slot: 'armor', rarity: 'epic', stats: { vitality: 7, hp: 20 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,2,7,7,2,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'runehammer', name: 'Runehammer', slot: 'weapon', rarity: 'epic', stats: { strength: 8, vitality: 3 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,3,3,3,3,0,0],[0,3,3,4,4,3,3,0],[0,3,3,3,3,3,3,0],
+      [0,0,3,3,3,3,0,0],[0,0,0,9,9,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'aurora_locket', name: 'Aurora Locket', slot: 'accessory', rarity: 'rare', stats: { luck: 4, focus: 4 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,6,7,7,6,4,0],[0,4,7,6,6,7,4,0],
+      [0,4,6,7,7,6,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'permafrost_crown', name: 'Permafrost Crown', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, focus: 5, hp: 12 }, element: 'water', pixels: [
+      [0,7,0,7,0,7,0,0],[0,7,7,7,7,7,0,0],[7,7,2,7,2,7,7,0],[7,7,7,7,7,7,7,0],
+      [0,7,2,7,7,2,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 60, items: [
     { id: 'shadow_orb', name: 'Shadow Orb', slot: 'accessory', rarity: 'rare', stats: { focus: 7, intelligence: 5 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,8,8,8,8,0],

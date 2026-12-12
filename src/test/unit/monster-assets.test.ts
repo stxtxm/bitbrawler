@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 33 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(33);
+  it('defines exactly 35 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(35);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -376,6 +376,45 @@ describe('Monster assets', () => {
     expect(frostBiteWolf!.growthRates.dexterity).toBeGreaterThan(frostBiteWolf!.growthRates.vitality);
     expect(getBiomeMonsterPool('volcanic')).toContain('lava_colossus');
     expect(getBiomeMonsterPool('abyssal')).toContain('frost_bite_wolf');
+  });
+
+  it('includes the tier 51-70 Frostpeak sentinel and rune titan', () => {
+    const sentinel = MONSTER_ASSETS.find((m) => m.id === 'glacier_sentinel');
+    const titan = MONSTER_ASSETS.find((m) => m.id === 'rune_titan');
+    expect(sentinel).toBeDefined();
+    expect(titan).toBeDefined();
+    expect(sentinel).toMatchObject({
+      name: 'Glacier Sentinel',
+      element: 'water',
+      specialty: 'Frozen Aegis',
+      minLevel: 52,
+      maxLevel: 68,
+    });
+    expect(titan).toMatchObject({
+      name: 'Rune Titan',
+      element: 'earth',
+      specialty: 'Runic Quake',
+      minLevel: 56,
+      maxLevel: 70,
+    });
+    expect(sentinel!.baseStats).toEqual({
+      strength: 8, vitality: 13, dexterity: 7, luck: 5, intelligence: 10, focus: 9, hp: 105,
+    });
+    expect(sentinel!.growthRates).toEqual({
+      strength: 0.7, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 1.3, focus: 1.1,
+    });
+    expect(titan!.baseStats).toEqual({
+      strength: 15, vitality: 16, dexterity: 4, luck: 3, intelligence: 6, focus: 7, hp: 165,
+    });
+    expect(titan!.growthRates).toEqual({
+      strength: 2.1, vitality: 2.6, dexterity: 0.4, luck: 0.3, intelligence: 0.7, focus: 0.8,
+    });
+    expect(MONSTER_PALETTES.glacier_sentinel).toBe(sentinel!.palette);
+    expect(MONSTER_PALETTES.rune_titan).toBe(titan!.palette);
+    expect(getBiomeMonsterPool('mountain')).toContain('glacier_sentinel');
+    expect(getBiomeMonsterPool('mountain')).toContain('rune_titan');
+    expect(getBiomeMonsterPool('abyssal')).toContain('glacier_sentinel');
+    expect(getBiomeMonsterPool('abyssal')).toContain('rune_titan');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {
