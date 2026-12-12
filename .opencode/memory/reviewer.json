@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-11T10:32:51Z",
+  "last_session": "2026-12-12T10:52:06Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "gh pr review --request-changes échoue si le token du reviewer est le compte auteur de la PR (GraphQL: Can not request changes on your own pull request). Fallback : gh pr comment avec le feedback + écrire CHANGES dans /tmp/review-verdict.txt pour relancer le dev agent.",
-      "issue": "#1889"
+      "lesson": "Tests dépendants du weekend/rush biome (isRushActive) : flaky le samedi/dimanche. Les pinner avec vi.setSystemTime sur un mercredi (ex. 2026-12-09T12:00:00Z) rend le test déterministe ; préférer vi.useFakeTimers({ toFake: [\"Date\"] }) pour l’explicitness.",
+      "issue": "#1899"
     }
   ]
 }
