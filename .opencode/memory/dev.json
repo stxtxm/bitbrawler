@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-13T08:03:50Z",
+  "last_session": "2026-12-13T08:32:14Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1840: les deux pistes du Season Pass (legacy 100 XP/niveau vs paliers progressifs xpRequired) doivent partager le MÊME critère de déblocage. claimReward passait par claimStoredPassReward (niveau legacy) alors que claimTier utilise tier.xpRequired -> palier 1 débloqué à 10 XP mais non réclamable en legacy. Fix: seuil du palier + garde anti-double-crédit sur les deux stores.",
-      "issue": "#1840",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Season pass hub (#1144): PassTrack etait monte dans SettingsPanel mais missions/premium n'etaient jamais passes. Branche resolveSeasonMissions + countMissionEvents dans usePassProgress (missionViews, premium, premiumRewards). Reste: le credit d'XP de mission n'est pas automatique (addMissionXp n'est appele nulle part) et le premium n'est ni achetable ni persiste (pas de premium_claimed en DB) - suivi a faire, pas de migration ecrite.",
       "issue": "#1144",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1908: ne jamais rendre de verdict prix sur une cellule shop jamais tentée (attempted_runs === 0) — sinon « consider lowering » sur 0 achat/0 tentative = faux positif. Ordre des gardes dans la boucle par cohorte: affordable_runs === 0 (robinet #1318) > attempted_runs > 0 > seuils rate. Le miroir shopRealSuggestions de qa-analysis.test.ts est une copie réduite (pas d'attempted_runs) : ne pas l'étendre sans besoin.",
       "issue": "#1908",
+      "date": "2026-12-13"
+    },
+    {
+      "lesson": "Issue #1910 Shop Lock & Save : (1) toujours Inspecter git status/diff au demarrage — une session precedente avait deja code la feature non committee sur feat/auto-1910 ; (2) ShopPanel.offers useMemo doit dependre de lockedShopOffer ET appliquer mergeLockedOffer a rerolledOffers, sinon le lock ne apparait pas sans remontage ni apres reroll ; (3) shopStorage suit un pattern memoryStore pour les achats — le lock doit avoir le meme fallback (vi.stubGlobal(localStorage, undefined) pour le tester) ; (4) le lock doit etre leve apres achat persiste (GameContext buyShopOfferAction).",
+      "issue": "#1910",
       "date": "2026-12-13"
     }
   ]
