@@ -2828,10 +2828,12 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         const cellLabel = `${cohort.cohort} @ ${cell.price}💎 (${cell.purchases}/${cell.runs}, n=${cell.runs})`
         if (cell.affordable_runs === 0) {
           suggestions.push(`Shop price point ${cell.price}💎 is not affordable in ${cohort.cohort} (n=${cell.runs}, 0 accessible) — faucet/essence supply issue (#1318), not a price signal. Do not change SHOP_OFFERS prices.`)
-        } else if (rate < 0.1) {
-          suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider lowering this price point.`)
-        } else if (rate > 0.6) {
-          suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider raising this price point.`)
+        } else if (cell.attempted_runs > 0) {
+          if (rate < 0.1) {
+            suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider lowering this price point.`)
+          } else if (rate > 0.6) {
+            suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider raising this price point.`)
+          }
         }
       }
     }
