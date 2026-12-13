@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 210 items', () => {
-    expect(ITEM_ASSETS.length).toBe(210);
+  it('defines 215 items', () => {
+    expect(ITEM_ASSETS.length).toBe(215);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -256,6 +256,28 @@ describe('Item assets', () => {
         requiredLevel: 31,
       });
       expect(item?.stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 32-34 gap-filling items', () => {
+    const expected = [
+      { id: 'tideglass_trident', name: 'Tideglass Trident', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 32, stats: { dexterity: 3, intelligence: 1 } },
+      { id: 'stormweave_hood', name: 'Stormweave Hood', slot: 'armor', rarity: 'rare', element: 'wind', requiredLevel: 32, stats: { dexterity: 2, focus: 2 } },
+      { id: 'obsidian_fang', name: 'Obsidian Fang', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 33, stats: { strength: 4, luck: 1 } },
+      { id: 'verdant_heart', name: 'Verdant Heart', slot: 'accessory', rarity: 'epic', element: 'earth', requiredLevel: 33, stats: { vitality: 3, hp: 8 } },
+      { id: 'prism_scepter', name: 'Prism Scepter', slot: 'weapon', rarity: 'legendary', element: 'light', requiredLevel: 34, stats: { intelligence: 4, focus: 2, luck: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
     });
   });
 
