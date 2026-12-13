@@ -78,7 +78,7 @@ import { completeRecoveryQuest, getConsecutiveLosses, getSecondWindEssence, reco
 import { claimDailyLoginEssence } from '../utils/dailyEssenceUtils';
 import { clampAscensionLevel, getAscensionEssenceMultiplier, isAscensionUnlocked } from '../utils/ascensionUtils';
 import { getDailyResetKey } from '../utils/dailyReset';
-import { markOfferPurchased, markRerollUsed } from '../utils/shopStorage';
+import { markOfferPurchased, markRerollUsed, getLockedOffer, lockShopSlot, unlockShopSlot } from '../utils/shopStorage';
 import {
   checkMedals,
   applyMedalReward,
@@ -146,6 +146,9 @@ interface GameContextType {
   upgradeItem: (itemId: string) => Promise<Character | null>;
   buyShopOffer: (index: number) => Promise<ShopPurchase | null>;
   rerollShopOffers: () => Promise<ShopOffer[] | null>;
+  lockShopOffer: (offer: ShopOffer) => void;
+  unlockShopOffer: () => void;
+  lockedShopOffer: ShopOffer | null;
   purchaseIdleBoost: (boostId: IdleBoostId) => Promise<Character | null>;
   lastUnlockedMedal: MedalDef | null;
   clearMedalNotification: () => void;
@@ -208,6 +211,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [lootboxEpicPityCount, setLootboxEpicPityCount] = useState(0);
   const [lootboxCommonStreak, setLootboxCommonStreak] = useState(0);
   const [lastPityTriggered, setLastPityTriggered] = useState(false);
+  const [lockedShopOffer, setLockedShopOffer] = useState<ShopOffer | null>(null);
   const isOnline = useOnlineStatus();
   const notificationContext = useContext(NotificationContext);
   usePushReminders(activeCharacter, getWeekendSurgeActiveEvents());
@@ -252,6 +256,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const stored = activeCharacter?.id ? loadEpicPityState(activeCharacter.id) : null;
     setLootboxEpicPityCount(activeCharacter?.lootboxEpicPityCount ?? stored?.epicPityCount ?? 0);
     setLootboxCommonStreak(activeCharacter?.lootboxCommonStreak ?? stored?.commonStreak ?? 0);
+  }, [activeCharacter]);
+
+  useEffect(() => {
+    const charId = activeCharacter?.id ?? activeCharacter?.seed;
+    setLockedShopOffer(charId ? getLockedOffer(charId) : null);
   }, [activeCharacter]);
 
   // DB error handler
@@ -2141,6 +2150,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       // Mark sold-out ONLY after persistence succeeded — marking earlier showed
       // SOLD while a transient failure left essence/inventory untouched.
       markOfferPurchased(baseChar.id!, index, new Date().toISOString().slice(0, 10));
+      if (getLockedOffer(baseChar.id!)?.index === index) {
+        unlockShopSlot(baseChar.id!);
+        setLockedShopOffer(null);
+      }
       // Drop any stale queued snapshot (pre-purchase essence/inventory)
       pendingSyncCharRef.current = null;
       if (syncToBackendTimeoutRef.current !== null) {
@@ -2209,6 +2222,20 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       throw new Error('Connection error - reroll not saved.');
     }
   }, [activeCharacter, handleDbError, persistCharacter]);
+
+  const lockShopOfferAction = useCallback((offer: ShopOffer): void => {
+    const charId = activeCharacter?.id ?? activeCharacter?.seed;
+    if (!charId) return;
+    lockShopSlot(charId, offer);
+    setLockedShopOffer(offer);
+  }, [activeCharacter]);
+
+  const unlockShopOfferAction = useCallback((): void => {
+    const charId = activeCharacter?.id ?? activeCharacter?.seed;
+    if (!charId) return;
+    unlockShopSlot(charId);
+    setLockedShopOffer(null);
+  }, [activeCharacter]);
 
   const purchaseIdleBoostAction = useCallback(async (boostId: IdleBoostId): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
@@ -2320,6 +2347,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     upgradeItem,
     buyShopOffer: buyShopOfferAction,
     rerollShopOffers: rerollShopOffersAction,
+    lockShopOffer: lockShopOfferAction,
+    unlockShopOffer: unlockShopOfferAction,
+    lockedShopOffer,
     purchaseIdleBoost: purchaseIdleBoostAction,
     lastUnlockedMedal,
     clearMedalNotification,

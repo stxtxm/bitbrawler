@@ -6,8 +6,8 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { getItemStatEntries, ITEM_STAT_META } from '../../hooks/useInventory';
 import { SHOP_OFFERS, REROLL_COST, getShopPrice } from '../../data/shopConstants';
 import { ITEM_ASSETS } from '../../data/itemAssets';
-import { getShopOffers, canBuyOffer, isOfferSoldOut, type ShopOffer } from '../../utils/shopUtils';
-import { getFreeRerolls, grantRewardedReroll, isRerollUsed } from '../../utils/shopStorage';
+import { getShopOffers, canBuyOffer, isOfferSoldOut, mergeLockedOffer, type ShopOffer } from '../../utils/shopUtils';
+import { getFreeRerolls, getLockedOffer, grantRewardedReroll, isRerollUsed } from '../../utils/shopStorage';
 import { getAdsRemaining } from '../../utils/rewardedAdUtils';
 import { REWARDED_AD_MESSAGES } from '../../config/rewardedAdConfig';
 import { PixelIcon } from '../PixelIcon';
@@ -20,7 +20,7 @@ interface ShopPanelProps {
 }
 
 export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
-  const { activeCharacter, essence, buyShopOffer, rerollShopOffers } = useGame();
+  const { activeCharacter, essence, buyShopOffer, rerollShopOffers, lockShopOffer, unlockShopOffer, lockedShopOffer } = useGame();
   const { notify } = useNotification();
   const { play } = useSound();
 
@@ -37,11 +37,12 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
   const [adsRemaining, setAdsRemaining] = useState(0);
   const [revealItem, setRevealItem] = useState<PixelItemAsset | null>(null);
 
-  const offers = useMemo<ShopOffer[]>(() => {
-    if (!activeCharacter) return [];
-    if (rerolledOffers) return rerolledOffers;
-    return getShopOffers(activeCharacter, ITEM_ASSETS);
-  }, [activeCharacter, rerolledOffers]);
+  const { offers, lockedIndex } = useMemo<{ offers: ShopOffer[]; lockedIndex: number | null }>(() => {
+    if (!activeCharacter) return { offers: [], lockedIndex: null };
+    const locked = lockedShopOffer ?? getLockedOffer(activeCharacter.id ?? activeCharacter.seed);
+    const base = rerolledOffers ?? getShopOffers(activeCharacter, ITEM_ASSETS);
+    return { offers: mergeLockedOffer(base, locked), lockedIndex: locked?.index ?? null };
+  }, [activeCharacter, rerolledOffers, lockedShopOffer]);
 
   useEffect(() => {
     if (!activeCharacter) return;
@@ -244,6 +245,7 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
           // Config index (not array position): epic-replacement puts index 3 at position 1
           const index = offer.index;
           const isSold = soldOut[index];
+          const isLocked = lockedIndex === index;
           const canBuy = canBuyOffer(index, activeCharacter) && !isSold && !buying;
           const isPurchasing = confirmIndex === index;
 
@@ -251,8 +253,9 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
             <div
               key={index}
               data-offer-index={index}
-              className={`shop-offer-card forge-rarity-${offer.item?.rarity ?? 'common'} ${isSold ? 'shop-sold' : ''} ${purchasedIndex === index && showItemGlow ? 'shop-anim-purchased' : ''}`}
+              className={`shop-offer-card forge-rarity-${offer.item?.rarity ?? 'common'} ${isSold ? 'shop-sold' : ''} ${isLocked ? 'shop-locked' : ''} ${purchasedIndex === index && showItemGlow ? 'shop-anim-purchased' : ''}`}
             >
+              {isLocked && <div className="shop-lock-badge">🔒</div>}
               {/* Item preview area */}
               <div className={`shop-offer-preview shop-rarity-bg-${offer.item?.rarity ?? 'common'}`}>
                 {offer.type === 'lootbox' ? (
@@ -313,6 +316,17 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
               >
                 {isSold ? 'SOLD' : buying && isPurchasing ? '...' : 'BUY'}
               </button>
+
+              {!isSold && (
+                <button
+                  className={`shop-lock-btn ${isLocked ? 'shop-lock-btn-active' : ''}`}
+                  onClick={() => (isLocked ? unlockShopOffer() : lockShopOffer(offer))}
+                  aria-label={`${isLocked ? 'Unlock' : 'Lock'} offer ${offer.label}`}
+                  aria-pressed={isLocked}
+                >
+                  {isLocked ? '🔓' : '🔒'}
+                </button>
+              )}
             </div>
           );
         })}
