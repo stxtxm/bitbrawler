@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-12T11:33:53Z",
+  "last_session": "2026-12-13T08:03:50Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1831: dépendances S1/S5 non mergées sur master (passMissionEvents.ts absent) -> fournir le module avec l'API exacte de la dépendance, seasonId local AAAA-MM en attendant getSeasonId, documenter l'alignement dans le commit. Salvage réellement centralisé dans GameContext.salvageItems (pas useInventory). Idle claim = clearOfflineGains/doubleOfflineGains : dédoublonner par identité de l'objet gains car l'overlay et le bouton déclenchent le handler deux fois.",
-      "issue": "#1831",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Issue #1840: les deux pistes du Season Pass (legacy 100 XP/niveau vs paliers progressifs xpRequired) doivent partager le MÊME critère de déblocage. claimReward passait par claimStoredPassReward (niveau legacy) alors que claimTier utilise tier.xpRequired -> palier 1 débloqué à 10 XP mais non réclamable en legacy. Fix: seuil du palier + garde anti-double-crédit sur les deux stores.",
       "issue": "#1840",
@@ -170,6 +165,11 @@
       "lesson": "Issue #1906 boss_avg_attunement_pct: les tests d agrégat passent par analyze() réel (pas de miroir) avec un run complet (initial_level + final_stats) car isBalanceRun filtre les runs incomplets; le champ doit être ajouté au FightRecord local du test.",
       "issue": "#1906",
       "date": "2026-12-12"
+    },
+    {
+      "lesson": "Issue #1908: ne jamais rendre de verdict prix sur une cellule shop jamais tentée (attempted_runs === 0) — sinon « consider lowering » sur 0 achat/0 tentative = faux positif. Ordre des gardes dans la boucle par cohorte: affordable_runs === 0 (robinet #1318) > attempted_runs > 0 > seuils rate. Le miroir shopRealSuggestions de qa-analysis.test.ts est une copie réduite (pas d'attempted_runs) : ne pas l'étendre sans besoin.",
+      "issue": "#1908",
+      "date": "2026-12-13"
     }
   ]
 }
