@@ -1604,6 +1604,32 @@ const ITEM_TIERS: ItemTier[] = [
       ],
     },
   ]},
+  { level: 32, items: [
+    { id: 'tideglass_trident', name: 'Tideglass Trident', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, intelligence: 1 }, element: 'water', pixels: [
+      [0,0,7,0,7,0,7,0],[0,0,7,0,7,0,7,0],[0,0,7,7,7,7,7,0],[0,0,0,0,4,0,0,0],
+      [0,0,0,0,5,0,0,0],[0,0,0,0,5,0,0,0],[0,0,0,0,5,0,0,0],[0,0,0,0,4,0,0,0],
+    ]},
+    { id: 'stormweave_hood', name: 'Stormweave Hood', slot: 'armor', rarity: 'rare', stats: { dexterity: 2, focus: 2 }, element: 'wind', pixels: [
+      [0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,7,7,8,8,0],[0,8,7,0,0,7,8,0],
+      [0,8,8,0,0,8,8,0],[0,0,8,8,8,8,0,0],[0,0,8,7,7,8,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 33, items: [
+    { id: 'obsidian_fang', name: 'Obsidian Fang', slot: 'weapon', rarity: 'epic', stats: { strength: 4, luck: 1 }, element: 'dark', pixels: [
+      [0,0,0,0,8,0,0,0],[0,0,0,8,8,0,0,0],[0,0,0,8,8,0,0,0],[0,0,0,8,8,0,0,0],
+      [0,0,2,5,2,2,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'verdant_heart', name: 'Verdant Heart', slot: 'accessory', rarity: 'epic', stats: { vitality: 3, hp: 8 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,6,6,0,0,6,6,0],[6,6,6,6,6,6,6,6],[6,6,4,6,6,4,6,6],
+      [6,6,6,6,6,6,6,6],[0,6,6,6,6,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],
+    ]},
+  ]},
+  { level: 34, items: [
+    { id: 'prism_scepter', name: 'Prism Scepter', slot: 'weapon', rarity: 'legendary', stats: { intelligence: 4, focus: 2, luck: 1 }, element: 'light', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,7,8,4,0,0],[0,0,4,5,6,4,0,0],[0,0,0,4,4,0,0,0],
+      [0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+  ]},
   { level: 35, items: [
     { id: 'trident_depths', name: 'Trident of the Depths', slot: 'weapon', rarity: 'rare', stats: { strength: 2 }, element: 'water', pixels: [
       [0,0,7,0,0,7,0,0],[0,0,7,0,0,7,0,0],[0,0,7,7,7,7,0,0],[0,0,0,2,2,0,0,0],
