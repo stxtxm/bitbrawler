@@ -193,7 +193,7 @@ describe('CombatView Golden Wisp', () => {
             fireEvent.click(screen.getByText('CONTINUE'));
         });
 
-        expect(onComplete).toHaveBeenCalledWith(true, 42, undefined);
+        expect(onComplete).toHaveBeenCalledWith(true, 59, undefined);
     });
 
     it('désactive le wisp sans identifiant de personnage', () => {

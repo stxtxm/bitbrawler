@@ -1,8 +1,9 @@
 import { createContext, useState, useContext, ReactNode, useEffect, useCallback, useRef } from 'react';
 import { supabase, type CharacterRow } from '../config/supabase';
 import { Character, IncomingFightHistory, PendingFight } from '../types/Character';
-import { gainXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
+import { gainXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
+import { calculateActiveCombatXp } from '../utils/dualXpCombat';
 import { getCompanionXpMultiplier, mergeCompanionState } from '../utils/companionUtils';
 import { applyStatPoint, autoAllocateStatPoints, getHpForVitality, HP_PER_LEVEL, repairLuckOverflow, StatKey } from '../utils/statUtils';
 import { GAME_RULES, getActiveWinEssence } from '../config/gameRules';
@@ -1603,7 +1604,14 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const won = combatResult.winner === 'attacker';
         const activeXpMultiplier = getActiveWinXpMultiplier(matchedChar, won);
         const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(matchedChar.companion);
-        const xpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
+        const activeBreakdown = calculateActiveCombatXp({
+          character: matchedChar,
+          won,
+          opponentLevel: opponent.level,
+          combatResult,
+          opponentMaxHp: opponent.maxHp || opponent.hp,
+        });
+        const xpGained = Math.floor(activeBreakdown.totalXp * activeXpMultiplier * companionXpMultiplier);
         await useFight(won, xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: matchedChar,
@@ -1618,7 +1626,14 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const won = combatResult.winner === 'attacker';
         const activeXpMultiplier = getActiveWinXpMultiplier(character, won);
         const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(character.companion);
-        const xpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
+        const activeBreakdown = calculateActiveCombatXp({
+          character,
+          won,
+          opponentLevel: opponent.level,
+          combatResult,
+          opponentMaxHp: opponent.maxHp || opponent.hp,
+        });
+        const xpGained = Math.floor(activeBreakdown.totalXp * activeXpMultiplier * companionXpMultiplier);
         await useFight(won, xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: character,

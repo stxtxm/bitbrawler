@@ -6,8 +6,8 @@ import { PixelIcon } from './PixelIcon';
 import { simulateCombat } from '../utils/combatUtils';
 import { getMatchDifficultyLabel, MatchType } from '../utils/matchmakingUtils';
 import { parseCombatDetail, CombatAction, CombatActionType } from '../utils/combatLogUtils';
-import { calculateFightXp } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
+import { calculateActiveCombatXp } from '../utils/dualXpCombat';
 import { getDefeatDebrief } from '../utils/defeatDebriefUtils';
 import { useSound, playSound } from '../hooks/useSound';
 import { useHaptics } from '../hooks/useHaptics';
@@ -768,8 +768,14 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
             return getBossRewards(player, false, progress ?? effectiveBossId).xpGained;
         }
         const wonFight = combatResult.winner === 'attacker';
-        const baseXp = calculateFightXp(wonFight, player.level, opponent.level);
-        const activeXp = baseXp * getActiveWinXpMultiplier(player, wonFight);
+        const activeBreakdown = calculateActiveCombatXp({
+            character: player,
+            won: wonFight,
+            opponentLevel: opponent.level,
+            combatResult,
+            opponentMaxHp: opponent.maxHp || opponent.hp,
+        });
+        const activeXp = activeBreakdown.totalXp * getActiveWinXpMultiplier(player, wonFight);
         return matchType === 'pve'
             ? Math.floor(activeXp * getPveXpModifier((monsterId ?? '') as MonsterId))
             : Math.floor(activeXp);

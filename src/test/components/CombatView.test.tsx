@@ -8,8 +8,12 @@ import * as xpUtils from '../../utils/xpUtils';
 import { ParticleSystem, type ParticleType } from '../../utils/particleSystem';
 import { SPRITE_ATTACK_IMPACT_MS } from '../../components/sprite/SpriteCanvas';
 import { GAME_RULES } from '../../config/gameRules';
+import { COMBAT_BALANCE } from '../../config/combatBalance';
 import { getPveXpModifier } from '../../utils/biomeSurge';
 import { getActiveWinXpMultiplier } from '../../utils/activeBonusUtils';
+import { calculateActiveCombatXp } from '../../utils/dualXpCombat';
+import type { MatchType } from '../../utils/matchmakingUtils';
+import type { MonsterId } from '../../data/monsterAssets';
 
 describe('CombatView Interface', () => {
     const mountedContainers = new Map<ParticleSystem, HTMLElement>();
@@ -54,6 +58,32 @@ describe('CombatView Interface', () => {
         ...player,
         name: 'Villain',
         seed: 'def'
+    };
+
+    const activeXpFor = (
+        result: combatUtils.CombatResult,
+        opts?: {
+            player?: Character;
+            opponent?: Character;
+            matchType?: MatchType;
+            monsterId?: MonsterId;
+            now?: Date;
+        },
+    ): number => {
+        const fightPlayer = opts?.player ?? player;
+        const fightOpponent = opts?.opponent ?? opponent;
+        const won = result.winner === 'attacker';
+        const breakdown = calculateActiveCombatXp({
+            character: fightPlayer,
+            won,
+            opponentLevel: fightOpponent.level,
+            combatResult: result,
+            opponentMaxHp: fightOpponent.maxHp || fightOpponent.hp,
+        });
+        const active = breakdown.totalXp * getActiveWinXpMultiplier(fightPlayer, won, opts?.now?.getTime());
+        return opts?.matchType === 'pve'
+            ? Math.floor(active * getPveXpModifier((opts?.monsterId ?? '') as MonsterId, opts?.now))
+            : Math.floor(active);
     };
 
     it('should render correct match type and opponent name only', () => {
@@ -327,12 +357,13 @@ describe('CombatView Interface', () => {
     it('should show XP gained in result view', () => {
         vi.useFakeTimers();
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds: 1,
             details: ['Hero hits Villain'],
             timeline: [{ attackerHp: 100, defenderHp: 90 }]
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(xpUtils, 'calculateFightXp').mockReturnValue(132);
 
@@ -350,7 +381,7 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(3000); });
 
-        expect(screen.getByText('+132 XP')).toBeInTheDocument();
+        expect(screen.getByText(`+${activeXpFor(result)} XP`)).toBeInTheDocument();
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -361,19 +392,22 @@ describe('CombatView Interface', () => {
         const fixedNow = new Date('2026-09-11T17:00:00Z');
         vi.setSystemTime(fixedNow);
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds: 1,
             details: ['Hero hits Goblin'],
             timeline: [{ attackerHp: 100, defenderHp: 0 }]
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
         vi.spyOn(xpUtils, 'calculateFightXp').mockReturnValue(100);
 
         const onComplete = vi.fn();
 
+        const pvePlayer = { ...player, monsterKills: { goblin: 3 } };
+
         render(
             <CombatView
-                player={{ ...player, monsterKills: { goblin: 3 } }}
+                player={pvePlayer}
                 opponent={opponent}
                 matchType="pve"
                 monsterId="goblin"
@@ -388,9 +422,12 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(3000); });
 
-        const expectedXp = Math.floor(
-            100 * getActiveWinXpMultiplier(player, true, fixedNow.getTime()) * getPveXpModifier('goblin', fixedNow)
-        );
+        const expectedXp = activeXpFor(result, {
+            player: pvePlayer,
+            matchType: 'pve',
+            monsterId: 'goblin',
+            now: fixedNow,
+        });
         expect(expectedXp).toBeGreaterThanOrEqual(100 * GAME_RULES.PVE.XP_MODIFIER);
         expect(screen.getByText(`+${expectedXp} XP`)).toBeInTheDocument();
         expect(screen.getByText('CODEX — Goblin 4/25 ✦')).toBeInTheDocument();
@@ -501,12 +538,13 @@ describe('CombatView Interface', () => {
     it('keeps PvP XP and result layout unchanged', async () => {
         vi.useFakeTimers();
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds: 1,
             details: ['Hero hits Villain'],
             timeline: [{ attackerHp: 100, defenderHp: 0 }]
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
         vi.spyOn(xpUtils, 'calculateFightXp').mockReturnValue(100);
 
         const onComplete = vi.fn();
@@ -525,14 +563,15 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(3000); });
 
-        expect(screen.getByText('+100 XP')).toBeInTheDocument();
+        const expectedXp = activeXpFor(result);
+        expect(screen.getByText(`+${expectedXp} XP`)).toBeInTheDocument();
         expect(screen.queryByText(/CODEX/)).toBeNull();
 
         await act(async () => {
             fireEvent.click(screen.getByText('CONTINUE'));
         });
 
-        expect(onComplete).toHaveBeenCalledWith(true, 100, undefined);
+        expect(onComplete).toHaveBeenCalledWith(true, expectedXp, undefined);
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -649,20 +688,22 @@ describe('CombatView Interface', () => {
     it('doubles the XP of the first three daily victories and reports it on complete', async () => {
         vi.useFakeTimers();
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
-            rounds: 1,
+            rounds: COMBAT_BALANCE.roundLimit,
             details: ['Hero hits Villain'],
-            timeline: [{ attackerHp: 100, defenderHp: 90 }]
-        });
+            timeline: [{ attackerHp: 0, defenderHp: opponent.maxHp ?? 100 }]
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(xpUtils, 'calculateFightXp').mockReturnValue(50);
 
         const onComplete = vi.fn();
+        const freshPlayer = { ...player, fightHistory: [] };
 
         render(
             <CombatView
-                player={{ ...player, fightHistory: [] }}
+                player={freshPlayer}
                 opponent={opponent}
                 matchType="balanced"
                 onComplete={onComplete}
@@ -674,6 +715,8 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(3000); });
 
+        const expectedXp = activeXpFor(result, { player: freshPlayer });
+        expect(expectedXp).toBe(100);
         expect(screen.getByText('+100 XP')).toBeInTheDocument();
 
         await act(async () => {
@@ -697,12 +740,13 @@ describe('CombatView Interface', () => {
             defenderHp: Math.max(100 - i * 3, 5),
         }));
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds,
             details,
             timeline,
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(combatLogUtils, 'parseCombatDetail').mockReturnValue({
             actor: 'player',
@@ -734,7 +778,7 @@ describe('CombatView Interface', () => {
 
         // After the hard timeout, the fight should have been force-finished
         // The result phase should show XP
-        expect(screen.getByText('+75 XP')).toBeInTheDocument();
+        expect(screen.getByText(`+${activeXpFor(result)} XP`)).toBeInTheDocument();
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -751,12 +795,13 @@ describe('CombatView Interface', () => {
             defenderHp: Math.max(100 - i * 3, 5),
         }));
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds,
             details,
             timeline,
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(combatLogUtils, 'parseCombatDetail').mockReturnValue({
             actor: 'player',
@@ -791,7 +836,7 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(57000); });
 
         // The hard timeout (mount-level) should have fired, force-finishing the fight
-        expect(screen.getByText('+50 XP')).toBeInTheDocument();
+        expect(screen.getByText(`+${activeXpFor(result)} XP`)).toBeInTheDocument();
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -808,12 +853,13 @@ describe('CombatView Interface', () => {
             defenderHp: Math.max(100 - i * 3, 5),
         }));
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds,
             details,
             timeline,
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(combatLogUtils, 'parseCombatDetail').mockReturnValue({
             actor: 'player',
@@ -842,7 +888,7 @@ describe('CombatView Interface', () => {
 
         // The wall-clock watchdog inside the round interval should have detected
         // elapsed >= fightHardTimeoutMs and force-finished to result phase.
-        expect(screen.getByText('+88 XP')).toBeInTheDocument();
+        expect(screen.getByText(`+${activeXpFor(result)} XP`)).toBeInTheDocument();
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -864,12 +910,13 @@ describe('CombatView Interface', () => {
             defenderHp: Math.max(100 - i * 2, 5),
         }));
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds,
             details,
             timeline,
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(combatLogUtils, 'parseCombatDetail').mockReturnValue({
             actor: 'player',
@@ -899,7 +946,7 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(42000); });
 
         // The watchdog interval should have caught the timeout
-        expect(screen.getByText('+77 XP')).toBeInTheDocument();
+        expect(screen.getByText(`+${activeXpFor(result)} XP`)).toBeInTheDocument();
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -909,7 +956,7 @@ describe('CombatView Interface', () => {
         vi.useFakeTimers();
 
         // Few rounds so fight completes well before the 45s hard timeout
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds: 3,
             details: [
@@ -923,7 +970,8 @@ describe('CombatView Interface', () => {
                 { attackerHp: 100, defenderHp: 78 },
                 { attackerHp: 100, defenderHp: 0 },
             ],
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(combatLogUtils, 'parseCombatDetail').mockReturnValue({
             actor: 'player',
@@ -948,14 +996,15 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(5000); }); // 3 rounds (1560ms) + result delay (1200ms)
 
         // Result should be visible (fight completed normally)
-        expect(screen.getByText('+55 XP')).toBeInTheDocument();
+        const expectedXp = activeXpFor(result);
+        expect(screen.getByText(`+${expectedXp} XP`)).toBeInTheDocument();
 
         // Advance far past the hard timeout — no crash or double-result should occur
         // The watchdog should have been cleaned up when result phase was reached
         act(() => { vi.advanceTimersByTime(50000); });
 
         // Still showing result (phase didn't change back, no console errors)
-        expect(screen.getByText('+55 XP')).toBeInTheDocument();
+        expect(screen.getByText(`+${expectedXp} XP`)).toBeInTheDocument();
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -1281,12 +1330,13 @@ describe('CombatView Interface', () => {
             defenderHp: Math.max(100 - i * 3, 5),
         }));
 
-        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue({
+        const result: combatUtils.CombatResult = {
             winner: 'attacker',
             rounds,
             details,
             timeline,
-        });
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
 
         vi.spyOn(combatLogUtils, 'parseCombatDetail').mockReturnValue({
             actor: 'player',
@@ -1318,7 +1368,7 @@ describe('CombatView Interface', () => {
         });
 
         // After auto-resolve, the result phase should show XP
-        expect(screen.getByText('+75 XP')).toBeInTheDocument();
+        expect(screen.getByText(`+${activeXpFor(result)} XP`)).toBeInTheDocument();
 
         vi.useRealTimers();
         vi.restoreAllMocks();

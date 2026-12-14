@@ -717,25 +717,26 @@ describe('ShopPanel', () => {
     it('shows the locked offer when the lock changes without remounting', () => {
       const char = makeCharacter({ level: 14, essence: 500 });
       const daily = getShopOffers(char, ITEM_ASSETS);
-      const missingIndex = 1;
-      expect(daily.some((offer) => offer.index === missingIndex)).toBe(false);
+      const missingIndex = [0, 1, 2, 3].find((index) => !daily.some((offer) => offer.index === index));
+      expect(missingIndex).toBeDefined();
+      const offerIndex = missingIndex as number;
       const locked: ShopOffer = {
-        index: missingIndex,
+        index: offerIndex,
         type: 'item',
-        price: getShopPrice(missingIndex),
-        label: SHOP_OFFERS[missingIndex].label,
+        price: getShopPrice(offerIndex),
+        label: SHOP_OFFERS[offerIndex].label,
         item: { id: 'wooden_talisman', name: 'Wooden Talisman', rarity: 'rare' },
       };
 
       setupGame({ activeCharacter: char, essence: 500 });
       const { rerender } = render(<ShopPanel onClose={vi.fn()} />);
-      expect(document.querySelector(`[data-offer-index="${missingIndex}"]`)).toBeNull();
+      expect(document.querySelector(`[data-offer-index="${offerIndex}"]`)).toBeNull();
 
       lockShopSlot('test-char', locked);
       setupGame({ activeCharacter: char, essence: 500, lockedShopOffer: locked });
       rerender(<ShopPanel onClose={vi.fn()} />);
 
-      expect(document.querySelector(`[data-offer-index="${missingIndex}"]`)).not.toBeNull();
+      expect(document.querySelector(`[data-offer-index="${offerIndex}"]`)).not.toBeNull();
       expect(document.querySelectorAll('.shop-lock-badge')).toHaveLength(1);
     });
 

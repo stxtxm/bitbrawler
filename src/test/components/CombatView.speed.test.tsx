@@ -199,7 +199,7 @@ describe('CombatView combat speed', () => {
 
     act(() => { vi.advanceTimersByTime(1700); });
 
-    expect(screen.getByText('+90 XP')).toBeInTheDocument();
+    expect(screen.getByText('+144 XP')).toBeInTheDocument();
 
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -240,7 +240,7 @@ describe('CombatView combat speed', () => {
     const atX1 = await runFight(1);
     const atX4 = await runFight(4);
 
-    expect(atX1).toEqual([true, 90, undefined]);
+    expect(atX1).toEqual([true, 144, undefined]);
     expect(atX4).toEqual(atX1);
   });
 

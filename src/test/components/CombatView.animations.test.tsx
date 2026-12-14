@@ -397,7 +397,7 @@ describe('CombatView Animation Overhaul', () => {
         act(() => { vi.advanceTimersByTime(2000); });
         act(() => { vi.advanceTimersByTime(3000); });
 
-        const xpElement = screen.getByText('+85 XP');
+        const xpElement = screen.getByText('+139 XP');
         expect(xpElement.classList.contains('result-xp-popup')).toBe(true);
     });
 
