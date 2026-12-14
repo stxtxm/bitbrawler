@@ -5,7 +5,11 @@
   "parent_issue": 1916,
   "campaign_label": "campaign-1916",
   "sub_issues_status": {
-    "existing_sub_issues": [1952, 1953, 1954],
+    "existing_sub_issues": [
+      1952,
+      1953,
+      1954
+    ],
     "total_existing": 3,
     "anti_duplication_triggered": true,
     "new_sub_issues_created": false,
