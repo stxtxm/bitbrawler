@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T10:15:31Z",
+  "last_session": "2026-12-14T15:52:10Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Biome Rush server mirror (#1874): deps #1870-#1873 non mergées → helper local dans api/idle-processor (pas d'import src). Le serveur ne connaît ni biome sélectionné ni unlocks → applique uniquement le bonus Rush sur base plains: ×1.5 samedi/dimanche Europe/Paris via getServerDailyResetKey + getUTCDay. simulateIdleGains reçoit désormais nowMs pour rester déterministe (batch + on-demand).",
-      "issue": "#1874",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "Campagne dispatchée en parallèle : les dépendances (biomeRushUtils #1870) ne sont pas mergées quand la sous-issue arrive. Ne PAS créer le fichier d une autre sous-issue (conflit garanti) ni importer un module absent (CI rouge) : injecter le contexte effectif en paramètre optionnel, tester fallback/window par égalité exacte de séquences avec Math.random mocké, et noter le follow-up dans le commit.",
       "issue": "#1872",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1935 Dual XP monitoring: le signal QA 'ratio passif/actif infini' est un FAUX POSITIF quand les combats ont xp:null (harnais) — classer 'no-signal' et ne jamais suggérer de rééquilibrage sans XP active capturée; le rapport all-time reste informatif, la suggestion ne lit que les 30 derniers runs (>=5 avec données).",
       "issue": "#1935",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "#1914 : data_freshness ne voyait pas un gel du pipeline (aucun run valide depuis des jours, 0 run d erreur traînant). Ajout de FRESHNESS_STALE_HOURS=48 + age_hours dans DataFreshness, calculé relativement à `now` (Date.parse tolère les suffixes type -f1 via NaN guard). computeDataFreshness est maintenant exportée pour tester le vrai code, pas une copie locale. Test local: vérifier le cas réel qa/stats.json avec un `now` fixé avant de conclure.",
+      "issue": "#1914",
       "date": "2026-12-14"
     }
   ]
