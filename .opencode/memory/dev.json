@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T09:59:27Z",
+  "last_session": "2026-12-14T10:01:31Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1865 (5 items lvl 42-49): ajouter des items dans ITEM_TIERS impose de mettre à jourDans codexData.test.ts non seulement les 3 counts 200→205 mais AUSSI 'grid is complete' (rows 17→18, 12*rows 204→216 car rows=Math.ceil(205/12)) et 'all items have unique ids' (Set size 200→205). src/data/codex.ts dérive de ITEM_ASSETS : aucune édition manuelle du codex. Tests ciblés d'abord (vitest run item-assets.test.ts codexData.test.ts) puis npm test complet (4436 tests verts).",
-      "issue": "#1865",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "#1864: le reset hors bande doit être conditionné à maxLevel explicite (sinon régression #1323 sur le persistant legacy) ; les resets flotte utilisent createCharacterWithName en mode strict, sinon le fallback random masque l échec de bootstrap. tests: 4444 verts, lint+build ok.",
       "issue": "#1864",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1926 (Dual XP ↔ idle): le gain idle utilise désormais calculatePassiveXp (0.3 + synergies) au lieu du XP_MODIFIER 0.5. Le contexte actif vient de fightHistory filtré sur le jour Paris (combats + streak de victoires + xpGained), sans aucune colonne DB nouvelle → pas de migration. Miroir OBLIGATOIRE dans api/idle-processor.ts (SELECT_COLUMNS +fight_history, interface Character locale, getDualActiveContext, calculateDualOfflineIdleXp), gardé par xpCurveSync.test.ts : toute courbe XP modifiée côté client doit être reflétée côté serveur ET testée dans ce fichier. TDD utile ici : tests unitaires idleXpUtils → hook useIdleCombat (renderHook + fake timers) → parité client/serveur.",
       "issue": "#1926",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Issue #1921 dual XP: active/passive ledgers can be derived without migration from experience - idleTotalXp (and fightHistory for the active streak) -> reset idleTotalXp on rebirth, otherwise post-rebirth active XP is 0 forever. The passive multiplier must be mirrored in api/idle-processor (fight_history added to SELECT_COLUMNS). Client and server idle XP can differ by 1 XP once a multiplier applies (client floors calculateFightXp first) -> xpCurveSync asserts <=1, not equality. Pre-existing failure: shop-panel.test.tsx line 721 fails on the base branch too, unrelated.",
+      "issue": "#1921",
       "date": "2026-12-14"
     }
   ]
