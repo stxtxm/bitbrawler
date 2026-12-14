@@ -717,14 +717,19 @@ describe('ShopPanel', () => {
     it('shows the locked offer when the lock changes without remounting', () => {
       const char = makeCharacter({ level: 14, essence: 500 });
       const daily = getShopOffers(char, ITEM_ASSETS);
-      const missingIndex = 1;
-      expect(daily.some((offer) => offer.index === missingIndex)).toBe(false);
+      const missingIndex = SHOP_OFFERS.findIndex(
+        (_, index) => !daily.some((offer) => offer.index === index),
+      );
+      expect(missingIndex).toBeGreaterThanOrEqual(0);
+      const config = SHOP_OFFERS[missingIndex];
       const locked: ShopOffer = {
         index: missingIndex,
-        type: 'item',
+        type: config.type,
         price: getShopPrice(missingIndex),
-        label: SHOP_OFFERS[missingIndex].label,
-        item: { id: 'wooden_talisman', name: 'Wooden Talisman', rarity: 'rare' },
+        label: config.label,
+        item: config.type === 'item'
+          ? { id: 'wooden_talisman', name: 'Wooden Talisman', rarity: 'rare' }
+          : null,
       };
 
       setupGame({ activeCharacter: char, essence: 500 });
