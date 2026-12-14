@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T15:58:52Z",
+  "last_session": "2026-12-14T16:00:57Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1881 QA fleet: needs_reseed doit rester un signal de bootstrap abandon (character null), jamais une violation de bande — sinon resolvePersistentCharacter reset sans grâce à chaque run et un membre sous minLevel ne remonte jamais. persistFleetMemberState doit vider needs_reseed (band_violation suffit pour la priorisation/cohorte).",
-      "issue": "#1881",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "Issue #1867 (balance idle essence): BASE_RATE 0.18 -> 0.36. Miroir API OBLIGATOIRE dans api/idle-processor.ts (const ESSENCE_BASE_RATE) — sinon xpCurveSync.test.ts echoue; scripts/idle-processor.ts importe deja IDLE_CONFIG (rien a faire). La valeur est verrouillee dans 5 fichiers de test eloignes: idleConfig.test.ts, idleBackgroundEssence.test.ts, economyBalance.test.ts, qa-analysis.test.ts (message de suggestion dynamique) + idleEssenceRemoteConfig.test.ts (utilise la constante, pas de dur). Chercher '0.18' dans src/test AVANT de changer le taux. Protocole: un seul levier (BASE_RATE), LEVEL_SCALE reste 0.03, re-mesurer en QA avant un 2e ajustement.",
       "issue": "#1867",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1952 combatCoach: set d equipement partiel -> nommer le set des pieces portees ; aucun equipement -> set accessible le plus haut (requiredLevel <= niveau, tie-break id). Les tests combatUtils doivent utiliser de vrais ids ITEM_ASSETS sinon getEquippedItems filtre les elements.",
       "issue": "#1952",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Issue dépendante dispatchée avant sa dépendance (#1954 avant #1952) : quand un type partagé manque, créer le contrat minimal (type seul) dans le fichier prévu pour garder build/tests verts, sans implémenter la logique de la dépendance.",
+      "issue": "#1954",
       "date": "2026-12-14"
     }
   ]
