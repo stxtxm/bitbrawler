@@ -717,7 +717,9 @@ describe('ShopPanel', () => {
     it('shows the locked offer when the lock changes without remounting', () => {
       const char = makeCharacter({ level: 14, essence: 500 });
       const daily = getShopOffers(char, ITEM_ASSETS);
-      const missingIndex = 1;
+      const missingIndex = [0, 1, 2, 3].find(
+        (index) => !daily.some((offer) => offer.index === index)
+      ) ?? 3;
       expect(daily.some((offer) => offer.index === missingIndex)).toBe(false);
       const locked: ShopOffer = {
         index: missingIndex,
