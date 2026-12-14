@@ -6,6 +6,7 @@ import { shouldResetDaily } from './dailyReset';
 import { simulateCombat } from './combatUtils';
 import { getAscensionEssenceMultiplier, getAscensionPveMultiplier } from './ascensionUtils';
 import { getWeekendSurgeModifiers } from '../data/events';
+import { getAttunementMultiplier } from './combatBalance';
 
 export interface BossProgress {
   bossId: string;
@@ -405,12 +406,16 @@ export function simulateBossAttack(
   const boss = buildBossCharacter(player, progress.bossHp, bossId, pityStacks);
   const result = simulateCombat(player, boss);
   const lastSnapshot = result.timeline[result.timeline.length - 1];
-  const bossHpLeft = result.winner === 'attacker'
+  const baseHpLeft = result.winner === 'attacker'
     ? 0
     : (lastSnapshot?.defenderHp ?? progress.bossHp);
+  const baseDamage = Math.max(0, progress.bossHp - baseHpLeft);
+  const multiplier = getAttunementMultiplier(progress.totalDamageDealt, player.level);
+  const damageDealt = Math.min(progress.bossHp, Math.round(baseDamage * multiplier));
+  const bossHpLeft = Math.max(0, progress.bossHp - damageDealt);
   return {
-    won: result.winner === 'attacker',
+    won: bossHpLeft <= 0,
     bossHpLeft,
-    damageDealt: Math.max(0, progress.bossHp - bossHpLeft),
+    damageDealt,
   };
 }
