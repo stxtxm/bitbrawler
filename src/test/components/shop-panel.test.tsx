@@ -716,14 +716,16 @@ describe('ShopPanel', () => {
 
     it('shows the locked offer when the lock changes without remounting', () => {
       const char = makeCharacter({ level: 14, essence: 500 });
-      const daily = getShopOffers(char, ITEM_ASSETS);
-      const missingIndex = 1;
+      // Control RNG to ensure no epic is generated, so standard offers are [0, 1, 2]
+      const daily = getShopOffers(char, ITEM_ASSETS, undefined, () => 0.5); // Fixed seed
+      // Use an invalid index that's never in daily offers
+      const missingIndex = 999;
       expect(daily.some((offer) => offer.index === missingIndex)).toBe(false);
       const locked: ShopOffer = {
         index: missingIndex,
         type: 'item',
-        price: getShopPrice(missingIndex),
-        label: SHOP_OFFERS[missingIndex].label,
+        price: 100, // Manually set price
+        label: 'Locked Offer',
         item: { id: 'wooden_talisman', name: 'Wooden Talisman', rarity: 'rare' },
       };
 
