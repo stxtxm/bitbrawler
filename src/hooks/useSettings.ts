@@ -25,6 +25,7 @@ type DeleteStep = 'idle' | 'confirm';
 
 const COMBAT_SPEED_STORAGE_KEY = 'bitbrawler_combat_speed';
 const SESSION_WRAP_REMINDER_STORAGE_KEY = 'bitbrawler_session_wrap_reminder';
+const COMBAT_COACH_STORAGE_KEY = 'bitbrawler_combat_coach';
 
 const isCombatSpeed = (value: unknown): value is CombatSpeed =>
   typeof value === 'number' &&
@@ -52,6 +53,18 @@ const readStoredSessionWrapReminder = (): boolean => {
     return false;
   }
   return false;
+};
+
+const readStoredCombatCoach = (): boolean => {
+  try {
+    const raw = localStorage.getItem(COMBAT_COACH_STORAGE_KEY);
+    if (!raw) return true;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === 'boolean') return parsed;
+  } catch {
+    return true;
+  }
+  return true;
 };
 
 const getErrorMessage = (error: unknown, fallback: string): string => {
@@ -90,6 +103,7 @@ export const useSettings = ({
   const [sessionWrapReminder, setSessionWrapReminder] = useState<boolean>(
     readStoredSessionWrapReminder
   );
+  const [combatCoachEnabled, setCombatCoachEnabled] = useState<boolean>(readStoredCombatCoach);
 
   const autoModeEnabled = !!character?.autoMode;
 
@@ -203,6 +217,18 @@ export const useSettings = ({
     });
   }, []);
 
+  const handleToggleCombatCoach = useCallback(() => {
+    setCombatCoachEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COMBAT_COACH_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
   const handleDeleteCharacter = useCallback(async () => {
     if (deletePending) return;
     if (deleteStep === 'idle') {
@@ -293,5 +319,8 @@ export const useSettings = ({
     sessionWrapReminder,
     handleToggleSessionWrapReminder,
     onToggleSessionWrapReminder: handleToggleSessionWrapReminder,
+    combatCoachEnabled,
+    handleToggleCombatCoach,
+    onToggleCombatCoach: handleToggleCombatCoach,
   };
 };

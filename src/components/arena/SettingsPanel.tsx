@@ -45,6 +45,7 @@ interface SettingsPanelProps {
   combatSpeed: CombatSpeed;
   juiceIntensity: JuiceIntensity;
   telemetryEnabled: boolean;
+  combatCoachEnabled: boolean;
   characterLevel?: number;
   rebirthPreview?: RebirthPreview | null;
   rebirthPending?: boolean;
@@ -56,6 +57,7 @@ interface SettingsPanelProps {
   onToggleAutopilot?: () => void;
   onToggleSound: () => void;
   onToggleTelemetry: () => void;
+  onToggleCombatCoach: () => void;
   onDeleteCharacter: () => void;
   onOpenLogs: () => void;
   onOpenMedals: () => void;
@@ -124,12 +126,13 @@ export const SettingsPanel = memo(function SettingsPanel({
   combatSpeed,
   juiceIntensity,
   telemetryEnabled,
+  combatCoachEnabled,
   characterLevel,
   rebirthPreview,
   rebirthPending,
   onSelectCombatSpeed,
   onSelectJuiceIntensity,
-  onClose, onToggleAutoMode, autopilotEnabled = false, onToggleAutopilot, onToggleSound, onToggleTelemetry, onDeleteCharacter,
+  onClose, onToggleAutoMode, autopilotEnabled = false, onToggleAutopilot, onToggleSound, onToggleTelemetry, onToggleCombatCoach, onDeleteCharacter,
   onOpenLogs, onOpenMedals, onOpenCompendium, onOpenPass, onOpenCompanion, onOpenNotes,
   onOpenRebirth, onConfirmRebirth, onCancelRebirth, onReturnToMain, onSetDeleteStep,
   closing = false,
@@ -366,6 +369,28 @@ export const SettingsPanel = memo(function SettingsPanel({
                   </button>
                 </div>
                 <div className="settings-hint">Turning this off deletes the anonymous device id.</div>
+              </div>
+
+              <div className="settings-divider" />
+
+              <div className="settings-section">
+                <div className="settings-row">
+                  <div className="settings-label">
+                    <span>GUIDE DE COMBAT</span>
+                    <span className="settings-sub">1 conseil après une défaite</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`pixel-switch ${combatCoachEnabled ? 'on' : 'off'}`}
+                    onClick={onToggleCombatCoach}
+                    role="switch"
+                    aria-checked={combatCoachEnabled}
+                    aria-label="Guide de combat"
+                  >
+                    <span className="switch-knob" />
+                    <span className="switch-text">{combatCoachEnabled ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="settings-divider" />
