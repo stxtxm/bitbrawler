@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 220 items', () => {
-    expect(ITEM_ASSETS.length).toBe(220);
+  it('defines 225 items', () => {
+    expect(ITEM_ASSETS.length).toBe(225);
   });
 
   it('includes the 61-99 endgame content items', () => {
