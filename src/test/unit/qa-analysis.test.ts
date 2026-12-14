@@ -40,6 +40,8 @@ import {
   RECENT_WINDOW_FIGHTS,
   WIN_RATE_CI_ALERT_PTS,
 } from '../../../scripts/analyze-qa-stats'
+import { DUAL_XP_CONFIG } from '../../config/dualXpConfig'
+import { summarizeDualXpBalance } from '../../utils/dualXpUtils'
 import { getLuckAllocationCap } from '../../utils/statUtils'
 
 // ── Types matching RunRecord from analyze-qa-stats.ts ──
@@ -6679,6 +6681,47 @@ function xpAccountingSuggestions(accounting: XpAccounting): string[] {
   ]
 }
 
+interface DualXpBalance {
+  runs_with_data: number
+  active_xp: number
+  passive_xp: number
+  passive_share_pct: number
+  passive_to_active_ratio: number | null
+  ratio_breached: boolean
+  classification: 'empty' | 'active-dominant' | 'balanced' | 'passive-dominant'
+}
+
+function computeDualXpBalance(accounting: XpAccounting): DualXpBalance {
+  const summary = summarizeDualXpBalance({
+    activeXp: accounting.xp_fights,
+    passiveXp: accounting.xp_idle_observed + accounting.xp_unaccounted,
+    activeWins: 0,
+    streak: 0,
+  })
+  return {
+    runs_with_data: accounting.runs_with_data,
+    active_xp: summary.activeXp,
+    passive_xp: summary.passiveXp,
+    passive_share_pct: Math.round(summary.passiveShare * 1000) / 10,
+    passive_to_active_ratio: Number.isFinite(summary.passiveToActiveRatio)
+      ? Math.round(summary.passiveToActiveRatio * 100) / 100
+      : null,
+    ratio_breached: summary.ratioBreached,
+    classification: summary.classification,
+  }
+}
+
+function dualXpBalanceSuggestions(balance: DualXpBalance): string[] {
+  if (balance.runs_with_data < DUAL_XP_CONFIG.MIN_BALANCE_RUNS) return []
+  if (!balance.ratio_breached) return []
+  const ratioText = balance.passive_to_active_ratio === null
+    ? 'passive XP has no active counterpart'
+    : `passive XP is ${balance.passive_to_active_ratio.toFixed(1)}x active`
+  return [
+    `Dual XP imbalance: ${ratioText} (${balance.passive_share_pct} % passive) on ${balance.runs_with_data} runs, above the ${DUAL_XP_CONFIG.MAX_PASSIVE_RATIO}x cap — raise active rewards or damp idle; see #1929.`,
+  ]
+}
+
 describe('QA XP Accounting (#1378)', () => {
   function xpRun(opts: {
     run: string
@@ -6877,6 +6920,97 @@ describe('QA XP Accounting (#1378)', () => {
     expect(source).toContain('XP hors combats')
     expect(source).toContain('idle_analysis: idleAnalysis')
     expect(source).toContain('progression_curve: progressionCurve')
+  })
+
+  it('ventile l’XP active/passive et accepte exactement 2x passif', () => {
+    const runs = [
+      xpRun({ run: 'r1', totalXp: 1000 }),
+      xpRun({ run: 'r2', totalXp: 1300, fights: [{ xp: 100 }], idleXp: [50] }),
+    ]
+
+    const balance = computeDualXpBalance(computeXpAccounting(runs))
+
+    expect(balance).toEqual({
+      runs_with_data: 2,
+      active_xp: 100,
+      passive_xp: 200,
+      passive_share_pct: 66.7,
+      passive_to_active_ratio: 2,
+      ratio_breached: false,
+      classification: 'balanced',
+    })
+  })
+
+  it('signale un déséquilibre passif au-delà du plafond 2x', () => {
+    const runs = [
+      xpRun({ run: 'r1', totalXp: 1000 }),
+      xpRun({ run: 'r2', totalXp: 2000, fights: [{ xp: 100 }] }),
+      xpRun({ run: 'r3', totalXp: 3000, fights: [{ xp: 100 }] }),
+      xpRun({ run: 'r4', totalXp: 4000, fights: [{ xp: 100 }] }),
+      xpRun({ run: 'r5', totalXp: 5000, fights: [{ xp: 100 }] }),
+      xpRun({ run: 'r6', totalXp: 6000, fights: [{ xp: 100 }] }),
+    ]
+
+    const balance = computeDualXpBalance(computeXpAccounting(runs))
+
+    expect(balance.active_xp).toBe(500)
+    expect(balance.passive_xp).toBe(4500)
+    expect(balance.passive_share_pct).toBe(90)
+    expect(balance.passive_to_active_ratio).toBe(9)
+    expect(balance.ratio_breached).toBe(true)
+    expect(balance.classification).toBe('passive-dominant')
+
+    const suggestions = dualXpBalanceSuggestions(balance)
+    expect(suggestions).toHaveLength(1)
+    expect(suggestions[0]).toContain('passive XP is 9.0x active')
+    expect(suggestions[0]).toContain('(90 % passive) on 6 runs')
+    expect(suggestions[0]).toContain('see #1929')
+  })
+
+  it('ne suggère rien sous le seuil de runs Dual XP', () => {
+    const runs = [
+      xpRun({ run: 'r1', totalXp: 1000 }),
+      xpRun({ run: 'r2', totalXp: 2000, fights: [{ xp: 100 }] }),
+      xpRun({ run: 'r3', totalXp: 3000, fights: [{ xp: 100 }] }),
+      xpRun({ run: 'r4', totalXp: 4000, fights: [{ xp: 100 }] }),
+    ]
+
+    const balance = computeDualXpBalance(computeXpAccounting(runs))
+
+    expect(balance.runs_with_data).toBe(4)
+    expect(balance.ratio_breached).toBe(true)
+    expect(dualXpBalanceSuggestions(balance)).toEqual([])
+  })
+
+  it('gère une absence totale d’XP active sans sérialiser Infinity', () => {
+    const runs = [
+      xpRun({ run: 'r1', totalXp: 1000 }),
+      xpRun({ run: 'r2', totalXp: 1300, idleXp: [50] }),
+      xpRun({ run: 'r3', totalXp: 1600, idleXp: [50] }),
+      xpRun({ run: 'r4', totalXp: 1900, idleXp: [50] }),
+      xpRun({ run: 'r5', totalXp: 2200, idleXp: [50] }),
+      xpRun({ run: 'r6', totalXp: 2500, idleXp: [50] }),
+    ]
+
+    const balance = computeDualXpBalance(computeXpAccounting(runs))
+
+    expect(balance.active_xp).toBe(0)
+    expect(balance.passive_xp).toBe(1500)
+    expect(balance.passive_to_active_ratio).toBeNull()
+    expect(balance.ratio_breached).toBe(true)
+
+    const suggestions = dualXpBalanceSuggestions(balance)
+    expect(suggestions).toHaveLength(1)
+    expect(suggestions[0]).toContain('passive XP has no active counterpart')
+  })
+
+  it('expose dual_xp dans le rapport et dans la sortie console', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
+
+    expect(source).toContain('computeDualXpBalance')
+    expect(source).toContain('dualXpBalanceSuggestions')
+    expect(source).toContain('dual_xp: dualXpBalance')
+    expect(source).toContain('Dual XP:')
   })
 })
 
