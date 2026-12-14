@@ -57,6 +57,7 @@ export interface PendingFight {
 import { ItemRarity, PixelItemAsset } from './Item';
 import type { BossProgress } from '../utils/bossUtils';
 import type { BossId } from '../data/bossAssets';
+import type { DualXpState } from './DualXP';
 
 // ─── Forge System Types ────────────────────────────────────────────────────
 
@@ -179,6 +180,8 @@ export interface Character {
   idleMaxStreak?: number;
   idleTotalKills?: number;
   idleTotalXp?: number;
+
+  dualXp?: DualXpState;
 
   // Forge system
   essence?: number; // Essence resource for forging/upgrading
