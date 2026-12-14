@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 215 items', () => {
-    expect(ITEM_ASSETS.length).toBe(215);
+  it('defines 220 items', () => {
+    expect(ITEM_ASSETS.length).toBe(220);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -266,6 +266,28 @@ describe('Item assets', () => {
       { id: 'obsidian_fang', name: 'Obsidian Fang', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 33, stats: { strength: 4, luck: 1 } },
       { id: 'verdant_heart', name: 'Verdant Heart', slot: 'accessory', rarity: 'epic', element: 'earth', requiredLevel: 33, stats: { vitality: 3, hp: 8 } },
       { id: 'prism_scepter', name: 'Prism Scepter', slot: 'weapon', rarity: 'legendary', element: 'light', requiredLevel: 34, stats: { intelligence: 4, focus: 2, luck: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 36-39 gap-filling items', () => {
+    const expected = [
+      { id: 'cinderbrand_edge', name: 'Cinderbrand Edge', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 36, stats: { strength: 4, dexterity: 2 } },
+      { id: 'emberplate_vest', name: 'Emberplate Vest', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 36, stats: { vitality: 4, hp: 12 } },
+      { id: 'duskwing_charm', name: 'Duskwing Charm', slot: 'accessory', rarity: 'rare', element: 'light', requiredLevel: 37, stats: { luck: 4, focus: 2 } },
+      { id: 'basalt_fists', name: 'Basalt Fists', slot: 'weapon', rarity: 'epic', element: 'earth', requiredLevel: 38, stats: { strength: 5, vitality: 2 } },
+      { id: 'veiled_crown', name: 'Veiled Crown', slot: 'armor', rarity: 'legendary', element: 'light', requiredLevel: 39, stats: { intelligence: 4, focus: 3, luck: 2 } },
     ];
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);

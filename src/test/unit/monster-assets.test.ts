@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 35 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(35);
+  it('defines exactly 37 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(37);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -415,6 +415,45 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('rune_titan');
     expect(getBiomeMonsterPool('abyssal')).toContain('glacier_sentinel');
     expect(getBiomeMonsterPool('abyssal')).toContain('rune_titan');
+  });
+
+  it('includes the tier 36-52 basalt warden and duskmoth', () => {
+    const warden = MONSTER_ASSETS.find((m) => m.id === 'basalt_warden');
+    const moth = MONSTER_ASSETS.find((m) => m.id === 'duskmoth');
+    expect(warden).toBeDefined();
+    expect(moth).toBeDefined();
+    expect(warden).toMatchObject({
+      name: 'Basalt Warden',
+      element: 'earth',
+      specialty: 'Molten Bulwark',
+      minLevel: 36,
+      maxLevel: 50,
+    });
+    expect(moth).toMatchObject({
+      name: 'Duskmoth',
+      element: 'light',
+      specialty: 'Glimmer Veil',
+      minLevel: 37,
+      maxLevel: 52,
+    });
+    expect(warden!.baseStats).toEqual({
+      strength: 13, vitality: 16, dexterity: 3, luck: 4, intelligence: 3, focus: 5, hp: 165,
+    });
+    expect(warden!.growthRates).toEqual({
+      strength: 2.1, vitality: 2.7, dexterity: 0.3, luck: 0.4, intelligence: 0.3, focus: 0.6,
+    });
+    expect(moth!.baseStats).toEqual({
+      strength: 4, vitality: 7, dexterity: 9, luck: 8, intelligence: 14, focus: 11, hp: 80,
+    });
+    expect(moth!.growthRates).toEqual({
+      strength: 0.3, vitality: 0.7, dexterity: 1.1, luck: 0.9, intelligence: 2.0, focus: 1.7,
+    });
+    expect(MONSTER_PALETTES.basalt_warden).toBe(warden!.palette);
+    expect(MONSTER_PALETTES.duskmoth).toBe(moth!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('basalt_warden');
+    expect(getBiomeMonsterPool('mountain')).toContain('basalt_warden');
+    expect(getBiomeMonsterPool('abyssal')).toContain('duskmoth');
+    expect(getBiomeMonsterPool('eclipse')).toContain('duskmoth');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {
