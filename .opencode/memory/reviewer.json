@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-14T10:06:57Z",
+  "last_session": "2026-12-14T10:10:05Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "gh pr review --request-changes échoue sur une PR créée par le même compte bot ('Can not request changes on your own pull request') : poster la revue via gh pr comment et écrire CHANGES dans /tmp/review-verdict.txt",
-      "issue": "#1944"
+      "lesson": "Revue PR majeur idle/Dual XP: vérifier la parité client/serveur via xpCurveSync, la présence réelle des colonnes SELECT (fight_history existe déjà), et que le plafond de ratio a un test explicite avant d approuver",
+      "issue": "#1946"
     }
   ]
 }
