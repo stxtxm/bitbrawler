@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-14T10:10:05Z",
+  "last_session": "2026-12-14T16:00:06Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,14 @@
   ],
   "session_notes": [
     {
-      "lesson": "Revue PR majeur idle/Dual XP: vérifier la parité client/serveur via xpCurveSync, la présence réelle des colonnes SELECT (fight_history existe déjà), et que le plafond de ratio a un test explicite avant d approuver",
-      "issue": "#1946"
+      "version": 1,
+      "agent": "reviewer",
+      "session_notes": [
+        {
+          "lesson": "bossUtils.test.ts (cannot fell a fresh Phase 3 pool) est flaky : simulateCombat utilise Math.random sans stub -> ne pas le compter comme CI rouge d une PR data/content ; relancer pour confirmer",
+          "issue": "#1955"
+        }
+      ]
     }
   ]
 }
