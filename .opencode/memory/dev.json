@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T10:02:02Z",
+  "last_session": "2026-12-14T10:07:53Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1868 items tier 21: les IDs fournis dans une issue content ne sont PAS fiables (runic_axe existait déjà au tier 31 depuis #1860) -> toujours grep chaque ID avant ajout ; le test all-items-unique-IDs échoue sinon. Renommer l item (runic_hatchet) plutôt que supprimer l existant. Mettre à jour TOUS les compteurs de tests (item-assets, codexData dont la grille 12 cols).",
-      "issue": "#1868",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "Issue #1875 (campagne #1866 Biome Rush) : les sous-issues avec depends-on sont dispatchées EN PARALLÈLE, avant le merge des dépendances. Le module utilitaire attendu (src/utils/biomeRushUtils.ts de #1870) n'existait pas au moment du codage -> import cassé, build rouge. J'ai dû fournir une implémentation minimale fidèle à la spec de #1870 dans ma PR et signaler dans le message de commit que #1870 doit réutiliser ce module. Pattern pour les prochaines sous-issues de campagne : vérifier si le module dépendant existe ; sinon le créer en signalant l'empiètement, plutôt que de laisser un import non résolu. Bannière SceneBox : réutiliser .surge-badge (style pixel/mobile existant) + getBiomeLighting/sceneLightingStyle, style inline position absolute/pointer-events none -> pas de SCSS à toucher.",
       "issue": "#1875",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1928 (Dual XP UI) : implémenté sans attendre #1927 en dérivant l'XP active de fightHistory et l'XP passive de idleTotalXp/idleStreak (champs existants) — aucun champs Character neufs requis. Test préexistant shop-panel.test.tsx « shows the locked offer when the lock changes without remounting » échoue sur HEAD le 2026-12-14 : il postule que l'index 1 n'est pas dans getShopOffers du jour → dépend de la date, vérifier sur stash avant d'attribuer un échec à sa propre PR.",
       "issue": "#1928",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "ShopPanel lock test (#1933): ne pas coder `missingIndex = 1` en dur — à lvl>=10, `Pièce rare` (index 1) peut rouler epic naturellement et rester dans les offres quotidiennes, donc l'index manquant est 3. Détecter dynamiquement un index absent de [0,1,2,3] via `getShopOffers(char, ITEM_ASSETS)` (conforme à la note mémoire « toujours utiliser offer.index, pas la position tableau »).",
+      "issue": "#1933",
       "date": "2026-12-14"
     }
   ]
