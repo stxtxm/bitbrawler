@@ -9,7 +9,12 @@ import { generateMonsterForPlayer, getReferenceMonster, generateMonster, getMons
 import { simulateCombat, calculateCombatStats } from '../utils/combatUtils'
 import { gainXp, getXpProgress } from '../utils/xpUtils'
 import { GAME_RULES, getIdleWinEssence } from '../config/gameRules'
-import { calculateIdleXp, calculateOfflineIdleXp, calculateIdleEssence } from '../utils/idleXpUtils'
+import {
+  calculateDualIdleXp,
+  calculateDualOfflineIdleXp,
+  calculateIdleEssence,
+  getIdleActiveContext,
+} from '../utils/idleXpUtils'
 import { applyIdleBoost } from '../utils/idleBoostUtils'
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils'
 import { COMBAT_BALANCE } from '../config/combatBalance'
@@ -224,6 +229,7 @@ export function useIdleCombat({
 
     const biomeId = getBiomeForCharacter(currentChar).id
     const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
+    const dualContext = getIdleActiveContext(currentChar)
 
     for (let i = 0; i < numFights; i++) {
       try {
@@ -231,7 +237,7 @@ export function useIdleCombat({
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
-        const baseXp = calculateOfflineIdleXp(won, char.level)
+        const baseXp = calculateDualOfflineIdleXp(won, char.level, dualContext)
         const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
@@ -444,7 +450,7 @@ export function useIdleCombat({
     effIntervalRef.current = eff.effectiveInterval
     xpBonusRef.current = eff.xpBonusMultiplier
     const biomeReward = getBiomeRewardMultiplier(activeBiomeId)
-    const avgXp = calculateIdleXp(true, effectiveChar.level) * biomeReward
+    const avgXp = calculateDualIdleXp(true, effectiveChar.level, getIdleActiveContext(character)) * biomeReward
     const avgEssencePerKill = idleEssenceForFight(true, effectiveChar.level, effectiveChar.intelligence, effectiveChar.focus) * eff.xpBonusMultiplier * biomeReward
     const fightsPerMinute = 60000 / eff.effectiveInterval
     const essencePerMinute = Math.round(avgEssencePerKill * fightsPerMinute * 100) / 100
@@ -613,6 +619,7 @@ export function useIdleCombat({
     let kills = killsRef.current
     let idleXp = idleXpRef.current
     let totalLevels = 0
+    const dualContext = getIdleActiveContext(currentChar)
 
     const after = (ms: number, fn: () => void): void => {
       phaseTimers.current.push(setTimeout(() => {
@@ -637,7 +644,7 @@ export function useIdleCombat({
         const won = result.winner === 'attacker'
 
         // Calculate XP with bonuses
-        const baseXp = calculateIdleXp(won, running.level)
+        const baseXp = calculateDualIdleXp(won, running.level, dualContext)
         const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
@@ -845,6 +852,7 @@ export function useIdleCombat({
 
     const biomeId = getBiomeForCharacter(currentChar).id
     const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
+    const dualContext = getIdleActiveContext(currentChar)
 
     for (let i = 0; i < numFights; i++) {
       // Check total catch-up wall-clock time — stop if exceeding hard timeout
@@ -857,7 +865,7 @@ export function useIdleCombat({
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
-        const baseXp = calculateOfflineIdleXp(won, char.level)
+        const baseXp = calculateDualOfflineIdleXp(won, char.level, dualContext)
         const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
