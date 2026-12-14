@@ -45,6 +45,14 @@ export const IDLE_CONFIG = {
     MIN_LEVEL: 8,
     MAX_SIZE: 3,
   },
+  DUAL_XP: {
+    // Passive (idle/offline) XP engine: passive gains may never exceed
+    // MAX_PASSIVE_RATIO times the active XP earned in the same window, and
+    // equipment nudges the passive rate up to a bounded bonus.
+    MAX_PASSIVE_RATIO: 2,
+    PASSIVE_EQUIPMENT_XP_PER_POINT: 0.005,
+    PASSIVE_EQUIPMENT_XP_CAP: 0.25,
+  },
   ELITE: {
     // Enraged elites: level+8, bonus essence, from this level up.
     MIN_LEVEL: 15,
