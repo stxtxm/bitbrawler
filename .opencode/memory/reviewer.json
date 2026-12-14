@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-14T09:42:49Z",
+  "last_session": "2026-12-14T09:55:35Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Une PR auto-générée depuis une /proposal deja planifiee par l orchestrateur peut annoncer Closes #N avec un diff sans rapport (memoire agent + test shop) : verifier que le titre/body correspondent au diff avant d approuver, et refuser de fermer l issue comme resolue.",
-      "issue": "#1936"
+      "lesson": "PR auto-générée par le même bot : gh pr review --request-changes échoue ('Can not request changes on your own pull request') → poster la revue en gh pr comment et écrire CHANGES dans /tmp/review-verdict.txt",
+      "issue": "#1941"
     }
   ]
 }
