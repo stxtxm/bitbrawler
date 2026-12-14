@@ -40,6 +40,65 @@
   }
 }
 
+.inv-dual-xp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+  padding: 3px 5px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid #33243f;
+  font-size: 0.45rem;
+
+  @include mobile {
+    gap: 2px 6px;
+    margin-bottom: 3px;
+    font-size: 0.38rem;
+  }
+
+  .inv-dual-xp-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .inv-dual-xp-label {
+    color: $accent-purple;
+    letter-spacing: 0.5px;
+  }
+
+  .inv-dual-xp-entry.passive .inv-dual-xp-label {
+    color: $accent-info;
+  }
+
+  .inv-dual-xp-value {
+    color: #fff;
+  }
+
+  .inv-dual-xp-cap {
+    color: $accent-danger;
+  }
+
+  .inv-dual-xp-meta {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .inv-dual-xp-tier {
+    color: $accent-gold;
+
+    &.harmonized {
+      color: $accent-green;
+    }
+  }
+
+  .inv-dual-xp-streak {
+    color: $accent-orange;
+  }
+}
+
 .inv-loadout-slots {
   display: flex;
   gap: 6px;

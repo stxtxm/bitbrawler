@@ -20,6 +20,7 @@ import { Character } from '../../types/Character';
 import { PixelItemAsset } from '../../types/Item';
 import { ITEM_STAT_META, getItemStatEntries, useInventory } from '../../hooks/useInventory';
 import { ESSENCE_YIELD } from '../../data/forgeConstants';
+import { computeDualXp } from '../../utils/dualXpUtils';
 import { useGame } from '../../context/GameContext';
 import { useConnectionGate } from '../../hooks/useConnectionGate';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
@@ -146,6 +147,66 @@ describe('arena extracted components', () => {
     expect(screen.getByText('10 / 100 XP')).toBeInTheDocument();
     expect(screen.getByText('+25 XP')).toBeInTheDocument();
     expect(screen.getByText('★ MAX LEVEL ★')).toBeInTheDocument();
+  });
+
+  it('ExperienceBar keeps the legacy single lane without a dual snapshot', () => {
+    const { container } = render(
+      <ExperienceBar
+        xpText="10 / 100 XP"
+        xpPercentage={35}
+        xpBarAnimating={false}
+        isMaxLevel={false}
+        showXpGain={false}
+        lastXpGain={null}
+      />,
+    );
+
+    expect(container.querySelector('.xp-dual-lanes')).toBeNull();
+    expect(container.querySelector('.xp-dual-legend')).toBeNull();
+  });
+
+  it('ExperienceBar renders the active/passive split with shares', () => {
+    const dual = computeDualXp(
+      { ...character, fightHistory: [{ date: 1, opponentName: 'A', won: true, xpGained: 300 }], idleTotalXp: 100 },
+    );
+    const { container } = render(
+      <ExperienceBar
+        xpText="10 / 100 XP"
+        xpPercentage={35}
+        xpBarAnimating={false}
+        isMaxLevel={false}
+        showXpGain={false}
+        lastXpGain={null}
+        dual={dual}
+      />,
+    );
+
+    expect(screen.getByText('ACTIVE')).toBeInTheDocument();
+    expect(screen.getByText('PASSIVE')).toBeInTheDocument();
+    expect(screen.getByText('+300')).toBeInTheDocument();
+    expect(screen.getByText('+100')).toBeInTheDocument();
+    const activeLane = container.querySelector('.xp-dual-lane.active .xp-dual-fill') as HTMLElement;
+    expect(activeLane.style.width).toBe('75%');
+  });
+
+  it('ExperienceBar marks passive XP as capped beyond twice the active XP', () => {
+    const dual = computeDualXp(
+      { ...character, fightHistory: [{ date: 1, opponentName: 'A', won: true, xpGained: 100 }], idleTotalXp: 250 },
+    );
+    const { container } = render(
+      <ExperienceBar
+        xpText="10 / 100 XP"
+        xpPercentage={35}
+        xpBarAnimating={false}
+        isMaxLevel={false}
+        showXpGain={false}
+        lastXpGain={null}
+        dual={dual}
+      />,
+    );
+
+    expect(container.querySelector('.xp-dual-lane.passive.capped')).not.toBeNull();
+    expect(screen.getByText('CAP x2')).toBeInTheDocument();
   });
 
   it('StatsPanel renders combat stats, HP, and PvE efficiency', () => {
@@ -1286,6 +1347,26 @@ describe('arena extracted components', () => {
       expect(armorSlot).not.toBeNull();
       expect(armorSlot).toHaveClass('rarity-legendary');
       expect(armorSlot).toHaveAttribute('data-rarity', 'legendary');
+    });
+
+    it('renders the equipped loadout dual XP readout when provided', () => {
+      const equipped = [getItem('shadowstep_boots')];
+      const dual = computeDualXp(
+        { ...character, fightHistory: [{ date: 1, opponentName: 'A', won: true, xpGained: 90 }], idleTotalXp: 10 },
+        equipped,
+      );
+      render(<InventoryPanel {...baseProps} equippedItems={equipped} inventory={equipped.map((item) => item.id)} dualXp={dual} />);
+
+      expect(screen.getByTestId('inventory-dual-xp')).toBeInTheDocument();
+      expect(screen.getByText('ACTIVE XP')).toBeInTheDocument();
+      expect(screen.getByText('+90')).toBeInTheDocument();
+      expect(screen.getByText('PASSIVE XP')).toBeInTheDocument();
+    });
+
+    it('omits the dual XP readout without a snapshot', () => {
+      render(<InventoryPanel {...baseProps} />);
+
+      expect(screen.queryByTestId('inventory-dual-xp')).toBeNull();
     });
 
     it('renders the bag item icon inside its rarity frame with a crisp integer scale', () => {

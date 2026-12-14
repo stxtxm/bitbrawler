@@ -1574,6 +1574,192 @@
     }
 }
 
+.xp-dual-lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 5px;
+}
+
+.xp-dual-lane {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.5rem;
+
+    @include mobile {
+        font-size: 0.42rem;
+        gap: 2px;
+    }
+
+    .xp-dual-label {
+        width: 42px;
+        color: $accent-purple;
+        letter-spacing: 0.5px;
+    }
+
+    &.passive .xp-dual-label {
+        color: $accent-info;
+    }
+
+    .xp-dual-track {
+        flex: 1;
+        height: 6px;
+        background: #0c0710;
+        border: 1px solid #33243f;
+        overflow: hidden;
+    }
+
+    .xp-dual-fill {
+        height: 100%;
+        transition: width 0.4s ease;
+    }
+
+    &.active .xp-dual-fill {
+        background: linear-gradient(90deg, #b678ff 0%, #6a3df0 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    &.passive .xp-dual-fill {
+        background: linear-gradient(90deg, #4cc9f0 0%, #1f6f9c 100%);
+    }
+
+    &.capped .xp-dual-fill {
+        background: repeating-linear-gradient(90deg, #ff4d4d 0 4px, #7a1f2b 4px 8px);
+    }
+
+    .xp-dual-value {
+        min-width: 34px;
+        text-align: right;
+        color: #e8d8ff;
+    }
+
+    &.passive .xp-dual-value {
+        color: #bfe9f7;
+    }
+
+    .xp-dual-cap {
+        color: $accent-danger;
+        font-weight: bold;
+    }
+}
+
+.xp-dual-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 0.45rem;
+
+    @include mobile {
+        font-size: 0.38rem;
+    }
+}
+
+.xp-dual-synergy {
+    color: $accent-gold;
+
+    &.building {
+        color: $accent-purple;
+    }
+
+    &.harmonized {
+        color: $accent-green;
+    }
+}
+
+.xp-dual-streak {
+    color: $accent-orange;
+}
+
+.xp-dual-idle {
+    color: $accent-info;
+}
+
+.dual-xp-indicator {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 6px;
+    border: 1px solid #5a3040;
+    background: linear-gradient(180deg, rgba(30, 16, 40, 0.9) 0%, rgba(12, 7, 16, 0.9) 100%);
+    font-size: 0.45rem;
+
+    &.harmonized {
+        border-color: $accent-green;
+    }
+
+    @include mobile {
+        font-size: 0.38rem;
+        padding: 2px 4px;
+    }
+}
+
+.dual-xp-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.dual-xp-title {
+    color: $accent-gold;
+    letter-spacing: 1px;
+}
+
+.dual-xp-mult {
+    color: $accent-green;
+}
+
+.dual-xp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.dual-xp-chip {
+    padding: 1px 3px;
+    color: #ddd;
+    background: #111;
+    border: 1px solid #444;
+
+    &.streak {
+        color: $accent-orange;
+        border-color: $accent-orange;
+    }
+
+    &.idle {
+        color: $accent-info;
+        border-color: $accent-info;
+    }
+
+    &.combo {
+        color: $accent-gold;
+        border-color: $accent-gold;
+    }
+
+    &.harmony {
+        color: $accent-green;
+        border-color: $accent-green;
+    }
+
+    &.capped,
+    &.locked {
+        color: $accent-danger;
+        border-color: $accent-danger;
+    }
+}
+
+.dual-xp-elements {
+    display: flex;
+    gap: 3px;
+}
+
+.dual-xp-element {
+    width: 8px;
+    height: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.6);
+}
+
 .stat-row.principal {
     display: flex;
     align-items: center;

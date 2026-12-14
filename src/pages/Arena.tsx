@@ -16,6 +16,7 @@ import { useGame } from '../context/GameContext';
 import { useArenaCombat } from '../hooks/useArenaCombat';
 import { useArenaLevelUp } from '../hooks/useArenaLevelUp';
 import { useConnectionGate } from '../hooks/useConnectionGate';
+import { useDualXP } from '../hooks/useDualXP';
 import { useIdleCombat } from '../hooks/useIdleCombat';
 import { useInventory } from '../hooks/useInventory';
 import { useInventoryAutopilot } from '../hooks/useInventoryAutopilot';
@@ -25,7 +26,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useSettings } from '../hooks/useSettings';
 import { useSound } from '../hooks/useSound';
 import { formatResetCountdown, getDailyResetKey, getNextDailyResetAt } from '../utils/dailyReset';
-import { applyEquipmentToCharacter } from '../utils/equipmentUtils';
+import { applyEquipmentToCharacter, getEquippedItems } from '../utils/equipmentUtils';
 import { GAME_RULES } from '../config/gameRules';
 import { isBiomeUnlocked } from '../data/biomes';
 import { getWeekendSurgeState } from '../data/events';
@@ -247,6 +248,12 @@ const Arena = () => {
     [activeCharacter],
   );
 
+  const equippedItems = useMemo(
+    () => activeCharacter ? getEquippedItems(activeCharacter) : [],
+    [activeCharacter],
+  );
+  const dualXp = useDualXP(activeCharacter, equippedItems);
+
   const combatOpponent = useMemo(() => {
     if (!combat.combatData?.opponent) return null;
     return applyEquipmentToCharacter(combat.combatData.opponent);
@@ -454,6 +461,7 @@ const Arena = () => {
               lastXpGain={lastXpGain}
               statOptions={statOptions}
               idle={idleView}
+              dualXp={dualXp}
             />
             <ComebackPanel
               secondWindEssence={secondWindEssence}
@@ -504,6 +512,7 @@ const Arena = () => {
           onApplyAutopilot={handleApplyAutopilot}
           characterLevel={activeCharacter.level}
           inventoryFilterElement={inventory.inventoryFilterElement}
+          dualXp={dualXp}
         />
       )}
 

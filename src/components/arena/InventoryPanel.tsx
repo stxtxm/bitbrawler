@@ -26,6 +26,7 @@ import { LOOTBOX_PITY, PITY_THRESHOLD, getEpicBoostBonus, getEpicPityRemaining }
 import { EQUIPMENT_SLOTS, getRarityFrameClass } from '../../utils/equipmentPresentation';
 import { getSetForItem } from '../../data/equipmentSets';
 import { calculateSetBonuses } from '../../utils/setBonusUtils';
+import { formatXpCompact, type DualXpSnapshot } from '../../utils/dualXpUtils';
 import { ITEM_RARITIES, planAutoSalvage } from '../../utils/inventoryFilter';
 import type {
   InventoryStatEntry,
@@ -72,6 +73,7 @@ interface InventoryPanelProps {
   autopilot?: InventoryAutopilotApi;
   onApplyAutopilot?: (ids: string[]) => Promise<Character | null>;
   characterLevel?: number;
+  dualXp?: DualXpSnapshot | null;
 }
 
 const SLOT_LABELS: Record<ItemSlot, string> = {
@@ -132,6 +134,7 @@ export const InventoryPanel = memo(function InventoryPanel({
   inventoryFilterElement = null,
   characterId,
   closing = false,
+  dualXp,
 }: InventoryPanelProps) {
   const {
     activeTab,
@@ -490,6 +493,25 @@ export const InventoryPanel = memo(function InventoryPanel({
                   ) : (
                     <span className="inv-set-banner-effect">Équipe 2 pièces pour activer le bonus</span>
                   )}
+                </div>
+              )}
+              {dualXp && (dualXp.activeXp > 0 || dualXp.passiveXp > 0) && (
+                <div className="inv-dual-xp" data-testid="inventory-dual-xp">
+                  <div className="inv-dual-xp-entry active">
+                    <span className="inv-dual-xp-label">ACTIVE XP</span>
+                    <span className="inv-dual-xp-value">+{formatXpCompact(dualXp.activeXp)}</span>
+                  </div>
+                  <div className={`inv-dual-xp-entry passive ${dualXp.passiveAllowed ? '' : 'capped'}`}>
+                    <span className="inv-dual-xp-label">PASSIVE XP</span>
+                    <span className="inv-dual-xp-value">+{formatXpCompact(dualXp.passiveXp)}</span>
+                    {!dualXp.passiveAllowed && <span className="inv-dual-xp-cap">CAP x2</span>}
+                  </div>
+                  <div className="inv-dual-xp-meta">
+                    <span className={`inv-dual-xp-tier ${dualXp.tier}`}>
+                      SYNERGY x{dualXp.synergyMultiplier.toFixed(2)}
+                    </span>
+                    {dualXp.activeStreak > 0 && <span className="inv-dual-xp-streak">WIN x{dualXp.activeStreak}</span>}
+                  </div>
                 </div>
               )}
               <div className="inv-loadout-slots">
