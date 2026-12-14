@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-14T09:55:35Z",
+  "last_session": "2026-12-14T09:59:52Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR auto-générée par le même bot : gh pr review --request-changes échoue ('Can not request changes on your own pull request') → poster la revue en gh pr comment et écrire CHANGES dans /tmp/review-verdict.txt",
-      "issue": "#1941"
+      "lesson": "PR auto-générée depuis une issue dont le titre (contenu: 5 objets niveau 59-61) et le corps (/proposal Dual XP System) divergent : le dev agent livre un dump de mémoire orchestrator + un doublon du test shop-panel déjà corrigé sur master via #1938, sans aucun objet ajouté. Vérifier que les fichiers annoncés par le titre sont réellement dans le diff ; les fichiers .opencode/memory/ vont sur la branche memory avec [skip ci] [CF-Pages-Skip], jamais dans une PR feat. Le reviewer bot est l auteur de la PR (github-actions[bot]) : gh pr review --request-changes est refusé, le verdict /tmp/review-verdict.txt + gh pr comment font relancer le dev agent.",
+      "issue": "#1937"
     }
   ]
 }
