@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T10:07:53Z",
+  "last_session": "2026-12-14T10:12:56Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1875 (campagne #1866 Biome Rush) : les sous-issues avec depends-on sont dispatchées EN PARALLÈLE, avant le merge des dépendances. Le module utilitaire attendu (src/utils/biomeRushUtils.ts de #1870) n'existait pas au moment du codage -> import cassé, build rouge. J'ai dû fournir une implémentation minimale fidèle à la spec de #1870 dans ma PR et signaler dans le message de commit que #1870 doit réutiliser ce module. Pattern pour les prochaines sous-issues de campagne : vérifier si le module dépendant existe ; sinon le créer en signalant l'empiètement, plutôt que de laisser un import non résolu. Bannière SceneBox : réutiliser .surge-badge (style pixel/mobile existant) + getBiomeLighting/sceneLightingStyle, style inline position absolute/pointer-events none -> pas de SCSS à toucher.",
-      "issue": "#1875",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "Biome Rush (#1870): epoch lundi 2026-01-05 = plains, rotation par index de semaine ISO calcule depuis la date calendaire Paris (getZonedParts) ; le week-end d'une semaine ISO est le samedi/dimanche de cette même semaine (piège de test : le samedi de la semaine n+1, pas le samedi suivant le lundi n). Fenêtre active = samedi 00:00 → lundi 00:00 Paris exclusif.",
       "issue": "#1870",
@@ -169,6 +164,11 @@
     {
       "lesson": "ShopPanel lock test (#1933): ne pas coder `missingIndex = 1` en dur — à lvl>=10, `Pièce rare` (index 1) peut rouler epic naturellement et rester dans les offres quotidiennes, donc l'index manquant est 3. Détecter dynamiquement un index absent de [0,1,2,3] via `getShopOffers(char, ITEM_ASSETS)` (conforme à la note mémoire « toujours utiliser offer.index, pas la position tableau »).",
       "issue": "#1933",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Issue #1934 hook useDualXP: (1) le test fourni utilisait stateEvents.at(-1) incompatible avec tsconfig target/lib ES2020 -> tsc cassait le build, corriger en stateEvents[stateEvents.length-1] plutot que de modifier la config globale. (2) Appels successifs a un setter dans un seul act() = stale closure (streak/fights restent a 1) : utiliser un stateRef mirror (pattern charRef de GameContext) et committer via ref+setState. (3) bossUtils.test.ts:398 'cannot fell a fresh Phase 3 pool' est flaky en suite complete (passe isolement 2x) - ne pas attribuer a un changement sans lien.",
+      "issue": "#1934",
       "date": "2026-12-14"
     }
   ]
