@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T10:12:56Z",
+  "last_session": "2026-12-14T10:15:31Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Biome Rush (#1870): epoch lundi 2026-01-05 = plains, rotation par index de semaine ISO calcule depuis la date calendaire Paris (getZonedParts) ; le week-end d'une semaine ISO est le samedi/dimanche de cette même semaine (piège de test : le samedi de la semaine n+1, pas le samedi suivant le lundi n). Fenêtre active = samedi 00:00 → lundi 00:00 Paris exclusif.",
-      "issue": "#1870",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "Biome Rush server mirror (#1874): deps #1870-#1873 non mergées → helper local dans api/idle-processor (pas d'import src). Le serveur ne connaît ni biome sélectionné ni unlocks → applique uniquement le bonus Rush sur base plains: ×1.5 samedi/dimanche Europe/Paris via getServerDailyResetKey + getUTCDay. simulateIdleGains reçoit désormais nowMs pour rester déterministe (batch + on-demand).",
       "issue": "#1874",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1934 hook useDualXP: (1) le test fourni utilisait stateEvents.at(-1) incompatible avec tsconfig target/lib ES2020 -> tsc cassait le build, corriger en stateEvents[stateEvents.length-1] plutot que de modifier la config globale. (2) Appels successifs a un setter dans un seul act() = stale closure (streak/fights restent a 1) : utiliser un stateRef mirror (pattern charRef de GameContext) et committer via ref+setState. (3) bossUtils.test.ts:398 'cannot fell a fresh Phase 3 pool' est flaky en suite complete (passe isolement 2x) - ne pas attribuer a un changement sans lien.",
       "issue": "#1934",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Issue #1935 Dual XP monitoring: le signal QA 'ratio passif/actif infini' est un FAUX POSITIF quand les combats ont xp:null (harnais) — classer 'no-signal' et ne jamais suggérer de rééquilibrage sans XP active capturée; le rapport all-time reste informatif, la suggestion ne lit que les 30 derniers runs (>=5 avec données).",
+      "issue": "#1935",
       "date": "2026-12-14"
     }
   ]
