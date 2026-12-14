@@ -111,7 +111,20 @@ describe('getBiomeMonsterPool', () => {
     const pool = getBiomeMonsterPool('volcanic');
     expect(pool.length).toBeGreaterThan(0);
     expect(pool).not.toEqual(getBiomeMonsterPool('plains'));
-    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus']);
+    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden']);
+  });
+
+  it('registers basalt warden in volcanic and mountain and duskmoth in abyssal and eclipse', () => {
+    expect(getBiomeMonsterPool('volcanic')).toContain('basalt_warden');
+    expect(getBiomeMonsterPool('mountain')).toContain('basalt_warden');
+    expect(getBiomeMonsterPool('abyssal')).toContain('duskmoth');
+    expect(getBiomeMonsterPool('eclipse')).toContain('duskmoth');
+  });
+
+  it('keeps every monster pool free of duplicates', () => {
+    BIOMES.forEach((biome) => {
+      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
+    });
   });
 
   it('includes the adolescent frost wyrm in the abyssal pool', () => {

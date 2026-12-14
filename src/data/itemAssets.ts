@@ -1668,6 +1668,34 @@ const ITEM_TIERS: ItemTier[] = [
       [0,3,2,2,2,2,3,0],[0,0,3,2,2,3,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 36, items: [
+    { id: 'cinderbrand_edge', name: 'Cinderbrand Edge', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,5],[0,0,0,0,0,0,5,5],[0,0,0,0,0,5,5,4],[0,0,0,0,5,5,4,0],
+      [0,0,0,5,5,4,0,0],[0,0,3,1,4,0,0,0],[0,3,3,1,0,0,0,0],[0,0,1,0,0,0,0,0],
+    ]},
+    { id: 'emberplate_vest', name: 'Emberplate Vest', slot: 'armor', rarity: 'uncommon', stats: { vitality: 4, hp: 12 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,5,2,2,5,2,2],[2,5,5,5,5,5,5,2],
+      [2,5,3,5,5,3,5,2],[0,2,5,5,5,5,2,0],[0,0,2,2,2,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+  ]},
+  { level: 37, items: [
+    { id: 'duskwing_charm', name: 'Duskwing Charm', slot: 'accessory', rarity: 'rare', stats: { luck: 4, focus: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,7,7,7,0,0,0],[0,7,7,8,8,7,0,0],[7,7,8,8,8,8,7,0],
+      [0,7,8,8,8,8,4,0],[0,0,7,8,4,4,0,0],[0,0,0,7,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 38, items: [
+    { id: 'basalt_fists', name: 'Basalt Fists', slot: 'weapon', rarity: 'epic', stats: { strength: 5, vitality: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,3,2,0,0,2,3,2],[2,3,3,2,2,3,3,2],
+      [2,3,5,3,3,5,3,2],[0,2,3,3,3,3,2,0],[0,0,2,3,3,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+  ]},
+  { level: 39, items: [
+    { id: 'veiled_crown', name: 'Veiled Crown', slot: 'armor', rarity: 'legendary', stats: { intelligence: 4, focus: 3, luck: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,0,4,4,0,4,0],[0,4,7,4,4,7,4,0],[0,4,7,7,7,7,4,0],
+      [0,4,8,7,7,8,4,0],[0,4,8,8,8,8,4,0],[0,0,4,7,7,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+  ]},
   { level: 40, items: [
     { id: 'golden_talisman', name: 'Golden Talisman', slot: 'accessory', rarity: 'rare', stats: { luck: 6, focus: 4 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,4,4,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,4,4,4,4,0],

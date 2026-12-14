@@ -304,6 +304,28 @@ describe('Item assets', () => {
     });
   });
 
+  it('includes the tier 36-39 gap-filling items', () => {
+    const expected = [
+      { id: 'cinderbrand_edge', name: 'Cinderbrand Edge', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 36, stats: { strength: 4, dexterity: 2 } },
+      { id: 'emberplate_vest', name: 'Emberplate Vest', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 36, stats: { vitality: 4, hp: 12 } },
+      { id: 'duskwing_charm', name: 'Duskwing Charm', slot: 'accessory', rarity: 'rare', element: 'light', requiredLevel: 37, stats: { luck: 4, focus: 2 } },
+      { id: 'basalt_fists', name: 'Basalt Fists', slot: 'weapon', rarity: 'epic', element: 'earth', requiredLevel: 38, stats: { strength: 5, vitality: 2 } },
+      { id: 'veiled_crown', name: 'Veiled Crown', slot: 'armor', rarity: 'legendary', element: 'light', requiredLevel: 39, stats: { intelligence: 4, focus: 3, luck: 2 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
   it('includes the 42-49 elemental synergy items', () => {
     const expected = [
       { id: 'emberfang_sabre', name: 'Emberfang Sabre', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 42, stats: { strength: 5, dexterity: 2 } },
