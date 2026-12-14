@@ -3,7 +3,8 @@ import { Character } from '../types/Character';
 import { SpriteCanvas, SPRITE_ATTACK_IMPACT_MS } from './sprite/SpriteCanvas';
 import { PixelMonster } from './PixelMonster';
 import { PixelIcon } from './PixelIcon';
-import { simulateCombat } from '../utils/combatUtils';
+import { simulateCombat, type CombatResult } from '../utils/combatUtils';
+import { buildActivePerformance, calculateActiveXp, getActiveWinStreak } from '../dualXP/system';
 import { getMatchDifficultyLabel, MatchType } from '../utils/matchmakingUtils';
 import { parseCombatDetail, CombatAction, CombatActionType } from '../utils/combatLogUtils';
 import { calculateFightXp } from '../utils/xpUtils';
@@ -130,12 +131,7 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
     // that frame instead of firing on the round tick — otherwise the hit
     // visibly happens before the punch.
     const attackImpactDelay = lowPerf ? 0 : scaleDuration(SPRITE_ATTACK_IMPACT_MS);
-    const [combatResult, setCombatResult] = useState<{
-        winner: 'attacker' | 'defender' | 'draw';
-        rounds: number;
-        details: string[];
-        timeline: { attackerHp: number; defenderHp: number }[];
-    } | null>(null);
+    const [combatResult, setCombatResult] = useState<CombatResult | null>(null);
     const [currentRound, setCurrentRound] = useState(0);
     const logRef = useRef<HTMLDivElement | null>(null);
     const [actionPulse, setActionPulse] = useState<CombatAction | null>(null);
@@ -754,26 +750,39 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
     const won = combatResult?.winner === 'attacker';
     const draw = combatResult?.winner === 'draw';
 
-    const xpGained = useMemo(() => {
-        if (!combatResult) return 0;
+    const activeXp = useMemo(() => {
+        if (!combatResult) return null;
+        const wonFight = combatResult.winner === 'attacker';
+        let baseXp: number;
         if (matchType === 'boss') {
             const bossId = monsterId && BOSS_ASSETS.some((boss) => boss.id === monsterId)
                 ? monsterId as BossId
                 : undefined;
-            if (combatResult.winner === 'attacker') {
-                return getBossKillXp(player, bossId);
+            if (wonFight) {
+                baseXp = getBossKillXp(player, bossId);
+            } else {
+                const effectiveBossId = bossId ?? BOSS_ID;
+                const progress = getBossProgressForId(player, effectiveBossId);
+                baseXp = getBossRewards(player, false, progress ?? effectiveBossId).xpGained;
             }
-            const effectiveBossId = bossId ?? BOSS_ID;
-            const progress = getBossProgressForId(player, effectiveBossId);
-            return getBossRewards(player, false, progress ?? effectiveBossId).xpGained;
+        } else {
+            const base = calculateFightXp(wonFight, player.level, opponent.level);
+            const activeXpBase = base * getActiveWinXpMultiplier(player, wonFight);
+            baseXp = matchType === 'pve'
+                ? Math.floor(activeXpBase * getPveXpModifier((monsterId ?? '') as MonsterId))
+                : Math.floor(activeXpBase);
         }
-        const wonFight = combatResult.winner === 'attacker';
-        const baseXp = calculateFightXp(wonFight, player.level, opponent.level);
-        const activeXp = baseXp * getActiveWinXpMultiplier(player, wonFight);
-        return matchType === 'pve'
-            ? Math.floor(activeXp * getPveXpModifier((monsterId ?? '') as MonsterId))
-            : Math.floor(activeXp);
-    }, [player, combatResult, matchType, monsterId]);
+        if (!combatResult.events?.length) {
+            return { baseXp, totalXp: baseXp, multiplier: 1, bonuses: [] };
+        }
+        return calculateActiveXp({
+            baseXp,
+            streak: getActiveWinStreak(player.fightHistory),
+            performance: buildActivePerformance(combatResult, player, opponent),
+        });
+    }, [player, opponent, combatResult, matchType, monsterId]);
+
+    const xpGained = activeXp?.totalXp ?? 0;
 
     const defeatDebrief = useMemo(() => {
         if (!combatResult || phase !== 'result') return null;
@@ -1089,6 +1098,13 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
                         {won && <><div className="result-badge victory">VICTORY!</div><div className="result-icon pixel victory"><PixelIcon type="trophy" size={80}/></div><div className="result-message"><div className="result-xp victory result-xp-popup">+{xpGained} XP</div><div className="result-sub">{matchType === 'boss' ? `You slew ${opponent.name}!` : `Victory over ${opponent.name}`}</div></div></>}
                         {!won && !draw && <><div className="result-badge defeat">DEFEAT</div><div className="result-icon pixel defeat"><PixelIcon type="skull" size={72}/></div><div className="result-message">{matchType === 'boss' ? <><div className="result-xp defeat result-xp-popup">{xpGained > 0 ? `+${xpGained} XP` : 'BOSS REMAINS'}</div><div className="result-sub">{opponent.name} survives — its HP persists for your next attack.</div></> : <><div className="result-xp defeat result-xp-popup">+{xpGained} XP</div><div className="result-sub">Defeated by {opponent.name}</div></>}{defeatDebrief ? <div className="result-debrief">{defeatDebrief}</div> : null}</div></>}
                         {draw && <><div className="result-badge draw">DRAW</div><div className="result-icon pixel draw"><PixelIcon type="swords" size={72}/></div><div className="result-message"><div className="result-xp draw result-xp-popup">+{xpGained} XP</div><div className="result-sub">Stalemate vs {opponent.name}</div></div></>}
+                        {activeXp && activeXp.bonuses.length > 0 ? (
+                            <div className="result-xp-bonus">
+                                {activeXp.bonuses.map((bonus) => (
+                                    <span key={bonus.id}>{bonus.label} +{bonus.xp}</span>
+                                ))}
+                            </div>
+                        ) : null}
                         {codexLine ? <div className="result-sub codex-field-ops-line">{codexLine}</div> : null}
                         <button className="button primary-btn result-btn" onClick={handleFinish}>CONTINUE</button>
                     </div>

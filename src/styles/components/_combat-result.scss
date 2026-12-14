@@ -146,6 +146,24 @@
     color: #d6d6d6;
 }
 
+.result-xp-bonus {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem 0.45rem;
+    max-width: 100%;
+
+    span {
+        padding: 0.18rem 0.4rem;
+        font-size: 0.48rem;
+        letter-spacing: 0.5px;
+        color: #b9e6a1;
+        background: rgba(20, 18, 14, 0.55);
+        border: 1px solid rgba(185, 230, 161, 0.3);
+        text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
+    }
+}
+
 .result-debrief {
     margin-top: 0.35rem;
     padding: 0.45rem 0.6rem;
@@ -207,6 +225,10 @@
 @include small-mobile {
     .result-xp-popup {
         font-size: 0.85rem;
+    }
+
+    .result-xp-bonus span {
+        font-size: 0.42rem;
     }
 
     .result-debrief {

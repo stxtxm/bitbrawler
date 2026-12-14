@@ -10,6 +10,7 @@ import { SPRITE_ATTACK_IMPACT_MS } from '../../components/sprite/SpriteCanvas';
 import { GAME_RULES } from '../../config/gameRules';
 import { getPveXpModifier } from '../../utils/biomeSurge';
 import { getActiveWinXpMultiplier } from '../../utils/activeBonusUtils';
+import { buildActivePerformance, calculateActiveXp } from '../../dualXP/system';
 
 describe('CombatView Interface', () => {
     const mountedContainers = new Map<ParticleSystem, HTMLElement>();
@@ -351,6 +352,71 @@ describe('CombatView Interface', () => {
         act(() => { vi.advanceTimersByTime(3000); });
 
         expect(screen.getByText('+132 XP')).toBeInTheDocument();
+
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('adds the active XP performance bonuses and reports the total on complete', async () => {
+        vi.useFakeTimers();
+
+        const result = {
+            winner: 'attacker' as const,
+            rounds: 1,
+            details: ['Hero hits Villain'],
+            timeline: [{ attackerHp: 100, defenderHp: 0 }],
+            events: [{
+                round: 1,
+                side: 'attacker' as const,
+                kind: 'hit' as const,
+                damage: 100,
+                crit: false,
+                magic: false,
+                superEffective: false,
+                counter: false,
+                affinityMultiplier: 1,
+                attackerHp: 100,
+                defenderHp: 0,
+                message: 'Round 1: Hero hit 100 DMG',
+            }],
+        };
+        vi.spyOn(combatUtils, 'simulateCombat').mockReturnValue(result);
+        vi.spyOn(xpUtils, 'calculateFightXp').mockReturnValue(100);
+
+        const onComplete = vi.fn();
+        const freshPlayer = { ...player, fightHistory: [] };
+
+        render(
+            <CombatView
+                player={freshPlayer}
+                opponent={opponent}
+                matchType="balanced"
+                onComplete={onComplete}
+                onClose={vi.fn()}
+            />
+        );
+
+        act(() => { vi.advanceTimersByTime(2500); });
+        act(() => { vi.advanceTimersByTime(2000); });
+        act(() => { vi.advanceTimersByTime(3000); });
+
+        const expected = calculateActiveXp({
+            baseXp: Math.floor(100 * getActiveWinXpMultiplier(freshPlayer, true)),
+            streak: 0,
+            performance: buildActivePerformance(result, freshPlayer, opponent),
+        });
+
+        expect(expected.bonuses.length).toBeGreaterThan(0);
+        expect(screen.getByText(`+${expected.totalXp} XP`)).toBeInTheDocument();
+        expect(screen.getByText(/DAMAGE \+/)).toBeInTheDocument();
+        expect(screen.getByText(/SURVIVAL \+/)).toBeInTheDocument();
+        expect(screen.getByText(/SPEED \+/)).toBeInTheDocument();
+
+        await act(async () => {
+            fireEvent.click(screen.getByText('CONTINUE'));
+        });
+
+        expect(onComplete).toHaveBeenCalledWith(true, expected.totalXp, undefined);
 
         vi.useRealTimers();
         vi.restoreAllMocks();
