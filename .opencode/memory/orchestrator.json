@@ -1,125 +1,45 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-11T09:49:53Z",
-  "recent_failures": [],
-  "active_campaign": {
-    "parent_issue": 1866,
-    "title": "Biome Rush — événement week-end 48h par biome",
-    "sub_issues": [
-      1870,
-      1871,
-      1872,
-      1873,
-      1874,
-      1875
-    ],
-    "level_0_dispatched": true,
-    "level_0_sub_issues": [
-      1870
-    ],
-    "level_1_sub_issues": [
-      1871
-    ],
-    "level_2_sub_issues": [
-      1872,
-      1873,
-      1874,
-      1875
-    ],
-    "dispatch_run": 48757486597,
-    "created": "2026-12-11T09:45:00Z",
-    "note": "Campagne neuve (campaign-1866 avait 0 sous-issue). Rotation ISO 5 biomes, fenêtre sam→dim Europe/Paris, +0,5 idle, fallback plains, zéro DB. Réutiliser biomeSurge/liveOps (surge existant, rotation différente) et timezoneUtils. #1871 dépend #1870 ; #1872-1875 dépendent #1870+#1871 et sont parallèles…"
-  },
-  "known_limitations": [
-    "Ne jamais créer de sub-issue qui modifie .github/workflows/",
-    "Chaque sub-issue doit être 1-2 fichiers max",
-    "Le body de chaque sub-issue DOIT contenir /oc pour être dispatché",
-    "Le body de chaque sub-issue DOIT mentionner depends-on: #N quand pertinent",
-    "Ne pas créer de sub-issue si le parent peut être fait en 1 shot",
-    "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue"
-  ],
-  "dag_patterns": {
-    "linear_chain": "Sub-issue 1 (no deps) → Sub-issue 2 (depends-on #1) → Sub-issue 3 (depends-on #2)",
-    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) → Sub-issue C (depends-on #A, #B)"
-  },
-  "session_notes": [
-    {
-      "session": "2026-12-06T03:40:00Z",
-      "parent_issue": 1338,
-      "title": "Proposition: Backlog Decision Session — human arbitration, no code",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Anti-duplication campaign-1338 -> 0 sub-issues; do NOT create /oc sub-issues for a ticket marked validation humaine / Effort 1 / aucun code",
-        "Premise stale: 26 open proposals (28/10) -> 4 (06/12); the 3 recommended winners #1326/#1318/#1278 all closed 04/12",
-        "This was the 5th orchestrator re-dispatch of #1338 in ~30h (labels dispatched, dev-retry-1): recommended closing the meta-issue to stop the loop"
-      ],
-      "issues_encountered": [
-        "Repeated automatic re-dispatch of a human-decision issue; no code deliverable to plan"
-      ],
-      "lesson": "An orchestrator cannot decide on behalf of a human: for validation-humaine proposals, post a status report and abstain from creating /oc sub-issues."
-    },
-    {
-      "session": "2026-08-03T20:40:00Z",
-      "parent_issue": 605,
-      "title": "QA bot PvE timeout fix — detectPveResult helper",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "AVANT de créer des sub-issues, toujours vérifier si #N est déjà marqué sub-issue + campaign-X (labels) — ne PAS re-décomposer une feuille",
-        "Un parent peut avoir DEUX plans commentés sur la même campagne (#608/#609 EN et #610/#611 FR) → détecter les doublons et traiter le chemin non-encore-fait",
-        "Si un sous-issue Level 0 a déjà sa branche feat/auto-N en vol, ne pas re-dispatching ni re-créer de campagne-nichée",
-        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nichée campaign-N → violation ≤2 fichiers"
-      ],
-      "issues_encountered": [
-        "Issue #608 déjà label sub-issue + campagne-605 : inutile de créer campaign-608",
-        "#610/#611 (plan FR) clôturés parce que redondants de #608/#609 (plan EN)"
-      ],
-      "lesson": ""
-    },
-    {
-      "session": "2026-07-09T18:30:00Z",
-      "parent_issue": 476,
-      "title": "Essence Economy & Shop Balance",
-      "sub_issues_created": [
-        478,
-        479,
-        480,
-        481,
-        482,
-        483
-      ],
-      "sub_issues_dispatched": [
-        478,
-        479,
-        480,
-        481,
-        482
-      ],
-      "lessons_learned": [
-        "Ne pas utiliser 'agent' comme paramètre — le workflow opencode.yml utilise 'mode'",
-        "Vérifier les labels existants avant création car des conflits peuvent arriver",
-        "Issue #472 couvre Phase 1 partiellement — créer nos propres sub-issues QA est plus fiable",
-        "L'Option C (Prestige) dépend de #321 et #309 — cross-campaign blocker",
-        "La Phase 2 (#483) nécessite 7 jours de données après merge de #478+#479"
-      ],
-      "issues_encountered": [
-        "gh label create campaign-476 a dû utiliser --force car label déjà existant dans l'API",
-        "gh workflow run a rejeté 'agent' comme input — a dû utiliser uniquement issue_number"
-      ],
-      "lesson": ""
+  "last_session": "2026-12-14T16:00:00Z",
+  "parent_issue": 1916,
+  "campaign_label": "campaign-1916",
+  "sub_issues_status": {
+    "existing_sub_issues": [1952, 1953, 1954],
+    "total_existing": 3,
+    "anti_duplication_triggered": true,
+    "new_sub_issues_created": false,
+    "progress_report_posted": true,
+    "sub_issues_details": {
+      "1952": {
+        "title": "feat: Guide de Combat — utilitaire pur de diagnostic (diagnoseFight)",
+        "status": "OPEN",
+        "scope": "src/utils/combatCoach.ts - fonction diagnoseFight déterministe",
+        "depends_on_parent": "#1916"
+      },
+      "1953": {
+        "title": "feat: Guide de Combat — toggle SETTINGS combatCoachEnabled",
+        "status": "OPEN",
+        "scope": "useSettings.ts + SettingsPanel - toggle désactivable",
+        "depends_on_parent": "#1916"
+      },
+      "1954": {
+        "title": "feat: Guide de Combat — carte props-only CombatCoachCard + SCSS",
+        "status": "OPEN",
+        "scope": "CombatCoachCard.tsx + _combat-coach.scss - carte après combat",
+        "depends_on_parent": "#1916",
+        "implied_dependency": "1952 (utilitaire requis pour CoachAdvice props)"
+      }
     }
+  },
+  "dag_pattern": "parallel with implied chain: 1952 (base) → 1954 (carte, dépend 1952), 1953 (toggle, indépendante)",
+  "lessons_learned": [
+    "Anti-duplication campaign-1916 : 3 sous-issues existent déjà créées le même jour que le parent (/proposal). Ne jamais recréer de sub-issues si campaign-N en a déjà (ouvertes ou fermées) sauf label force-replan.",
+    "Poster un rapport de progression sur le parent est la bonne action quand des sub-issues existent déjà.",
+    "Le body de chaque sub-issue contient /oc et depends-on: #1916 comme requis pour le dispatch."
   ],
-  "sub_issues_created": [
-    1870,
-    1871,
-    1872,
-    1873,
-    1874,
-    1875
-  ],
-  "sub_issues_dispatched": [
-    1870
+  "issues_encountered": [
+    "Vérification anti-doublon nécessaire : gh issue list --label campaign-1916 --state all avant création",
+    "3 sub-issues trouvées existantes (#1952, #1953, #1954) → aucun nouveau créé"
   ]
 }
