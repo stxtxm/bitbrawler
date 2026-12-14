@@ -23,6 +23,7 @@ import {
   QA_COHORT_CONTRACT_DATE,
 } from '../src/utils/qa-bot-helpers.js'
 import { IDLE_CONFIG } from '../src/config/idleConfig'
+import { DUAL_XP_CONFIG } from '../src/config/dualXPConfig'
 import { GAME_RULES } from '../src/config/gameRules'
 import { getLuckAllocationCap } from '../src/utils/statUtils'
 
@@ -586,6 +587,18 @@ interface BalanceDashboard {
   rebalance_signals: RebalanceSignal[]
 }
 
+export type DualXpClassification = 'empty' | 'no-signal' | 'active-dominant' | 'balanced' | 'passive-dominant'
+
+export interface DualXpBalance {
+  runs_with_data: number
+  active_xp: number
+  passive_xp: number
+  passive_share_pct: number
+  passive_to_active_ratio: number | null
+  ratio_breached: boolean
+  classification: DualXpClassification
+}
+
 export interface AnalysisReport {
   generated_at: string
   cohort_contract: {
@@ -632,6 +645,7 @@ export interface AnalysisReport {
   idle_analysis: IdleAnalysis | null
   progression_curve: ProgressionCurveSummary | null
   xp_accounting: XpAccounting
+  dual_xp: DualXpBalance
   shop: {
     simulated: ShopSimulatedAnalysis | null
     real: ShopRealAnalysis | null
@@ -1216,6 +1230,43 @@ function xpAccountingSuggestions(accounting: XpAccounting): string[] {
   if (accounting.unaccounted_pct < XP_UNACCOUNTED_MIN_PCT) return []
   return [
     `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; see #1377.`,
+  ]
+}
+
+function classifyDualXp(activeXp: number, passiveXp: number): DualXpClassification {
+  if (activeXp <= 0 && passiveXp <= 0) return 'empty'
+  if (activeXp <= 0) return 'no-signal'
+  const ratio = passiveXp / activeXp
+  if (ratio > DUAL_XP_CONFIG.MAX_PASSIVE_RATIO) return 'passive-dominant'
+  if (ratio < 1 / DUAL_XP_CONFIG.MAX_PASSIVE_RATIO) return 'active-dominant'
+  return 'balanced'
+}
+
+function computeDualXpBalance(accounting: XpAccounting): DualXpBalance {
+  const activeXp = accounting.xp_fights
+  const passiveXp = accounting.xp_idle_observed + accounting.xp_unaccounted
+  const observed = activeXp + passiveXp
+  const ratio = activeXp > 0 ? Math.round((passiveXp / activeXp) * 100) / 100 : null
+  return {
+    runs_with_data: accounting.runs_with_data,
+    active_xp: activeXp,
+    passive_xp: passiveXp,
+    passive_share_pct: observed > 0 ? Math.round((passiveXp / observed) * 1000) / 10 : 0,
+    passive_to_active_ratio: ratio,
+    ratio_breached: activeXp > 0 && passiveXp > activeXp * DUAL_XP_CONFIG.MAX_PASSIVE_RATIO,
+    classification: classifyDualXp(activeXp, passiveXp),
+  }
+}
+
+function dualXpBalanceSuggestions(balance: DualXpBalance): string[] {
+  if (balance.runs_with_data < MIN_XP_ACCOUNTING_RUNS) return []
+  if (balance.active_xp <= 0 || balance.classification === 'no-signal') return []
+  if (!balance.ratio_breached) return []
+  const ratioLabel = balance.passive_to_active_ratio === null
+    ? 'n/a'
+    : String(balance.passive_to_active_ratio)
+  return [
+    `Dual XP ratio passive/active ${ratioLabel} > ${DUAL_XP_CONFIG.MAX_PASSIVE_RATIO} (${balance.passive_share_pct.toFixed(1)} % passive on ${balance.runs_with_data} runs) — passive progression dominates the active loop; see #1920.`,
   ]
 }
 
@@ -2163,6 +2214,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const recentXpAccounting = computeXpAccounting(recentRuns)
   suggestions.push(...xpAccountingSuggestions(recentXpAccounting))
 
+  const dualXp = computeDualXpBalance(xpAccounting)
+  suggestions.push(...dualXpBalanceSuggestions(computeDualXpBalance(recentXpAccounting)))
+
   // Stats balance — only real character stats are read here; the structured
   // parse also captures non-stat counters (e.g. 'fights' from the PvE panel).
   if (Object.keys(avgInitialStats).length > 0) {
@@ -2972,6 +3026,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     idle_analysis: idleAnalysis,
     progression_curve: progressionCurve,
     xp_accounting: xpAccounting,
+    dual_xp: dualXp,
     shop: {
       simulated: shopSimulated,
       real: shopReal,
@@ -3050,6 +3105,13 @@ function printReport(report: AnalysisReport): void {
   console.log(`  Level dist:     ${Object.entries(report.level_distribution).map(([k, v]) => `${k}=${v}`).join(', ')}`)
   if (report.xp_accounting.runs_with_data > 0) {
     console.log(`  XP hors combats : ${report.xp_accounting.xp_unaccounted} (${report.xp_accounting.unaccounted_pct.toFixed(1)} %)`)
+  }
+  if (report.dual_xp.runs_with_data > 0) {
+    const ratioLabel = report.dual_xp.passive_to_active_ratio === null
+      ? 'n/a (no active XP)'
+      : report.dual_xp.passive_to_active_ratio.toFixed(2)
+    const breachLabel = report.dual_xp.ratio_breached ? ' ABOVE CAP' : ''
+    console.log(`  Dual XP :       active=${report.dual_xp.active_xp} passive=${report.dual_xp.passive_xp} (${report.dual_xp.passive_share_pct.toFixed(1)} % passive, ratio ${ratioLabel}${breachLabel}, ${report.dual_xp.classification})`)
   }
   console.log('')
   console.log(`  ── ${bold}Character Stats${reset} ──`)
