@@ -1439,6 +1439,26 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,7,7,7,7,7,0,0],[7,7,6,7,6,7,7,0],[0,7,7,7,7,7,0,0],
       [0,7,6,7,6,7,0,0],[0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'mist_pauldrons', name: 'Mist-Clad Pauldrons', slot: 'armor', rarity: 'uncommon', stats: { vitality: 2, hp: 8 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,2,2,7,7,2,2,7],
+      [0,7,7,7,7,7,7,0],[0,0,7,2,2,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'leviathans_tooth', name: 'Leviathan\'s Tooth', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 1 }, element: 'water', pixels: [
+      [0,0,0,2,0,0,0,0],[0,0,2,2,2,0,0,0],[0,2,2,7,2,0,0,0],[0,2,7,7,2,2,0,0],
+      [0,0,2,7,7,2,0,0],[0,0,0,2,7,2,0,0],[0,0,0,0,2,2,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'runed_circlet', name: 'Runed Circlet', slot: 'accessory', rarity: 'epic', stats: { intelligence: 2, focus: 1, luck: 1 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,0,4,0,4,0,0],[0,8,8,8,8,8,0,0],[8,8,4,8,4,8,8,0],
+      [8,8,8,8,8,8,8,0],[0,8,8,4,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'soul_gaze_dagger', name: 'Soul-Gaze Dagger', slot: 'weapon', rarity: 'uncommon', stats: { strength: 2, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,5,2,5,0,0,0],[0,0,0,2,2,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'eclipse_signet', name: 'Eclipse Signet', slot: 'accessory', rarity: 'legendary', stats: { strength: 1, dexterity: 1, focus: 1, luck: 1 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,7,7,4,4,0],[4,4,7,4,4,7,4,0],
+      [4,4,7,4,4,7,4,0],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
   ]},
   { level: 27, items: [
     { id: 'obsidian_blade', name: 'Obsidian Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 3, dexterity: 1 }, element: 'dark', pixels: [

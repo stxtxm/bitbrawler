@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 215 items', () => {
-    expect(ITEM_ASSETS.length).toBe(215);
+  it('defines 220 items', () => {
+    expect(ITEM_ASSETS.length).toBe(220);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -212,6 +212,29 @@ describe('Item assets', () => {
         requiredLevel: entry.requiredLevel,
       });
       expect(item?.stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 26 elemental synergy items', () => {
+    const expected = [
+      { id: 'mist_pauldrons', name: 'Mist-Clad Pauldrons', slot: 'armor', rarity: 'uncommon', element: 'wind', stats: { vitality: 2, hp: 8 } },
+      { id: 'leviathans_tooth', name: "Leviathan's Tooth", slot: 'weapon', rarity: 'rare', element: 'water', stats: { strength: 4, dexterity: 1 } },
+      { id: 'runed_circlet', name: 'Runed Circlet', slot: 'accessory', rarity: 'epic', element: 'dark', stats: { intelligence: 2, focus: 1, luck: 1 } },
+      { id: 'soul_gaze_dagger', name: 'Soul-Gaze Dagger', slot: 'weapon', rarity: 'uncommon', element: 'fire', stats: { strength: 2, dexterity: 2 } },
+      { id: 'eclipse_signet', name: 'Eclipse Signet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 1, dexterity: 1, focus: 1, luck: 1 } },
+    ];
+    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(6);
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 26,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
     });
   });
 
