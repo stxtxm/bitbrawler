@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T09:56:59Z",
+  "last_session": "2026-12-14T09:59:27Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1862 doc resync: BOSS_PVE.md derivait de gameRules depuis des PRs de balance successives. Pour resynchroniser: lire les VALEURS reelles dans src/config/gameRules.ts (BOSS_TIERS par boss, BOSS_ACCESSIBILITY phases) ET les bandes assertees dans bossBalance.test.ts, pas l historique git. Les invariants documentes (taux de kill, mediane) doivent mirroir les expect() du test, sinon le seuil de reequilibrage est faux.",
-      "issue": "#1862",
-      "date": "2026-12-10"
-    },
     {
       "lesson": "Issue #1865 (5 items lvl 42-49): ajouter des items dans ITEM_TIERS impose de mettre à jourDans codexData.test.ts non seulement les 3 counts 200→205 mais AUSSI 'grid is complete' (rows 17→18, 12*rows 204→216 car rows=Math.ceil(205/12)) et 'all items have unique ids' (Set size 200→205). src/data/codex.ts dérive de ITEM_ASSETS : aucune édition manuelle du codex. Tests ciblés d'abord (vitest run item-assets.test.ts codexData.test.ts) puis npm test complet (4436 tests verts).",
       "issue": "#1865",
@@ -169,6 +164,11 @@
     {
       "lesson": "shop-panel lock test: missingIndex=1 suppose que l'offre Pièce rare est remplacée par Objet épique — faux selon la date (RNG seedé char+date). Toujours dériver l'index absent de getShopOffers() au lieu de le coder en dur.",
       "issue": "#1931",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Issue #1926 (Dual XP ↔ idle): le gain idle utilise désormais calculatePassiveXp (0.3 + synergies) au lieu du XP_MODIFIER 0.5. Le contexte actif vient de fightHistory filtré sur le jour Paris (combats + streak de victoires + xpGained), sans aucune colonne DB nouvelle → pas de migration. Miroir OBLIGATOIRE dans api/idle-processor.ts (SELECT_COLUMNS +fight_history, interface Character locale, getDualActiveContext, calculateDualOfflineIdleXp), gardé par xpCurveSync.test.ts : toute courbe XP modifiée côté client doit être reflétée côté serveur ET testée dans ce fichier. TDD utile ici : tests unitaires idleXpUtils → hook useIdleCombat (renderHook + fake timers) → parité client/serveur.",
+      "issue": "#1926",
       "date": "2026-12-14"
     }
   ]
