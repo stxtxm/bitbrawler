@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T09:37:19Z",
+  "last_session": "2026-12-14T09:40:51Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Ajout de contenu (monstres/items) : vérifier les collisions d'ID avant d'ajouter (solar_crest existait déjà en tier 35) et mettre à jour TOUS les Record<MonsterId, ...> typés (MONSTER_PALETTES, MONSTER_VISUAL_SCALE) + les tests de comptage (monster-assets, item-assets, codexData) et les pools de biomes exacts (biomes.test).",
-      "issue": "#1848",
-      "date": "2026-12-09"
-    },
     {
       "lesson": "Issue #1847 idle win rate: le combat idle passe par 3 chemins client (tick live, catch-up local du popup offline, catch-up background) + le miroir api/idle-processor. Pour nerfer sans toucher PvE/PvP/boss, ajouter un paramètre optionnel (powerMultiplier) à generateMonster/generateMonsterForPlayer et une option à simulateCombat (attackerHitPenalty) plutôt que modifier GAME_RULES.PVE ou monsterAssets. Le reference monster d'efficacité reste volontairement non scalé. QA stats.json: le win rate idle agrégé est dominé par les bas niveaux; une calibration exacte est impossible, verrouiller la cible via un profil de référence seedé dans un test.",
       "issue": "#1847",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1922: shop daily offers are date-seeded, so tests must never assume a fixed missing offer index (shop-panel.test.tsx assumed index 1 absent and failed on 2026-12-14) - derive the missing index from getShopOffers() output. Dual XP foundation lives in src/config/dualXPConfig.ts + src/types/DualXP.ts, carried on Character.dualXp (optional, no migration).",
       "issue": "#1922",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Shop-panel lock test: getShopOffers est seedé par date+charId et remplace Pièce rare (index 1) par Objet épique (index 3) SEULEMENT si aucun épique naturel — hardcoder missingIndex=1 casse selon le jour. Dériver l index manquant de la liste réelle.",
+      "issue": "#1924",
       "date": "2026-12-14"
     }
   ]
