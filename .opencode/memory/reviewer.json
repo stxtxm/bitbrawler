@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-14T16:00:06Z",
+  "last_session": "2026-12-14T16:09:50Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,14 +21,8 @@
   ],
   "session_notes": [
     {
-      "version": 1,
-      "agent": "reviewer",
-      "session_notes": [
-        {
-          "lesson": "bossUtils.test.ts (cannot fell a fresh Phase 3 pool) est flaky : simulateCombat utilise Math.random sans stub -> ne pas le compter comme CI rouge d une PR data/content ; relancer pour confirmer",
-          "issue": "#1955"
-        }
-      ]
+      "lesson": "Reviewer: ne pas faire confiance au champ « Issue liée #aucune / N/A » du prompt — toujours lire `gh pr view N --json body` : la PR #1960 fermait en realite l issue #1953 (sous-issue campagne #1916). Verifier aussi les sous-issues du label campaign-N pour juger si un toggle encore non consomme est un sequencement DAG normal et non un blocage.",
+      "issue": "#1960"
     }
   ]
 }
