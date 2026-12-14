@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T16:00:57Z",
+  "last_session": "2026-12-14T16:11:38Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1867 (balance idle essence): BASE_RATE 0.18 -> 0.36. Miroir API OBLIGATOIRE dans api/idle-processor.ts (const ESSENCE_BASE_RATE) — sinon xpCurveSync.test.ts echoue; scripts/idle-processor.ts importe deja IDLE_CONFIG (rien a faire). La valeur est verrouillee dans 5 fichiers de test eloignes: idleConfig.test.ts, idleBackgroundEssence.test.ts, economyBalance.test.ts, qa-analysis.test.ts (message de suggestion dynamique) + idleEssenceRemoteConfig.test.ts (utilise la constante, pas de dur). Chercher '0.18' dans src/test AVANT de changer le taux. Protocole: un seul levier (BASE_RATE), LEVEL_SCALE reste 0.03, re-mesurer en QA avant un 2e ajustement.",
-      "issue": "#1867",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "Issue #1883 (meta-chore depends-on, sans changement de code) : les placeholders SUB1/SUB2 avaient DÉJÀ été remplacés par un run précédent (updated_at des bodies postérieurs à la création de #1883, sans événement 'edited' visible dans le timeline API). Réflexe : toujours lire l'état ACTUEL des issues avant d'éditer ; si la tâche est déjà faite, vérifier que le parseur du gate résout bien les deps, commenter la vérification, clôturer l'issue et NE PAS fabriquer de PR vide (le workflow libère le claim `dispatched` tout seul).",
       "issue": "#1883",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue dépendante dispatchée avant sa dépendance (#1954 avant #1952) : quand un type partagé manque, créer le contrat minimal (type seul) dans le fichier prévu pour garder build/tests verts, sans implémenter la logique de la dépendance.",
       "issue": "#1954",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Issue #1918 attunement boss : (1) titanLedgerUtils.ts (branche feat/auto-1895) et l'application dans simulateBossAttack (commit 4204b0c0) ne sont PAS sur master — les remplacer par src/utils/combatBalance.ts (paliers 1.0/1.3/1.32/1.34/1.36, bonus lvl20+ 10%, plancher 0.8) et réconcilier à la fusion ; (2) le bonus de niveau DOIT rester conditionné à totalDamageDealt >= 5000 (palier >= 1), sinon le test garde-fou 'cannot fell a fresh Phase 3 pool in a single attack' casse en Boss Bleed (pool -25%) — design anti-1-shot documenté en mémoire DEV ; (3) le multiplicateur s'applique après simulateCombat sur baseDamage, avec won = bossHpLeft <= 0, damageDealt plafonné au pool.",
+      "issue": "#1918",
       "date": "2026-12-14"
     }
   ]
