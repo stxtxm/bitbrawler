@@ -489,6 +489,7 @@ interface IdleAnalysis {
 
 interface DataFreshness {
   last_valid_run_at: string | null
+  age_hours: number | null
   trailing_error_runs: number
   trailing_empty_runs: number
   stale: boolean
@@ -828,6 +829,11 @@ function isEmptyRun(r: RunRecord): boolean {
 // plus empty runs after which aggregates must be considered stale (#730, #1186).
 const FRESHNESS_STALE_RUNS = 10
 
+// Age threshold of the last valid run: a pipeline that stopped producing valid
+// runs keeps a green freshness (no trailing errors/empties) while the report
+// aggregates days-old data (#1914). 48 h = 2 days of silence.
+const FRESHNESS_STALE_HOURS = 48
+
 // Minimum total fights the recent alert window must carry for balance signals
 // (win rate, idle, shop, progression, streak) to be actionable (#1186).
 const MIN_RECENT_FIGHTS = 10
@@ -873,7 +879,7 @@ const XP_UNACCOUNTED_MIN_PCT = 60
 // ancrée sur le dernier run valide et non sur la date du rapport.
 const FLEET_VIOLATION_WINDOW_DAYS = 7
 
-function computeDataFreshness(stats: RunRecord[]): DataFreshness {
+export function computeDataFreshness(stats: RunRecord[], now: Date = new Date()): DataFreshness {
   let trailing_error_runs = 0
   let trailing_empty_runs = 0
   let lastValid: RunRecord | undefined
@@ -886,11 +892,22 @@ function computeDataFreshness(stats: RunRecord[]): DataFreshness {
     if (isErrorRun(r)) trailing_error_runs++
     else trailing_empty_runs++
   }
+  const last_valid_run_at = lastValid?.date ?? null
+  let age_hours: number | null = null
+  if (last_valid_run_at) {
+    const lastValidMs = Date.parse(last_valid_run_at)
+    if (Number.isFinite(lastValidMs)) {
+      age_hours = Math.round(((now.getTime() - lastValidMs) / 3_600_000) * 100) / 100
+    }
+  }
   return {
-    last_valid_run_at: lastValid?.date ?? null,
+    last_valid_run_at,
+    age_hours,
     trailing_error_runs,
     trailing_empty_runs,
-    stale: trailing_error_runs + trailing_empty_runs >= FRESHNESS_STALE_RUNS,
+    stale:
+      trailing_error_runs + trailing_empty_runs >= FRESHNESS_STALE_RUNS ||
+      (age_hours !== null && age_hours > FRESHNESS_STALE_HOURS),
   }
 }
 
@@ -1907,7 +1924,7 @@ export function isBalanceRun(r: RunRecord): boolean {
 
 export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()): AnalysisReport {
   const now = typeof nowInput === 'string' ? nowInput : nowInput.toISOString()
-  const data_freshness = computeDataFreshness(stats)
+  const data_freshness = computeDataFreshness(stats, new Date(now))
 
   // Categorize runs. Empty runs (0 fight, 0 error — silent skipped attempts,
   // #1186) are their own category, never folded into successful_runs.
@@ -3087,7 +3104,9 @@ function printReport(report: AnalysisReport): void {
   }
   console.log(`  ${bold}Fights:${reset} ${report.total_fights} (avg ${report.avg_fights_per_run}/run)`)
   if (report.data_freshness.stale) {
-    console.log(`  ${yellow}DATA STALE — ${report.data_freshness.trailing_error_runs} error run(s) + ${report.data_freshness.trailing_empty_runs} trailing empty run(s) since ${report.data_freshness.last_valid_run_at ?? 'unknown'} — aggregates reflect pre-outage data${reset}`)
+    const ageHours = report.data_freshness.age_hours
+    const ageLabel = ageHours === null ? 'age unknown' : `${ageHours.toFixed(1)} h old`
+    console.log(`  ${yellow}DATA STALE — ${report.data_freshness.trailing_error_runs} error run(s) + ${report.data_freshness.trailing_empty_runs} trailing empty run(s), last valid run ${report.data_freshness.last_valid_run_at ?? 'unknown'} (${ageLabel}, threshold ${FRESHNESS_STALE_HOURS} h) — aggregates reflect pre-outage data${reset}`)
   } else if (report.data_freshness.trailing_error_runs > 0 || report.data_freshness.trailing_empty_runs > 0) {
     console.log(`  Freshness:      ${report.data_freshness.trailing_error_runs} trailing error run(s), ${report.data_freshness.trailing_empty_runs} trailing empty run(s), last valid ${report.data_freshness.last_valid_run_at ?? 'n/a'}`)
   }

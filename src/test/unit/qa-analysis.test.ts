@@ -37,6 +37,7 @@ import {
   type RunRecord as QARunRecord,
   computeWinRateCi95,
   selectRecentFightsByCount,
+  computeDataFreshness,
   RECENT_WINDOW_FIGHTS,
   WIN_RATE_CI_ALERT_PTS,
 } from '../../../scripts/analyze-qa-stats'
@@ -7584,5 +7585,83 @@ describe('QA Data Quality block (#1477)', () => {
     expect(report.data_quality.confidence.boss_win_rate.n).toBe(1)
     expect(report.data_quality.confidence.boss_win_rate.confidence).toContain('low')
     expect(report.data_quality.confidence.boss_win_rate.confidence).toMatch(/stale|wks since last fresh|n=1/)
+  })
+})
+
+describe('QA Data Freshness Age Guard (#1914)', () => {
+  const NOW = new Date('2026-12-14T08:20:57Z')
+
+  function validRunAt(hoursAgo: number, run: string): QARunRecord {
+    return {
+      date: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
+      run,
+      character: 'QA-PERSI-8',
+      initial_level: 8,
+      initial_stats: { luck: 0, str: 10, dex: 10, int: 10, vit: 10 },
+      final_stats: { level: 8, xp: 0, wins: 1, losses: 0 },
+      fights: [{ result: 'victory', xp: 100, fight_duration_ms: 5000 }],
+      errors: [],
+    } as unknown as QARunRecord
+  }
+
+  function errorRunAt(hoursAgo: number, run: string): QARunRecord {
+    return {
+      date: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
+      run,
+      character: 'QA-PERSI-8',
+      fights: [],
+      errors: ['PLAYWRIGHT_TIMEOUT: waiting for combat result'],
+    } as unknown as QARunRecord
+  }
+
+  it('run valide daté de now - 4 h : age_hours ≈ 4 et stale false', () => {
+    const freshness = computeDataFreshness([validRunAt(4, 'fresh')], NOW)
+    expect(freshness.age_hours).toBeCloseTo(4, 1)
+    expect(freshness.stale).toBe(false)
+    expect(freshness.last_valid_run_at).not.toBeNull()
+  })
+
+  it('run valide daté de now - 72 h : age_hours > 48 et stale true', () => {
+    const freshness = computeDataFreshness([validRunAt(72, 'frozen')], NOW)
+    expect(freshness.age_hours).toBeGreaterThan(48)
+    expect(freshness.stale).toBe(true)
+  })
+
+  it('aucun run valide : age_hours null et stale déterminé par les runs traînants', () => {
+    const runs = Array.from({ length: 9 }, (_, i) => errorRunAt(9 - i, `err-${i}`))
+    const freshness = computeDataFreshness(runs, NOW)
+    expect(freshness.last_valid_run_at).toBeNull()
+    expect(freshness.age_hours).toBeNull()
+    expect(freshness.trailing_error_runs).toBe(9)
+    expect(freshness.stale).toBe(false)
+  })
+
+  it('garde-fou existant conservé : 10 runs d erreur traînants → stale true', () => {
+    const runs = Array.from({ length: 10 }, (_, i) => errorRunAt(10 - i, `err-${i}`))
+    const freshness = computeDataFreshness(runs, NOW)
+    expect(freshness.trailing_error_runs).toBe(10)
+    expect(freshness.stale).toBe(true)
+  })
+
+  it('un run valide récent masque le trou : stale false même après des erreurs anciennes', () => {
+    const runs = [errorRunAt(80, 'old-err'), validRunAt(2, 'fresh')]
+    const freshness = computeDataFreshness(runs, NOW)
+    expect(freshness.trailing_error_runs).toBe(0)
+    expect(freshness.age_hours).toBeCloseTo(2, 1)
+    expect(freshness.stale).toBe(false)
+  })
+
+  it('analyze propage now à data_freshness et bascule la confiance en low sur données gelées', () => {
+    const report = analyze([validRunAt(96, 'frozen')], NOW)
+    expect(report.data_freshness.stale).toBe(true)
+    expect(report.data_freshness.age_hours).toBeGreaterThan(48)
+    expect(report.data_quality.confidence.win_rate.confidence).toContain('stale')
+  })
+
+  it('expose le seuil 48 h et l âge dans le log d alerte du script', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
+    expect(source).toContain('const FRESHNESS_STALE_HOURS = 48')
+    expect(source).toContain('age_hours')
+    expect(source).toContain('age_hours > FRESHNESS_STALE_HOURS')
   })
 })
