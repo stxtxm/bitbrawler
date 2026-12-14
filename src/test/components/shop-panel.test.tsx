@@ -723,6 +723,7 @@ describe('ShopPanel', () => {
       if (missingIndex === undefined) {
         throw new Error('expected an offer index missing from the daily shop');
       }
+      expect(daily.some((offer) => offer.index === missingIndex)).toBe(false);
       const locked: ShopOffer = {
         index: missingIndex,
         type: 'item',
