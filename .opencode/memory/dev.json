@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T15:52:10Z",
+  "last_session": "2026-12-14T15:58:52Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Campagne dispatchée en parallèle : les dépendances (biomeRushUtils #1870) ne sont pas mergées quand la sous-issue arrive. Ne PAS créer le fichier d une autre sous-issue (conflit garanti) ni importer un module absent (CI rouge) : injecter le contexte effectif en paramètre optionnel, tester fallback/window par égalité exacte de séquences avec Math.random mocké, et noter le follow-up dans le commit.",
-      "issue": "#1872",
-      "date": "2026-12-11"
-    },
     {
       "lesson": "Issue #1881 QA fleet: needs_reseed doit rester un signal de bootstrap abandon (character null), jamais une violation de bande — sinon resolvePersistentCharacter reset sans grâce à chaque run et un membre sous minLevel ne remonte jamais. persistFleetMemberState doit vider needs_reseed (band_violation suffit pour la priorisation/cohorte).",
       "issue": "#1881",
@@ -169,6 +164,11 @@
     {
       "lesson": "#1914 : data_freshness ne voyait pas un gel du pipeline (aucun run valide depuis des jours, 0 run d erreur traînant). Ajout de FRESHNESS_STALE_HOURS=48 + age_hours dans DataFreshness, calculé relativement à `now` (Date.parse tolère les suffixes type -f1 via NaN guard). computeDataFreshness est maintenant exportée pour tester le vrai code, pas une copie locale. Test local: vérifier le cas réel qa/stats.json avec un `now` fixé avant de conclure.",
       "issue": "#1914",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "Issue #1952 combatCoach: set d equipement partiel -> nommer le set des pieces portees ; aucun equipement -> set accessible le plus haut (requiredLevel <= niveau, tie-break id). Les tests combatUtils doivent utiliser de vrais ids ITEM_ASSETS sinon getEquippedItems filtre les elements.",
+      "issue": "#1952",
       "date": "2026-12-14"
     }
   ]
