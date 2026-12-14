@@ -28,6 +28,7 @@ import { getRushSpawnContext } from '../utils/biomeRushUtils'
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils'
 import { toFiniteTimestamp } from '../utils/timestampUtils'
 import { applyCompanionIdleXp, mergeCompanionState } from '../utils/companionUtils'
+import { getPassiveXpMultiplierForLedger } from '../utils/dualXpUtils'
 import {
   claimOfflineDouble,
   OFFLINE_DOUBLE_MESSAGES,
@@ -231,7 +232,7 @@ export function useIdleCombat({
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
-        const baseXp = calculateOfflineIdleXp(won, char.level)
+        const baseXp = calculateOfflineIdleXp(won, char.level, getPassiveXpMultiplierForLedger(char, idleXpTotal))
         const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
@@ -444,7 +445,7 @@ export function useIdleCombat({
     effIntervalRef.current = eff.effectiveInterval
     xpBonusRef.current = eff.xpBonusMultiplier
     const biomeReward = getBiomeRewardMultiplier(activeBiomeId)
-    const avgXp = calculateIdleXp(true, effectiveChar.level) * biomeReward
+    const avgXp = calculateIdleXp(true, effectiveChar.level, getPassiveXpMultiplierForLedger(effectiveChar, effectiveChar.idleTotalXp ?? 0)) * biomeReward
     const avgEssencePerKill = idleEssenceForFight(true, effectiveChar.level, effectiveChar.intelligence, effectiveChar.focus) * eff.xpBonusMultiplier * biomeReward
     const fightsPerMinute = 60000 / eff.effectiveInterval
     const essencePerMinute = Math.round(avgEssencePerKill * fightsPerMinute * 100) / 100
@@ -637,7 +638,7 @@ export function useIdleCombat({
         const won = result.winner === 'attacker'
 
         // Calculate XP with bonuses
-        const baseXp = calculateIdleXp(won, running.level)
+        const baseXp = calculateIdleXp(won, running.level, getPassiveXpMultiplierForLedger(running, idleXp))
         const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,
@@ -857,7 +858,7 @@ export function useIdleCombat({
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
-        const baseXp = calculateOfflineIdleXp(won, char.level)
+        const baseXp = calculateOfflineIdleXp(won, char.level, getPassiveXpMultiplierForLedger(char, idleTotalXp))
         const xpBonus = Math.max(0, (xpBonusRef.current || 1) - 1)
         const streakBonus = Math.min(
           streak * IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_PER_STEP,

@@ -166,6 +166,30 @@ describe('arena extracted components', () => {
     expect(screen.getByText('💀 9 slain')).toBeInTheDocument();
   });
 
+  it('StatsPanel shows the dual XP split and its multipliers', () => {
+    render(
+      <StatsPanel
+        effectiveCharacter={character}
+        pveMode
+        statOptions={statOptions}
+        idle={{
+          ...idle,
+          dualXp: {
+            active: '1,000',
+            passive: '9,000',
+            passiveShare: 90,
+            activeMultiplier: 1.18,
+            passiveMultiplier: 0.3,
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByLabelText('Dual XP')).toBeInTheDocument();
+    expect(screen.getByText('x1.18')).toBeInTheDocument();
+    expect(screen.getByText('x0.30')).toBeInTheDocument();
+  });
+
   it('StatsPanel shows biome selector with locked/unlocked states and real-time rates', () => {
     const onSelectBiome = vi.fn();
     render(

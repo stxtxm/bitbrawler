@@ -13,7 +13,17 @@ import {
   totalXpForLevel,
   calculateIdleEssence as serverIdleEssence,
   calculateOfflineIdleXp as serverOfflineXp,
+  countFightWinStreak as serverWinStreak,
+  getPassiveDualXpMultiplier as serverPassiveMultiplier,
+  DUAL_XP_MAX_PASSIVE_RATIO,
+  DUAL_XP_PASSIVE_CAP_FLOOR,
+  DUAL_XP_PASSIVE_GRACE_XP,
+  DUAL_XP_STREAK_BONUS_PER_WIN,
+  DUAL_XP_STREAK_BONUS_CAP,
+  DUAL_XP_STREAK_WINDOW,
 } from '../../../api/idle-processor';
+import { DUAL_XP_CONFIG } from '../../config/dualXpConfig';
+import { countActiveWinStreak, getPassiveXpMultiplierFromLedger } from '../../utils/dualXpUtils';
 import { IDLE_CONFIG } from '../../config/idleConfig';
 
 describe('XP curve sync between client and server API', () => {
@@ -79,6 +89,55 @@ describe('XP curve sync between client and server API', () => {
       const client = clientIdleEssence(true, level, 10, 10);
       const server = serverIdleEssence(true, level, 10, 10);
       expect(server).toBeCloseTo(client * OFFLINE_ESSENCE_MODIFIER, 10);
+    }
+  });
+});
+
+describe('Dual XP sync between client and server API', () => {
+  it('should have identical dual XP constants', () => {
+    expect(DUAL_XP_MAX_PASSIVE_RATIO).toBe(DUAL_XP_CONFIG.MAX_PASSIVE_RATIO);
+    expect(DUAL_XP_PASSIVE_CAP_FLOOR).toBe(DUAL_XP_CONFIG.PASSIVE_CAP_FLOOR);
+    expect(DUAL_XP_PASSIVE_GRACE_XP).toBe(DUAL_XP_CONFIG.PASSIVE_GRACE_XP);
+    expect(DUAL_XP_STREAK_BONUS_PER_WIN).toBe(DUAL_XP_CONFIG.STREAK_BONUS_PER_WIN);
+    expect(DUAL_XP_STREAK_BONUS_CAP).toBe(DUAL_XP_CONFIG.STREAK_BONUS_CAP);
+    expect(DUAL_XP_STREAK_WINDOW).toBe(DUAL_XP_CONFIG.STREAK_WINDOW);
+  });
+
+  it('should compute the same passive multiplier for every ledger shape', () => {
+    const ledgers: Array<[number, number, number]> = [
+      [0, 0, 0],
+      [0, 1000, 0],
+      [500, 1000, 0],
+      [1000, 4000, 2],
+      [100, 50_000, 5],
+      [12_345, 900_000, 3],
+    ];
+    for (const [active, passive, streak] of ledgers) {
+      expect(serverPassiveMultiplier(active, passive, streak)).toBeCloseTo(
+        getPassiveXpMultiplierFromLedger(active, passive, streak),
+        10,
+      );
+    }
+  });
+
+  it('should count the same active win streak', () => {
+    const histories = [
+      [],
+      [{ won: true }],
+      [{ won: true }, { won: true }, { won: false }, { won: true }],
+      Array.from({ length: 12 }, () => ({ won: true })),
+    ];
+    for (const history of histories) {
+      expect(serverWinStreak(history)).toBe(countActiveWinStreak(history));
+    }
+  });
+
+  it('should award identical offline XP once a passive multiplier applies', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    for (const multiplier of [0.3, 0.42, 0.5, 1.5]) {
+      for (let lvl = 1; lvl <= 20; lvl++) {
+        expect(Math.abs(serverOfflineXp(true, lvl, undefined, null, multiplier) - clientOfflineXp(true, lvl, multiplier))).toBeLessThanOrEqual(1);
+      }
     }
   });
 });

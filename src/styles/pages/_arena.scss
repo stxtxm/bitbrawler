@@ -1867,6 +1867,28 @@
     }
 }
 
+.dual-xp {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+
+    .dual-xp-item {
+        font-family: $font-pixel;
+        font-size: 0.4rem;
+        white-space: nowrap;
+
+        em {
+            font-style: normal;
+            opacity: 0.8;
+        }
+    }
+
+    .dual-xp-active { color: #6cf; }
+    .dual-xp-passive { color: #9f8; }
+}
+
 .efficiency-footer {
     display: flex;
     align-items: center;

@@ -17,6 +17,7 @@ import { useArenaCombat } from '../hooks/useArenaCombat';
 import { useArenaLevelUp } from '../hooks/useArenaLevelUp';
 import { useConnectionGate } from '../hooks/useConnectionGate';
 import { useIdleCombat } from '../hooks/useIdleCombat';
+import { useDualXp } from '../hooks/useDualXp';
 import { useInventory } from '../hooks/useInventory';
 import { useInventoryAutopilot } from '../hooks/useInventoryAutopilot';
 import { useModalExitTransition } from '../hooks/useModalExitTransition';
@@ -115,6 +116,8 @@ const Arena = () => {
     onSyncCharacter: syncCharacterToBackend,
     onLevelUp: levelUp.queueLevelUp,
   });
+
+  const dualXp = useDualXp(activeCharacter);
 
   const handleDeleted = useCallback(() => {
     setTimeout(() => navigate('/'), 0);
@@ -291,6 +294,13 @@ const Arena = () => {
     unlockedBiomeIds: idle.unlockedBiomeIds,
     biomeRewardMultiplier: idle.biomeRewardMultiplier,
     onSelectBiome: idle.selectBiome,
+    dualXp: dualXp
+      ? {
+          ...dualXp.split,
+          activeMultiplier: dualXp.multipliers.active,
+          passiveMultiplier: dualXp.multipliers.passive,
+        }
+      : null,
   }), [
     idle.activeBiomeId,
     idle.biomeRewardMultiplier,
@@ -313,6 +323,7 @@ const Arena = () => {
     idle.totalKills,
     idle.unlockedBiomeIds,
     levelUp.recentLevelUp,
+    dualXp,
   ]);
 
   const handleLogout = useCallback(async () => {

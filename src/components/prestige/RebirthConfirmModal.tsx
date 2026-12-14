@@ -36,6 +36,7 @@ const KEPT_LABELS: Record<RebirthKeptField, string> = {
 const LOST_LABELS: Record<RebirthLostField, string> = {
   level: 'Niveau & XP',
   experience: 'Niveau & XP',
+  idleTotalXp: 'XP idle',
   strength: 'Stats',
   vitality: 'Stats',
   dexterity: 'Stats',

@@ -3,12 +3,13 @@ import { getRule } from '../config/remoteConfig'
 import { calculateFightXp } from './xpUtils'
 import { isBurstActive } from '../data/liveOps'
 
-export function calculateIdleXp(won: boolean, playerLevel: number): number {
-  return Math.floor(calculateFightXp(won, playerLevel) * IDLE_CONFIG.XP_MODIFIER)
+export function calculateIdleXp(won: boolean, playerLevel: number, xpMultiplier = 1): number {
+  const safeMultiplier = Math.max(0, xpMultiplier)
+  return Math.floor(calculateFightXp(won, playerLevel) * IDLE_CONFIG.XP_MODIFIER * safeMultiplier)
 }
 
-export function calculateOfflineIdleXp(won: boolean, playerLevel: number): number {
-  return Math.floor(calculateIdleXp(won, playerLevel) * IDLE_CONFIG.OFFLINE_XP_MODIFIER)
+export function calculateOfflineIdleXp(won: boolean, playerLevel: number, xpMultiplier = 1): number {
+  return Math.floor(calculateIdleXp(won, playerLevel, xpMultiplier) * IDLE_CONFIG.OFFLINE_XP_MODIFIER)
 }
 
 export function calculateIdleEssence(

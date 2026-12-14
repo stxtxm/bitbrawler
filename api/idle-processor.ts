@@ -35,6 +35,7 @@ interface Character {
   idleMaxStreak?: number
   idleTotalKills?: number
   idleTotalXp?: number
+  fightHistory?: Array<{ won?: boolean }>
   essence?: number
   lastIdleCheck?: number
   lastActive?: number
@@ -78,6 +79,12 @@ export const OFFLINE_ESSENCE_MODIFIER = 0.15
 export const EARLY_SHIFT = 0
 export const IDLE_MODIFIER = 0.5
 export const OFFLINE_XP_MODIFIER = 0.5
+export const DUAL_XP_MAX_PASSIVE_RATIO = 2.0
+export const DUAL_XP_PASSIVE_CAP_FLOOR = 0.3
+export const DUAL_XP_PASSIVE_GRACE_XP = 2500
+export const DUAL_XP_STREAK_BONUS_PER_WIN = 0.1
+export const DUAL_XP_STREAK_BONUS_CAP = 0.5
+export const DUAL_XP_STREAK_WINDOW = 5
 export const MAX_OFFLINE_HOURS = 8
 export const OFFLINE_FIGHTS_PER_DAY = 120
 export const IDLE_SWEEP_WINDOW_MS = 12 * 60 * 1000
@@ -243,11 +250,12 @@ export function calculateIdleXp(
   level: number,
   boostMult?: number,
   boostUntil?: string | null,
+  xpMultiplier: number = 1,
 ): number {
   const baseXp = won ? 90 : 30
   const levelScaling = 1 + (level - 1) * 0.06
   const variance = 0.9 + Math.random() * 0.2
-  let xp = Math.floor(baseXp * levelScaling * IDLE_MODIFIER * variance)
+  let xp = Math.floor(baseXp * levelScaling * IDLE_MODIFIER * variance * Math.max(0, xpMultiplier))
   if (boostMult && boostMult > 1 && boostUntil) {
     const untilMs = new Date(boostUntil).getTime()
     if (!Number.isNaN(untilMs) && Date.now() < untilMs) {
@@ -262,8 +270,36 @@ export function calculateOfflineIdleXp(
   level: number,
   boostMult?: number,
   boostUntil?: string | null,
+  xpMultiplier: number = 1,
 ): number {
-  return Math.floor(calculateIdleXp(won, level, boostMult, boostUntil) * OFFLINE_XP_MODIFIER)
+  return Math.floor(calculateIdleXp(won, level, boostMult, boostUntil, xpMultiplier) * OFFLINE_XP_MODIFIER)
+}
+
+export function countFightWinStreak(history?: Array<{ won?: boolean }>): number {
+  let streak = 0
+  for (const fight of history ?? []) {
+    if (!fight?.won) break
+    streak += 1
+    if (streak >= DUAL_XP_STREAK_WINDOW) break
+  }
+  return streak
+}
+
+export function getPassiveDualXpMultiplier(
+  activeXp: number,
+  passiveXp: number,
+  activeStreak: number,
+): number {
+  const allowedPassive = DUAL_XP_MAX_PASSIVE_RATIO * (Math.max(0, activeXp) + DUAL_XP_PASSIVE_GRACE_XP)
+  const safePassive = Math.max(0, passiveXp)
+  const capFactor = safePassive <= allowedPassive
+    ? 1
+    : Math.max(DUAL_XP_PASSIVE_CAP_FLOOR, Math.min(1, allowedPassive / Math.max(1, safePassive)))
+  const streakBonus = Math.min(
+    Math.max(0, activeStreak) * DUAL_XP_STREAK_BONUS_PER_WIN,
+    DUAL_XP_STREAK_BONUS_CAP,
+  )
+  return capFactor * (1 + streakBonus)
 }
 
 export function getServerDailyResetKey(
@@ -331,7 +367,7 @@ const SELECT_COLUMNS = [
   'strength', 'vitality', 'dexterity', 'luck', 'intelligence', 'focus',
   'experience', 'stat_points', 'last_idle_check',
   'auto_mode', 'is_bot', 'equipped_items',
-  'idle_streak', 'idle_max_streak', 'idle_total_kills', 'idle_total_xp',
+  'idle_streak', 'idle_max_streak', 'idle_total_kills', 'idle_total_xp', 'fight_history',
   'essence', 'last_active',
   'idle_boost_until', 'idle_boost_mult',
 ].join(',')
@@ -448,11 +484,18 @@ function simulateIdleGains(char: Character, idleMs: number, essenceBaseRate: num
     const combat = simulateCombat(current, monster)
     const won = combat.winner === 'attacker'
 
+    const activeXp = Math.max(0, (current.experience ?? 0) - idleTotal)
+    const passiveMultiplier = getPassiveDualXpMultiplier(
+      activeXp,
+      idleTotal,
+      countFightWinStreak(current.fightHistory),
+    )
     const baseXp = calculateOfflineIdleXp(
       won,
       current.level,
       current.idleBoostMult,
       current.idleBoostUntil,
+      passiveMultiplier,
     )
     const xpBonus = eff.xpBonusMultiplier - 1
     const streakBonus = Math.min(streak * STREAK_BONUS_PER_STEP, STREAK_BONUS_CAP)
@@ -679,6 +722,7 @@ function buildCandidate(
       idleMaxStreak: row.idle_max_streak ?? 0,
       idleTotalKills: row.idle_total_kills ?? 0,
       idleTotalXp: row.idle_total_xp ?? 0,
+      fightHistory: Array.isArray(row.fight_history) ? row.fight_history : [],
       essence: row.essence ?? 0,
       lastIdleCheck: lastCheck,
       lastDailyEssenceClaim: dailyTrackingAvailable ? (row.last_daily_essence_claim ?? null) : undefined,

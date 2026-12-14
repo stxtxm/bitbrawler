@@ -14,6 +14,7 @@ import { STAT_KEYS, getHpForVitality, type StatKey } from './statUtils';
 export const REBIRTH_LOST_FIELDS = [
   'level',
   'experience',
+  'idleTotalXp',
   'strength',
   'vitality',
   'dexterity',
@@ -96,6 +97,7 @@ export function applyRebirth(character: Character, now: number = Date.now()): Ch
     ...baseStats,
     level: 1,
     experience: 0,
+    idleTotalXp: 0,
     hp: maxHp,
     maxHp,
     statPoints: 0,

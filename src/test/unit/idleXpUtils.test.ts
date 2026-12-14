@@ -49,6 +49,33 @@ describe('idleXpUtils', () => {
       expect(calculateIdleXp(true, 1)).toBeLessThanOrEqual(Math.floor(90 * 1.1 * IDLE_CONFIG.XP_MODIFIER))
       expect(calculateIdleXp(true, 1)).toBeGreaterThan(0)
     })
+
+    it('should apply an optional passive multiplier on top of the idle modifier', () => {
+      const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+      try {
+        const base = calculateIdleXp(true, 10)
+        expect(calculateIdleXp(true, 10, 0.5)).toBe(Math.floor(base * 0.5))
+        expect(calculateIdleXp(true, 10, 1)).toBe(base)
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
+    it('should never award XP with a zero multiplier and ignore negative ones', () => {
+      expect(calculateIdleXp(true, 10, 0)).toBe(0)
+      expect(calculateIdleXp(true, 10, -1)).toBe(0)
+    })
+
+    it('should forward the multiplier to offline XP', () => {
+      const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+      try {
+        expect(calculateOfflineIdleXp(true, 10, 0.4)).toBe(
+          Math.floor(calculateIdleXp(true, 10, 0.4) * IDLE_CONFIG.OFFLINE_XP_MODIFIER),
+        )
+      } finally {
+        spy.mockRestore()
+      }
+    })
   })
 
   describe('calculateIdleEssence', () => {

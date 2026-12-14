@@ -60,6 +60,17 @@ export const StatsPanel = memo(function StatsPanel({
         </div>
       </div>
 
+      {idle.dualXp && (
+        <div className="dual-xp" aria-label="Dual XP">
+          <span className="dual-xp-item dual-xp-active" title="XP earned in active combat">
+            ⚔ {idle.dualXp.active} <em>x{idle.dualXp.activeMultiplier.toFixed(2)}</em>
+          </span>
+          <span className="dual-xp-item dual-xp-passive" title={`${idle.dualXp.passiveShare}% of lifetime XP comes from idle`}>
+            💤 {idle.dualXp.passive} <em>x{idle.dualXp.passiveMultiplier.toFixed(2)}</em>
+          </span>
+        </div>
+      )}
+
       {idle.efficiencyData && (
         <div className="idle-efficiency">
           {pveMode && (

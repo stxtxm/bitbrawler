@@ -19,6 +19,14 @@ export interface ArenaStatOption {
   icon: StatIconType;
 }
 
+export interface ArenaDualXpViewModel {
+  active: string;
+  passive: string;
+  passiveShare: number;
+  activeMultiplier: number;
+  passiveMultiplier: number;
+}
+
 export interface ArenaIdleViewModel {
   currentMonster: MonsterId | null;
   scenePhase: ScenePhase;
@@ -46,6 +54,7 @@ export interface ArenaIdleViewModel {
   unlockedBiomeIds?: BiomeId[];
   biomeRewardMultiplier?: number;
   onSelectBiome?: (id: BiomeId) => void;
+  dualXp?: ArenaDualXpViewModel | null;
 }
 
 export type InventoryStatKey = keyof ItemStats;

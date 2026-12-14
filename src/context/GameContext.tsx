@@ -4,6 +4,7 @@ import { Character, IncomingFightHistory, PendingFight } from '../types/Characte
 import { gainXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
 import { getCompanionXpMultiplier, mergeCompanionState } from '../utils/companionUtils';
+import { applyActiveXpMultiplier, getDualXpMultipliers, getDualXpSnapshot } from '../utils/dualXpUtils';
 import { applyStatPoint, autoAllocateStatPoints, getHpForVitality, HP_PER_LEVEL, repairLuckOverflow, StatKey } from '../utils/statUtils';
 import { GAME_RULES, getActiveWinEssence } from '../config/gameRules';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -899,15 +900,17 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const baseCharacter = options?.characterOverride ?? charRef.current ?? activeCharacter;
     if (!baseCharacter?.id) return null;
 
+    const grantedXp = applyActiveXpMultiplier(xpGained, getDualXpMultipliers(getDualXpSnapshot(baseCharacter)));
+
     // Process XP gain and level up
-    const xpResult = gainXp(baseCharacter, xpGained);
+    const xpResult = gainXp(baseCharacter, grantedXp);
 
     // Prepare history entry
     const historyEntry = {
       date: Date.now(),
       won,
       opponentName,
-      xpGained,
+      xpGained: grantedXp,
     };
 
     // Maintain a max of 20 history entries
@@ -1076,7 +1079,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       }
 
       // Set XP notifications
-      setLastXpGain(xpGained);
+      setLastXpGain(grantedXp);
       if (xpResult.leveledUp && !updatedChar.autoMode) {
         setLastLevelUp({
           levelsGained: xpResult.levelsGained,
@@ -1095,7 +1098,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       }
 
       return {
-        xpGained,
+        xpGained: grantedXp,
         leveledUp: xpResult.leveledUp,
         levelsGained: xpResult.levelsGained,
         newLevel: xpResult.newLevel
@@ -1156,13 +1159,14 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           ? { xpGained: getBossKillXp(baseCharacter, bossId), essenceGained: 0 }
           : consolationRewards
       : getBossRewards(baseCharacter, won, baseProgress, now);
-    const xpResult = gainXp(baseCharacter, rewards.xpGained);
+    const grantedBossXp = applyActiveXpMultiplier(rewards.xpGained, getDualXpMultipliers(getDualXpSnapshot(baseCharacter)));
+    const xpResult = gainXp(baseCharacter, grantedBossXp);
 
     const historyEntry = {
       date: now,
       won,
       opponentName: bossName,
-      xpGained: rewards.xpGained,
+      xpGained: grantedBossXp,
       essenceGained: rewards.essenceGained,
     };
     const newHistory = [historyEntry, ...(baseCharacter.fightHistory || [])].slice(0, 20);
@@ -1275,7 +1279,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       syncToBackendTimeoutRef.current = null;
     }
 
-    setLastXpGain(rewards.xpGained);
+    setLastXpGain(grantedBossXp);
     if (xpResult.leveledUp && !updatedChar.autoMode) {
       setLastLevelUp({
         levelsGained: xpResult.levelsGained,
@@ -1290,7 +1294,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
 
     return {
-      xpGained: rewards.xpGained,
+      xpGained: grantedBossXp,
       leveledUp: xpResult.leveledUp,
       levelsGained: xpResult.levelsGained,
       newLevel: xpResult.newLevel,
