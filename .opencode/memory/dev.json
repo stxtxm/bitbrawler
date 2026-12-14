@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-13T08:32:14Z",
+  "last_session": "2026-12-14T09:29:35Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Season pass hub (#1144): PassTrack etait monte dans SettingsPanel mais missions/premium n'etaient jamais passes. Branche resolveSeasonMissions + countMissionEvents dans usePassProgress (missionViews, premium, premiumRewards). Reste: le credit d'XP de mission n'est pas automatique (addMissionXp n'est appele nulle part) et le premium n'est ni achetable ni persiste (pas de premium_claimed en DB) - suivi a faire, pas de migration ecrite.",
-      "issue": "#1144",
-      "date": "2026-12-08"
-    },
     {
       "lesson": "Issue #1844 : le crédit XP du pass est câblé via recordMissionProgress (fight/salvage/idle_claim/streak) + un ledger local idempotent (clé = saison liveOps + personnage), tandis que la progression du pass est mensuelle (getMonthlySeasonId). Les deux missions 'fight' d'un palier ont souvent le même target : elles se complètent au même compteur, donc le XP attendu est la somme des deux, pas une seule. Le hook usePassProgress recharge le crédit à l'ouverture de la vue (effet backfill).",
       "issue": "#1844",
@@ -170,6 +165,11 @@
       "lesson": "Issue #1910 Shop Lock & Save : (1) toujours Inspecter git status/diff au demarrage — une session precedente avait deja code la feature non committee sur feat/auto-1910 ; (2) ShopPanel.offers useMemo doit dependre de lockedShopOffer ET appliquer mergeLockedOffer a rerolledOffers, sinon le lock ne apparait pas sans remontage ni apres reroll ; (3) shopStorage suit un pattern memoryStore pour les achats — le lock doit avoir le meme fallback (vi.stubGlobal(localStorage, undefined) pour le tester) ; (4) le lock doit etre leve apres achat persiste (GameContext buyShopOfferAction).",
       "issue": "#1910",
       "date": "2026-12-13"
+    },
+    {
+      "lesson": "getShopOffers est seedé par (char id + date) : la Pièce rare (index 1) n est remplacée par l Objet épique (index 3) que si aucun épique naturel n est roulé. Un test qui suppose en dur qu un index est absent du shop casse selon le jour (incident CI 2026-12-14, shop-panel.test.tsx:721). Toujours calculer l index manquant dynamiquement depuis les offres du jour, ou passer une date + rng fixes (comme shopLock.test.ts).",
+      "issue": "#1919",
+      "date": "2026-12-14"
     }
   ]
 }
