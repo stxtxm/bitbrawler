@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-14T09:43:23Z",
+  "last_session": "2026-12-14T09:48:43Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1854: (1) apres extraction d'un callback (commitSalvage), le narrow TS du guard activeCharacter disparait -> utiliser current.id! du parametre Character. (2) Dans les tests, let x: T | null = null puis x?.prop apres affectation dans act() -> TS narrow a null et erreur TS2339 sur never; convention repo: expect(x).not.toBeNull() + x!.prop. (3) Helper de test enabledRules: typer actions en Partial<Record<ItemRarity, AutoSalvageAction>>, pas Partial<AutoSalvageRules>.",
-      "issue": "#1854",
-      "date": "2026-12-09"
-    },
     {
       "lesson": "Tier 29 itemAssets: grille 8x8 = 8 lignes de 8 valeurs, chaque valeur doit exister dans ITEM_PALETTE. Ajout ditems = mettre a jour item-assets.test.ts ET codexData.test.ts (compteur, grid rows = ceil(n/12), unique ids).",
       "issue": "#1853",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1925 (Dual XP combat): les dépendances #1922/#1923 n'étaient pas mergées et 16 sous-issues Dual XP existent en parallèle -> implémenter un module autonome src/utils/dualXpCombat.ts (config exportée localement, comme ACTIVE_WIN_BONUS) sans créer les fichiers réservés aux autres issues. Les tests CombatView qui figent un XP exact doivent être recalculés via le même helper que le composant (sinon 14 assertions cassent); shop-panel.test.tsx avait un flake date-dependent (index 1 supposé absent) corrigé en cherchant dynamiquement l'index manquant.",
       "issue": "#1925",
+      "date": "2026-12-14"
+    },
+    {
+      "lesson": "shop-panel.test.tsx (lock & save) dépendait du roll quotidien : index 1 supposé absent des offres du jour, or il reste présent quand la Pièce rare roule épique naturellement → dériver l index manquant de getShopOffers au lieu de le hardcoder.",
+      "issue": "#1930",
       "date": "2026-12-14"
     }
   ]
