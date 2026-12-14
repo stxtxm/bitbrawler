@@ -717,8 +717,11 @@ describe('ShopPanel', () => {
     it('shows the locked offer when the lock changes without remounting', () => {
       const char = makeCharacter({ level: 14, essence: 500 });
       const daily = getShopOffers(char, ITEM_ASSETS);
-      const missingIndex = 1;
-      expect(daily.some((offer) => offer.index === missingIndex)).toBe(false);
+      // Pièce rare (1) is replaced by Objet épique (3) when no natural epic rolls,
+      // so exactly one of the two is absent from the daily list.
+      const missing = [1, 3].find((i) => !daily.some((offer) => offer.index === i));
+      if (missing === undefined) throw new Error('Expected one of offers 1/3 to be missing');
+      const missingIndex = missing;
       const locked: ShopOffer = {
         index: missingIndex,
         type: 'item',
