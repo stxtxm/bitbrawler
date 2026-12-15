@@ -1,5 +1,5 @@
 {
-  "run": "2026-12-15",
+  "run": "2026-12-16",
   "character": null,
   "exhausted": false,
   "updated_at": "2026-12-10T11:04:27.237Z",
@@ -46,7 +46,7 @@
       },
       "needs_reseed": true,
       "last_abort_reason": "character_bootstrap",
-      "last_abort_at": "2026-12-15T20:02:30.518Z"
+      "last_abort_at": "2026-12-15T23:02:10.395Z"
     },
     "QA-MID": {
       "character": "QA-MID",
@@ -61,7 +61,7 @@
       "needs_reseed": false
     }
   },
-  "last_abort_at": "2026-12-15T20:02:30.518Z",
+  "last_abort_at": "2026-12-15T23:02:10.395Z",
   "last_abort_reason": "character_bootstrap",
   "last_abort_character": null
 }
