@@ -1472,6 +1472,83 @@ describe('GameContext Integration', () => {
     expect(typeof payload.last_idle_check).toBe('string');
   });
 
+  it('retries a server write without ascension_level when the column is missing', async () => {
+    const ready: Character = {
+      ...mockCharacter,
+      level: 40,
+      experience: 250_000,
+      ascensionLevel: 2,
+    };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(ready));
+    const builder = setupMockCharacter(ready);
+    const schemaError = {
+      code: 'PGRST204',
+      message: "Could not find the 'ascension_level' column of 'characters' in the schema cache",
+    };
+    const failingUpdate = createQueryBuilder({ data: null, error: schemaError });
+    let calls = 0;
+    builder.update.mockImplementation(() => {
+      calls += 1;
+      if (calls === 1) return failingUpdate;
+      return builder;
+    });
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.performRebirth();
+    });
+
+    expect(ok).toBe(true);
+    const payloads = builder.update.mock.calls.map((call: any[]) => call[0]);
+    const firstAttempt = payloads.find((p: any) => p && 'ascension_level' in p);
+    expect(firstAttempt).toBeDefined();
+    const retried = payloads[payloads.indexOf(firstAttempt) + 1];
+    expect(retried).toBeDefined();
+    expect(retried).not.toHaveProperty('ascension_level');
+    expect(retried.name).toBe(firstAttempt.name);
+    expect(retried.level).toBe(firstAttempt.level);
+  });
+
+  it('does not retry a server write when the missing column is required', async () => {
+    const ready: Character = {
+      ...mockCharacter,
+      level: 40,
+      experience: 250_000,
+    };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(ready));
+    const builder = setupMockCharacter(ready);
+    const schemaError = {
+      code: 'PGRST204',
+      message: "Could not find the 'name' column of 'characters' in the schema cache",
+    };
+    const failingUpdate = createQueryBuilder({ data: null, error: schemaError });
+    builder.update.mockReturnValue(failingUpdate);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.performRebirth();
+    });
+
+    expect(ok).toBe(false);
+    expect(builder.update).toHaveBeenCalledTimes(1);
+  });
+
   it('rebirths from the freshest snapshot instead of a stale render closure', async () => {
     const ready: Character = {
       ...mockCharacter,
