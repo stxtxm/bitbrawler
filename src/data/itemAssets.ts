@@ -1880,6 +1880,32 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,2,2,2,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
+  { level: 63, items: [
+    { id: 'emberfang_axe', name: 'Emberfang Axe', slot: 'weapon', rarity: 'rare', stats: { strength: 6, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,5,5,0,0,0],[0,0,5,4,5,0,0,0],[0,0,5,4,4,5,0,0],[0,0,0,4,4,5,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'basalt_carapace', name: 'Basalt Carapace', slot: 'armor', rarity: 'rare', stats: { vitality: 6, hp: 18 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,3,3,0,0,3,3,0],[3,3,2,3,3,2,3,3],[3,3,3,3,3,3,3,3],
+      [3,2,3,3,3,3,2,3],[0,3,3,2,2,3,3,0],[0,0,3,3,3,3,0,0],[0,0,0,3,3,0,0,0],
+    ]},
+  ]},
+  { level: 64, items: [
+    { id: 'gale_signet', name: 'Gale Signet', slot: 'accessory', rarity: 'rare', stats: { dexterity: 4, luck: 3 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,4,4,4,4,0],[0,4,4,6,6,4,4,0],
+      [0,4,4,6,6,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'tideglass_mantle', name: 'Tideglass Mantle', slot: 'armor', rarity: 'epic', stats: { intelligence: 6, focus: 4, hp: 12 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 65, items: [
+    { id: 'dawnprism_amulet', name: 'Dawnprism Amulet', slot: 'accessory', rarity: 'epic', stats: { luck: 4, focus: 4, intelligence: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,6,6,4,0,0],[0,4,6,7,7,6,4,0],[4,6,7,4,4,7,6,4],
+      [0,4,6,7,7,6,4,0],[0,0,4,6,6,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 66, items: [
     { id: 'frostbound_plate', name: 'Frostbound Plate', slot: 'armor', rarity: 'epic', stats: { vitality: 6, hp: 22, focus: 2 }, element: 'water', pixels: [
       [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],

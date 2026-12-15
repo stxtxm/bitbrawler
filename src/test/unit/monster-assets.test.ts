@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 37 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(37);
+  it('defines exactly 39 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(39);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -454,6 +454,45 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('basalt_warden');
     expect(getBiomeMonsterPool('abyssal')).toContain('duskmoth');
     expect(getBiomeMonsterPool('eclipse')).toContain('duskmoth');
+  });
+
+  it('includes the tier 63-75 aurora moth and rimefang', () => {
+    const moth = MONSTER_ASSETS.find((m) => m.id === 'aurora_moth');
+    const rimefang = MONSTER_ASSETS.find((m) => m.id === 'rimefang');
+    expect(moth).toBeDefined();
+    expect(rimefang).toBeDefined();
+    expect(moth).toMatchObject({
+      name: 'Aurora Moth',
+      element: 'light',
+      specialty: 'Prism Dust',
+      minLevel: 63,
+      maxLevel: 74,
+    });
+    expect(rimefang).toMatchObject({
+      name: 'Rimefang',
+      element: 'water',
+      specialty: 'Permafrost Bite',
+      minLevel: 64,
+      maxLevel: 75,
+    });
+    expect(moth!.minLevel!).toBeLessThanOrEqual(moth!.maxLevel!);
+    expect(rimefang!.minLevel!).toBeLessThanOrEqual(rimefang!.maxLevel!);
+    expect(moth!.baseStats).toEqual({
+      strength: 7, vitality: 8, dexterity: 13, luck: 10, intelligence: 15, focus: 14, hp: 115,
+    });
+    expect(moth!.growthRates).toEqual({
+      strength: 0.6, vitality: 0.9, dexterity: 1.6, luck: 1.2, intelligence: 1.9, focus: 1.7,
+    });
+    expect(rimefang!.baseStats).toEqual({
+      strength: 13, vitality: 13, dexterity: 10, luck: 5, intelligence: 7, focus: 9, hp: 145,
+    });
+    expect(rimefang!.growthRates).toEqual({
+      strength: 1.5, vitality: 2.0, dexterity: 1.2, luck: 0.5, intelligence: 0.7, focus: 1.0,
+    });
+    expect(MONSTER_PALETTES.aurora_moth).toBe(moth!.palette);
+    expect(MONSTER_PALETTES.rimefang).toBe(rimefang!.palette);
+    expect(getBiomeMonsterPool('eclipse')).toContain('aurora_moth');
+    expect(getBiomeMonsterPool('abyssal')).toContain('rimefang');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {

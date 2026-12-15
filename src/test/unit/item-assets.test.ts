@@ -2,13 +2,18 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 220 items', () => {
-    expect(ITEM_ASSETS.length).toBe(220);
+  it('defines 230 items', () => {
+    expect(ITEM_ASSETS.length).toBe(230);
   });
 
   it('includes the 61-99 endgame content items', () => {
     const expected = [
       { id: 'glacier_fang', name: 'Glacier Fang', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 62, stats: { dexterity: 5, strength: 2 } },
+      { id: 'emberfang_axe', name: 'Emberfang Axe', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 63, stats: { strength: 6, dexterity: 2 } },
+      { id: 'basalt_carapace', name: 'Basalt Carapace', slot: 'armor', rarity: 'rare', element: 'earth', requiredLevel: 63, stats: { vitality: 6, hp: 18 } },
+      { id: 'gale_signet', name: 'Gale Signet', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 64, stats: { dexterity: 4, luck: 3 } },
+      { id: 'tideglass_mantle', name: 'Tideglass Mantle', slot: 'armor', rarity: 'epic', element: 'water', requiredLevel: 64, stats: { intelligence: 6, focus: 4, hp: 12 } },
+      { id: 'dawnprism_amulet', name: 'Dawnprism Amulet', slot: 'accessory', rarity: 'epic', element: 'light', requiredLevel: 65, stats: { luck: 4, focus: 4, intelligence: 2 } },
       { id: 'frostbound_plate', name: 'Frostbound Plate', slot: 'armor', rarity: 'epic', element: 'water', requiredLevel: 66, stats: { vitality: 6, hp: 22, focus: 2 } },
       { id: 'ember_sigil', name: 'Ember Sigil', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 72, stats: { intelligence: 5, focus: 4, luck: 2 } },
       { id: 'stormpiercer', name: 'Stormpiercer', slot: 'weapon', rarity: 'epic', element: 'wind', requiredLevel: 78, stats: { dexterity: 7, strength: 3, luck: 2 } },
