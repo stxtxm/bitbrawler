@@ -135,6 +135,13 @@ describe('getBiomeMonsterPool', () => {
     expect(getBiomeMonsterPool('abyssal')).toContain('frost_bite_wolf');
   });
 
+  it('includes aurora moth in eclipse and rimefang in abyssal', () => {
+    expect(getBiomeMonsterPool('eclipse')).toContain('aurora_moth');
+    expect(getBiomeMonsterPool('abyssal')).toContain('rimefang');
+    expect(getBiomeMonsterPool('abyssal')).not.toContain('aurora_moth');
+    expect(getBiomeMonsterPool('eclipse')).not.toContain('rimefang');
+  });
+
   it('includes sand wyrm and glacier wisp in plains and mountain pools', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('sand_wyrm');
     expect(getBiomeMonsterPool('mountain')).toContain('glacier_wisp');
