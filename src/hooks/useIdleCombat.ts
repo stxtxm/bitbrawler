@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react'
 import { saveIdleSnapshot, loadIdleSnapshot, clearIdleSnapshot } from '../utils/idleSnapshotUtils'
 import { Character } from '../types/Character'
 import { IdleCombatEntry, ScenePhase, IdleEfficiencyData, IdlePackInfo } from '../types/IdleCombat'
@@ -36,7 +36,7 @@ import {
 } from '../utils/rewardedIdleUtils'
 import { getSeasonId } from '../utils/passMissionEvents'
 import { recordMissionProgress } from '../utils/passMissionRewards'
-import { awardPassiveGain } from '../dualXP/store'
+import { awardPassiveGain, getDualXpStoreSnapshot, subscribeDualXp } from '../dualXP/store'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -121,6 +121,8 @@ export function useIdleCombat({
   const [eliteElement, setEliteElement] = useState<Element | null>(null)
   const [selectedBiomeId, setSelectedBiomeIdState] = useState<BiomeId | null>(null)
   const biomeRewardRef = useRef<number>(1)
+
+  const dualXp = useSyncExternalStore(subscribeDualXp, getDualXpStoreSnapshot, getDualXpStoreSnapshot)
 
   useEffect(() => {
     if (!character) { setSelectedBiomeIdState(null); return }
@@ -453,7 +455,9 @@ export function useIdleCombat({
     const speedEfficiency = calculateSpeedEfficiency(playerStats, monsterStats)
     const statEssenceMultiplier = calculateStatEssenceMultiplier(effectiveChar.intelligence ?? 10, effectiveChar.focus ?? 10)
     const display = computeDisplayData(eff.effectiveInterval, avgXp, streakRef.current, killsRef.current)
-    const xpMinWithBonus = Math.round(display.xpPerMinute * eff.xpBonusMultiplier)
+    const xpMinWithBonus = Math.round(
+      display.xpPerMinute * eff.xpBonusMultiplier * dualXp.passiveMultiplier,
+    )
     xpPerMinuteRef.current = xpMinWithBonus
     xpRatePerSecRef.current = xpMinWithBonus / 60
     const nextLevelTime = character.level >= 99 ? null : (() => {
@@ -477,7 +481,7 @@ export function useIdleCombat({
       speedEfficiency,
       statEssenceMultiplier,
     })
-  }, [effDepKey, activeBiomeId])
+  }, [effDepKey, activeBiomeId, dualXp.passiveMultiplier])
 
   // Recompute remainingSeconds when XP or level changes.
   // No real-time tick — the value only updates on XP/rate events.
