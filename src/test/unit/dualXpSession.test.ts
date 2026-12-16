@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { DUAL_XP_CONFIG } from '../../config/dualXPConfig'
-import { SYNERGY_CONFIG } from '../../dualXP/synergies'
+import { SYNERGY_CONFIG, calculateSynergyMultiplier } from '../../dualXP/synergies'
 import {
   createDualXpSession,
   getActiveFightMultiplier,
@@ -136,6 +136,59 @@ describe('recordPassiveGain', () => {
     expect(preview).toBe(Math.floor(100 * DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER))
     expect(session.passiveXp).toBe(0)
   })
+
+  it('compose le gain passif avec le multiplicateur global de synergie', () => {
+    const now = 1_000_000
+    const win = recordActiveFightXp(createDualXpSession(), { baseXp: 100, won: true, now })
+    const gain = recordPassiveGain(win.session, 100, now)
+    expect(gain.xpGained).toBe(
+      Math.floor(
+        100 * DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER * calculateSynergyMultiplier(win.session.synergy, now),
+      ),
+    )
+  })
+
+  it('la série de victoires booste le gain passif', () => {
+    const first = recordActiveFightXp(createDualXpSession(), { baseXp: 100, won: true })
+    const second = recordActiveFightXp(first.session, { baseXp: 100, won: true })
+    expect(recordPassiveGain(second.session, 100).xpGained).toBeGreaterThan(
+      recordPassiveGain(first.session, 100).xpGained,
+    )
+  })
+
+  it('l’harmonie élémentaire booste le gain passif', () => {
+    const neutral = recordActiveFightXp(createDualXpSession(), { baseXp: 100, won: true })
+    const harmony = recordActiveFightXp(createDualXpSession(), {
+      baseXp: 100,
+      won: true,
+      playerElement: 'fire',
+      opponentElement: 'wind',
+    })
+    expect(recordPassiveGain(harmony.session, 100).xpGained).toBeGreaterThan(
+      recordPassiveGain(neutral.session, 100).xpGained,
+    )
+  })
+
+  it('la maîtrise du combat actif booste le gain passif', () => {
+    const neutral = recordActiveFightXp(createDualXpSession(), { baseXp: 100, won: true })
+    const mastered = recordActiveFightXp(createDualXpSession(), {
+      baseXp: 100,
+      won: true,
+      durationMs: 1000,
+      hpRemainingRatio: 1,
+    })
+    expect(recordPassiveGain(mastered.session, 100).xpGained).toBeGreaterThan(
+      recordPassiveGain(neutral.session, 100).xpGained,
+    )
+  })
+
+  it('le combo expiré ne booste plus le gain passif', () => {
+    const now = 1_000_000
+    const win = recordActiveFightXp(createDualXpSession(), { baseXp: 100, won: true, now })
+    const fresh = recordPassiveGain(win.session, 100, now)
+    const expired = recordPassiveGain(win.session, 100, now + SYNERGY_CONFIG.COMBO.DURATION_MS + 1)
+    expect(expired.xpGained).toBeLessThan(fresh.xpGained)
+  })
 })
 
 describe('getDualXpSessionSnapshot', () => {
@@ -177,6 +230,15 @@ describe('getDualXpSessionSnapshot', () => {
     expect(snapshot.synergy.harmony).toBeGreaterThan(1)
     expect(snapshot.synergy.harmonyElement).toBe('fire')
     expect(snapshot.synergy.total).toBeLessThanOrEqual(SYNERGY_CONFIG.MAX_TOTAL_MULTIPLIER)
+  })
+
+  it('expose le multiplicateur passif synergique', () => {
+    const now = 1_000_000
+    const win = recordActiveFightXp(createDualXpSession(), { baseXp: 100, won: true, now })
+    const snapshot = getDualXpSessionSnapshot(win.session, now)
+    expect(snapshot.passiveMultiplier).toBeCloseTo(
+      DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER * snapshot.synergy.total,
+    )
   })
 
   it('reste stable pour un même état', () => {

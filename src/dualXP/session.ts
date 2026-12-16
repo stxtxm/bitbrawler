@@ -1,8 +1,9 @@
 import { DUAL_XP_CONFIG } from '../config/dualXPConfig'
 import { ELEMENTS, type Element } from '../types/Item'
-import { getActiveXpMultiplier, getPassiveRatio, getPassiveXpMultiplier } from '../utils/dualXpUtils'
+import { getActiveXpMultiplier, getPassiveRatio } from '../utils/dualXpUtils'
 import {
   SYNERGY_CONFIG,
+  calculateSynergyMultiplier,
   createSynergyState,
   getComboMultiplier,
   getElementalHarmonyMultiplier,
@@ -127,17 +128,28 @@ export function getPassiveXpRoom(session: DualXpSession): number {
   return Math.max(0, cap - session.passiveXp)
 }
 
-export function previewPassiveXp(session: DualXpSession, baseXp: number): number {
-  const raw = Math.floor(
-    sanitizeXp(baseXp) * getPassiveXpMultiplier(session.synergy.comboStacks),
+function rawPassiveXp(session: DualXpSession, baseXp: number, now: number): number {
+  return Math.floor(
+    sanitizeXp(baseXp) *
+      DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER *
+      calculateSynergyMultiplier(session.synergy, now),
   )
-  return Math.min(raw, getPassiveXpRoom(session))
 }
 
-export function recordPassiveGain(session: DualXpSession, baseXp: number): PassiveXpGain {
-  const raw = Math.floor(
-    sanitizeXp(baseXp) * getPassiveXpMultiplier(session.synergy.comboStacks),
-  )
+export function previewPassiveXp(
+  session: DualXpSession,
+  baseXp: number,
+  now: number = Date.now(),
+): number {
+  return Math.min(rawPassiveXp(session, baseXp, now), getPassiveXpRoom(session))
+}
+
+export function recordPassiveGain(
+  session: DualXpSession,
+  baseXp: number,
+  now: number = Date.now(),
+): PassiveXpGain {
+  const raw = rawPassiveXp(session, baseXp, now)
   const xpGained = Math.min(raw, getPassiveXpRoom(session))
   return {
     session: { ...session, passiveXp: session.passiveXp + xpGained },
@@ -161,7 +173,8 @@ export function getDualXpSessionSnapshot(
     passiveCapped:
       session.activeXp > 0 && passiveRatio >= DUAL_XP_CONFIG.MAX_PASSIVE_RATIO,
     activeMultiplier: getActiveFightMultiplier(session, now),
-    passiveMultiplier: getPassiveXpMultiplier(session.synergy.comboStacks),
+    passiveMultiplier:
+      DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER * calculateSynergyMultiplier(session.synergy, now),
     synergy: getSynergyBreakdown(session.synergy, now),
   }
 }
