@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.48.2',
+    date: '2026-12-16',
+    title: 'fix: High-level player progression wall - 0% win rates at levels 43, 59, 62, 67, 74, 79, 91 (PR #1936)',
+    changes: [
+      '✅ fix: High-level player progression wall - 0% win rates at levels 43, 59, 62, 67, 74, 79, 91 — livré automatiquement apres le merge de la PR #1936.',
+    ],
+  },
+  {
     version: '5.48.1',
     date: '2026-12-16',
     title: 'chore: Boost essence BASE_RATE to fix negative net essence per run (PR #1886)',
