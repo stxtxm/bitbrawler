@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T09:44:37Z",
+  "last_session": "2026-12-16T09:51:48Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "date": "2026-12-12",
-      "issue": "#1896",
-      "lesson": "Tests dependants de la date reelle (Weekend Surge / Biome Rush actifs selon le jour du run) : figer le temps avec vi.useFakeTimers({ toFake: ['Date'] }) + vi.setSystemTime dans beforeEach et vi.useRealTimers dans afterEach. Concerne combat-pve.test.ts (PvE gratuit le week-end -> pveFightsLeft non decremente) et scene-box.test.tsx (tint Biome Rush prioritaire sur la selection idle)."
-    },
     {
       "lesson": "Issue #1897 (CI fix): monster-utils 'idle power scaling' equality test was flaky because generateMonster stamps lastFightReset with Date.now() -> two calls differ by a few ms. Fix: pin time with vi.useFakeTimers()+vi.setSystemTime in the describe (same pattern as the ascension block), no production change. Always pin the clock for deep-equality tests on objects containing timestamps.",
       "issue": "#1897",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #1974: toujours lancer `git status` en début de session sur feat/auto-N — une session précédente peut avoir déjà implémenté code + tests en attente (9 fichiers ici). Dans ce cas, ne pas réécrire : lire le diff, vérifier chaque exigence de l'issue, puis valider `npm run lint -- --fix && npm run lint && npm test && npm run build` et committer. Le travail incluait aussi les dépendances #1970-#1973 non commitées (GameContext, useArenaCombat, firstSessionGuarantee) : les conserver, sinon les tests échouent. First Session Guarantee: la page Arena ne fait que composer TomorrowCard + miroir local de getFirstSessionState/markTomorrowCardSeen ; toute la logique (training non perdable via buildTrainingPlayer/BuildTrainingOpponent, loot >= uncommon via resolveFirstSessionMinRarity, persistance par clé bitbrawler_fsg_<id>) reste dans hooks/utils.",
       "issue": "#1974",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Issue #1920 campagne parente déjà décomposée par orchestrator (8 sous-issues) : avant de coder, vérifier git status + git log master..HEAD — fondations (config/synergies/utils + tests) étaient déjà mergées sur master et la couche intégration (session/store/hook/UI/branchement combat-idle) était en working tree non commitée. Le bon réflexe : finaliser/committer l existant au lieu de recoder, sans créer de sous-issues (interdit au dev). Vérifier aussi l absence de commentaires dans le nouveau code (règle projet).",
+      "issue": "#1920",
       "date": "2026-12-16"
     }
   ]
