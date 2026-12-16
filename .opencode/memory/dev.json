@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T09:52:29Z",
+  "last_session": "2026-12-16T18:09:59Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1906 boss_avg_attunement_pct: les tests d agrégat passent par analyze() réel (pas de miroir) avec un run complet (initial_level + final_stats) car isBalanceRun filtre les runs incomplets; le champ doit être ajouté au FightRecord local du test.",
-      "issue": "#1906",
-      "date": "2026-12-12"
-    },
     {
       "lesson": "Issue #1908: ne jamais rendre de verdict prix sur une cellule shop jamais tentée (attempted_runs === 0) — sinon « consider lowering » sur 0 achat/0 tentative = faux positif. Ordre des gardes dans la boucle par cohorte: affordable_runs === 0 (robinet #1318) > attempted_runs > 0 > seuils rate. Le miroir shopRealSuggestions de qa-analysis.test.ts est une copie réduite (pas d'attempted_runs) : ne pas l'étendre sans besoin.",
       "issue": "#1908",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #1970 : la branche feat/auto-1970 contenait DEJA le travail complet non commité d'une session précédente (15 fichiers, training bot + loot + carte DEMAIN). Réflexe : toujours `git status --short` avant de coder — compléter/valider l'existant (tests + lint + build) plutôt que repartir de zéro et écraser le travail. Vérifié : 4683 tests / 283 fichiers verts, lint et build OK, commit sans push.",
       "issue": "#1970",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Issue #1922 (Dual XP foundation) était déjà couverte par l'intégration #1984 : src/config/dualXPConfig.ts, les types (src/dualXP/session.ts, synergies.ts, combat.ts, src/utils/dualXpUtils.ts) et le miroir serveur existent. Ne PAS recréer src/types/DualXP.ts ni Character.dualXp (design abandonné, doublons refusés en revue). Complément utile restant : typage DualXpConfig + Object.freeze + tests d'invariants de la config.",
+      "issue": "#1922",
       "date": "2026-12-16"
     }
   ]
