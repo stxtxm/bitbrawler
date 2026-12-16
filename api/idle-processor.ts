@@ -283,6 +283,21 @@ export function getServerDailyResetKey(
   return `${values.year}-${values.month}-${values.day}`
 }
 
+export const BIOME_RUSH_BONUS = 0.5
+
+export function getServerZonedWeekday(timestamp: number): number {
+  return new Date(`${getServerDailyResetKey(timestamp)}T00:00:00Z`).getUTCDay()
+}
+
+export function isBiomeRushActive(timestamp: number = Date.now()): boolean {
+  const weekday = getServerZonedWeekday(timestamp)
+  return weekday === 0 || weekday === 6
+}
+
+export function getBiomeRushMultiplier(timestamp: number = Date.now()): number {
+  return isBiomeRushActive(timestamp) ? 1 + BIOME_RUSH_BONUS : 1
+}
+
 export function calculateDailyLoginEssence(
   lastClaimDay: string | null | undefined,
   now: number = Date.now(),
@@ -423,7 +438,12 @@ export function calculateIdleEssence(
   return appliedRate * levelScaling * statMultiplier * OFFLINE_ESSENCE_MODIFIER * earlyGameMult
 }
 
-function simulateIdleGains(char: Character, idleMs: number, essenceBaseRate: number = ESSENCE_BASE_RATE): { updated: Character; fights: number } | null {
+function simulateIdleGains(
+  char: Character,
+  idleMs: number,
+  essenceBaseRate: number = ESSENCE_BASE_RATE,
+  now: number = Date.now(),
+): { updated: Character; fights: number } | null {
   if (idleMs <= 30_000) return null
 
   const effectiveChar = applyEquipmentToCharacter(char)
@@ -441,6 +461,7 @@ function simulateIdleGains(char: Character, idleMs: number, essenceBaseRate: num
   let kills = current.idleTotalKills ?? 0
   let idleTotal = current.idleTotalXp ?? 0
   let essenceAccum = 0
+  const rushMultiplier = getBiomeRushMultiplier(now)
 
   for (let f = 0; f < totalFights; f++) {
     const monsterId = getRandomMonsterId()
@@ -456,10 +477,10 @@ function simulateIdleGains(char: Character, idleMs: number, essenceBaseRate: num
     )
     const xpBonus = eff.xpBonusMultiplier - 1
     const streakBonus = Math.min(streak * STREAK_BONUS_PER_STEP, STREAK_BONUS_CAP)
-    const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus))
+    const finalXp = Math.floor(baseXp * (1 + xpBonus) * (1 + streakBonus) * rushMultiplier)
     const updatedCompanion = applyCompanionIdleXp(current.companion, finalXp)
 
-    const essenceGain = calculateIdleEssence(won, current.level, current.intelligence, current.focus, essenceBaseRate) * eff.xpBonusMultiplier
+    const essenceGain = calculateIdleEssence(won, current.level, current.intelligence, current.focus, essenceBaseRate) * eff.xpBonusMultiplier * rushMultiplier
     essenceAccum += essenceGain
 
     const result = gainXp(current, finalXp)
@@ -612,7 +633,7 @@ async function processCharacter(
     }
   }
 
-  const result = simulateIdleGains(candidate.char, idleMs, essenceBaseRate)
+  const result = simulateIdleGains(candidate.char, idleMs, essenceBaseRate, nowMs)
   if (!result) {
     return writeDailyOnly()
   }
@@ -728,7 +749,7 @@ export function buildIdleBatchUpdate(
   nowMs: number,
 ): IdleBatchUpdate | null {
   const idleMs = nowMs - candidate.lastCheck
-  const result = idleMs > 30_000 ? simulateIdleGains(candidate.char, idleMs, essenceBaseRate) : null
+  const result = idleMs > 30_000 ? simulateIdleGains(candidate.char, idleMs, essenceBaseRate, nowMs) : null
   const { character: claimedChar, claimed } = applyDailyLoginClaim(
     result?.updated ?? candidate.char,
     candidate.dailyTrackingAvailable,
