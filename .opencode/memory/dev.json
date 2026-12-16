@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T18:29:22Z",
+  "last_session": "2026-12-16T18:35:05Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "shop-panel lock test: les offres quotidiennes sont seedées par date (char id + date) donc supposer quun index précis (1) est absent est flaky selon le jour ; dériver lindex manquant de getShopOffers() au lieu de le coder en dur",
-      "issue": "#1923",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1922: shop daily offers are date-seeded, so tests must never assume a fixed missing offer index (shop-panel.test.tsx assumed index 1 absent and failed on 2026-12-14) - derive the missing index from getShopOffers() output. Dual XP foundation lives in src/config/dualXPConfig.ts + src/types/DualXP.ts, carried on Character.dualXp (optional, no migration).",
       "issue": "#1922",
@@ -198,6 +193,11 @@
     {
       "lesson": "Dual XP existe en double (#1920/#1921) : avant d’implémenter une proposition, vérifier les campagnes campaign-N ouvertes et les modules src/dualXP + src/config/dualXPConfig.ts. Si le périmètre est déjà livré (#1984/#1985/#1986) et que les PRs des sous-issues ont été fermées comme remplacées, fermer les sous-issues orphelines et le parent doublon au lieu de créer un second système.",
       "issue": "#1921",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Issue #1926 (Dual XP idle): le scope était déjà absorbé par #1984/#1985 (PR #1946 fermée sans merge) — avant de recoder, vérifier master. Restait un vrai trou: useIdleCombat affichait l'XP/min brute alors que awardPassiveGain ne crédite que la part passive (×0.3 + synergie, plafond 2x). Fix: souscrire au store Dual XP via useSyncExternalStore et inclure dualXp.passiveMultiplier dans l'estimation ET dans les deps de l'effet d'efficience (sinon l'estimation ne se rafraîchit pas après un combat actif). Test harness: renderHook + isPaused true, pas besoin de mocker monster/combat pour l'effet d'efficience; mocker Math.random et isBurstActive.",
+      "issue": "#1926",
       "date": "2026-12-16"
     }
   ]
