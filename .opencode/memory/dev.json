@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T18:11:29Z",
+  "last_session": "2026-12-16T18:12:00Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1910 Shop Lock & Save : (1) toujours Inspecter git status/diff au demarrage — une session precedente avait deja code la feature non committee sur feat/auto-1910 ; (2) ShopPanel.offers useMemo doit dependre de lockedShopOffer ET appliquer mergeLockedOffer a rerolledOffers, sinon le lock ne apparait pas sans remontage ni apres reroll ; (3) shopStorage suit un pattern memoryStore pour les achats — le lock doit avoir le meme fallback (vi.stubGlobal(localStorage, undefined) pour le tester) ; (4) le lock doit etre leve apres achat persiste (GameContext buyShopOfferAction).",
-      "issue": "#1910",
-      "date": "2026-12-13"
-    },
     {
       "lesson": "getShopOffers est seedé par (char id + date) : la Pièce rare (index 1) n est remplacée par l Objet épique (index 3) que si aucun épique naturel n est roulé. Un test qui suppose en dur qu un index est absent du shop casse selon le jour (incident CI 2026-12-14, shop-panel.test.tsx:721). Toujours calculer l index manquant dynamiquement depuis les offres du jour, ou passer une date + rng fixes (comme shopLock.test.ts).",
       "issue": "#1919",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #1921 (proposition Dual XP) était déjà intégralement implémentée par la campaign-1921 (PR #1938, #1949, #1950, #1951, #1984) quand un dev-retry l'a redispatchée sur le parent. Vérifier TOUJOURS git log --all -- <fichiers> + l'état des sous-issues avant de coder une proposition /proposal ré-dispatchée : produire du code redondant casserait l'équilibrage calibré (documenté dans docs/DUAL_XP_BALANCING.md). Les 3 vrais sous-systèmes de synergie (DUAL_XP_CONFIG dans dualXpUtils/session, SYNERGY_CONFIG dans dualXP/synergies, miroir api/idle-processor) sont déjà câblés ; applySynergyToPassiveXp reste volontairement non utilisé en prod (double comptage + divergence miroir).",
       "issue": "#1921",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Dual XP #1924: le module src/dualXP/synergies.ts était déjà livré (#1949/#1984) ; le vrai trou était le gain passif de session qui n utilisait que comboStacks. Désormais previewPassiveXp/recordPassiveGain/snapshot appliquent calculateSynergyMultiplier(now) sous le cap 2x actif. Toujours vérifier master avant de réimplémenter une sous-issue de campagne déjà mergée.",
+      "issue": "#1924",
       "date": "2026-12-16"
     }
   ]
