@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T09:38:17Z",
+  "last_session": "2026-12-16T09:44:37Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Checks rouges non déterministes : geler la Date (vi.useFakeTimers({toFake:[\"Date\"]}) + setSystemTime) pour tout test touchant Biome Rush (SceneBox) ou Weekend Surge (PvE gratuit) ; pour un combat de boss, fixer Math.random (0.5) car le one-shot Phase 3 sous Boss Bleed arrive ~3% du temps. Aucune migration SQL nécessaire.",
-      "issue": "#1895",
-      "date": "2026-12-12"
-    },
     {
       "date": "2026-12-12",
       "issue": "#1896",
@@ -198,6 +193,11 @@
     {
       "lesson": "firstSessionGuarantee garde un memoryStore module-level : localStorage.clear() ne le vide PAS, les tests PvP existants doivent appeler clearFirstSessionState() puis markTrainingCompleted(id) sinon le routage training intercepte le premier onFight. Invincibilite du training enforcee a la resolution (won force), le clamp HP du simulateur est hors scope du hook.",
       "issue": "#1971",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Issue #1974: toujours lancer `git status` en début de session sur feat/auto-N — une session précédente peut avoir déjà implémenté code + tests en attente (9 fichiers ici). Dans ce cas, ne pas réécrire : lire le diff, vérifier chaque exigence de l'issue, puis valider `npm run lint -- --fix && npm run lint && npm test && npm run build` et committer. Le travail incluait aussi les dépendances #1970-#1973 non commitées (GameContext, useArenaCombat, firstSessionGuarantee) : les conserver, sinon les tests échouent. First Session Guarantee: la page Arena ne fait que composer TomorrowCard + miroir local de getFirstSessionState/markTomorrowCardSeen ; toute la logique (training non perdable via buildTrainingPlayer/BuildTrainingOpponent, loot >= uncommon via resolveFirstSessionMinRarity, persistance par clé bitbrawler_fsg_<id>) reste dans hooks/utils.",
+      "issue": "#1974",
       "date": "2026-12-16"
     }
   ]
