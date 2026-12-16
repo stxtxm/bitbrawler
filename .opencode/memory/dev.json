@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T18:12:00Z",
+  "last_session": "2026-12-16T18:29:22Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "getShopOffers est seedé par (char id + date) : la Pièce rare (index 1) n est remplacée par l Objet épique (index 3) que si aucun épique naturel n est roulé. Un test qui suppose en dur qu un index est absent du shop casse selon le jour (incident CI 2026-12-14, shop-panel.test.tsx:721). Toujours calculer l index manquant dynamiquement depuis les offres du jour, ou passer une date + rng fixes (comme shopLock.test.ts).",
-      "issue": "#1919",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "shop-panel lock test: les offres quotidiennes sont seedées par date (char id + date) donc supposer quun index précis (1) est absent est flaky selon le jour ; dériver lindex manquant de getShopOffers() au lieu de le coder en dur",
       "issue": "#1923",
@@ -198,6 +193,11 @@
     {
       "lesson": "Dual XP #1924: le module src/dualXP/synergies.ts était déjà livré (#1949/#1984) ; le vrai trou était le gain passif de session qui n utilisait que comboStacks. Désormais previewPassiveXp/recordPassiveGain/snapshot appliquent calculateSynergyMultiplier(now) sous le cap 2x actif. Toujours vérifier master avant de réimplémenter une sous-issue de campagne déjà mergée.",
       "issue": "#1924",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Dual XP existe en double (#1920/#1921) : avant d’implémenter une proposition, vérifier les campagnes campaign-N ouvertes et les modules src/dualXP + src/config/dualXPConfig.ts. Si le périmètre est déjà livré (#1984/#1985/#1986) et que les PRs des sous-issues ont été fermées comme remplacées, fermer les sous-issues orphelines et le parent doublon au lieu de créer un second système.",
+      "issue": "#1921",
       "date": "2026-12-16"
     }
   ]
