@@ -1,4 +1,4 @@
-export const DUAL_XP_CONFIG = {
+export const DUAL_XP_CONFIG = Object.freeze({
   ACTIVE_XP_MULTIPLIER: 1,
   PASSIVE_XP_MULTIPLIER: 0.3,
   MAX_PASSIVE_RATIO: 2,
@@ -7,4 +7,6 @@ export const DUAL_XP_CONFIG = {
   SYNERGY_FIGHTS_CAP: 4,
   STREAK_MULTIPLIER: 1.1,
   STREAK_CAP: 10,
-} as const
+} as const)
+
+export type DualXpConfig = typeof DUAL_XP_CONFIG
