@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.48.1',
+    date: '2026-12-16',
+    title: 'chore: Boost essence BASE_RATE to fix negative net essence per run (PR #1886)',
+    changes: [
+      '✅ chore: Boost essence BASE_RATE to fix negative net essence per run — livré automatiquement apres le merge de la PR #1886.',
+    ],
+  },
+  {
     version: '5.48.0',
     date: '2026-12-16',
     title: 'feat(content): 5 items niveau 73-77 (tier vide de 5 niveaux) à synergie élémentaire (PR #1975)',
