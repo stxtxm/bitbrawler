@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-14T16:09:50Z",
+  "last_session": "2026-12-16T09:59:09Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Reviewer: ne pas faire confiance au champ « Issue liée #aucune / N/A » du prompt — toujours lire `gh pr view N --json body` : la PR #1960 fermait en realite l issue #1953 (sous-issue campagne #1916). Verifier aussi les sous-issues du label campaign-N pour juger si un toggle encore non consomme est un sequencement DAG normal et non un blocage.",
-      "issue": "#1960"
+      "lesson": "PR auto-générées (label auto-generated, créées par github-actions) : GitHub refuse `gh pr review --request-changes` sur sa propre PR (erreur GraphQL Review Can not request changes on your own pull request). Contournement : poster le feedback actionnable avec `gh pr comment --body-file -` (heredoc quoté) et écrire CHANGES dans /tmp/review-verdict.txt pour que le workflow relance le dev agent. Vérifier aussi l invincibilité réelle côté CombatView, pas seulement le resolvedWon du hook.",
+      "issue": "#1979"
     }
   ]
 }
