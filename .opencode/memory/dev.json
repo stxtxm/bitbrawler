@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T18:09:59Z",
+  "last_session": "2026-12-16T18:11:29Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1908: ne jamais rendre de verdict prix sur une cellule shop jamais tentée (attempted_runs === 0) — sinon « consider lowering » sur 0 achat/0 tentative = faux positif. Ordre des gardes dans la boucle par cohorte: affordable_runs === 0 (robinet #1318) > attempted_runs > 0 > seuils rate. Le miroir shopRealSuggestions de qa-analysis.test.ts est une copie réduite (pas d'attempted_runs) : ne pas l'étendre sans besoin.",
-      "issue": "#1908",
-      "date": "2026-12-13"
-    },
     {
       "lesson": "Issue #1910 Shop Lock & Save : (1) toujours Inspecter git status/diff au demarrage — une session precedente avait deja code la feature non committee sur feat/auto-1910 ; (2) ShopPanel.offers useMemo doit dependre de lockedShopOffer ET appliquer mergeLockedOffer a rerolledOffers, sinon le lock ne apparait pas sans remontage ni apres reroll ; (3) shopStorage suit un pattern memoryStore pour les achats — le lock doit avoir le meme fallback (vi.stubGlobal(localStorage, undefined) pour le tester) ; (4) le lock doit etre leve apres achat persiste (GameContext buyShopOfferAction).",
       "issue": "#1910",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #1922 (Dual XP foundation) était déjà couverte par l'intégration #1984 : src/config/dualXPConfig.ts, les types (src/dualXP/session.ts, synergies.ts, combat.ts, src/utils/dualXpUtils.ts) et le miroir serveur existent. Ne PAS recréer src/types/DualXP.ts ni Character.dualXp (design abandonné, doublons refusés en revue). Complément utile restant : typage DualXpConfig + Object.freeze + tests d'invariants de la config.",
       "issue": "#1922",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Issue #1921 (proposition Dual XP) était déjà intégralement implémentée par la campaign-1921 (PR #1938, #1949, #1950, #1951, #1984) quand un dev-retry l'a redispatchée sur le parent. Vérifier TOUJOURS git log --all -- <fichiers> + l'état des sous-issues avant de coder une proposition /proposal ré-dispatchée : produire du code redondant casserait l'équilibrage calibré (documenté dans docs/DUAL_XP_BALANCING.md). Les 3 vrais sous-systèmes de synergie (DUAL_XP_CONFIG dans dualXpUtils/session, SYNERGY_CONFIG dans dualXP/synergies, miroir api/idle-processor) sont déjà câblés ; applySynergyToPassiveXp reste volontairement non utilisé en prod (double comptage + divergence miroir).",
+      "issue": "#1921",
       "date": "2026-12-16"
     }
   ]
