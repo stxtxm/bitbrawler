@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.47.0',
+    date: '2026-12-16',
+    title: 'feat(content): 5 items niveau 21-24 à synergie élémentaire (PR #1877)',
+    changes: [
+      '✅ feat(content): 5 items niveau 21-24 à synergie élémentaire — livré automatiquement apres le merge de la PR #1877.',
+    ],
+  },
+  {
     version: '5.46.1',
     date: '2026-12-09',
     title: 'Proposition: Shop Demand Curve — rendre le signal prix mesurable avant le 6e cycle de hausse à l\'aveugle (QA harness, zéro changement joueur) (PR #1849)',
