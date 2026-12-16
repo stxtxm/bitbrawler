@@ -1940,6 +1940,36 @@ const ITEM_TIERS: ItemTier[] = [
       [0,4,5,5,5,5,4,0],[0,4,4,5,5,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 73, items: [
+    { id: 'quarry_heart_plate', name: 'Quarry Heart Plate', slot: 'armor', rarity: 'rare', stats: { vitality: 7, hp: 22 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,3,2,2,3,2,2],[2,3,3,3,3,3,3,2],
+      [2,3,3,6,6,3,3,2],[0,2,3,6,6,3,2,0],[0,0,2,3,3,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+  ]},
+  { level: 74, items: [
+    { id: 'cinderfang_glaive', name: 'Cinderfang Glaive', slot: 'weapon', rarity: 'epic', stats: { strength: 9, dexterity: 4 }, element: 'fire', pixels: [
+      [0,0,0,0,0,5,5,0],[0,0,0,0,5,4,5,0],[0,0,0,5,4,5,0,0],[0,0,5,4,5,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 75, items: [
+    { id: 'tideglass_band', name: 'Tideglass Band', slot: 'accessory', rarity: 'rare', stats: { intelligence: 5, focus: 4, hp: 8 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,7,7,7,7,0,0],[0,7,7,2,2,7,7,0],[0,7,2,2,2,2,7,0],
+      [0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 76, items: [
+    { id: 'sunforge_aegis', name: 'Sunforge Aegis', slot: 'armor', rarity: 'epic', stats: { vitality: 8, focus: 5, hp: 24 }, element: 'light', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,2,2,4,4,0],[4,4,2,4,4,2,4,4],
+      [4,4,4,4,4,4,4,4],[0,4,4,2,2,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+  ]},
+  { level: 77, items: [
+    { id: 'umbral_signet', name: 'Umbral Signet', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, luck: 5, hp: 10 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,2,2,8,8,0],[0,8,2,8,8,2,8,0],
+      [0,8,8,2,2,8,8,0],[0,0,8,8,8,8,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 78, items: [
     { id: 'stormpiercer', name: 'Stormpiercer', slot: 'weapon', rarity: 'epic', stats: { dexterity: 7, strength: 3, luck: 2 }, element: 'wind', pixels: [
       [0,0,0,0,6,0,0,0],[0,0,0,6,6,6,0,0],[0,0,0,0,6,0,0,0],[0,0,0,0,6,0,0,0],
