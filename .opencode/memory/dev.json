@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T09:13:46Z",
+  "last_session": "2026-12-16T09:17:12Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1894: deux tests échouaient uniquement le week-end (Biome Rush actif → éclairage SceneBox = biome rush ; Weekend Surge Goblin Rush → PvE gratuit donc jauge non décrémentée). Fix = vi.setSystemTime(date hors fenêtre) + try/finally vi.useRealTimers(), convention déjà utilisée dans game-context/useArenaCombat-rush. Ne PAS changer le code de prod : le comportement rush/surge est voulu.",
-      "issue": "#1894",
-      "date": "2026-12-12"
-    },
     {
       "lesson": "Tests date-dépendants : scene-box (Biome Rush écrase l éclairage biome le week-end) et combat-pve (Weekend Surge rend le PvE gratuit donc pveFightsLeft ne décrémente pas) échouaient le samedi. Fix = vi.useFakeTimers({toFake:[\"Date\"]}) + vi.setSystemTime(jour de semaine) + vi.useRealTimers() en afterEach, jamais toucher au code source.",
       "issue": "#1898",
@@ -199,6 +194,11 @@
         "Label campaign-1970 deja present sur le repo (creation idempotente).",
         "Aucune sous-issue campaign-1970 existante avant planification : creation autorisee."
       ]
+    },
+    {
+      "lesson": "Issue #1969 ajout de 5 items (tiers 73-77) : les compteurs d items sont codés en dur dans DEUX tests (item-assets.test.ts et codexData.test.ts, y compris l unicité des ids) ; la grille codex reste valide tant que ceil(n/12)=20 (12*20=240). Sprites 8x8 = pixels via ITEM_PALETTE (0-9), polishSprite ajoute contour/volume.",
+      "issue": "#1969",
+      "date": "2026-12-16"
     }
   ]
 }
