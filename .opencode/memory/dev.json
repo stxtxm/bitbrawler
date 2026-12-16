@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T09:17:12Z",
+  "last_session": "2026-12-16T09:24:25Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Tests date-dépendants : scene-box (Biome Rush écrase l éclairage biome le week-end) et combat-pve (Weekend Surge rend le PvE gratuit donc pveFightsLeft ne décrémente pas) échouaient le samedi. Fix = vi.useFakeTimers({toFake:[\"Date\"]}) + vi.setSystemTime(jour de semaine) + vi.useRealTimers() en afterEach, jamais toucher au code source.",
-      "issue": "#1898",
-      "date": "2026-12-12"
-    },
     {
       "lesson": "Tests dépendants du temps réel (weekend) : Biome Rush (#1879) et Weekend Surge PvE gratuit (#1791) changent le comportement le samedi/dimanche → scene-box et combat-pve échouaient le 2026-12-12 (samedi). Fix = vi.useFakeTimers({toFake:[\"Date\"]}) + vi.setSystemTime(date hors rush, ex. 2026-12-09T12:00:00Z) + afterEach useRealTimers, comme useArenaCombat-rush/salvageSurge. Ne jamais modifier la prod pour faire passer un test dépendant du calendrier.",
       "issue": "#1892",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #1969 ajout de 5 items (tiers 73-77) : les compteurs d items sont codés en dur dans DEUX tests (item-assets.test.ts et codexData.test.ts, y compris l unicité des ids) ; la grille codex reste valide tant que ceil(n/12)=20 (12*20=240). Sprites 8x8 = pixels via ITEM_PALETTE (0-9), polishSprite ajoute contour/volume.",
       "issue": "#1969",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "#1973 TomorrowCard: carte DEMAIN props-only dans src/components/arena/ ; goal par defaut = TOMORROW_OBJECTIVE_GOAL (3), onSeen garde par useRef (un seul appel meme sur double clic), barre de progression reutilise xp-bar-container/xp-bar sans nouveau SCSS. Le cablage markTomorrowCardSeen se fait dans la composition.",
+      "issue": "#1973",
       "date": "2026-12-16"
     }
   ]
