@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.48.0',
+    date: '2026-12-16',
+    title: 'feat(content): 5 items niveau 73-77 (tier vide de 5 niveaux) à synergie élémentaire (PR #1975)',
+    changes: [
+      '✅ feat(content): 5 items niveau 73-77 (tier vide de 5 niveaux) à synergie élémentaire — livré automatiquement apres le merge de la PR #1975.',
+    ],
+  },
+  {
     version: '5.47.0',
     date: '2026-12-16',
     title: 'feat(content): 5 items niveau 21-24 à synergie élémentaire (PR #1877)',
