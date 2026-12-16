@@ -44,6 +44,8 @@ import {
 } from '../utils/rivalUtils';
 import { getSeasonId } from '../utils/passMissionEvents';
 import { recordMissionProgress } from '../utils/passMissionRewards';
+import { buildFightOutcome } from '../dualXP/combat';
+import { commitActiveFight } from '../dualXP/store';
 
 interface FightResult {
   xpGained: number;
@@ -536,6 +538,13 @@ export const useArenaCombat = ({
             ? { consumeEnergy: false, pveMonsterId: pveMonster?.monsterId }
             : { opponentLevel: combatData?.opponent.level });
       /* eslint-enable react-hooks/rules-of-hooks */
+      if (result) {
+        commitActiveFight(
+          result.xpGained,
+          buildFightOutcome({ won, player: character, opponent: combatData?.opponent }),
+          character?.id ?? character?.seed,
+        );
+      }
       const currentRival = getRival();
       const isPvpFight = !isPveFight && combatData?.matchType !== 'boss';
       if (isPvpFight && currentRival && matchesRival(combatData?.opponent, currentRival)) {
