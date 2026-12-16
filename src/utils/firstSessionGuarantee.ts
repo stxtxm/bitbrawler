@@ -127,6 +127,40 @@ export function recordFirstSessionFight(characterId: string): FirstSessionState 
   return next;
 }
 
+export interface TomorrowObjective {
+  label: string;
+  progress: number;
+  target: number;
+  complete: boolean;
+}
+
+export function getTomorrowObjective(characterId: string): TomorrowObjective {
+  const target = GAME_RULES.FIRST_SESSION_GUARANTEE.TOMORROW_OBJECTIVE_TARGET;
+  const state = getFirstSessionState(characterId);
+  const progress = Math.min(target, state.tomorrowObjectiveProgress);
+  const complete = progress >= target;
+  return {
+    label: complete ? 'Objective complete' : `${target} fights tomorrow`,
+    progress,
+    target,
+    complete,
+  };
+}
+
+export function shouldShowTomorrowCard(characterId: string): boolean {
+  if (!characterId) return false;
+  const state = getFirstSessionState(characterId);
+  return state.trainingCompleted && !state.tomorrowCardSeen;
+}
+
+export function isTomorrowObjectivePending(characterId: string): boolean {
+  if (!characterId) return false;
+  const state = getFirstSessionState(characterId);
+  return state.trainingCompleted
+    && !state.tomorrowCardSeen
+    && state.tomorrowObjectiveProgress < GAME_RULES.FIRST_SESSION_GUARANTEE.TOMORROW_OBJECTIVE_TARGET;
+}
+
 export function isTrainingEligible(characterId: string): boolean {
   if (!characterId || !isFirstSessionGuaranteeEnabled()) return false;
   return !readState(characterId).trainingCompleted;

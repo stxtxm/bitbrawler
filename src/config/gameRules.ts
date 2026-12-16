@@ -153,6 +153,10 @@ export const GAME_RULES = {
     },
     FIRST_SESSION_GUARANTEE: {
         ENABLED: true,
+        MAX_TRAINING_LEVEL: 5,
+        TRAINING_POWER_RATIO: 0.6,
+        TRAINING_HP_FLOOR: 24,
+        TOMORROW_OBJECTIVE_TARGET: 3,
     },
     ESSENCE_FAUCET: {
         ACTIVE: {

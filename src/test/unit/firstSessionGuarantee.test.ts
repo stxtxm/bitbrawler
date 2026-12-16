@@ -3,8 +3,10 @@ import { GAME_RULES } from '../../config/gameRules';
 import {
   clearFirstSessionState,
   getFirstSessionState,
+  getTomorrowObjective,
   isFirstLootEligible,
   isFirstSessionGuaranteeEnabled,
+  isTomorrowObjectivePending,
   isTrainingEligible,
   markFirstLootGranted,
   markTomorrowCardSeen,
@@ -110,6 +112,35 @@ describe('firstSessionGuarantee', () => {
 
     setEnabled(true);
     expect(getFirstSessionState(CHAR_A)).toEqual(defaultState());
+  });
+
+  it('expose l objectif DEMAIN borné à sa cible', () => {
+    markTrainingCompleted(CHAR_A);
+    recordFirstSessionFight(CHAR_A);
+
+    const objective = getTomorrowObjective(CHAR_A);
+    expect(objective.target).toBe(GAME_RULES.FIRST_SESSION_GUARANTEE.TOMORROW_OBJECTIVE_TARGET);
+    expect(objective.progress).toBe(1);
+    expect(objective.complete).toBe(false);
+
+    for (let i = 0; i < 10; i++) recordFirstSessionFight(CHAR_A);
+    const capped = getTomorrowObjective(CHAR_A);
+    expect(capped.progress).toBe(capped.target);
+    expect(capped.complete).toBe(true);
+  });
+
+  it('garde l objectif DEMAIN en attente jusqu à la cible ou à la carte vue', () => {
+    expect(isTomorrowObjectivePending(CHAR_A)).toBe(false);
+
+    markTrainingCompleted(CHAR_A);
+    expect(isTomorrowObjectivePending(CHAR_A)).toBe(true);
+
+    const target = GAME_RULES.FIRST_SESSION_GUARANTEE.TOMORROW_OBJECTIVE_TARGET;
+    for (let i = 0; i < target; i++) recordFirstSessionFight(CHAR_A);
+    expect(isTomorrowObjectivePending(CHAR_A)).toBe(false);
+
+    markTomorrowCardSeen(CHAR_A);
+    expect(isTomorrowObjectivePending(CHAR_A)).toBe(false);
   });
 
   it('tolère un localStorage corrompu', () => {

@@ -10,6 +10,7 @@ import { InventoryPanel } from '../components/arena/InventoryPanel';
 import { LiveOpsHud } from '../components/arena/LiveOpsHud';
 import { SessionWrapPanel } from '../components/arena/SessionWrapPanel';
 import { SettingsPanel } from '../components/arena/SettingsPanel';
+import { TomorrowCard } from '../components/arena/TomorrowCard';
 import ConnectionModal from '../components/ConnectionModal';
 import { CombatView } from '../components/CombatView';
 import { useGame } from '../context/GameContext';
@@ -39,6 +40,11 @@ import {
 } from '../utils/comebackUtils';
 import { buildSessionWrapSummary } from '../utils/sessionWrapUtils';
 import { getRebirthPreview } from '../utils/rebirthUtils';
+import {
+  getTomorrowObjective,
+  markTomorrowCardSeen,
+  shouldShowTomorrowCard,
+} from '../utils/firstSessionGuarantee';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
@@ -398,6 +404,15 @@ const Arena = () => {
     return null;
   }, [comebackCharacterId, activeCharacter?.fightHistory]);
 
+  const firstSessionCharacterId = activeCharacter?.id ?? activeCharacter?.seed ?? '';
+  const [, setFirstSessionTick] = useState(0);
+  const tomorrowObjective = firstSessionCharacterId ? getTomorrowObjective(firstSessionCharacterId) : null;
+  const showTomorrowCard = firstSessionCharacterId ? shouldShowTomorrowCard(firstSessionCharacterId) : false;
+  const handleTomorrowCardSeen = useCallback(() => {
+    if (firstSessionCharacterId) markTomorrowCardSeen(firstSessionCharacterId);
+    setFirstSessionTick((tick) => tick + 1);
+  }, [firstSessionCharacterId]);
+
   const eclipseNotifiedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -479,6 +494,14 @@ const Arena = () => {
               ascensionUpdating={ascensionUpdating}
               onAscensionChange={handleAscensionChange}
             />
+            {showTomorrowCard && tomorrowObjective && (
+              <TomorrowCard
+                label={tomorrowObjective.label}
+                progress={tomorrowObjective.progress}
+                target={tomorrowObjective.target}
+                onSeen={handleTomorrowCardSeen}
+              />
+            )}
           </>
         )}
       </div>
@@ -554,6 +577,7 @@ const Arena = () => {
           combatSpeed={settings.combatSpeed}
           onToggleCombatSpeed={settings.onToggleCombatSpeed}
           bossPatterns={combat.bossPatternsEnabled}
+          training={combat.trainingFight}
         />
       )}
     </div>

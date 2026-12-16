@@ -44,6 +44,13 @@ import {
 } from '../utils/rivalUtils';
 import { getSeasonId } from '../utils/passMissionEvents';
 import { recordMissionProgress } from '../utils/passMissionRewards';
+import {
+  isTomorrowObjectivePending,
+  isTrainingEligible,
+  markTrainingCompleted,
+  recordFirstSessionFight,
+} from '../utils/firstSessionGuarantee';
+import { buildTrainingOpponent } from '../utils/trainingUtils';
 
 interface FightResult {
   xpGained: number;
@@ -144,6 +151,7 @@ export const useArenaCombat = ({
 }: UseArenaCombatOptions) => {
   const [mode, setMode] = useState<ArenaMode>('pve');
   const [pveSubMode, setPveSubMode] = useState<PveSubMode>('field_ops');
+  const [trainingFight, setTrainingFight] = useState(false);
   const [matchmaking, setMatchmaking] = useState(false);
   const [combatData, setCombatData] = useState<MatchmakingResult | null>(null);
   const [pveMonster, setPveMonster] = useState<{ monsterId: MonsterId | BossId } | null>(null);
@@ -161,6 +169,11 @@ export const useArenaCombat = ({
 
   const playerLevel = character?.level ?? 1;
   const playerSeed = character?.seed ?? '';
+  const firstSessionCharacterId = character?.id ?? character?.seed ?? '';
+  const trainingEligible = !!character
+    && mode === 'pvp'
+    && character.level <= GAME_RULES.FIRST_SESSION_GUARANTEE.MAX_TRAINING_LEVEL
+    && isTrainingEligible(firstSessionCharacterId);
   const isRivalMatch = matchesRival(previewOpponent, rival) || matchesRival(combatData?.opponent, rival);
   const rivalHeadline = useMemo(() => (rival ? getRivalHeadline(rival) : null), [rival]);
 
@@ -326,6 +339,15 @@ export const useArenaCombat = ({
     setRewardedFightStatus('spent');
   }, [rewardedCharacterId, rewardedFightStatus, todayKey]);
 
+  const startTrainingFight = useCallback((): boolean => {
+    if (!character || !trainingEligible) return false;
+    setTrainingFight(true);
+    setCombatData({ opponent: buildTrainingOpponent(character), matchType: 'balanced', candidates: [] });
+    setPreviewMatch(null);
+    setPreviewLoading(false);
+    return true;
+  }, [character, trainingEligible]);
+
   const onFight = useCallback(async () => {
     if (!character || matchmaking || hasPendingFight || character.autoMode) return;
     if (mode === 'pve' && (!fieldOpsMode || pveFightsLeft <= 0)) return;
@@ -370,6 +392,8 @@ export const useArenaCombat = ({
       }
       return;
     }
+
+    if (startTrainingFight()) return;
 
     if (previewMatch) {
       setCombatData(previewMatch);
@@ -431,6 +455,7 @@ export const useArenaCombat = ({
     pveFightsLeft,
     rewardedFightsLeft,
     startMatchmaking,
+    startTrainingFight,
     syncRivalFromMatch,
   ]);
 
@@ -451,6 +476,8 @@ export const useArenaCombat = ({
     if (!canProceed) return;
 
     if (window.navigator.vibrate) window.navigator.vibrate(80);
+
+    if (startTrainingFight()) return;
 
     let match = previewMatch;
     if (!match) {
@@ -488,6 +515,7 @@ export const useArenaCombat = ({
     pickRivalOpponent,
     previewMatch,
     startMatchmaking,
+    startTrainingFight,
   ]);
 
   const pickBurstMutator = useCallback((id: BurstMutatorId) => {
@@ -536,6 +564,13 @@ export const useArenaCombat = ({
             ? { consumeEnergy: false, pveMonsterId: pveMonster?.monsterId }
             : { opponentLevel: combatData?.opponent.level });
       /* eslint-enable react-hooks/rules-of-hooks */
+      if (trainingFight) {
+        markTrainingCompleted(firstSessionCharacterId);
+        setTrainingFight(false);
+      }
+      if (isTomorrowObjectivePending(firstSessionCharacterId)) {
+        recordFirstSessionFight(firstSessionCharacterId);
+      }
       const currentRival = getRival();
       const isPvpFight = !isPveFight && combatData?.matchType !== 'boss';
       if (isPvpFight && currentRival && matchesRival(combatData?.opponent, currentRival)) {
@@ -555,13 +590,14 @@ export const useArenaCombat = ({
       console.error('Fight result save failed:', error);
       openModal(getErrorMessage(error, connectionMessage));
     }
-  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, missionCharacterId, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
+  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, firstSessionCharacterId, missionCharacterId, onLevelUp, openModal, trainingFight, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
 
   const onCloseCombat = useCallback(() => {
     setCombatData(null);
     setPveMonster(null);
     setPreviewMatch(null);
     setPreviewLoading(false);
+    setTrainingFight(false);
   }, []);
 
   const tacticalHint = useMemo(() => {
@@ -594,6 +630,7 @@ export const useArenaCombat = ({
   const previewInFlightRef = useRef(false);
   useEffect(() => {
     if (mode !== 'pvp' || isOfflineMode || !character || hasPendingFight || autoMode || combatData || previewMatch) return;
+    if (trainingEligible) return;
     if (fightsLeft <= 0) return;
     if (typeof findPreviewOpponent !== 'function') return;
     if (previewInFlightRef.current) return;
@@ -619,7 +656,7 @@ export const useArenaCombat = ({
       previewInFlightRef.current = false;
       setPreviewLoading(false);
     }
-  }, [mode, isOfflineMode, character, hasPendingFight, autoMode, combatData, previewMatch, fightsLeft, findPreviewOpponent]);
+  }, [mode, isOfflineMode, character, hasPendingFight, autoMode, combatData, previewMatch, fightsLeft, findPreviewOpponent, trainingEligible]);
 
   // Auto mode — salvage l'équipement que le personnage n'utilise plus (#1387).
   // GARDE-FOU ANTI-FREEZE : le timer ne redémarre PAS à chaque changement du
@@ -750,6 +787,7 @@ export const useArenaCombat = ({
     matchmaking,
     combatData,
     pveMonster,
+    trainingFight,
     fightsLeft,
     pveFightsLeft,
     maxDailyFights,

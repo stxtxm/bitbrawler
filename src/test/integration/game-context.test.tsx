@@ -49,6 +49,11 @@ import { getLuckAllocationCap } from '../../utils/statUtils';
 import { getWeekendSurgeKillsKey, getWeekendSurgeState } from '../../data/events';
 import { AUTO_SALVAGE_STORAGE_KEY } from '../../utils/inventoryAutopilotStorage';
 import { getItemById } from '../../utils/equipmentUtils';
+import {
+  clearFirstSessionState,
+  getFirstSessionState,
+  markTrainingCompleted,
+} from '../../utils/firstSessionGuarantee';
 
 function setupMockCharacter(char: any, options?: { error?: any }) {
   const row = { ...characterToSupabaseRow(char), essence: char.essence ?? 0 };
@@ -738,6 +743,48 @@ describe('GameContext Integration', () => {
     expect(result.current.activeCharacter?.inventory).toContain('test-item');
     expect(recordMissionEvent).toHaveBeenCalledWith('streak', 'test-season', 'test-firestore-id');
     expect(mockSupabaseFrom).toHaveBeenCalledWith('characters');
+  });
+
+  it('should guarantee an uncommon first lootbox after training', async () => {
+    const now = new Date('2025-01-01T00:00:00Z');
+    vi.setSystemTime(now);
+    clearFirstSessionState();
+    markTrainingCompleted('test-firestore-id');
+
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(mockCharacter));
+    setupMockCharacter(mockCharacter);
+
+    const mockItem: PixelItemAsset = {
+      id: 'test-item',
+      name: 'Test Item',
+      rarity: 'uncommon',
+      slot: 'weapon',
+      stats: { strength: 1 },
+      pixels: [[1]],
+      requiredLevel: 1
+    };
+
+    (canRollLootbox as any).mockReturnValue(true);
+    (rollLootbox as any).mockReturnValue({ item: mockItem, pityCount: 0, pityTriggered: false });
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.rollLootbox();
+    });
+
+    expect(rollLootbox).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ minRarityOverride: 'uncommon' }),
+    );
+    expect(getFirstSessionState('test-firestore-id').firstLootGranted).toBe(true);
+    clearFirstSessionState();
   });
 
   it('should persist the lootbox pity count on the character after a roll', async () => {

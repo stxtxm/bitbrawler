@@ -43,6 +43,7 @@ export interface SimulateCombatOptions {
   bossPatterns?: boolean;
   /** Hit-chance points removed from the attacker's strikes (idle difficulty knob). */
   attackerHitPenalty?: number;
+  guaranteedAttackerWin?: boolean;
 }
 
 /** Structured combat event — richer machine-readable mirror of `details`. */
@@ -223,6 +224,7 @@ export function simulateCombat(
   const startTime = Date.now()
   const bossPatternsEnabled = options?.bossPatterns === true
   const attackerHitPenalty = Math.max(0, options?.attackerHitPenalty ?? 0)
+  const guaranteedAttackerWin = options?.guaranteedAttackerWin === true
   const bossMaxHp = effectiveDefender.maxHp || effectiveDefender.hp
   let bossPatternState = createBossPatternState()
 
@@ -453,6 +455,15 @@ export function simulateCombat(
     record(strike.detail, strike.event)
   }
 
+  const rescueAttacker = () => {
+    if (!guaranteedAttackerWin || attackerHp > 0) return
+    attackerHp = 1
+    const lastEvent = events[events.length - 1]
+    if (lastEvent) lastEvent.attackerHp = 1
+    const lastSnapshot = timeline[timeline.length - 1]
+    if (lastSnapshot) lastSnapshot.attackerHp = 1
+  }
+
   while (attackerHp > 0 && defenderHp > 0 && rounds < COMBAT_BALANCE.roundLimit) {
     rounds++
 
@@ -474,8 +485,10 @@ export function simulateCombat(
       if (defenderHp <= 0) break
 
       resolveDefenderStrike(rounds, true)
+      rescueAttacker()
     } else {
       resolveDefenderStrike(rounds, false)
+      rescueAttacker()
 
       if (attackerHp <= 0) break
 
@@ -528,6 +541,13 @@ export function simulateCombat(
       const message = "Timeout - Match nul ! (reason: timeout_cap)"
       record(message, summaryEvent(rounds, 'draw', message))
     }
+  }
+
+  if (guaranteedAttackerWin && winner !== 'attacker') {
+    winner = 'attacker'
+    defenderHp = 0
+    const message = `${attacker.name} gagne (entraînement) !`
+    record(message, summaryEvent(rounds, 'ko', message))
   }
 
   return {

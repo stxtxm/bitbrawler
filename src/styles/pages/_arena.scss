@@ -3427,6 +3427,79 @@
     }
 }
 
+.tomorrow-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 204, 0, 0.35);
+    background: rgba(255, 204, 0, 0.06);
+    font-family: $font-pixel;
+}
+
+.tomorrow-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.tomorrow-card-title {
+    color: #ffcc00;
+    font-size: 0.5rem;
+    letter-spacing: 1px;
+}
+
+.tomorrow-card-close {
+    padding: 2px 4px;
+    border: none;
+    background: transparent;
+    color: #c7d7dd;
+    font-family: $font-pixel;
+    font-size: 0.45rem;
+    cursor: pointer;
+
+    &:hover {
+        color: #fff;
+    }
+}
+
+.tomorrow-card-objective {
+    margin: 0;
+    color: #fff;
+    font-size: 0.44rem;
+    line-height: 1.4;
+}
+
+.tomorrow-card-progress {
+    width: 100%;
+    height: 8px;
+    border: 1px solid rgba(255, 204, 0, 0.4);
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.tomorrow-card-progress-fill {
+    display: block;
+    height: 100%;
+    background: #ffcc00;
+}
+
+.tomorrow-card-count {
+    align-self: flex-end;
+    color: #ffd966;
+    font-size: 0.4rem;
+}
+
+@include mobile {
+    .tomorrow-card-objective {
+        font-size: 0.4rem;
+    }
+
+    .tomorrow-card-count {
+        font-size: 0.36rem;
+    }
+}
+
 // ─── Conseil tactique repliable (mobile) ────────────────────────────────────
 // Le Lens + l'Intel sont optionnels : sur Pixel 9a dépliés ils poussaient la
 // scène du personnage hors de l'écran. Un seul en-tête compact, replié par

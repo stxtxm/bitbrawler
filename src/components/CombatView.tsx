@@ -116,9 +116,10 @@ interface CombatViewProps {
     combatSpeed?: CombatSpeed;
     onToggleCombatSpeed?: () => void;
     bossPatterns?: boolean;
+    training?: boolean;
 }
 
-export const CombatView = ({ player, opponent, matchType, monsterId, onComplete, onClose, candidates = [], comboCount = 0, combatSpeed = 1, onToggleCombatSpeed, bossPatterns = false }: CombatViewProps) => {
+export const CombatView = ({ player, opponent, matchType, monsterId, onComplete, onClose, candidates = [], comboCount = 0, combatSpeed = 1, onToggleCombatSpeed, bossPatterns = false, training = false }: CombatViewProps) => {
     const { play } = useSound();
     const lowPerf = useLowPerformanceMode();
     const juiceIntensity = useMemo(() => readJuiceIntensity(), []);
@@ -364,12 +365,15 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
         if (phase !== 'intro') return;
         const delay = scaleDuration((matchType === 'pve' || matchType === 'boss') ? 1200 : 2000);
         const introTimer = setTimeout(() => {
-            const result = simulateCombat(player, opponent, bossPatterns ? { bossPatterns: true } : undefined);
+            const result = simulateCombat(player, opponent, {
+                ...(bossPatterns ? { bossPatterns: true } : {}),
+                ...(training ? { guaranteedAttackerWin: true } : {}),
+            });
             setCombatResult(result);
             setPhase('vs');
         }, delay);
         return () => clearTimeout(introTimer);
-    }, [phase, player, opponent, matchType, combatSpeed, bossPatterns]);
+    }, [phase, player, opponent, matchType, combatSpeed, bossPatterns, training]);
 
     useEffect(() => {
         if (phase !== 'vs') return;
