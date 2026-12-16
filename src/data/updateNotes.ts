@@ -8,6 +8,16 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.50.0',
+    date: '2026-12-16',
+    title: 'Combat Coach — post-defeat build diagnosis and recommendations',
+    changes: [
+      'After a loss, a compact Combat Coach card ranks up to 3 tips explaining what held you back: a weak stat spread, an empty equipment slot, or an elemental disadvantage.',
+      'Each tip has an Apply button that jumps straight to stat allocation or your inventory, so you can fix the build in one tap.',
+      'The coach can be turned on or off in Settings, and it never changes combat results, rewards or matchmaking.',
+    ],
+  },
+  {
     version: '5.49.0',
     date: '2026-12-16',
     title: 'feat: Guide de Combat — carte props-only CombatCoachCard + SCSS (PR #1961)',
