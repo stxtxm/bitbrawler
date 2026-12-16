@@ -11,6 +11,11 @@ import { findOpponent, MatchmakingResult } from '../utils/matchmakingUtils';
 import { ITEM_ASSETS } from '../data/itemAssets';
 import { canRollLootbox, computeNextStreak, getNewlyReachedMilestones, loadClaimedStreakMilestones, loadEpicPityState, rollLootbox, saveClaimedStreakMilestones, saveEpicPityState } from '../utils/lootboxUtils';
 import {
+  isFirstLootEligible,
+  markFirstLootGranted,
+  resolveFirstSessionMinRarity,
+} from '../utils/firstSessionGuarantee';
+import {
   consumeAllChallengesBonus,
   getContractEssenceReward,
   recordArtisanChallenge,
@@ -1681,6 +1686,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const claimedMilestones = loadClaimedStreakMilestones(char.id);
     const newMilestones = getNewlyReachedMilestones(newStreak, claimedMilestones);
     const milestoneMinRarity = newMilestones.includes(30) ? 'rare' as const : null;
+    const firstLootEligible = isFirstLootEligible(char.id);
+    const minRarityOverride = resolveFirstSessionMinRarity(char.id, milestoneMinRarity);
 
     const result = rollLootbox(ITEM_ASSETS, {
       excludeIds: inventory,
@@ -1689,11 +1696,12 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       pityCount: lootboxPityCount,
       epicPityCount: lootboxEpicPityCount,
       commonStreak: lootboxCommonStreak,
-      minRarityOverride: milestoneMinRarity,
+      minRarityOverride,
     });
     if (!result.item) {
       throw new Error('No new loot available.');
     }
+    if (firstLootEligible) markFirstLootGranted(char.id);
     const nextEpicPity = result.epicPityCount ?? lootboxEpicPityCount;
     const nextCommonStreak = result.commonStreak ?? lootboxCommonStreak;
     setLootboxPityCount(result.pityCount);

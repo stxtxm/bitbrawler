@@ -7,6 +7,15 @@ import { getEffectiveFightsLeft } from '../../data/liveOps';
 import { useArenaCombat } from '../../hooks/useArenaCombat';
 import { assignRival, clearRival, getRival } from '../../utils/rivalUtils';
 import { clearMissionEvents, getSeasonId, readMissionEvents } from '../../utils/passMissionEvents';
+import { GAME_RULES } from '../../config/gameRules';
+
+beforeEach(() => {
+  (GAME_RULES.FIRST_SESSION_GUARANTEE as { ENABLED: boolean }).ENABLED = false;
+});
+
+afterEach(() => {
+  (GAME_RULES.FIRST_SESSION_GUARANTEE as { ENABLED: boolean }).ENABLED = true;
+});
 
 const { consumeAdMock, canWatchAdMock } = vi.hoisted(() => ({
   consumeAdMock: vi.fn(),

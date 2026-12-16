@@ -1,4 +1,6 @@
 import { GAME_RULES } from '../config/gameRules';
+import type { ItemRarity } from '../types/Item';
+import { RARITY_RANK } from './lootboxUtils';
 
 export interface FirstSessionState {
   trainingCompleted: boolean;
@@ -136,6 +138,15 @@ export function isFirstLootEligible(characterId: string): boolean {
   if (!characterId || !isFirstSessionGuaranteeEnabled()) return false;
   const state = readState(characterId);
   return state.trainingCompleted && !state.firstLootGranted;
+}
+
+export function resolveFirstSessionMinRarity(
+  characterId: string,
+  current: ItemRarity | null = null,
+): ItemRarity | null {
+  if (!isFirstLootEligible(characterId)) return current;
+  if (current !== null && RARITY_RANK[current] >= RARITY_RANK.uncommon) return current;
+  return 'uncommon';
 }
 
 export function clearFirstSessionState(characterId?: string): void {

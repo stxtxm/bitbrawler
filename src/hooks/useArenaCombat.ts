@@ -44,6 +44,11 @@ import {
 } from '../utils/rivalUtils';
 import { getSeasonId } from '../utils/passMissionEvents';
 import { recordMissionProgress } from '../utils/passMissionRewards';
+import {
+  isTrainingEligible,
+  markTrainingCompleted,
+  recordFirstSessionFight,
+} from '../utils/firstSessionGuarantee';
 
 interface FightResult {
   xpGained: number;
@@ -60,6 +65,51 @@ const FIELD_OPS_MAX_LEVEL = 29;
 type RewardedFightStatus = 'none' | 'available' | 'spent';
 
 const REWARDED_FIGHT_STORAGE_PREFIX = 'bitbrawler_rewarded_fight_';
+
+const TRAINING_POWER_RATIO = 0.6;
+const TRAINING_HP_RATIO = 0.4;
+const TRAINING_HP_FLOOR = 10;
+const TRAINING_PLAYER_HP_FLOOR = 9999;
+
+const getCharacterMaxHp = (character: Character): number =>
+  Math.max(1, character.maxHp || character.hp || 1);
+
+const scaleTrainingStat = (value: number | undefined): number =>
+  Math.max(1, Math.floor((value ?? 1) * TRAINING_POWER_RATIO));
+
+export const buildTrainingOpponent = (player: Character): Character => {
+  const maxHp = Math.max(
+    TRAINING_HP_FLOOR,
+    Math.floor(getCharacterMaxHp(player) * TRAINING_HP_RATIO),
+  );
+  return {
+    ...player,
+    id: `training-bot-${player.id ?? player.seed}`,
+    seed: `${player.seed ?? 'training'}-training`,
+    name: 'TRAINING DROID',
+    isBot: true,
+    level: Math.max(1, player.level - 1),
+    hp: maxHp,
+    maxHp,
+    strength: scaleTrainingStat(player.strength),
+    vitality: scaleTrainingStat(player.vitality),
+    dexterity: scaleTrainingStat(player.dexterity),
+    luck: 0,
+    intelligence: scaleTrainingStat(player.intelligence),
+    focus: 0,
+    equippedItems: { weapon: null, armor: null, accessory: null },
+    inventory: [],
+    fightHistory: [],
+    incomingFightHistory: [],
+    pendingFight: undefined,
+    autoMode: false,
+  };
+};
+
+export const buildTrainingPlayer = (player: Character): Character => {
+  const invincibleHp = Math.max(TRAINING_PLAYER_HP_FLOOR, getCharacterMaxHp(player) * 1000);
+  return { ...player, hp: invincibleHp, maxHp: invincibleHp };
+};
 
 const getRewardedFightKey = (characterId: string, dayKey: string): string =>
   `${REWARDED_FIGHT_STORAGE_PREFIX}${characterId}_${dayKey}`;
@@ -154,8 +204,12 @@ export const useArenaCombat = ({
   const [bossPhaseChanges, setBossPhaseChanges] = useState<BossPhaseChange[]>([]);
   const [lastBossPhaseChange, setLastBossPhaseChange] = useState<BossPhaseChange | null>(null);
   const bossPhaseHpRef = useRef<number | null>(null);
+  const [combatPlayerOverride, setCombatPlayerOverride] = useState<Character | null>(null);
+  const trainingFightRef = useRef(false);
 
-  const previewOpponent = previewMatch?.opponent ?? null;
+  const trainingCharacterId = character?.id ?? character?.seed ?? '';
+  const trainingEligible = !!trainingCharacterId && isTrainingEligible(trainingCharacterId);
+  const previewOpponent = trainingEligible ? null : previewMatch?.opponent ?? null;
   const [suggestedCounter, setSuggestedCounter] = useState<IntelCounterSuggestion | null>(null);
   const lastIntelOpponentRef = useRef<string | null>(null);
 
@@ -371,6 +425,15 @@ export const useArenaCombat = ({
       return;
     }
 
+    if (mode === 'pvp' && trainingEligible) {
+      trainingFightRef.current = true;
+      setCombatPlayerOverride(buildTrainingPlayer(character));
+      setCombatData({ opponent: buildTrainingOpponent(character), matchType: 'balanced', candidates: [] });
+      setPreviewMatch(null);
+      setPreviewLoading(false);
+      return;
+    }
+
     if (previewMatch) {
       setCombatData(previewMatch);
       consumeRewardedFight();
@@ -432,6 +495,7 @@ export const useArenaCombat = ({
     rewardedFightsLeft,
     startMatchmaking,
     syncRivalFromMatch,
+    trainingEligible,
   ]);
 
   const pickRivalOpponent = useCallback((match: MatchmakingResult): Character | null => {
@@ -509,8 +573,10 @@ export const useArenaCombat = ({
     bossHpLeft?: number,
   ) => {
     try {
+      const isTrainingFight = trainingFightRef.current;
+      const resolvedWon = isTrainingFight ? true : won;
       const isPveFight = combatData?.matchType === 'pve';
-      const wasBurstBonusFight = !isPveFight && burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
+      const wasBurstBonusFight = !isPveFight && !isTrainingFight && burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
       const wasMiddayBonusFight = !wasBurstBonusFight
         && !isPveFight
         && combatData?.matchType !== 'boss'
@@ -523,27 +589,31 @@ export const useArenaCombat = ({
       if (combatData?.matchType === 'boss' && typeof resolvedBossHpLeft === 'number') {
         syncBossPhaseFromHp(resolvedBossHpLeft, combatData.opponent.maxHp);
       }
-      if (won) {
+      if (resolvedWon) {
         recordMissionProgress('fight', getSeasonId(), missionCharacterId);
+      }
+      if (isTrainingFight) {
+        markTrainingCompleted(missionCharacterId);
+        recordFirstSessionFight(missionCharacterId);
       }
       /* eslint-disable react-hooks/rules-of-hooks -- callbacks, not hooks */
       const result = combatData?.matchType === 'boss'
-        ? await useBossFight(won, xpGained, opponentName, {
+        ? await useBossFight(resolvedWon, xpGained, opponentName, {
             bossHpLeft: resolvedBossHpLeft ?? combatData.opponent.hp,
             bossId: bossIdForFight,
           })
-        : await useFight(won, xpGained, opponentName, combatData?.opponent.id ?? '', isPveFight
+        : await useFight(resolvedWon, xpGained, opponentName, combatData?.opponent.id ?? '', isPveFight
             ? { consumeEnergy: false, pveMonsterId: pveMonster?.monsterId }
             : { opponentLevel: combatData?.opponent.level });
       /* eslint-enable react-hooks/rules-of-hooks */
       const currentRival = getRival();
-      const isPvpFight = !isPveFight && combatData?.matchType !== 'boss';
+      const isPvpFight = !isPveFight && !isTrainingFight && combatData?.matchType !== 'boss';
       if (isPvpFight && currentRival && matchesRival(combatData?.opponent, currentRival)) {
         setRival(recordRivalFight(currentRival, won));
       }
       if (wasBurstBonusFight) markBurstBonusUsed();
       if (wasMiddayBonusFight) markMiddayRefillUsed();
-      if (burstActive && combatData?.matchType !== 'boss') {
+      if (burstActive && !isTrainingFight && combatData?.matchType !== 'boss') {
         const ids = BURST_MUTATORS.map(m => m.id);
         const shuffled = [...ids].sort(() => Math.random() - 0.5).slice(0, 3);
         setDraftChoices(shuffled.length === 3 ? shuffled : ids);
@@ -558,6 +628,8 @@ export const useArenaCombat = ({
   }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, missionCharacterId, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
 
   const onCloseCombat = useCallback(() => {
+    trainingFightRef.current = false;
+    setCombatPlayerOverride(null);
     setCombatData(null);
     setPveMonster(null);
     setPreviewMatch(null);
@@ -594,6 +666,7 @@ export const useArenaCombat = ({
   const previewInFlightRef = useRef(false);
   useEffect(() => {
     if (mode !== 'pvp' || isOfflineMode || !character || hasPendingFight || autoMode || combatData || previewMatch) return;
+    if (trainingEligible) return;
     if (fightsLeft <= 0) return;
     if (typeof findPreviewOpponent !== 'function') return;
     if (previewInFlightRef.current) return;
@@ -619,7 +692,7 @@ export const useArenaCombat = ({
       previewInFlightRef.current = false;
       setPreviewLoading(false);
     }
-  }, [mode, isOfflineMode, character, hasPendingFight, autoMode, combatData, previewMatch, fightsLeft, findPreviewOpponent]);
+  }, [mode, isOfflineMode, character, hasPendingFight, autoMode, combatData, previewMatch, fightsLeft, findPreviewOpponent, trainingEligible]);
 
   // Auto mode — salvage l'équipement que le personnage n'utilise plus (#1387).
   // GARDE-FOU ANTI-FREEZE : le timer ne redémarre PAS à chaque changement du
@@ -749,6 +822,7 @@ export const useArenaCombat = ({
     onPveSubModeChange,
     matchmaking,
     combatData,
+    combatPlayerOverride,
     pveMonster,
     fightsLeft,
     pveFightsLeft,

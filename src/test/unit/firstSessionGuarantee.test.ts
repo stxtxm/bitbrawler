@@ -10,6 +10,7 @@ import {
   markTomorrowCardSeen,
   markTrainingCompleted,
   recordFirstSessionFight,
+  resolveFirstSessionMinRarity,
 } from '../../utils/firstSessionGuarantee';
 
 const CHAR_A = 'char-a';
@@ -87,6 +88,26 @@ describe('firstSessionGuarantee', () => {
     expect(isFirstLootEligible(CHAR_A)).toBe(true);
     markFirstLootGranted(CHAR_A);
     expect(isFirstLootEligible(CHAR_A)).toBe(false);
+  });
+
+  it('force uncommon pour le premier loot après entraînement', () => {
+    expect(resolveFirstSessionMinRarity(CHAR_A, null)).toBeNull();
+
+    markTrainingCompleted(CHAR_A);
+
+    expect(resolveFirstSessionMinRarity(CHAR_A, null)).toBe('uncommon');
+    expect(resolveFirstSessionMinRarity(CHAR_A, 'common')).toBe('uncommon');
+  });
+
+  it('conserve un minimum de rareté supérieur au premier loot', () => {
+    markTrainingCompleted(CHAR_A);
+
+    expect(resolveFirstSessionMinRarity(CHAR_A, 'rare')).toBe('rare');
+    expect(resolveFirstSessionMinRarity(CHAR_A, 'legendary')).toBe('legendary');
+
+    markFirstLootGranted(CHAR_A);
+
+    expect(resolveFirstSessionMinRarity(CHAR_A, null)).toBeNull();
   });
 
   it('désactive toutes les aides quand le flag est OFF', () => {

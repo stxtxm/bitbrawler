@@ -10,6 +10,7 @@ import { InventoryPanel } from '../components/arena/InventoryPanel';
 import { LiveOpsHud } from '../components/arena/LiveOpsHud';
 import { SessionWrapPanel } from '../components/arena/SessionWrapPanel';
 import { SettingsPanel } from '../components/arena/SettingsPanel';
+import { TomorrowCard } from '../components/arena/TomorrowCard';
 import ConnectionModal from '../components/ConnectionModal';
 import { CombatView } from '../components/CombatView';
 import { useGame } from '../context/GameContext';
@@ -39,6 +40,11 @@ import {
 } from '../utils/comebackUtils';
 import { buildSessionWrapSummary } from '../utils/sessionWrapUtils';
 import { getRebirthPreview } from '../utils/rebirthUtils';
+import {
+  getFirstSessionState,
+  markTomorrowCardSeen,
+  type FirstSessionState,
+} from '../utils/firstSessionGuarantee';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
@@ -224,14 +230,27 @@ const Arena = () => {
     setSessionWrapOpen(false);
   }, []);
 
+  const firstSessionCharacterId = activeCharacter?.id ?? activeCharacter?.seed ?? '';
+  const [firstSessionState, setFirstSessionState] = useState<FirstSessionState>(() =>
+    getFirstSessionState(firstSessionCharacterId));
+  useEffect(() => {
+    setFirstSessionState(getFirstSessionState(firstSessionCharacterId));
+  }, [firstSessionCharacterId]);
+
+  const handleTomorrowCardSeen = useCallback(() => {
+    if (!firstSessionCharacterId) return;
+    setFirstSessionState(markTomorrowCardSeen(firstSessionCharacterId));
+  }, [firstSessionCharacterId]);
+
   const handleCombatComplete = useCallback(async (
     won: boolean,
     xpGained: number,
     bossHpLeft?: number,
   ) => {
     await combat.onCombatComplete(won, xpGained, bossHpLeft);
+    setFirstSessionState(getFirstSessionState(firstSessionCharacterId));
     openSessionWrap();
-  }, [combat.onCombatComplete, openSessionWrap]);
+  }, [combat.onCombatComplete, firstSessionCharacterId, openSessionWrap]);
 
   const sessionWrapSummary = useMemo(() => activeCharacter
     ? buildSessionWrapSummary({
@@ -479,6 +498,12 @@ const Arena = () => {
               ascensionUpdating={ascensionUpdating}
               onAscensionChange={handleAscensionChange}
             />
+            {firstSessionState.trainingCompleted && !firstSessionState.tomorrowCardSeen && (
+              <TomorrowCard
+                progress={firstSessionState.tomorrowObjectiveProgress}
+                onSeen={handleTomorrowCardSeen}
+              />
+            )}
           </>
         )}
       </div>
@@ -539,7 +564,7 @@ const Arena = () => {
 
       {combat.combatData && combatOpponent && (
         <CombatView
-          player={effectiveCharacter}
+          player={combat.combatPlayerOverride ?? effectiveCharacter}
           opponent={combatOpponent}
           matchType={combat.combatData.matchType}
           monsterId={combat.combatData.matchType === 'pve' || combat.combatData.matchType === 'boss'
