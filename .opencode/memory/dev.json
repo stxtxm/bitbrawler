@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T09:51:48Z",
+  "last_session": "2026-12-16T09:52:29Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1897 (CI fix): monster-utils 'idle power scaling' equality test was flaky because generateMonster stamps lastFightReset with Date.now() -> two calls differ by a few ms. Fix: pin time with vi.useFakeTimers()+vi.setSystemTime in the describe (same pattern as the ascension block), no production change. Always pin the clock for deep-equality tests on objects containing timestamps.",
-      "issue": "#1897",
-      "date": "2026-12-12"
-    },
     {
       "lesson": "Issue #1906 boss_avg_attunement_pct: les tests d agrégat passent par analyze() réel (pas de miroir) avec un run complet (initial_level + final_stats) car isBalanceRun filtre les runs incomplets; le champ doit être ajouté au FightRecord local du test.",
       "issue": "#1906",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #1920 campagne parente déjà décomposée par orchestrator (8 sous-issues) : avant de coder, vérifier git status + git log master..HEAD — fondations (config/synergies/utils + tests) étaient déjà mergées sur master et la couche intégration (session/store/hook/UI/branchement combat-idle) était en working tree non commitée. Le bon réflexe : finaliser/committer l existant au lieu de recoder, sans créer de sous-issues (interdit au dev). Vérifier aussi l absence de commentaires dans le nouveau code (règle projet).",
       "issue": "#1920",
+      "date": "2026-12-16"
+    },
+    {
+      "lesson": "Issue #1970 : la branche feat/auto-1970 contenait DEJA le travail complet non commité d'une session précédente (15 fichiers, training bot + loot + carte DEMAIN). Réflexe : toujours `git status --short` avant de coder — compléter/valider l'existant (tests + lint + build) plutôt que repartir de zéro et écraser le travail. Vérifié : 4683 tests / 283 fichiers verts, lint et build OK, commit sans push.",
+      "issue": "#1970",
       "date": "2026-12-16"
     }
   ]
