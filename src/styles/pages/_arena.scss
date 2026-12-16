@@ -1517,6 +1517,75 @@
     flex-shrink: 0;
 }
 
+.dual-xp {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
+
+    @include mobile {
+        gap: 2px;
+        margin-top: 2px;
+        font-size: 0.4rem;
+    }
+
+    &[data-capped='true'] .dual-xp-ratio {
+        color: #ffcf5a;
+        text-shadow: 0 0 6px rgba(255, 190, 70, 0.65);
+    }
+}
+
+.dual-xp-chip {
+    padding: 1px 5px;
+    border: 1px solid;
+    line-height: 1.4;
+    white-space: nowrap;
+
+    &.dual-xp-active {
+        color: #c9a6ff;
+        border-color: #6a3df0;
+        background: rgba(106, 61, 240, 0.18);
+    }
+
+    &.dual-xp-passive {
+        color: #8fd8ff;
+        border-color: #2b6f8f;
+        background: rgba(43, 111, 143, 0.18);
+    }
+}
+
+.dual-xp-ratio {
+    color: #b9a6c9;
+    padding: 0 2px;
+}
+
+.dual-xp-streak {
+    color: #ff9c5a;
+    white-space: nowrap;
+}
+
+.dual-xp-synergy {
+    color: #ffd75a;
+    white-space: nowrap;
+}
+
+.dual-xp-harmony {
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &[data-element='fire'] { color: #ff6b4a; }
+    &[data-element='water'] { color: #4aa8ff; }
+    &[data-element='wind'] { color: #7dffb0; }
+    &[data-element='earth'] { color: #d8a25a; }
+    &[data-element='light'] { color: #ffe98a; }
+    &[data-element='dark'] { color: #b48aff; }
+}
+
 .xp-header {
     display: flex;
     justify-content: space-between;

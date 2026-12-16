@@ -2,6 +2,15 @@ import { IDLE_CONFIG } from '../config/idleConfig'
 import { getRule } from '../config/remoteConfig'
 import { calculateFightXp } from './xpUtils'
 import { isBurstActive } from '../data/liveOps'
+import { Character } from '../types/Character'
+import { getDailyResetKey } from './dailyReset'
+import { calculatePassiveXp } from './dualXpUtils'
+
+export interface IdleActiveContext {
+  recentActiveFights: number
+  activeWinStreak: number
+  activeXpReference: number
+}
 
 export function calculateIdleXp(won: boolean, playerLevel: number): number {
   return Math.floor(calculateFightXp(won, playerLevel) * IDLE_CONFIG.XP_MODIFIER)
@@ -9,6 +18,53 @@ export function calculateIdleXp(won: boolean, playerLevel: number): number {
 
 export function calculateOfflineIdleXp(won: boolean, playerLevel: number): number {
   return Math.floor(calculateIdleXp(won, playerLevel) * IDLE_CONFIG.OFFLINE_XP_MODIFIER)
+}
+
+export function calculateDualIdleXp(
+  won: boolean,
+  playerLevel: number,
+  context: IdleActiveContext,
+): number {
+  const synergyFights = context.recentActiveFights + context.activeWinStreak
+  return calculatePassiveXp(calculateIdleXp(won, playerLevel), synergyFights, context.activeXpReference)
+}
+
+export function calculateDualOfflineIdleXp(
+  won: boolean,
+  playerLevel: number,
+  context: IdleActiveContext,
+): number {
+  const synergyFights = context.recentActiveFights + context.activeWinStreak
+  return calculatePassiveXp(
+    calculateOfflineIdleXp(won, playerLevel),
+    synergyFights,
+    context.activeXpReference,
+  )
+}
+
+export function getIdleActiveContext(
+  character: Character | null | undefined,
+  now: number = Date.now(),
+): IdleActiveContext {
+  const dayKey = getDailyResetKey(now)
+  const today = (character?.fightHistory ?? [])
+    .filter((fight) => Number.isFinite(fight.date) && getDailyResetKey(fight.date) === dayKey)
+    .sort((left, right) => right.date - left.date)
+
+  let activeWinStreak = 0
+  for (const fight of today) {
+    if (!fight.won) break
+    activeWinStreak++
+  }
+
+  return {
+    recentActiveFights: today.length,
+    activeWinStreak,
+    activeXpReference: today.reduce((total, fight) => {
+      const xp = fight.xpGained
+      return total + (typeof xp === 'number' && Number.isFinite(xp) ? Math.max(0, xp) : 0)
+    }, 0),
+  }
 }
 
 export function calculateIdleEssence(

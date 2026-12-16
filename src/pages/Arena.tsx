@@ -16,6 +16,7 @@ import { useGame } from '../context/GameContext';
 import { useArenaCombat } from '../hooks/useArenaCombat';
 import { useArenaLevelUp } from '../hooks/useArenaLevelUp';
 import { useConnectionGate } from '../hooks/useConnectionGate';
+import { useDualXpSession } from '../hooks/useDualXpSession';
 import { useIdleCombat } from '../hooks/useIdleCombat';
 import { useInventory } from '../hooks/useInventory';
 import { useInventoryAutopilot } from '../hooks/useInventoryAutopilot';
@@ -40,6 +41,7 @@ import {
 import { buildSessionWrapSummary } from '../utils/sessionWrapUtils';
 import { getRebirthPreview } from '../utils/rebirthUtils';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
+import type { DualXpIndicatorProps } from '../components/arena/DualXpIndicator';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
 
@@ -115,6 +117,27 @@ const Arena = () => {
     onSyncCharacter: syncCharacterToBackend,
     onLevelUp: levelUp.queueLevelUp,
   });
+
+  const dualXp = useDualXpSession(activeCharacter?.id ?? activeCharacter?.seed);
+  const dualXpIndicator = useMemo<DualXpIndicatorProps>(() => ({
+    activeXp: dualXp.activeXp,
+    passiveXp: dualXp.passiveXp,
+    passiveRatio: dualXp.passiveRatio,
+    passiveCapped: dualXp.passiveCapped,
+    winStreak: dualXp.synergy.winStreak,
+    comboStacks: dualXp.synergy.comboStacks,
+    synergyMultiplier: dualXp.synergy.total,
+    harmonyElement: dualXp.synergy.harmonyElement,
+  }), [
+    dualXp.activeXp,
+    dualXp.passiveXp,
+    dualXp.passiveRatio,
+    dualXp.passiveCapped,
+    dualXp.synergy.comboStacks,
+    dualXp.synergy.harmonyElement,
+    dualXp.synergy.total,
+    dualXp.synergy.winStreak,
+  ]);
 
   const handleDeleted = useCallback(() => {
     setTimeout(() => navigate('/'), 0);
@@ -454,6 +477,7 @@ const Arena = () => {
               lastXpGain={lastXpGain}
               statOptions={statOptions}
               idle={idleView}
+              dualXp={dualXpIndicator}
             />
             <ComebackPanel
               secondWindEssence={secondWindEssence}
