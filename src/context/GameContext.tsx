@@ -42,10 +42,14 @@ import { toFiniteTimestamp } from '../utils/timestampUtils';
 import {
   convertFromSupabase,
   convertToSupabase,
+  getMissingOptionalColumn,
+  isMissingAscensionColumn,
   isMissingMonsterCounterColumn,
   isMissingDailyEssenceClaimColumn,
   isMissingCompanionColumn,
   isMissingLootboxColumn,
+  omitColumn,
+  omitAscensionColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
   omitCompanion,
@@ -472,6 +476,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       if (isMissingMonsterCounterColumn(result.error)) next = omitMonsterCounters(next)
       if (isMissingDailyEssenceClaimColumn(result.error)) next = omitDailyEssenceClaim(next)
       if (isMissingCompanionColumn(result.error)) next = omitCompanion(next)
+      if (isMissingAscensionColumn(result.error)) next = omitAscensionColumn(next)
+      const optionalColumn = getMissingOptionalColumn(result.error)
+      if (optionalColumn) next = omitColumn(next, optionalColumn)
       if (next === body) return result
       body = next
     }
