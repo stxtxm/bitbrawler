@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 39 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(39);
+  it('defines exactly 41 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(41);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -493,6 +493,45 @@ describe('Monster assets', () => {
     expect(MONSTER_PALETTES.rimefang).toBe(rimefang!.palette);
     expect(getBiomeMonsterPool('eclipse')).toContain('aurora_moth');
     expect(getBiomeMonsterPool('abyssal')).toContain('rimefang');
+  });
+
+  it('includes the tier 91-95 starforge seraph and frostmaw', () => {
+    const seraph = MONSTER_ASSETS.find((m) => m.id === 'starforge_seraph');
+    const frostmaw = MONSTER_ASSETS.find((m) => m.id === 'frostmaw');
+    expect(seraph).toBeDefined();
+    expect(frostmaw).toBeDefined();
+    expect(seraph).toMatchObject({
+      name: 'Starforge Seraph',
+      element: 'light',
+      specialty: 'Solar Verdict',
+      minLevel: 90,
+      maxLevel: 99,
+    });
+    expect(frostmaw).toMatchObject({
+      name: 'Frostmaw',
+      element: 'water',
+      specialty: 'Glacial Jaws',
+      minLevel: 91,
+      maxLevel: 99,
+    });
+    expect(seraph!.minLevel!).toBeLessThanOrEqual(seraph!.maxLevel!);
+    expect(frostmaw!.minLevel!).toBeLessThanOrEqual(frostmaw!.maxLevel!);
+    expect(seraph!.baseStats).toEqual({
+      strength: 9, vitality: 10, dexterity: 13, luck: 10, intelligence: 16, focus: 15, hp: 120,
+    });
+    expect(seraph!.growthRates).toEqual({
+      strength: 0.8, vitality: 1.2, dexterity: 1.7, luck: 1.1, intelligence: 2.0, focus: 1.8,
+    });
+    expect(frostmaw!.baseStats).toEqual({
+      strength: 16, vitality: 15, dexterity: 9, luck: 5, intelligence: 8, focus: 10, hp: 155,
+    });
+    expect(frostmaw!.growthRates).toEqual({
+      strength: 2.0, vitality: 2.1, dexterity: 1.0, luck: 0.6, intelligence: 0.9, focus: 1.1,
+    });
+    expect(MONSTER_PALETTES.starforge_seraph).toBe(seraph!.palette);
+    expect(MONSTER_PALETTES.frostmaw).toBe(frostmaw!.palette);
+    expect(getBiomeMonsterPool('eclipse')).toContain('starforge_seraph');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frostmaw');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {

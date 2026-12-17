@@ -135,6 +135,13 @@ describe('getBiomeMonsterPool', () => {
     expect(getBiomeMonsterPool('abyssal')).toContain('frost_bite_wolf');
   });
 
+  it('includes starforge seraph in eclipse and frostmaw in abyssal', () => {
+    expect(getBiomeMonsterPool('eclipse')).toContain('starforge_seraph');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frostmaw');
+    expect(getBiomeMonsterPool('abyssal')).not.toContain('starforge_seraph');
+    expect(getBiomeMonsterPool('eclipse')).not.toContain('frostmaw');
+  });
+
   it('includes aurora moth in eclipse and rimefang in abyssal', () => {
     expect(getBiomeMonsterPool('eclipse')).toContain('aurora_moth');
     expect(getBiomeMonsterPool('abyssal')).toContain('rimefang');
