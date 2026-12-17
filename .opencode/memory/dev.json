@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-16T18:35:05Z",
+  "last_session": "2026-12-17T00:28:34Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1922: shop daily offers are date-seeded, so tests must never assume a fixed missing offer index (shop-panel.test.tsx assumed index 1 absent and failed on 2026-12-14) - derive the missing index from getShopOffers() output. Dual XP foundation lives in src/config/dualXPConfig.ts + src/types/DualXP.ts, carried on Character.dualXp (optional, no migration).",
-      "issue": "#1922",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Shop-panel lock test: getShopOffers est seedé par date+charId et remplace Pièce rare (index 1) par Objet épique (index 3) SEULEMENT si aucun épique naturel — hardcoder missingIndex=1 casse selon le jour. Dériver l index manquant de la liste réelle.",
       "issue": "#1924",
@@ -199,6 +194,11 @@
       "lesson": "Issue #1926 (Dual XP idle): le scope était déjà absorbé par #1984/#1985 (PR #1946 fermée sans merge) — avant de recoder, vérifier master. Restait un vrai trou: useIdleCombat affichait l'XP/min brute alors que awardPassiveGain ne crédite que la part passive (×0.3 + synergie, plafond 2x). Fix: souscrire au store Dual XP via useSyncExternalStore et inclure dualXp.passiveMultiplier dans l'estimation ET dans les deps de l'effet d'efficience (sinon l'estimation ne se rafraîchit pas après un combat actif). Test harness: renderHook + isPaused true, pas besoin de mocker monster/combat pour l'effet d'efficience; mocker Math.random et isBurstActive.",
       "issue": "#1926",
       "date": "2026-12-16"
+    },
+    {
+      "lesson": "Campagne #1919: les sous-issues Dual XP (ex #1992) décrivent un travail déjà mergé (#1984-#1987). Vérifier le code existant avant d’implémenter. Bug réel trouvé: après expiration de la fenêtre combo, recordActiveFight conservait les anciens stacks (plafond immédiat) → getComboStacks(state, now) borne à 0 avant d’incrémenter, et la ventilation UI utilise les stacks effectifs. useIdleCombat-dualXp avait une attente obsolète (multiplier sans streak/mastery) déjà rouge sur master.",
+      "issue": "#1992",
+      "date": "2026-12-17"
     }
   ]
 }
