@@ -185,7 +185,7 @@ describe('Shop Demand Curve — garde-fou de verdict (#1324)', () => {
     )
     const suggestions = analyze(runs).suggestions
     expect(suggestions.some(s => s.includes('QA-FRESH @ 88💎'))).toBe(false)
-    expect(suggestions.some(s => s.includes('#1318'))).toBe(true)
+    expect(suggestions.some(s => s.includes('faucet/essence supply issue'))).toBe(true)
   })
 
   it('ne rend aucun verdict prix quand la cellule n a jamais ete tentee', () => {
@@ -236,7 +236,7 @@ describe('Shop Demand Curve — garde-fou de verdict (#1324)', () => {
       }),
     )
     const suggestions = analyze(runs).suggestions
-    expect(suggestions.some(s => s.includes('is not affordable in QA-FRESH') && s.includes('#1318'))).toBe(true)
+    expect(suggestions.some(s => s.includes('is not affordable in QA-FRESH') && s.includes('faucet/essence supply issue'))).toBe(true)
   })
 
   it('ne suggestionne pas une hausse aggreguee quand la cellule d entree a n < 10', () => {
