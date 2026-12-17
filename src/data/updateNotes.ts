@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.58.3',
+    date: '2026-12-17',
+    title: 'docs(db): migration des colonnes manquantes de characters (ascension_level, monster_kills, monster_encounters, abyssal_boss_progress) (PR #2012)',
+    changes: [
+      '✅ docs(db): migration des colonnes manquantes de characters (ascension_level, monster_kills, monster_encounters, abyssal_boss_progress) — livré automatiquement apres le merge de la PR #2012.',
+    ],
+  },
+  {
     version: '5.58.2',
     date: '2026-12-17',
     title: 'fix: écritures characters résilientes à une colonne optionnelle absente (PGRST204 ascension_level) (PR #1967)',
