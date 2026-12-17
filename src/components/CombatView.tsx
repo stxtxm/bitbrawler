@@ -25,6 +25,7 @@ import { GoldenWisp } from './GoldenWisp';
 import { SceneBackground } from './SceneBackground';
 import { previewActiveXp } from '../dualXP/session';
 import { getDualXpSession } from '../dualXP/store';
+import { getCombatPerformance, type CombatPerformance } from '../dualXP/combat';
 
 const CODEX_KILL_MILESTONE = 25;
 
@@ -111,7 +112,7 @@ interface CombatViewProps {
     opponent: Character;
     matchType: MatchType;
     monsterId?: MonsterId | BossId;
-    onComplete: (won: boolean, xpGained: number, bossHpLeft?: number) => void;
+    onComplete: (won: boolean, xpGained: number, bossHpLeft?: number, performance?: CombatPerformance) => void;
     onClose: () => void;
     candidates?: Character[];
     comboCount?: number;
@@ -747,7 +748,8 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
             const bossHpLeft = matchType === 'boss'
                 ? (finalSnapshot?.defenderHp ?? opponent.hp)
                 : undefined;
-            await onComplete(combatResult.winner === 'attacker', xpGained, bossHpLeft);
+            const performance = getCombatPerformance(combatResult, player.maxHp || player.hp);
+            await onComplete(combatResult.winner === 'attacker', xpGained, bossHpLeft, performance);
         } finally {
             onClose();
         }
