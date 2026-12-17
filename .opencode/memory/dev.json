@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T01:18:56Z",
+  "last_session": "2026-12-17T18:41:19Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1928 (Dual XP UI) : implémenté sans attendre #1927 en dérivant l'XP active de fightHistory et l'XP passive de idleTotalXp/idleStreak (champs existants) — aucun champs Character neufs requis. Test préexistant shop-panel.test.tsx « shows the locked offer when the lock changes without remounting » échoue sur HEAD le 2026-12-14 : il postule que l'index 1 n'est pas dans getShopOffers du jour → dépend de la date, vérifier sur stash avant d'attribuer un échec à sa propre PR.",
-      "issue": "#1928",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "ShopPanel lock test (#1933): ne pas coder `missingIndex = 1` en dur — à lvl>=10, `Pièce rare` (index 1) peut rouler epic naturellement et rester dans les offres quotidiennes, donc l'index manquant est 3. Détecter dynamiquement un index absent de [0,1,2,3] via `getShopOffers(char, ITEM_ASSETS)` (conforme à la note mémoire « toujours utiliser offer.index, pas la position tableau »).",
       "issue": "#1933",
@@ -198,6 +193,11 @@
     {
       "lesson": "bossUtils.test \"cannot fell a fresh Phase 3 pool in a single attack\" was flaky (~7%): simulateBossAttack used Math.random and the Weekend Surge pool can be felled with unlucky RNG. simulateBossAttack now forwards SimulateCombatOptions; pin tests with { seed } instead of relying on randomness.",
       "issue": "#2005",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "Dual XP persistence (#1927): la session vit sur characters.dual_xp (JSONB) via Character.dualXp, parseur tolérant (camel/snake, nested session, JSON string, legacy localStorage brut). Toujours omettre la colonne sur PGRST204/42703 (writeServerProgress) et fusionner par updatedAt (local vs personnage) au init du store. Migration SQL en fichier supabase/migrations, jamais exécutée par un agent.",
+      "issue": "#1927",
       "date": "2026-12-17"
     }
   ]
