@@ -904,7 +904,7 @@ function shopRealSuggestions(real: ShopRealAnalysis | null): string[] {
       const diverging = cohortsWithRates.map(e => `${e.cohort.cohort} ${(e.rate * 100).toFixed(0)}% (n=${e.cohort.runs_with_shop_data})`).join(', ')
       const hasInaccessibleCohort = cohortsWithRates.some(e => e.cohort.funnel.unaffordable_runs > 0 || e.cohort.funnel.shop_locked_runs > 0)
       if (hasInaccessibleCohort) {
-        out.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue (#1318), not a price signal.`)
+        out.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue, not a price signal.`)
       } else {
         out.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — exceeds ${SHOP_COHORT_DIVERGENCE_PTS} pts without accessibility explanation. Investigate segmentation before acting on price.`)
       }
@@ -912,7 +912,7 @@ function shopRealSuggestions(real: ShopRealAnalysis | null): string[] {
   }
 
   if (real.budget_limited_runs > 0) {
-    out.push(`QA cohort budgets (#1230) blocked ${real.budget_limited_runs}/${real.runs_with_shop_data} shop runs — that is the price signal. Read the cohorts before acting on the raw rate.`)
+    out.push(`QA cohort budgets blocked ${real.budget_limited_runs}/${real.runs_with_shop_data} shop runs — that is the price signal. Read the cohorts before acting on the raw rate.`)
   }
   return out
 }
@@ -2727,7 +2727,7 @@ describe('QA Shop Real Purchase Analysis (#1229)', () => {
       for (let i = 0; i < 10; i++) runs.push(cellRun({ cohort: 'QA-FRESH', budget: 90, price: 88, purchased: false, essenceBefore: 20, run: `f-${i}` }))
       for (let i = 0; i < 10; i++) runs.push(cellRun({ cohort: 'QA-MID', budget: 90, price: 88, purchased: true, essenceBefore: 100, run: `m-${i}` }))
       const report = analyze(runs)
-      expect(report.suggestions.some(s => s.includes('likely a faucet issue (#1318)'))).toBe(true)
+      expect(report.suggestions.some(s => s.includes('likely a faucet issue'))).toBe(true)
       expect(report.suggestions.some(s => s.includes('without accessibility explanation'))).toBe(false)
     })
 
@@ -3373,9 +3373,10 @@ describe('QA Recent-Window Alert Analysis (#730)', () => {
       expect(source).toContain('collectIdleFights(recentIdleRuns)')
     })
 
-    it('annotates the XP win/loss ratio suggestion as a matchmaking symptom (#570/#725)', () => {
+    it('annotates the XP win/loss ratio suggestion as a matchmaking symptom without closed-issue refs', () => {
       const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
-      expect(source).toContain('#570/#725')
+      expect(source).toContain('matchmaking symptom')
+      expect(source).not.toContain('#570/#725')
     })
   })
 })
@@ -5567,7 +5568,7 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
       const suggestions = shopRealSuggestions(analysis)
 
       expect(suggestions.some(s => s.includes('consider lowering') || s.includes('Consider lowering'))).toBe(true)
-      expect(suggestions.some(s => s.includes('#1230') && s.includes('price signal'))).toBe(true)
+      expect(suggestions.some(s => s.includes('QA cohort budgets') && s.includes('price signal'))).toBe(true)
     })
   })
 })
@@ -5780,7 +5781,7 @@ describe('QA XP Win/Loss By Fight Type (#1303)', () => {
       expect(source).toContain('MIN_PVP_XP_FIGHTS')
       expect(source).toContain('recentPvpCoverage')
       expect(source).toContain('xpByFightType.pvp')
-      expect(source).toContain('#570/#725')
+      expect(source).not.toContain('#570/#725')
     })
   })
 })
@@ -6676,7 +6677,7 @@ function xpAccountingSuggestions(accounting: XpAccounting): string[] {
   if (accounting.runs_with_data < MIN_XP_ACCOUNTING_RUNS) return []
   if (accounting.unaccounted_pct < XP_UNACCOUNTED_MIN_PCT) return []
   return [
-    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; see #1377.`,
+    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; check the idle/offline XP curve before touching combat balance.`,
   ]
 }
 
@@ -6864,7 +6865,7 @@ describe('QA XP Accounting (#1378)', () => {
     expect(suggestions).toHaveLength(1)
     expect(suggestions[0]).toContain('95.0 % of observed XP comes from idle/offline processing')
     expect(suggestions[0]).toContain('(9500 XP on 6 runs)')
-    expect(suggestions[0]).toContain('see #1377')
+    expect(suggestions[0]).not.toMatch(/#\d+/)
   })
 
   it('analyze-qa-stats.ts expose xp_accounting sans toucher aux métriques existantes', () => {
@@ -6878,6 +6879,58 @@ describe('QA XP Accounting (#1378)', () => {
     expect(source).toContain('XP hors combats')
     expect(source).toContain('idle_analysis: idleAnalysis')
     expect(source).toContain('progression_curve: progressionCurve')
+  })
+})
+
+describe('QA Dual XP cap verdict (#2005)', () => {
+  function dualRun(opts: { run: string; totalXp: number; fightXp: number | null; idleXp?: number }): QARunRecord {
+    return {
+      date: '2026-12-17T10:00:00.000Z',
+      run: opts.run,
+      character: 'QA-DUAL',
+      initial_level: 10,
+      final_stats: { level: 10, xp: 0, wins: 0, losses: 0 },
+      fights: [{ result: 'victory', xp: opts.fightXp, fight_duration_ms: 4000 }],
+      idle_fights: typeof opts.idleXp === 'number'
+        ? [{ result: 'victory', xp: opts.idleXp, essence: 0, monster: 'GOBLIN' }]
+        : [],
+      progression_curve: { level: 10, total_xp: opts.totalXp, xp_for_next: 1000, percent: 10 },
+      errors: [],
+    }
+  }
+
+  function dualSeries(count: number, fightXp: number | null, idleXp = 0): QARunRecord[] {
+    return Array.from({ length: count }, (_, index) =>
+      dualRun({ run: `dual-${index}`, totalXp: (index + 1) * 1000, fightXp, idleXp }),
+    )
+  }
+
+  it('ne déclare pas le cap franchi quand seul l’offline gonfle xp_unaccounted', () => {
+    const report = analyze(dualSeries(6, 100))
+
+    expect(report.xp_accounting.unaccounted_pct).toBeGreaterThan(60)
+    expect(report.dual_xp.active_xp).toBe(500)
+    expect(report.dual_xp.passive_xp).toBe(0)
+    expect(report.dual_xp.ratio_breached).toBe(false)
+    expect(report.dual_xp.classification).not.toBe('passive-dominant')
+    expect(report.dual_xp.lifetime_idle_share_pct).toBeGreaterThan(80)
+  })
+
+  it('déclare le cap franchi sur un vrai déséquilibre observé', () => {
+    const report = analyze(dualSeries(6, 100, 300))
+
+    expect(report.dual_xp.passive_to_active_ratio).toBe(3)
+    expect(report.dual_xp.ratio_breached).toBe(true)
+    expect(report.dual_xp.classification).toBe('passive-dominant')
+  })
+
+  it('ne cite aucune issue fermée dans les suggestions', () => {
+    const report = analyze(dualSeries(6, 100, 300))
+
+    expect(report.suggestions.length).toBeGreaterThan(0)
+    for (const suggestion of report.suggestions) {
+      expect(suggestion).not.toMatch(/#1377|#1920/)
+    }
   })
 })
 
@@ -7067,7 +7120,7 @@ describe('fleet band violations analysis (#1408)', () => {
     expect(report.fleet.violations_window_days).toBe(7)
     expect(report.fleet.violations_recent_count).toBe(1)
     expect(report.suggestions).toContain(
-      '⚠️ 1 violations de bande sur les 7 derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)'
+      '⚠️ 1 violations de bande sur les 7 derniers jours (correctifs récents mergés le 11/12 — vérifier régression)'
     )
   })
 
@@ -7096,7 +7149,7 @@ describe('fleet band violations analysis (#1408)', () => {
     const fleetSuggestions = report.suggestions.filter(s => s.includes('violations de bande'))
     expect(fleetSuggestions).toHaveLength(1)
     expect(fleetSuggestions[0]).toBe(
-      '⚠️ 3 violations de bande sur les 7 derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)'
+      '⚠️ 3 violations de bande sur les 7 derniers jours (correctifs récents mergés le 11/12 — vérifier régression)'
     )
   })
 
@@ -7125,7 +7178,7 @@ describe('fleet band violations analysis (#1408)', () => {
     const fleetSuggestions = report.suggestions.filter(s => s.includes('violations de bande'))
     expect(fleetSuggestions).toHaveLength(1)
     expect(fleetSuggestions[0]).toBe(
-      '⚠️ 2 violations de bande sur les 7 derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)'
+      '⚠️ 2 violations de bande sur les 7 derniers jours (correctifs récents mergés le 11/12 — vérifier régression)'
     )
   })
 
