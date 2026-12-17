@@ -3,7 +3,7 @@ import { GAME_RULES } from '../config/gameRules';
 import { getRule } from '../config/remoteConfig';
 import { ABYSSAL_BOSS_ID, BOSS_ID, BossId, getBossDef } from '../data/bossAssets';
 import { shouldResetDaily } from './dailyReset';
-import { simulateCombat } from './combatUtils';
+import { SimulateCombatOptions, simulateCombat } from './combatUtils';
 import { getAscensionEssenceMultiplier, getAscensionPveMultiplier } from './ascensionUtils';
 import { getWeekendSurgeModifiers } from '../data/events';
 import { getAttunementMultiplier } from './combatBalance';
@@ -400,11 +400,12 @@ export function getBossProgressEstimate(
 export function simulateBossAttack(
   player: Character,
   progress: BossProgress,
+  options?: SimulateCombatOptions,
 ): { won: boolean; bossHpLeft: number; damageDealt: number } {
   const pityStacks = getBossPityStacks(progress);
   const bossId = progress.bossId as BossId;
   const boss = buildBossCharacter(player, progress.bossHp, bossId, pityStacks);
-  const result = simulateCombat(player, boss);
+  const result = simulateCombat(player, boss, options);
   const lastSnapshot = result.timeline[result.timeline.length - 1];
   const baseHpLeft = result.winner === 'attacker'
     ? 0

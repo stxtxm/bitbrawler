@@ -598,6 +598,8 @@ export interface DualXpBalance {
   passive_to_active_ratio: number | null
   ratio_breached: boolean
   classification: DualXpClassification
+  lifetime_passive_xp: number
+  lifetime_idle_share_pct: number
 }
 
 export interface AnalysisReport {
@@ -1246,7 +1248,7 @@ function xpAccountingSuggestions(accounting: XpAccounting): string[] {
   if (accounting.runs_with_data < MIN_XP_ACCOUNTING_RUNS) return []
   if (accounting.unaccounted_pct < XP_UNACCOUNTED_MIN_PCT) return []
   return [
-    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; see #1377.`,
+    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; check the idle/offline XP curve before touching combat balance.`,
   ]
 }
 
@@ -1261,17 +1263,21 @@ function classifyDualXp(activeXp: number, passiveXp: number): DualXpClassificati
 
 function computeDualXpBalance(accounting: XpAccounting): DualXpBalance {
   const activeXp = accounting.xp_fights
-  const passiveXp = accounting.xp_idle_observed + accounting.xp_unaccounted
-  const observed = activeXp + passiveXp
-  const ratio = activeXp > 0 ? Math.round((passiveXp / activeXp) * 100) / 100 : null
+  const observedPassiveXp = accounting.xp_idle_observed
+  const lifetimePassiveXp = observedPassiveXp + accounting.xp_unaccounted
+  const observedTotal = activeXp + observedPassiveXp
+  const lifetimeTotal = activeXp + lifetimePassiveXp
+  const ratio = activeXp > 0 ? Math.round((observedPassiveXp / activeXp) * 100) / 100 : null
   return {
     runs_with_data: accounting.runs_with_data,
     active_xp: activeXp,
-    passive_xp: passiveXp,
-    passive_share_pct: observed > 0 ? Math.round((passiveXp / observed) * 1000) / 10 : 0,
+    passive_xp: observedPassiveXp,
+    passive_share_pct: observedTotal > 0 ? Math.round((observedPassiveXp / observedTotal) * 1000) / 10 : 0,
     passive_to_active_ratio: ratio,
-    ratio_breached: activeXp > 0 && passiveXp > activeXp * DUAL_XP_CONFIG.MAX_PASSIVE_RATIO,
-    classification: classifyDualXp(activeXp, passiveXp),
+    ratio_breached: activeXp > 0 && observedPassiveXp > activeXp * DUAL_XP_CONFIG.MAX_PASSIVE_RATIO,
+    classification: classifyDualXp(activeXp, observedPassiveXp),
+    lifetime_passive_xp: lifetimePassiveXp,
+    lifetime_idle_share_pct: lifetimeTotal > 0 ? Math.round((lifetimePassiveXp / lifetimeTotal) * 1000) / 10 : 0,
   }
 }
 
@@ -1283,7 +1289,7 @@ function dualXpBalanceSuggestions(balance: DualXpBalance): string[] {
     ? 'n/a'
     : String(balance.passive_to_active_ratio)
   return [
-    `Dual XP ratio passive/active ${ratioLabel} > ${DUAL_XP_CONFIG.MAX_PASSIVE_RATIO} (${balance.passive_share_pct.toFixed(1)} % passive on ${balance.runs_with_data} runs) — passive progression dominates the active loop; see #1920.`,
+    `Dual XP ratio passive/active ${ratioLabel} > ${DUAL_XP_CONFIG.MAX_PASSIVE_RATIO} (${balance.passive_share_pct.toFixed(1)} % observed passive on ${balance.runs_with_data} runs) — observed passive progression dominates the active loop; rebalance PASSIVE_XP_MULTIPLIER in src/config/dualXPConfig.ts.`,
   ]
 }
 
@@ -2190,7 +2196,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   if (avgXpWin < 50) issues.push(`Avg XP per win is only ${avgXpWin.toFixed(0)} — may feel unrewarding`)
   const pvpXp = xpByFightType.pvp
   if (recentPvpCoverage >= MIN_PVP_XP_FIGHTS && pvpXp.n_win > 0 && pvpXp.n_loss > 0) {
-    if (pvpXp.ratio < 2) suggestions.push(`PvP XP win/loss ratio is ${pvpXp.ratio.toFixed(1)}x (expected ~4x). Often a matchmaking symptom (#570/#725) — investigate MM before adjusting COMBAT.XP_WIN/XP_LOSS in gameRules.ts (100/25).`)
+    if (pvpXp.ratio < 2) suggestions.push(`PvP XP win/loss ratio is ${pvpXp.ratio.toFixed(1)}x (expected ~4x). Often a matchmaking symptom — investigate MM before adjusting COMBAT.XP_WIN/XP_LOSS in gameRules.ts (100/25).`)
     if (pvpXp.ratio > 8) suggestions.push(`PvP XP win/loss ratio is ${pvpXp.ratio.toFixed(1)}x — very punishing. Consider raising COMBAT.XP_LOSS (currently 25).`)
   }
 
@@ -2898,7 +2904,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         if (rate === null) continue
         const cellLabel = `${cohort.cohort} @ ${cell.price}💎 (${cell.purchases}/${cell.runs}, n=${cell.runs})`
         if (cell.affordable_runs === 0) {
-          suggestions.push(`Shop price point ${cell.price}💎 is not affordable in ${cohort.cohort} (n=${cell.runs}, 0 accessible) — faucet/essence supply issue (#1318), not a price signal. Do not change SHOP_OFFERS prices.`)
+          suggestions.push(`Shop price point ${cell.price}💎 is not affordable in ${cohort.cohort} (n=${cell.runs}, 0 accessible) — faucet/essence supply issue, not a price signal. Do not change SHOP_OFFERS prices.`)
         } else if (cell.attempted_runs > 0) {
           if (rate < 0.1) {
             suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider lowering this price point.`)
@@ -2922,7 +2928,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
           .join(', ')
         const hasInaccessibleCohort = cohortsWithRates.some(e => e.cohort.funnel.unaffordable_runs > 0 || e.cohort.funnel.shop_locked_runs > 0)
         if (hasInaccessibleCohort) {
-          suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue (#1318), not a price signal.`)
+          suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue, not a price signal.`)
         } else {
           suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — exceeds ${SHOP_COHORT_DIVERGENCE_PTS} pts without accessibility explanation. Investigate segmentation before acting on price.`)
         }
@@ -2935,7 +2941,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         .filter(c => c.budget_limited_runs > 0)
         .map(c => `${c.cohort} ${c.budget_limited_runs}/${c.runs_with_shop_data}`)
         .join(', ')
-      suggestions.push(`QA cohort budgets (#1230) blocked ${shopReal.budget_limited_runs}/${shopReal.runs_with_shop_data} shop runs (${limitedShare}%${perCohort ? `: ${perCohort}` : ''}) — the cheapest affordable offer cost more than the profile's per-item budget. That is the price signal: the shop is out of reach for that cohort. Read shop.real.cohorts before acting on the raw rate.`)
+      suggestions.push(`QA cohort budgets blocked ${shopReal.budget_limited_runs}/${shopReal.runs_with_shop_data} shop runs (${limitedShare}%${perCohort ? `: ${perCohort}` : ''}) — the cheapest affordable offer cost more than the profile's per-item budget. That is the price signal: the shop is out of reach for that cohort. Read shop.real.cohorts before acting on the raw rate.`)
     }
   } else if (shopSimulated && shopSimulated.runs_with_shop_data >= 3) {
     if (shopSimulated.simulated_purchase_rate !== null && shopSimulated.simulated_purchase_rate < 0.1) {
@@ -2947,7 +2953,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
 
   if (fleet.violations_recent_count > 0) {
     suggestions.push(
-      `⚠️ ${fleet.violations_recent_count} violations de bande sur les ${fleet.violations_window_days} derniers jours (correctifs #1876/#1885/#1864 mergés le 11/12 — vérifier régression)`,
+      `⚠️ ${fleet.violations_recent_count} violations de bande sur les ${fleet.violations_window_days} derniers jours (correctifs récents mergés le 11/12 — vérifier régression)`,
     )
   }
 
@@ -3130,7 +3136,8 @@ function printReport(report: AnalysisReport): void {
       ? 'n/a (no active XP)'
       : report.dual_xp.passive_to_active_ratio.toFixed(2)
     const breachLabel = report.dual_xp.ratio_breached ? ' ABOVE CAP' : ''
-    console.log(`  Dual XP :       active=${report.dual_xp.active_xp} passive=${report.dual_xp.passive_xp} (${report.dual_xp.passive_share_pct.toFixed(1)} % passive, ratio ${ratioLabel}${breachLabel}, ${report.dual_xp.classification})`)
+    console.log(`  Dual XP :       active=${report.dual_xp.active_xp} observed passive=${report.dual_xp.passive_xp} (${report.dual_xp.passive_share_pct.toFixed(1)} % observed passive, ratio ${ratioLabel}${breachLabel}, ${report.dual_xp.classification})`)
+    console.log(`  Lifetime idle : ${report.dual_xp.lifetime_passive_xp} XP (${report.dual_xp.lifetime_idle_share_pct.toFixed(1)} % of XP, indicative — no cap verdict)`)
   }
   console.log('')
   console.log(`  ── ${bold}Character Stats${reset} ──`)
