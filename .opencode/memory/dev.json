@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T00:34:27Z",
+  "last_session": "2026-12-17T00:37:35Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "shop-panel.test.tsx (lock & save) dépendait du roll quotidien : index 1 supposé absent des offres du jour, or il reste présent quand la Pièce rare roule épique naturellement → dériver l index manquant de getShopOffers au lieu de le hardcoder.",
-      "issue": "#1930",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "shop-panel lock test: missingIndex=1 suppose que l'offre Pièce rare est remplacée par Objet épique — faux selon la date (RNG seedé char+date). Toujours dériver l'index absent de getShopOffers() au lieu de le coder en dur.",
       "issue": "#1931",
@@ -198,6 +193,11 @@
     {
       "lesson": "useDualXP est désormais le hook UI store-backed (useDualXpSession + awardActiveFight/awardPassiveGain/previews) : ne pas réintroduire un état local parallèle au store dualXP. bossUtils.test.ts est flaky (simulateBossAttack non seedé) et useIdleCombat-dualXp.test.tsx attendait l ancien modèle de multiplicateur passif.",
       "issue": "#1993",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "Dual XP: le xp/min idle doit être attendu depuis snapshot.passiveMultiplier (PASSIVE * synergie complète combo/streak/mastery), jamais PASSIVE*(1+SYNERGY_PER_ACTIVE_FIGHT) — ce dernier ignore les multiplicateurs et fait échouer useIdleCombat-dualXp.",
+      "issue": "#1925",
       "date": "2026-12-17"
     }
   ]
