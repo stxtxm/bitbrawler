@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.58.2',
+    date: '2026-12-17',
+    title: 'fix: écritures characters résilientes à une colonne optionnelle absente (PGRST204 ascension_level) (PR #1967)',
+    changes: [
+      '✅ fix: écritures characters résilientes à une colonne optionnelle absente (PGRST204 ascension_level) — livré automatiquement apres le merge de la PR #1967.',
+    ],
+  },
+  {
     version: '5.58.1',
     date: '2026-12-17',
     title: 'fix(idle): le sweep cron traite les last_idle_check les plus anciens en premier (faim des lignes profondes) (PR #2011)',
