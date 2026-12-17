@@ -55,6 +55,7 @@ interface FightRecord {
   boss_hp_left?: number | null
   boss_max_hp?: number | null
   boss_attunement_pct?: number | null
+  level_before_fight?: number | null
 }
 
 interface LootboxResult {
@@ -7716,5 +7717,81 @@ describe('QA Data Freshness Age Guard (#1914)', () => {
     expect(source).toContain('const FRESHNESS_STALE_HOURS = 48')
     expect(source).toContain('age_hours')
     expect(source).toContain('age_hours > FRESHNESS_STALE_HOURS')
+  })
+})
+
+describe('level win rate attribué au niveau du combat (#2015)', () => {
+  function levelRun(overrides: Record<string, unknown> = {}): QARunRecord {
+    return {
+      date: '2026-12-17T10:00:00.000Z',
+      run: 'r1',
+      character: 'QA-FRESH',
+      initial_level: 1,
+      final_stats: { level: 2, xp: 0, wins: 1, losses: 1 },
+      fights: [
+        { result: 'victory', xp: 10, fight_duration_ms: 1000, level_before_fight: 1 },
+        { result: 'defeat', xp: 0, fight_duration_ms: 1000, level_before_fight: 2 },
+      ],
+      errors: [],
+      ...overrides,
+    } as unknown as QARunRecord
+  }
+
+  it('range chaque combat sous son niveau au moment du combat, jamais sous le niveau final', () => {
+    const report = analyze([levelRun()])
+
+    expect(report.balance_dashboard.level_win_rate_trend).toEqual([
+      { level: 1, win_rate: 1, fights: 1, wins: 1 },
+      { level: 2, win_rate: 0, fights: 1, wins: 0 },
+    ])
+  })
+
+  it('un run historique sans level_before_fight tombe dans le bucket initial_level', () => {
+    const report = analyze([
+      levelRun({
+        fights: [
+          { result: 'victory', xp: 10, fight_duration_ms: 1000 },
+          { result: 'defeat', xp: 0, fight_duration_ms: 1000 },
+        ],
+      }),
+    ])
+
+    expect(report.balance_dashboard.level_win_rate_trend).toEqual([
+      { level: 1, win_rate: 0.5, fights: 2, wins: 1 },
+    ])
+  })
+
+  it('documente la source du niveau dans le rapport', () => {
+    const report = analyze([levelRun()])
+
+    expect(report.balance_dashboard.level_win_rate_source).toEqual({
+      field: 'level_before_fight',
+      fallback: 'initial_level',
+      excluded: 'final_stats.level',
+    })
+  })
+
+  it('aucun rebalance_signal n est dérivé de final_stats.level', () => {
+    const previousWindow = Array.from({ length: 30 }, (_, i) =>
+      levelRun({
+        run: `prev-${i}`,
+        final_stats: { level: 1, xp: 0, wins: 1, losses: 0 },
+        fights: [{ result: 'victory', xp: 10, fight_duration_ms: 1000, level_before_fight: 1 }],
+      }),
+    )
+    const recentWindow = Array.from({ length: 30 }, (_, i) =>
+      levelRun({
+        run: `recent-${i}`,
+        final_stats: { level: 9, xp: 0, wins: 0, losses: 1 },
+        fights: [{ result: 'defeat', xp: 0, fight_duration_ms: 1000, level_before_fight: 1 }],
+      }),
+    )
+
+    const report = analyze([...previousWindow, ...recentWindow])
+    const winRateSignals = report.balance_dashboard.rebalance_signals.filter(s => s.type === 'win_rate_drop')
+
+    expect(winRateSignals).toHaveLength(1)
+    expect(winRateSignals[0].detail).toContain('level 1')
+    expect(report.balance_dashboard.rebalance_signals.every(s => !s.detail.includes('level 9'))).toBe(true)
   })
 })

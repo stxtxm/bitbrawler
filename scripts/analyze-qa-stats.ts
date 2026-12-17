@@ -45,6 +45,7 @@ interface FightRecord {
   boss_hp_left?: number | null  // boss HP remaining after a boss fight (persistent pool)
   boss_max_hp?: number | null   // boss max HP pool
   boss_attunement_pct?: number | null  // Titan Ledger attunement bonus (%) read from the boss screen
+  level_before_fight?: number | null  // character level when the fight started (#2015)
 }
 
 interface LevelUpEvent {
@@ -574,6 +575,12 @@ interface LevelWinRateDeltaEntry {
   fights: number
 }
 
+interface LevelWinRateSource {
+  field: 'level_before_fight'
+  fallback: 'initial_level'
+  excluded: 'final_stats.level'
+}
+
 interface RebalanceSignal {
   severity: 'info' | 'warning' | 'alert'
   type: 'win_rate_drop' | 'win_rate_rise' | 'loot_rate_drop' | 'loot_rate_rise'
@@ -583,6 +590,7 @@ interface RebalanceSignal {
 interface BalanceDashboard {
   level_win_rate_trend: LevelWinRateTrendEntry[]
   level_win_rate_delta: LevelWinRateDeltaEntry[]
+  level_win_rate_source: LevelWinRateSource
   loot_rates_recent: Record<string, number>
   loot_rate_delta: Record<string, number>
   rebalance_signals: RebalanceSignal[]
@@ -1669,15 +1677,36 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
   }
 }
 
+// #2015 : le niveau d'un combat est celui AU MOMENT du combat
+// (`level_before_fight`, enregistré par le bot QA), jamais le niveau final du
+// run — un run qui finit bas est par construction un run qui a perdu, ce qui
+// gonflait artificiellement la win rate des niveaux bas (biais de survie).
+// Fallback historique : `initial_level` pour les runs sans ce champ.
+const LEVEL_WIN_RATE_SOURCE: LevelWinRateSource = {
+  field: 'level_before_fight',
+  fallback: 'initial_level',
+  excluded: 'final_stats.level',
+}
+
+function resolveFightLevel(r: RunRecord, f: FightRecord): number | null {
+  if (typeof f.level_before_fight === 'number' && Number.isFinite(f.level_before_fight)) {
+    return f.level_before_fight
+  }
+  if (typeof r.initial_level === 'number' && Number.isFinite(r.initial_level)) {
+    return r.initial_level
+  }
+  return null
+}
+
 // #1387 Phase 3 — win rates par niveau (fenêtre récente : tous les combats
-// par niveau final, avec ≥ 2 combats à destination).
+// regroupés par niveau au moment du combat).
 function computeLevelWinRateTrend(runs: RunRecord[]): LevelWinRateTrendEntry[] {
   const byLevel = new Map<number, { fights: number; wins: number }>()
   for (const r of runs) {
-    const level = r.final_stats?.level
-    if (typeof level !== 'number' || !Number.isFinite(level)) continue
     for (const f of r.fights ?? []) {
       if (f.result !== 'victory' && f.result !== 'defeat') continue
+      const level = resolveFightLevel(r, f)
+      if (level === null) continue
       const entry = byLevel.get(level) ?? { fights: 0, wins: 0 }
       entry.fights += 1
       if (f.result === 'victory') entry.wins += 1
@@ -1685,7 +1714,6 @@ function computeLevelWinRateTrend(runs: RunRecord[]): LevelWinRateTrendEntry[] {
     }
   }
   return [...byLevel.entries()]
-    .filter(([, e]) => e.fights >= 2)
     .map(([level, e]) => ({
       level,
       win_rate: Math.round((e.wins / e.fights) * 1000) / 1000,
@@ -1958,6 +1986,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const balanceDashboard: BalanceDashboard = {
     level_win_rate_trend: levelWinRateTrend,
     level_win_rate_delta: levelWinRateDelta,
+    level_win_rate_source: LEVEL_WIN_RATE_SOURCE,
     loot_rates_recent: lootRatesRecent,
     loot_rate_delta: lootRateDelta,
     rebalance_signals: rebalanceSignals,
