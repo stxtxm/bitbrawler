@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T00:33:34Z",
+  "last_session": "2026-12-17T00:34:27Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1925 (Dual XP combat): les dépendances #1922/#1923 n'étaient pas mergées et 16 sous-issues Dual XP existent en parallèle -> implémenter un module autonome src/utils/dualXpCombat.ts (config exportée localement, comme ACTIVE_WIN_BONUS) sans créer les fichiers réservés aux autres issues. Les tests CombatView qui figent un XP exact doivent être recalculés via le même helper que le composant (sinon 14 assertions cassent); shop-panel.test.tsx avait un flake date-dependent (index 1 supposé absent) corrigé en cherchant dynamiquement l'index manquant.",
-      "issue": "#1925",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "shop-panel.test.tsx (lock & save) dépendait du roll quotidien : index 1 supposé absent des offres du jour, or il reste présent quand la Pièce rare roule épique naturellement → dériver l index manquant de getShopOffers au lieu de le hardcoder.",
       "issue": "#1930",
@@ -198,6 +193,11 @@
     {
       "lesson": "Dual XP tests: le multiplicateur passif reel vient du snapshot du store (PASSIVE_XP_MULTIPLIER x combo/streak/harmony/mastery) - ne jamais le recalculer depuis SYNERGY_PER_ACTIVE_FIGHT seul (test useIdleCombat-dualXp etait rouge sur master pour cette raison, corrige en lisant getDualXpStoreSnapshot().passiveMultiplier).",
       "issue": "#1990",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "useDualXP est désormais le hook UI store-backed (useDualXpSession + awardActiveFight/awardPassiveGain/previews) : ne pas réintroduire un état local parallèle au store dualXP. bossUtils.test.ts est flaky (simulateBossAttack non seedé) et useIdleCombat-dualXp.test.tsx attendait l ancien modèle de multiplicateur passif.",
+      "issue": "#1993",
       "date": "2026-12-17"
     }
   ]
