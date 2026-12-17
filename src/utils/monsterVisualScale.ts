@@ -40,6 +40,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   duskmoth: 0.9,
   aurora_moth: 0.9,
   rimefang: 1.2,
+  starforge_seraph: 1.2,
+  frostmaw: 1.35,
 }
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {

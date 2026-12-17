@@ -20,12 +20,14 @@ Invariants vérifiés par les tests : le gain passif par unité reste inférieur
 `npm run qa:analyze` produit le bloc `dual_xp` dans `qa/analysis-latest.json` et une ligne dans le rapport console :
 
 - `active_xp` : XP des combats enregistrés par le harnais QA ;
-- `passive_xp` : XP idle observée + XP non attribuée aux combats (mêmes briques que `xp_accounting`, #1378) ;
-- `passive_to_active_ratio` : `null` si aucune XP active n'est capturée ;
-- `ratio_breached` : vrai uniquement si de l'XP active existe **et** si le passif dépasse `MAX_PASSIVE_RATIO` ;
-- `classification` : `empty`, `no-signal`, `active-dominant`, `balanced` ou `passive-dominant`.
+- `passive_xp` : XP idle **observée** par le harnais pendant les runs ;
+- `passive_to_active_ratio` : ratio passif observé / actif, `null` si aucune XP active n'est capturée ;
+- `ratio_breached` : vrai uniquement si de l'XP active existe **et** si le passif **observé** dépasse `MAX_PASSIVE_RATIO` ;
+- `classification` : `empty`, `no-signal`, `active-dominant`, `balanced` ou `passive-dominant`, calculée sur la même paire observée ;
+- `lifetime_passive_xp` : passif observé + XP non attribuée aux combats (mêmes briques que `xp_accounting`) ;
+- `lifetime_idle_share_pct` : part passive du cumul vie entière, **indicative** : elle inclut l'idle hors-ligne crédité entre deux runs et ne sert jamais de verdict de cap.
 
-Le bloc du rapport couvre toute l'histoire ; la suggestion de rééquilibrage ne lit **que les 30 derniers runs** et exige au moins 5 runs avec données. Un signal `no-signal` (passif présent, XP active absente) est un défaut de capture QA (champs `xp: null` sur les combats), pas un signal de balance : aucune suggestion n'est émise.
+Le verdict de cap ne lit que la session observée : `xp_unaccounted` contient par construction l'idle hors-ligne accumulé entre deux runs (plusieurs heures d'écart), donc le comparer à un cap par session le ferait déborder pour toujours. Le cumul reste exposé via `lifetime_*` pour suivre la tendance. La suggestion de rééquilibrage ne lit **que les 30 derniers runs** et exige au moins 5 runs avec données. Un signal `no-signal` (passif observé présent, XP active absente) est un défaut de capture QA (champs `xp: null` sur les combats), pas un signal de balance : aucune suggestion n'est émise.
 
 ## Protocole de décision
 
