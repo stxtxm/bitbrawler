@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T00:28:34Z",
+  "last_session": "2026-12-17T00:31:27Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Shop-panel lock test: getShopOffers est seedé par date+charId et remplace Pièce rare (index 1) par Objet épique (index 3) SEULEMENT si aucun épique naturel — hardcoder missingIndex=1 casse selon le jour. Dériver l index manquant de la liste réelle.",
-      "issue": "#1924",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Test shop-panel lock (#1913) dépendait de la date: il supposait index 1 absent des offres du jour. En réalité getShopOffers garantit un épique: soit Pièce rare (1) épique naturel, soit 1 remplacé par Objet épique (3) -> exactement un des deux est absent. Ne jamais figer un index dans un test d offres déterministes par date; dériver l index manquant de [1,3].",
       "issue": "#1929",
@@ -198,6 +193,11 @@
     {
       "lesson": "Campagne #1919: les sous-issues Dual XP (ex #1992) décrivent un travail déjà mergé (#1984-#1987). Vérifier le code existant avant d’implémenter. Bug réel trouvé: après expiration de la fenêtre combo, recordActiveFight conservait les anciens stacks (plafond immédiat) → getComboStacks(state, now) borne à 0 avant d’incrémenter, et la ventilation UI utilise les stacks effectifs. useIdleCombat-dualXp avait une attente obsolète (multiplier sans streak/mastery) déjà rouge sur master.",
       "issue": "#1992",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "useIdleCombat-dualXp.test.tsx attendait l'ancien multiplicateur passif simple alors que le hook utilise désormais dualXp.passiveMultiplier (synergie complète combo+streak+harmony+mastery) depuis #1987 : toujours dériver l'attendu des fonctions de synergie, pas de 1+SYNERGY_PER_ACTIVE_FIGHT",
+      "issue": "#1991",
       "date": "2026-12-17"
     }
   ]
