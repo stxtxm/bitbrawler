@@ -93,7 +93,7 @@ export function recordActiveFight(
 
   return {
     ...base,
-    comboStacks: Math.min(state.comboStacks + 1, SYNERGY_CONFIG.COMBO.MAX_STACKS),
+    comboStacks: Math.min(getComboStacks(state, now) + 1, SYNERGY_CONFIG.COMBO.MAX_STACKS),
     lastWinAt: now,
     winStreak: state.winStreak + 1,
     harmonyElement: outcome.playerElement ?? null,
@@ -101,10 +101,14 @@ export function recordActiveFight(
   };
 }
 
+export function getComboStacks(state: SynergyState, now: number = Date.now()): number {
+  if (state.comboStacks <= 0 || state.lastWinAt === null) return 0;
+  if (now - state.lastWinAt > SYNERGY_CONFIG.COMBO.DURATION_MS) return 0;
+  return state.comboStacks;
+}
+
 export function getComboMultiplier(state: SynergyState, now: number = Date.now()): number {
-  if (state.comboStacks <= 0 || state.lastWinAt === null) return 1;
-  if (now - state.lastWinAt > SYNERGY_CONFIG.COMBO.DURATION_MS) return 1;
-  return 1 + state.comboStacks * SYNERGY_CONFIG.COMBO.BONUS_PER_WIN;
+  return 1 + getComboStacks(state, now) * SYNERGY_CONFIG.COMBO.BONUS_PER_WIN;
 }
 
 export function getStreakMultiplier(state: SynergyState): number {
@@ -167,7 +171,7 @@ export function getSynergyBreakdown(state: SynergyState, now: number = Date.now(
     harmony: getElementalHarmonyMultiplier(state),
     mastery: getMasteryMultiplier(state),
     total: calculateSynergyMultiplier(state, now),
-    comboStacks: state.comboStacks,
+    comboStacks: getComboStacks(state, now),
     winStreak: state.winStreak,
     harmonyElement: state.harmonyElement,
   };

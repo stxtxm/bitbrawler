@@ -395,7 +395,7 @@ describe('Boss Bleed (Weekend Surge)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const player = makePlayer({ level: 65 });
     const progress = createBossProgress(player);
-    const outcome = simulateBossAttack(player, progress);
+    const outcome = simulateBossAttack(player, progress, { seed: 1 });
 
     expect(outcome.won).toBe(false);
     expect(outcome.bossHpLeft).toBeGreaterThan(0);
