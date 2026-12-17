@@ -1,7 +1,20 @@
 import { createDualXpSession, parseDualXpSession, type DualXpSession } from './session'
 
 const STORAGE_KEY = 'bitbrawler_dual_xp'
-const memoryStore = new Map<string, DualXpSession>()
+const STORAGE_VERSION = 2
+
+export interface DualXpRecord {
+  session: DualXpSession
+  updatedAt: number
+  exists: boolean
+}
+
+interface StoredDualXpRecord {
+  session: DualXpSession
+  updatedAt: number
+}
+
+const memoryStore = new Map<string, StoredDualXpRecord>()
 
 function isLocalStorageAvailable(): boolean {
   try {
@@ -15,31 +28,66 @@ function getStoreKey(characterId: string): string {
   return `${STORAGE_KEY}_${characterId}`
 }
 
-export function loadDualXpSession(characterId: string): DualXpSession {
-  const key = getStoreKey(characterId)
-  if (!isLocalStorageAvailable()) {
-    return memoryStore.get(key) ?? createDualXpSession()
-  }
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return memoryStore.get(key) ?? createDualXpSession()
-    return parseDualXpSession(JSON.parse(raw))
-  } catch {
-    return memoryStore.get(key) ?? createDualXpSession()
+function emptyRecord(): DualXpRecord {
+  return { session: createDualXpSession(), updatedAt: 0, exists: false }
+}
+
+function readMemory(key: string): DualXpRecord {
+  const memory = memoryStore.get(key)
+  return memory ? { ...memory, exists: true } : emptyRecord()
+}
+
+function sanitizeUpdatedAt(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? Math.floor(value)
+    : 0
+}
+
+function parseStoredRecord(raw: unknown): StoredDualXpRecord | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  const sessionSource = 'session' in record ? record.session : record
+  return {
+    session: parseDualXpSession(sessionSource),
+    updatedAt: sanitizeUpdatedAt(record.updatedAt),
   }
 }
 
-export function saveDualXpSession(characterId: string, session: DualXpSession): void {
+export function loadDualXpRecord(characterId: string): DualXpRecord {
   const key = getStoreKey(characterId)
-  const normalized = parseDualXpSession(session)
+  if (!isLocalStorageAvailable()) return readMemory(key)
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return readMemory(key)
+    const parsed = parseStoredRecord(JSON.parse(raw))
+    return parsed ? { ...parsed, exists: true } : emptyRecord()
+  } catch {
+    return readMemory(key)
+  }
+}
+
+export function loadDualXpSession(characterId: string): DualXpSession {
+  return loadDualXpRecord(characterId).session
+}
+
+export function saveDualXpSession(
+  characterId: string,
+  session: DualXpSession,
+  updatedAt: number = Date.now(),
+): void {
+  const key = getStoreKey(characterId)
+  const record: StoredDualXpRecord = {
+    session: parseDualXpSession(session),
+    updatedAt: sanitizeUpdatedAt(updatedAt),
+  }
   if (!isLocalStorageAvailable()) {
-    memoryStore.set(key, normalized)
+    memoryStore.set(key, record)
     return
   }
   try {
-    localStorage.setItem(key, JSON.stringify(normalized))
+    localStorage.setItem(key, JSON.stringify({ version: STORAGE_VERSION, ...record }))
   } catch {
-    memoryStore.set(key, normalized)
+    memoryStore.set(key, record)
   }
 }
 
