@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.58.4',
+    date: '2026-12-17',
+    title: 'fix(inventory): layout mobile réparé (scroll unique, boutons d\'action atteignables) (PR #2013)',
+    changes: [
+      '✅ fix(inventory): layout mobile réparé (scroll unique, boutons d\'action atteignables) — livré automatiquement apres le merge de la PR #2013.',
+    ],
+  },
+  {
     version: '5.58.3',
     date: '2026-12-17',
     title: 'docs(db): migration des colonnes manquantes de characters (ascension_level, monster_kills, monster_encounters, abyssal_boss_progress) (PR #2012)',
