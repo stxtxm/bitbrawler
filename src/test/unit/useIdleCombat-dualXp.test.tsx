@@ -9,7 +9,8 @@ import { getReferenceMonster } from '../../utils/monsterUtils'
 import { computeEfficiency, computeDisplayData } from '../../utils/idleEfficiencyUtils'
 import { calculateIdleXp } from '../../utils/idleXpUtils'
 import { getBiomeForCharacter, getBiomeRewardMultiplier } from '../../data/biomes'
-import { awardActiveFight, initDualXpStore, resetDualXpStore } from '../../dualXP/store'
+import { awardActiveFight, getDualXpSession, initDualXpStore, resetDualXpStore } from '../../dualXP/store'
+import { calculateSynergyMultiplier } from '../../dualXP/synergies'
 
 vi.mock('../../data/liveOps', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../data/liveOps')>()
@@ -95,9 +96,9 @@ describe('useIdleCombat Dual XP', () => {
       awardActiveFight(100, { won: true }, character.id)
     })
 
-    const boostedMultiplier = DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER * (
-      1 + DUAL_XP_CONFIG.SYNERGY_PER_ACTIVE_FIGHT
-    )
+    const boostedMultiplier =
+      DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER *
+      calculateSynergyMultiplier(getDualXpSession().synergy)
     expect(result.current.efficiencyData?.xpPerMinute).toBe(
       expectedXpPerMinute(character, boostedMultiplier),
     )
