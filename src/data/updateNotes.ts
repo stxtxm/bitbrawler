@@ -8,6 +8,54 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.56.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - useDualXP hook for UI integration (PR #1999)',
+    changes: [
+      '✅ feat: Dual XP System - useDualXP hook for UI integration — livré automatiquement apres le merge de la PR #1999.',
+    ],
+  },
+  {
+    version: '5.55.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Synergies calculation (combo, streak, elemental) (PR #1996)',
+    changes: [
+      '✅ feat: Dual XP System - Synergies calculation (combo, streak, elemental) — livré automatiquement apres le merge de la PR #1996.',
+    ],
+  },
+  {
+    version: '5.54.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Passive (idle/offline) XP calculation engine (PR #1997)',
+    changes: [
+      '✅ feat: Dual XP System - Passive (idle/offline) XP calculation engine — livré automatiquement apres le merge de la PR #1997.',
+    ],
+  },
+  {
+    version: '5.53.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Active XP calculation engine (PR #1998)',
+    changes: [
+      '✅ feat: Dual XP System - Active XP calculation engine — livré automatiquement apres le merge de la PR #1998.',
+    ],
+  },
+  {
+    version: '5.52.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Core system types and interfaces (PR #2003)',
+    changes: [
+      '✅ feat: Dual XP System - Core system types and interfaces — livré automatiquement apres le merge de la PR #2003.',
+    ],
+  },
+  {
+    version: '5.51.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Configuration constants (PR #2002)',
+    changes: [
+      '✅ feat: Dual XP System - Configuration constants — livré automatiquement apres le merge de la PR #2002.',
+    ],
+  },
+  {
     version: '5.50.0',
     date: '2026-12-16',
     title: 'feat: intégration unique du Dual XP (sessions actif/passif, UI, miroir offline) (PR #1984)',

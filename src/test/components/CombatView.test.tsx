@@ -399,7 +399,7 @@ describe('CombatView Interface', () => {
             fireEvent.click(screen.getByText('CONTINUE'));
         });
 
-        expect(onComplete).toHaveBeenCalledWith(true, expectedXp, undefined);
+        expect(onComplete).toHaveBeenCalledWith(true, expectedXp, undefined, { hpRemainingRatio: 1, durationMs: 1000 });
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -532,7 +532,7 @@ describe('CombatView Interface', () => {
             fireEvent.click(screen.getByText('CONTINUE'));
         });
 
-        expect(onComplete).toHaveBeenCalledWith(true, 100, undefined);
+        expect(onComplete).toHaveBeenCalledWith(true, 100, undefined, { hpRemainingRatio: 1, durationMs: 1000 });
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -640,7 +640,7 @@ describe('CombatView Interface', () => {
             fireEvent.click(screen.getByText('CONTINUE'));
         });
 
-        expect(onComplete).toHaveBeenCalledWith(false, 0, 90);
+        expect(onComplete).toHaveBeenCalledWith(false, 0, 90, { hpRemainingRatio: 0, durationMs: 1000 });
 
         vi.useRealTimers();
         vi.restoreAllMocks();
@@ -680,7 +680,7 @@ describe('CombatView Interface', () => {
             fireEvent.click(screen.getByText('CONTINUE'));
         });
 
-        expect(onComplete).toHaveBeenCalledWith(true, 100, undefined);
+        expect(onComplete).toHaveBeenCalledWith(true, 100, undefined, { hpRemainingRatio: 1, durationMs: 1000 });
 
         vi.useRealTimers();
         vi.restoreAllMocks();

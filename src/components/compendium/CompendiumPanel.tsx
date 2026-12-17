@@ -8,6 +8,12 @@ import {
   type BestiaryReward,
 } from '../../utils/bestiaryRewardUtils';
 import { getCodexIds, getCodexProgress } from '../../utils/codexUtils';
+import {
+  claimCodexReward,
+  getCodexRewardState,
+  type CodexRewardState,
+} from '../../utils/codexRewardUtils';
+import type { CodexMilestone } from '../../data/codexRewards';
 import { grantFreeReroll } from '../../utils/shopStorage';
 import { CODEX_ENTRIES, getCodexEntry } from '../../data/codex';
 import type { Character } from '../../types/Character';
@@ -91,6 +97,10 @@ export const CompendiumPanel = ({ onClose }: CompendiumPanelProps) => {
     () => (character ? getCodexProgress(character) : EMPTY_ARMORY_PROGRESS),
     [character],
   );
+  const codexRewardState = useMemo<CodexRewardState>(
+    () => (character ? getCodexRewardState(character) : { claimedIds: [], claimable: [] }),
+    [character, claimVersion],
+  );
   const armoryIds = useMemo(() => (character ? getCodexIds(character) : []), [character]);
   const armorySeenSet = useMemo(() => new Set(armoryIds), [armoryIds]);
 
@@ -115,6 +125,21 @@ export const CompendiumPanel = ({ onClose }: CompendiumPanelProps) => {
     }
     if (reward.type === 'monster' && reward.badge) {
       notify(`Badge ${reward.badge} débloqué !`, 'success', 2500);
+    }
+    setClaimVersion((value) => value + 1);
+  }, [character, addEssence, notify]);
+
+  const handleClaimCodexReward = useCallback(async (milestone: CodexMilestone) => {
+    if (!character) return;
+    const claimed = claimCodexReward(character, milestone.id);
+    if (!claimed) return;
+    if (milestone.reward.essence > 0) {
+      if (addEssence) await addEssence(milestone.reward.essence);
+      notify(`+${milestone.reward.essence} essence`, 'success', 2500);
+    }
+    if (milestone.reward.reroll && milestone.reward.reroll > 0) {
+      grantFreeReroll(character.id ?? character.seed, undefined, milestone.reward.reroll);
+      notify(`+${milestone.reward.reroll} reroll shop`, 'success', 2500);
     }
     setClaimVersion((value) => value + 1);
   }, [character, addEssence, notify]);
@@ -200,6 +225,42 @@ export const CompendiumPanel = ({ onClose }: CompendiumPanelProps) => {
         </div>
       ) : (
         <div className="settings-medals-grid" {...compendiumTabs.getPanelProps('armory')}>
+          <div className="compendium-codex-rewards">
+            <div className="compendium-codex-rewards__header">
+              <span className="compendium-codex-rewards__title">JALONS</span>
+              <span className="compendium-codex-rewards__pct" data-testid="codex-rewards-progress">
+                {armory.completionPct}%
+              </span>
+            </div>
+            <div
+              className="compendium-codex-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={armory.completionPct}
+            >
+              <div
+                className="compendium-codex-progress__fill"
+                style={{ width: `${armory.completionPct}%` }}
+              />
+            </div>
+            {codexRewardState.claimable.length > 0 ? (
+              <div className="compendium-codex-rewards__list">
+                {codexRewardState.claimable.map((milestone) => (
+                  <button
+                    key={milestone.id}
+                    type="button"
+                    className="compendium-reward-btn"
+                    onClick={() => { void handleClaimCodexReward(milestone); }}
+                  >
+                    {`${milestone.label} · +${milestone.reward.essence} essence${milestone.reward.reroll ? ` · +${milestone.reward.reroll} reroll` : ''}`}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="bestiary-card__hint">Aucun jalon à réclamer</p>
+            )}
+          </div>
           {CODEX_ENTRIES.map((entry) => (
             <ArmoryCard
               key={entry.id}
