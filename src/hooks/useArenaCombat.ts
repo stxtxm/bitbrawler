@@ -50,7 +50,7 @@ import {
   markTrainingCompleted,
   recordFirstSessionFight,
 } from '../utils/firstSessionGuarantee';
-import { buildFightOutcome } from '../dualXP/combat';
+import { buildFightOutcome, type CombatPerformance } from '../dualXP/combat';
 import { commitActiveFight } from '../dualXP/store';
 
 interface FightResult {
@@ -561,6 +561,7 @@ export const useArenaCombat = ({
     won: boolean,
     xpGained: number,
     bossHpLeft?: number,
+    performance?: CombatPerformance,
   ) => {
     try {
       const isTrainingFight = trainingFightRef.current;
@@ -596,7 +597,12 @@ export const useArenaCombat = ({
       if (result) {
         commitActiveFight(
           result.xpGained,
-          buildFightOutcome({ won, player: character, opponent: combatData?.opponent }),
+          buildFightOutcome({
+            won,
+            player: character,
+            opponent: combatData?.opponent,
+            ...performance,
+          }),
           character?.id ?? character?.seed,
         );
       }

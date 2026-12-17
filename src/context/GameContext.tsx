@@ -101,7 +101,7 @@ import { calculateCrewRewards, type CrewMember, type CrewReward } from '../utils
 import { applyAchievementReward } from '../utils/achievementUtils';
 import { planAutoSalvage } from '../utils/inventoryFilter';
 import { loadAutoSalvageState } from '../utils/inventoryAutopilotStorage';
-import { buildFightOutcome } from '../dualXP/combat';
+import { buildFightOutcome, getCombatPerformance } from '../dualXP/combat';
 import { awardActiveFight } from '../dualXP/store';
 
 interface GameContextType {
@@ -1609,7 +1609,12 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const baseXpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
         const dualGain = awardActiveFight(
           baseXpGained,
-          buildFightOutcome({ won, player: matchedChar, opponent }),
+          buildFightOutcome({
+            won,
+            player: matchedChar,
+            opponent,
+            ...getCombatPerformance(combatResult, matchedChar.maxHp || matchedChar.hp),
+          }),
           matchedChar.id ?? matchedChar.seed,
         );
         await useFight(won, dualGain.xpGained, opponent.name, opponent.id || '', {
@@ -1629,7 +1634,12 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const baseXpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
         const dualGain = awardActiveFight(
           baseXpGained,
-          buildFightOutcome({ won, player: character, opponent }),
+          buildFightOutcome({
+            won,
+            player: character,
+            opponent,
+            ...getCombatPerformance(combatResult, character.maxHp || character.hp),
+          }),
           character.id ?? character.seed,
         );
         await useFight(won, dualGain.xpGained, opponent.name, opponent.id || '', {

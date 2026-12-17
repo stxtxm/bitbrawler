@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildFightOutcome, getCharacterElement } from '../../dualXP/combat'
+import {
+  COMBAT_MS_PER_ROUND,
+  buildFightOutcome,
+  getCharacterElement,
+  getCombatPerformance,
+} from '../../dualXP/combat'
 import type { Character } from '../../types/Character'
+import type { CombatResult } from '../../utils/combatUtils'
 
 function makeCharacter(equippedItems?: Character['equippedItems']): Character {
   return {
@@ -67,5 +73,60 @@ describe('buildFightOutcome', () => {
     expect(outcome.won).toBe(false)
     expect(outcome.playerElement).toBeNull()
     expect(outcome.opponentElement).toBeNull()
+  })
+
+  it('transmet les métriques de performance au calcul de synergie', () => {
+    const outcome = buildFightOutcome({
+      won: true,
+      hpRemainingRatio: 0.4,
+      durationMs: 6000,
+    })
+    expect(outcome.hpRemainingRatio).toBe(0.4)
+    expect(outcome.durationMs).toBe(6000)
+  })
+})
+
+function makeCombatResult(overrides?: Partial<CombatResult>): CombatResult {
+  return {
+    winner: 'attacker',
+    rounds: 4,
+    details: [],
+    timeline: [
+      { attackerHp: 80, defenderHp: 60 },
+      { attackerHp: 40, defenderHp: 0 },
+    ],
+    ...overrides,
+  }
+}
+
+describe('getCombatPerformance', () => {
+  it('déduit la survie du dernier snapshot et la vitesse du nombre de rounds', () => {
+    expect(getCombatPerformance(makeCombatResult(), 80)).toEqual({
+      hpRemainingRatio: 0.5,
+      durationMs: 4 * COMBAT_MS_PER_ROUND,
+    })
+  })
+
+  it('borne la survie entre 0 et 1', () => {
+    const overkill = makeCombatResult({ timeline: [{ attackerHp: 500, defenderHp: 0 }] })
+    expect(getCombatPerformance(overkill, 100).hpRemainingRatio).toBe(1)
+    const wiped = makeCombatResult({ timeline: [{ attackerHp: -20, defenderHp: 90 }] })
+    expect(getCombatPerformance(wiped, 100).hpRemainingRatio).toBe(0)
+  })
+
+  it('laisse la survie indéfinie sans timeline ou sans HP max valides', () => {
+    expect(getCombatPerformance(makeCombatResult({ timeline: [] }), 100).hpRemainingRatio).toBeUndefined()
+    expect(getCombatPerformance(makeCombatResult(), 0).hpRemainingRatio).toBeUndefined()
+    expect(getCombatPerformance(makeCombatResult(), Number.NaN).hpRemainingRatio).toBeUndefined()
+  })
+
+  it('laisse la durée indéfinie sans rounds positifs', () => {
+    expect(getCombatPerformance(makeCombatResult({ rounds: 0 }), 100).durationMs).toBeUndefined()
+    expect(getCombatPerformance(makeCombatResult({ rounds: -3 }), 100).durationMs).toBeUndefined()
+  })
+
+  it('retourne une performance vide sans résultat de combat', () => {
+    expect(getCombatPerformance(null, 100)).toEqual({})
+    expect(getCombatPerformance(undefined, 100)).toEqual({})
   })
 })

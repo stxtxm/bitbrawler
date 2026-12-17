@@ -17,6 +17,7 @@ import { useArenaCombat } from '../hooks/useArenaCombat';
 import { useArenaLevelUp } from '../hooks/useArenaLevelUp';
 import { useConnectionGate } from '../hooks/useConnectionGate';
 import { useDualXpSession } from '../hooks/useDualXpSession';
+import type { CombatPerformance } from '../dualXP/combat';
 import { useIdleCombat } from '../hooks/useIdleCombat';
 import { useInventory } from '../hooks/useInventory';
 import { useInventoryAutopilot } from '../hooks/useInventoryAutopilot';
@@ -251,8 +252,9 @@ const Arena = () => {
     won: boolean,
     xpGained: number,
     bossHpLeft?: number,
+    performance?: CombatPerformance,
   ) => {
-    await combat.onCombatComplete(won, xpGained, bossHpLeft);
+    await combat.onCombatComplete(won, xpGained, bossHpLeft, performance);
     openSessionWrap();
   }, [combat.onCombatComplete, openSessionWrap]);
 

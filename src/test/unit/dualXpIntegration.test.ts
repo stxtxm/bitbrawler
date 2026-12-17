@@ -4,6 +4,11 @@ import { calculateFightXp } from '../../utils/xpUtils'
 import { calculateIdleXp } from '../../utils/idleXpUtils'
 import { IDLE_CONFIG } from '../../config/idleConfig'
 import { calculateDualXp } from '../../utils/dualXpUtils'
+import { simulateCombat } from '../../utils/combatUtils'
+import { COMBAT_MS_PER_ROUND, getCombatPerformance } from '../../dualXP/combat'
+import { createDualXpSession, recordActiveFightXp } from '../../dualXP/session'
+import { calculateFightMastery } from '../../dualXP/synergies'
+import type { Character } from '../../types/Character'
 
 const ACTIVE_WIN_XP = 90
 const ACTIVE_LOSS_XP = 30
@@ -111,5 +116,68 @@ describe('Dual XP integration with combat and idle', () => {
     const first = dualXpForSession({ level, wins: 4, losses: 1, idleFights: 12 })
     const second = dualXpForSession({ level, wins: 4, losses: 1, idleFights: 12 })
     expect(first).toEqual(second)
+  })
+})
+
+function makeFighter(name: string, seed: string, level = 10): Character {
+  return {
+    name,
+    gender: 'male',
+    seed,
+    level,
+    hp: 120,
+    maxHp: 120,
+    strength: 14,
+    vitality: 12,
+    dexterity: 11,
+    luck: 8,
+    intelligence: 9,
+    focus: 10,
+    experience: 0,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 5,
+    lastFightReset: 0,
+  }
+}
+
+describe('Dual XP integration with the real combat engine', () => {
+  it('alimente la session active avec la survie et la vitesse du combat simulé', () => {
+    const player = makeFighter('Hero', 'dual-hero')
+    const opponent = makeFighter('Villain', 'dual-villain')
+    const result = simulateCombat(player, opponent, { seed: 'dual-xp-integration' })
+    const won = result.winner === 'attacker'
+
+    const performance = getCombatPerformance(result, player.maxHp ?? player.hp)
+    expect(performance.durationMs).toBe(result.rounds * COMBAT_MS_PER_ROUND)
+    expect(performance.hpRemainingRatio).toBeGreaterThanOrEqual(0)
+    expect(performance.hpRemainingRatio).toBeLessThanOrEqual(1)
+
+    const gain = recordActiveFightXp(createDualXpSession(), {
+      won,
+      baseXp: 100,
+      hpRemainingRatio: performance.hpRemainingRatio,
+      durationMs: performance.durationMs,
+      playerElement: 'fire',
+      opponentElement: 'wind',
+      now: 1_000_000,
+    })
+
+    expect(gain.xpGained).toBeGreaterThan(0)
+    expect(gain.session.activeXp).toBe(gain.xpGained)
+    expect(gain.session.synergy.masteryFights).toBe(1)
+    expect(gain.session.synergy.masteryScore).toBeCloseTo(
+      calculateFightMastery({
+        won,
+        hpRemainingRatio: performance.hpRemainingRatio,
+        durationMs: performance.durationMs,
+      }),
+    )
+    if (won) {
+      expect(gain.session.synergy.winStreak).toBe(1)
+      expect(gain.session.synergy.comboStacks).toBe(1)
+    } else {
+      expect(gain.session.synergy.winStreak).toBe(0)
+    }
   })
 })
