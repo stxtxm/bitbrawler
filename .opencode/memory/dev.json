@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T00:39:06Z",
+  "last_session": "2026-12-17T01:18:56Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1921 dual XP: active/passive ledgers can be derived without migration from experience - idleTotalXp (and fightHistory for the active streak) -> reset idleTotalXp on rebirth, otherwise post-rebirth active XP is 0 forever. The passive multiplier must be mirrored in api/idle-processor (fight_history added to SELECT_COLUMNS). Client and server idle XP can differ by 1 XP once a multiplier applies (client floors calculateFightXp first) -> xpCurveSync asserts <=1, not equality. Pre-existing failure: shop-panel.test.tsx line 721 fails on the base branch too, unrelated.",
-      "issue": "#1921",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1928 (Dual XP UI) : implémenté sans attendre #1927 en dérivant l'XP active de fightHistory et l'XP passive de idleTotalXp/idleStreak (champs existants) — aucun champs Character neufs requis. Test préexistant shop-panel.test.tsx « shows the locked offer when the lock changes without remounting » échoue sur HEAD le 2026-12-14 : il postule que l'index 1 n'est pas dans getShopOffers du jour → dépend de la date, vérifier sur stash avant d'attribuer un échec à sa propre PR.",
       "issue": "#1928",
@@ -198,6 +193,11 @@
     {
       "lesson": "Dual XP a DEUX modeles coexistants : ancien hook useDualXP/dualXpUtils (bonus plat SYNERGY_PER_ACTIVE_FIGHT plafonne a SYNERGY_BONUS) et nouveau store src/dualXP/store (synergie riche combo x streak x harmonie x maitrise). useIdleCombat (#1987) lit le STORE : toute attente de test idle doit deriver de getDualXpStoreSnapshot().passiveMultiplier ou calculateSynergyMultiplier, jamais de l'ancienne formule plate (sinon 208 vs 172).",
       "issue": "#1988",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "bossUtils.test \"cannot fell a fresh Phase 3 pool in a single attack\" was flaky (~7%): simulateBossAttack used Math.random and the Weekend Surge pool can be felled with unlucky RNG. simulateBossAttack now forwards SimulateCombatOptions; pin tests with { seed } instead of relying on randomness.",
+      "issue": "#2005",
       "date": "2026-12-17"
     }
   ]
