@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T00:31:27Z",
+  "last_session": "2026-12-17T00:33:34Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Test shop-panel lock (#1913) dépendait de la date: il supposait index 1 absent des offres du jour. En réalité getShopOffers garantit un épique: soit Pièce rare (1) épique naturel, soit 1 remplacé par Objet épique (3) -> exactement un des deux est absent. Ne jamais figer un index dans un test d offres déterministes par date; dériver l index manquant de [1,3].",
-      "issue": "#1929",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1925 (Dual XP combat): les dépendances #1922/#1923 n'étaient pas mergées et 16 sous-issues Dual XP existent en parallèle -> implémenter un module autonome src/utils/dualXpCombat.ts (config exportée localement, comme ACTIVE_WIN_BONUS) sans créer les fichiers réservés aux autres issues. Les tests CombatView qui figent un XP exact doivent être recalculés via le même helper que le composant (sinon 14 assertions cassent); shop-panel.test.tsx avait un flake date-dependent (index 1 supposé absent) corrigé en cherchant dynamiquement l'index manquant.",
       "issue": "#1925",
@@ -198,6 +193,11 @@
     {
       "lesson": "useIdleCombat-dualXp.test.tsx attendait l'ancien multiplicateur passif simple alors que le hook utilise désormais dualXp.passiveMultiplier (synergie complète combo+streak+harmony+mastery) depuis #1987 : toujours dériver l'attendu des fonctions de synergie, pas de 1+SYNERGY_PER_ACTIVE_FIGHT",
       "issue": "#1991",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "Dual XP tests: le multiplicateur passif reel vient du snapshot du store (PASSIVE_XP_MULTIPLIER x combo/streak/harmony/mastery) - ne jamais le recalculer depuis SYNERGY_PER_ACTIVE_FIGHT seul (test useIdleCombat-dualXp etait rouge sur master pour cette raison, corrige en lisant getDualXpStoreSnapshot().passiveMultiplier).",
+      "issue": "#1990",
       "date": "2026-12-17"
     }
   ]
