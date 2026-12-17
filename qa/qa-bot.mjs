@@ -2445,7 +2445,7 @@ async function captureBossStatus(page) {
  * `fight_type: 'boss'` (logged in pve_data for the boss analysis).
  * Returns null if the fight could not be started or timed out.
  */
-async function captureBossFight(page, runKey, fightNumber) {
+async function captureBossFight(page, runKey, fightNumber, levelBeforeFight = null) {
   console.log(`   ⚔️ BOSS Fight ${fightNumber} (boss unlocked — LVL ${BOSS_UNLOCK_LEVEL}+)...`)
   const fightBtn = page.locator('button.primary-btn.giant-btn').first()
   const fightStart = Date.now()
@@ -2526,6 +2526,7 @@ async function captureBossFight(page, runKey, fightNumber) {
     boss_hp_left: bossStatus.boss_hp,
     boss_max_hp: bossStatus.boss_max_hp,
     boss_attunement_pct: bossStatus.boss_attunement_pct,
+    level_before_fight: levelBeforeFight ?? null,
   }
 }
 
@@ -2682,9 +2683,9 @@ async function captureUiFeatureChecks(page, runRecord) {
   return checks
 }
 
-async function runFightSequence(page, runKey, runRecord) {
+async function runFightSequence(page, runKey, runRecord, startLevel = null) {
   let recreatedForExhaustion = false
-  let currentLevel = runRecord.initial_level
+  let currentLevel = startLevel ?? runRecord.initial_level
   let pvpSinceLastPve = runRecord.pvp_since_last_pve ?? 0
   let pveLockedRecoveries = 0
   const forcedPvpIndexes = new Set()
@@ -2740,7 +2741,7 @@ async function runFightSequence(page, runKey, runRecord) {
         runRecord.arena_status = buildArenaStatusRecord(arenaStatus)
         if (arenaStatus.fightButtonLabel.includes('ATTACK BOSS')) {
           runRecord.pve_data.pve_shifted = true
-          const bossFight = await captureBossFight(page, runKey, i + 1)
+          const bossFight = await captureBossFight(page, runKey, i + 1, levelNow)
           await togglePveMode(page, false).catch(() => {})
           if (bossFight) {
             runRecord.fights.push(bossFight)
@@ -2829,7 +2830,7 @@ async function runFightSequence(page, runKey, runRecord) {
 
       // Option B (#705): the character reached the boss gate — launch a real boss fight.
       if (!config.pveOnly && currentLevel !== null && currentLevel >= bossLockedLevel) {
-        const bossFight = await captureBossFight(page, runKey, i + 1)
+        const bossFight = await captureBossFight(page, runKey, i + 1, currentLevel)
         await togglePveMode(page, false).catch(() => {})
         if (bossFight) {
           runRecord.fights.push(bossFight)
@@ -2871,7 +2872,7 @@ async function runFightSequence(page, runKey, runRecord) {
 
     if (isPve && arenaStatus.fightButtonLabel.includes('ATTACK BOSS')) {
       runRecord.pve_data.pve_shifted = true
-      const bossFight = await captureBossFight(page, runKey, i + 1)
+      const bossFight = await captureBossFight(page, runKey, i + 1, currentLevel)
       await togglePveMode(page, false).catch(() => {})
       if (bossFight) {
         runRecord.fights.push(bossFight)
@@ -3141,6 +3142,7 @@ async function runFightSequence(page, runKey, runRecord) {
       max_hp: null,
       fight_type: isPve ? 'pve' : 'pvp',
       monster_name: monsterName,
+      level_before_fight: currentLevel,
       ...(isPve ? { xp_before_modifier: pveXpBeforeModifier, xp_after_modifier: pveXpAfterModifier } : {}),
     }
 
@@ -4192,7 +4194,7 @@ async function run() {
     console.log(`  ⚔️ Fight Sequence (${config.pveOnly ? 'PvE only' : config.pveRatio > 0 ? `PvP/PvE ratio: ${config.pveRatio}` : 'PvP only'})`)
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
 
-    await runFightSequence(page, runKey, runRecord)
+    await runFightSequence(page, runKey, runRecord, preFightLevel)
 
     await page.waitForSelector('.combat-overlay', { state: 'hidden', timeout: 5000 }).catch(() => {})
     const overlayStillPresent = await page.evaluate(() => document.querySelector('.combat-overlay') !== null).catch(() => false)
