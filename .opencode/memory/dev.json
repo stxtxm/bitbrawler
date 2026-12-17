@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T00:38:00Z",
+  "last_session": "2026-12-17T00:39:06Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1926 (Dual XP ↔ idle): le gain idle utilise désormais calculatePassiveXp (0.3 + synergies) au lieu du XP_MODIFIER 0.5. Le contexte actif vient de fightHistory filtré sur le jour Paris (combats + streak de victoires + xpGained), sans aucune colonne DB nouvelle → pas de migration. Miroir OBLIGATOIRE dans api/idle-processor.ts (SELECT_COLUMNS +fight_history, interface Character locale, getDualActiveContext, calculateDualOfflineIdleXp), gardé par xpCurveSync.test.ts : toute courbe XP modifiée côté client doit être reflétée côté serveur ET testée dans ce fichier. TDD utile ici : tests unitaires idleXpUtils → hook useIdleCombat (renderHook + fake timers) → parité client/serveur.",
-      "issue": "#1926",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1921 dual XP: active/passive ledgers can be derived without migration from experience - idleTotalXp (and fightHistory for the active streak) -> reset idleTotalXp on rebirth, otherwise post-rebirth active XP is 0 forever. The passive multiplier must be mirrored in api/idle-processor (fight_history added to SELECT_COLUMNS). Client and server idle XP can differ by 1 XP once a multiplier applies (client floors calculateFightXp first) -> xpCurveSync asserts <=1, not equality. Pre-existing failure: shop-panel.test.tsx line 721 fails on the base branch too, unrelated.",
       "issue": "#1921",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #1994 Dual XP UI: les barres active/passive se calculent depuis passiveShare de la session (plafonné 0..1) avec repli passiveXp/totalXp ; streakMultiplier vient de dualXp.synergy.streak. Test préexistant rouge sur HEAD (non lié) : useIdleCombat-dualXp > rafraîchit l XP/min (208 vs 172).",
       "issue": "#1994",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "Dual XP a DEUX modeles coexistants : ancien hook useDualXP/dualXpUtils (bonus plat SYNERGY_PER_ACTIVE_FIGHT plafonne a SYNERGY_BONUS) et nouveau store src/dualXP/store (synergie riche combo x streak x harmonie x maitrise). useIdleCombat (#1987) lit le STORE : toute attente de test idle doit deriver de getDualXpStoreSnapshot().passiveMultiplier ou calculateSynergyMultiplier, jamais de l'ancienne formule plate (sinon 208 vs 172).",
+      "issue": "#1988",
       "date": "2026-12-17"
     }
   ]
