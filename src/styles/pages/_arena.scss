@@ -1519,9 +1519,8 @@
 
 .dual-xp {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
+    flex-direction: column;
+    gap: 3px;
     margin-top: 4px;
     font-size: 0.5rem;
     letter-spacing: 0.02em;
@@ -1535,6 +1534,50 @@
     &[data-capped='true'] .dual-xp-ratio {
         color: #ffcf5a;
         text-shadow: 0 0 6px rgba(255, 190, 70, 0.65);
+    }
+}
+
+.dual-xp-bar {
+    display: flex;
+    height: 7px;
+    border: 1px solid #3a2748;
+    background: linear-gradient(180deg, #170f1d 0%, #0c0710 100%);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+
+    @include mobile {
+        height: 5px;
+    }
+}
+
+.dual-xp-bar-fill {
+    height: 100%;
+    transition: width 0.4s ease;
+
+    &.dual-xp-bar-active {
+        background: linear-gradient(90deg, #6a3df0 0%, #b678ff 100%);
+        box-shadow: 0 0 6px rgba(170, 100, 255, 0.5);
+    }
+
+    &.dual-xp-bar-passive {
+        background: linear-gradient(90deg, #8fd8ff 0%, #2b6f8f 100%);
+        box-shadow: 0 0 6px rgba(80, 180, 230, 0.45);
+    }
+
+    &[data-capped='true'] {
+        background: linear-gradient(90deg, #ffcf5a 0%, #b57a1f 100%);
+        box-shadow: 0 0 6px rgba(255, 190, 70, 0.6);
+    }
+}
+
+.dual-xp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+
+    @include mobile {
+        gap: 2px;
     }
 }
 

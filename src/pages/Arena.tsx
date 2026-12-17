@@ -128,13 +128,17 @@ const Arena = () => {
     comboStacks: dualXp.synergy.comboStacks,
     synergyMultiplier: dualXp.synergy.total,
     harmonyElement: dualXp.synergy.harmonyElement,
+    passiveShare: dualXp.passiveShare,
+    streakMultiplier: dualXp.synergy.streak,
   }), [
     dualXp.activeXp,
     dualXp.passiveXp,
     dualXp.passiveRatio,
     dualXp.passiveCapped,
+    dualXp.passiveShare,
     dualXp.synergy.comboStacks,
     dualXp.synergy.harmonyElement,
+    dualXp.synergy.streak,
     dualXp.synergy.total,
     dualXp.synergy.winStreak,
   ]);
