@@ -946,11 +946,15 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const cronLimit = 25
   const cronBatchSize = 5
   const cutoff = new Date(Date.now() - IDLE_WINDOW_MS).toISOString()
+  // Oldest sweep first: without ORDER BY, Postgres returns the first physical
+  // rows, which requalify 12 min after being processed and monopolise every
+  // sweep — deeper rows then never receive offline gains (starvation).
   const queryIdle = (columns: string) => supabase
     .from('characters')
     .select(columns)
     .or(`last_idle_check.is.null,last_idle_check.lt.${cutoff}`)
     .is('pending_fight', null)
+    .order('last_idle_check', { ascending: true, nullsFirst: true })
     .limit(cronLimit)
 
   let dailyTrackingAvailable = true
