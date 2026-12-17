@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.58.1',
+    date: '2026-12-17',
+    title: 'fix(idle): le sweep cron traite les last_idle_check les plus anciens en premier (faim des lignes profondes) (PR #2011)',
+    changes: [
+      '✅ fix(idle): le sweep cron traite les last_idle_check les plus anciens en premier (faim des lignes profondes) — livré automatiquement apres le merge de la PR #2011.',
+    ],
+  },
+  {
     version: '5.58.0',
     date: '2026-12-17',
     title: 'feat: Dual XP System - UI integration displaying active/passive XP (PR #2001)',
