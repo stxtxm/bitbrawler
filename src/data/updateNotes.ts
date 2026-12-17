@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.51.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Configuration constants (PR #2002)',
+    changes: [
+      '✅ feat: Dual XP System - Configuration constants — livré automatiquement apres le merge de la PR #2002.',
+    ],
+  },
+  {
     version: '5.50.0',
     date: '2026-12-16',
     title: 'feat: intégration unique du Dual XP (sessions actif/passif, UI, miroir offline) (PR #1984)',
