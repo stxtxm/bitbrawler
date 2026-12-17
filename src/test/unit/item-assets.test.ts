@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 240 items', () => {
-    expect(ITEM_ASSETS.length).toBe(240);
+  it('defines 245 items', () => {
+    expect(ITEM_ASSETS.length).toBe(245);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -406,6 +406,28 @@ describe('Item assets', () => {
       { id: 'tideglass_band', name: 'Tideglass Band', slot: 'accessory', rarity: 'rare', element: 'water', requiredLevel: 75, stats: { intelligence: 5, focus: 4, hp: 8 } },
       { id: 'sunforge_aegis', name: 'Sunforge Aegis', slot: 'armor', rarity: 'epic', element: 'light', requiredLevel: 76, stats: { vitality: 8, focus: 5, hp: 24 } },
       { id: 'umbral_signet', name: 'Umbral Signet', slot: 'accessory', rarity: 'legendary', element: 'dark', requiredLevel: 77, stats: { intelligence: 7, luck: 5, hp: 10 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 91-95 endgame gap-filling items', () => {
+    const expected = [
+      { id: 'astral_edge', name: 'Astral Edge', slot: 'weapon', rarity: 'rare', element: 'light', requiredLevel: 91, stats: { strength: 9, dexterity: 5 } },
+      { id: 'starlit_aegis', name: 'Starlit Aegis', slot: 'armor', rarity: 'rare', element: 'light', requiredLevel: 92, stats: { vitality: 8, hp: 24 } },
+      { id: 'comet_signet', name: 'Comet Signet', slot: 'accessory', rarity: 'epic', element: 'wind', requiredLevel: 93, stats: { dexterity: 7, luck: 5 } },
+      { id: 'nebula_veil', name: 'Nebula Veil', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 94, stats: { intelligence: 8, focus: 6, hp: 16 } },
+      { id: 'singularity_core', name: 'Singularity Core', slot: 'accessory', rarity: 'epic', element: 'dark', requiredLevel: 95, stats: { intelligence: 7, focus: 7, luck: 4 } },
     ];
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);

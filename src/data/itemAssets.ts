@@ -2036,6 +2036,36 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,1,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
+  { level: 91, items: [
+    { id: 'astral_edge', name: 'Astral Edge', slot: 'weapon', rarity: 'rare', stats: { strength: 9, dexterity: 5 }, element: 'light', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,4,0,0,0],[0,0,7,4,7,0,0,0],[0,0,7,4,0,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 92, items: [
+    { id: 'starlit_aegis', name: 'Starlit Aegis', slot: 'armor', rarity: 'rare', stats: { vitality: 8, hp: 24 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,7,4,4,7,4,4],[4,4,4,4,4,4,4,4],
+      [0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 93, items: [
+    { id: 'comet_signet', name: 'Comet Signet', slot: 'accessory', rarity: 'epic', stats: { dexterity: 7, luck: 5 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,6,6,6,6,0,0],[0,6,6,4,4,6,6,0],[0,6,4,6,6,4,6,0],
+      [0,6,6,4,4,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 94, items: [
+    { id: 'nebula_veil', name: 'Nebula Veil', slot: 'armor', rarity: 'epic', stats: { intelligence: 8, focus: 6, hp: 16 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,8,8,0,0,8,8,0],[8,8,7,8,8,7,8,8],[8,8,8,8,8,8,8,8],
+      [8,8,8,8,8,8,8,8],[0,8,8,7,7,8,8,0],[0,0,8,8,8,8,0,0],[0,0,0,8,8,0,0,0],
+    ]},
+  ]},
+  { level: 95, items: [
+    { id: 'singularity_core', name: 'Singularity Core', slot: 'accessory', rarity: 'epic', stats: { intelligence: 7, focus: 7, luck: 4 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,5,5,8,8,0],
+      [0,8,8,5,5,8,8,0],[0,0,8,8,8,8,0,0],[0,0,0,8,8,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 99, items: [
     { id: 'maelstrom_spear', name: 'Maelstrom Spear', slot: 'weapon', rarity: 'rare', stats: { dexterity: 9, strength: 6 }, element: 'water', pixels: [
       [0,0,0,0,7,0,0,0],[0,0,0,7,7,7,0,0],[0,0,0,0,7,0,0,0],[0,0,0,0,7,0,0,0],
