@@ -1736,6 +1736,16 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
+  { level: 41, items: [
+    { id: 'granite_edge', name: 'Granite Edge', slot: 'weapon', rarity: 'rare', stats: { strength: 4, vitality: 2 }, element: 'earth', pixels: [
+      [0,0,0,2,2,2,0,0],[0,0,2,2,2,5,2,0],[0,0,2,2,5,2,2,0],[0,0,0,3,2,2,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,3,3,0,0,0,0],[0,0,3,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'mossguard_cloak', name: 'Mossguard Cloak', slot: 'armor', rarity: 'uncommon', stats: { vitality: 3, hp: 10, focus: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,3,0,0,3,2,0],[2,6,6,6,6,6,6,2],[2,6,3,6,6,3,6,2],
+      [0,6,6,6,6,6,6,0],[0,6,6,3,3,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],
+    ]},
+  ]},
   { level: 42, items: [
     { id: 'gale_javelin', name: 'Gale Javelin', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, strength: 1 }, element: 'wind', pixels: [
       [0,0,0,0,2,0,0,0],[0,0,0,2,7,0,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,3,0,0,0],
@@ -1744,6 +1754,16 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'emberfang_sabre', name: 'Emberfang Sabre', slot: 'weapon', rarity: 'rare', stats: { strength: 5, dexterity: 2 }, element: 'fire', pixels: [
       [0,0,0,0,0,0,5,0],[0,0,0,0,0,2,5,4],[0,0,0,0,2,2,4,4],[0,0,0,2,2,5,4,0],
       [0,0,2,2,5,4,0,0],[0,2,1,1,2,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 43, items: [
+    { id: 'stormglass_orb', name: 'Stormglass Orb', slot: 'accessory', rarity: 'rare', stats: { intelligence: 4, focus: 2 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,4,7,7,0,0],[0,0,7,4,7,7,0,0],[0,7,7,4,4,7,7,0],
+      [0,7,7,7,4,7,7,0],[0,0,7,7,4,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+    { id: 'cairn_ring', name: 'Cairn Ring', slot: 'accessory', rarity: 'epic', stats: { vitality: 4, luck: 2 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,8,8,8,0,0,0],[0,2,2,2,2,2,0,0],[2,3,3,3,3,3,2,0],
+      [2,3,8,8,8,3,2,0],[0,2,3,3,3,2,0,0],[0,0,2,2,2,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 44, items: [
@@ -1762,6 +1782,12 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'cyclone_crest', name: 'Cyclone Crest', slot: 'accessory', rarity: 'epic', stats: { dexterity: 5, luck: 3 }, element: 'wind', pixels: [
       [0,0,6,0,6,0,6,0],[0,6,7,6,7,6,7,6],[0,6,6,6,6,6,6,0],[6,6,7,6,6,7,6,6],
       [6,6,6,1,1,6,6,6],[2,2,2,6,6,2,2,2],[0,2,2,2,2,2,2,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 47, items: [
+    { id: 'frostroot_staff', name: 'Frostroot Staff', slot: 'weapon', rarity: 'rare', stats: { intelligence: 4, focus: 3 }, element: 'water', pixels: [
+      [0,0,0,2,0,0,0,0],[0,0,2,7,7,0,0,0],[0,0,7,7,7,7,0,0],[0,0,0,7,3,0,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,3,0,3,0,3,0,0],[0,0,3,3,3,0,0,0],
     ]},
   ]},
   { level: 48, items: [

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 245 items', () => {
-    expect(ITEM_ASSETS.length).toBe(245);
+  it('defines 250 items', () => {
+    expect(ITEM_ASSETS.length).toBe(250);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -238,6 +238,28 @@ describe('Item assets', () => {
         rarity: entry.rarity,
         element: entry.element,
         requiredLevel: 26,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 41-47 mountain biome items', () => {
+    const expected = [
+      { id: 'granite_edge', name: 'Granite Edge', slot: 'weapon', rarity: 'rare', element: 'earth', requiredLevel: 41, stats: { strength: 4, vitality: 2 } },
+      { id: 'mossguard_cloak', name: 'Mossguard Cloak', slot: 'armor', rarity: 'uncommon', element: 'earth', requiredLevel: 41, stats: { vitality: 3, hp: 10, focus: 2 } },
+      { id: 'stormglass_orb', name: 'Stormglass Orb', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 43, stats: { intelligence: 4, focus: 2 } },
+      { id: 'cairn_ring', name: 'Cairn Ring', slot: 'accessory', rarity: 'epic', element: 'dark', requiredLevel: 43, stats: { vitality: 4, luck: 2 } },
+      { id: 'frostroot_staff', name: 'Frostroot Staff', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 47, stats: { intelligence: 4, focus: 3 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
       });
       expect(matches[0].stats).toEqual(entry.stats);
     });
