@@ -53,4 +53,44 @@ describe('DualXpIndicator', () => {
     const harmony = screen.getByTestId('dual-xp-harmony')
     expect(harmony).toHaveAttribute('data-element', 'fire')
   })
+
+  it('répartit les barres d’XP selon la part active et passive', () => {
+    render(<DualXpIndicator {...baseProps} />)
+    expect(screen.getByTestId('dual-xp-bar-active')).toHaveStyle({ width: '80%' })
+    expect(screen.getByTestId('dual-xp-bar-passive')).toHaveStyle({ width: '20%' })
+  })
+
+  it('privilégie la part passive fournie par la session', () => {
+    render(<DualXpIndicator {...baseProps} passiveShare={0.5} />)
+    expect(screen.getByTestId('dual-xp-bar-active')).toHaveStyle({ width: '50%' })
+    expect(screen.getByTestId('dual-xp-bar-passive')).toHaveStyle({ width: '50%' })
+  })
+
+  it('affiche le multiplicateur de série quand il est fourni', () => {
+    render(<DualXpIndicator {...baseProps} streakMultiplier={1.3} />)
+    expect(screen.getByTestId('dual-xp-streak')).toHaveTextContent('SÉRIE 3 ×1.30')
+  })
+
+  it('ne produit pas de largeur invalide sans XP gagnée', () => {
+    render(
+      <DualXpIndicator
+        {...baseProps}
+        activeXp={0}
+        passiveXp={0}
+        passiveRatio={0}
+        winStreak={0}
+      />,
+    )
+    expect(screen.getByTestId('dual-xp-bar-active')).toHaveStyle({ width: '0%' })
+    expect(screen.getByTestId('dual-xp-bar-passive')).toHaveStyle({ width: '0%' })
+    expect(screen.getByTestId('dual-xp-bar')).toHaveAttribute(
+      'aria-label',
+      'XP duale : 0% active, 0% passive',
+    )
+  })
+
+  it('marque la barre passive quand le plafond est atteint', () => {
+    render(<DualXpIndicator {...baseProps} passiveCapped passiveRatio={2} />)
+    expect(screen.getByTestId('dual-xp-bar-passive')).toHaveAttribute('data-capped', 'true')
+  })
 })
