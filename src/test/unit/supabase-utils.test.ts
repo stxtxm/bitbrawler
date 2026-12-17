@@ -4,8 +4,10 @@ import {
   convertToSupabase,
   isMissingMonsterCounterColumn,
   isMissingDailyEssenceClaimColumn,
+  isMissingDualXpColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
+  omitDualXp,
   RANKINGS_SELECT_COLUMNS,
   MATCHMAKING_SELECT_COLUMNS,
   SERVER_MERGE_SELECT_COLUMNS,
@@ -800,5 +802,77 @@ describe('build presets conversion', () => {
     const char = convertFromSupabase({ ...baseRow, build_presets: [preset] })
 
     expect(convertToSupabase(char).build_presets).toEqual([preset])
+  })
+})
+
+describe('dual XP persistence', () => {
+  const baseRow = { id: 'x', name: 'Hero', gender: 'male', seed: 's' } as unknown as CharacterRow
+  const character = { name: 'Hero', gender: 'male', seed: 's' } as Character
+  const persisted = {
+    activeXp: 320,
+    passiveXp: 45,
+    synergy: {
+      comboStacks: 2,
+      lastWinAt: 1700000000000,
+      winStreak: 3,
+      harmonyElement: 'fire' as const,
+      harmonyBonus: 0.1,
+      masteryScore: 0.25,
+      masteryFights: 4,
+    },
+    updatedAt: 1700000001000,
+  }
+
+  it('maps dual_xp from CharacterRow to Character', () => {
+    const char = convertFromSupabase({ ...baseRow, dual_xp: persisted })
+
+    expect(char.dualXp).toEqual(persisted)
+  })
+
+  it('leaves dualXp undefined when the column is absent, null or malformed', () => {
+    expect(convertFromSupabase(baseRow).dualXp).toBeUndefined()
+    expect(convertFromSupabase({ ...baseRow, dual_xp: null }).dualXp).toBeUndefined()
+    expect(
+      convertFromSupabase({ ...baseRow, dual_xp: 'garbage' as unknown as CharacterRow['dual_xp'] })
+        .dualXp,
+    ).toBeUndefined()
+  })
+
+  it('writes dual_xp when the character has a dual XP state', () => {
+    const row = convertToSupabase({ ...character, dualXp: persisted })
+
+    expect(row.dual_xp).toEqual(persisted)
+  })
+
+  it('omits dual_xp when undefined (never nulls server data)', () => {
+    const row = convertToSupabase(character)
+
+    expect(row).not.toHaveProperty('dual_xp')
+  })
+
+  it('round-trips the dual XP state through both converters', () => {
+    const char = convertFromSupabase({ ...baseRow, dual_xp: persisted })
+
+    expect(convertToSupabase(char).dual_xp).toEqual(persisted)
+  })
+
+  it('detects a missing dual_xp column error', () => {
+    expect(
+      isMissingDualXpColumn({
+        code: 'PGRST204',
+        message: "Could not find the 'dual_xp' column of 'characters' in the schema cache",
+      }),
+    ).toBe(true)
+    expect(
+      isMissingDualXpColumn({ code: '42703', message: 'column characters.dual_xp does not exist' }),
+    ).toBe(true)
+    expect(
+      isMissingDualXpColumn({ code: 'PGRST204', message: "Could not find the 'companion' column" }),
+    ).toBe(false)
+    expect(isMissingDualXpColumn(null)).toBe(false)
+  })
+
+  it('omitDualXp strips the column before retrying a write', () => {
+    expect(omitDualXp({ name: 'Hero', dual_xp: persisted })).toEqual({ name: 'Hero' })
   })
 })

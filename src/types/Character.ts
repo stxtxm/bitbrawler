@@ -57,6 +57,7 @@ export interface PendingFight {
 import { ItemRarity, PixelItemAsset } from './Item';
 import type { BossProgress } from '../utils/bossUtils';
 import type { BossId } from '../data/bossAssets';
+import type { CharacterDualXpState } from '../dualXP/characterState';
 
 // ─── Forge System Types ────────────────────────────────────────────────────
 
@@ -252,6 +253,9 @@ export interface Character {
   soulEmbers?: number; // Persisted as soul_embers
   bossKills?: number; // Local counter only, not mapped to DB in v1
   legendaryLooted?: number; // Local counter only, not mapped to DB in v1
+
+  // Dual XP session (active/passive XP + synergies), persisted as dual_xp JSONB
+  dualXp?: CharacterDualXpState;
 }
 
 export type CharacterBuild = 'slim' | 'standard' | 'broad';

@@ -46,4 +46,8 @@ Après chaque ajustement : attendre les runs QA suivants (au moins 5 runs avec X
 - Seuils de monitoring et suggestion : `scripts/analyze-qa-stats.ts` (`computeDualXpBalance`, `dualXpBalanceSuggestions`).
 - Tests de non-régression : `src/test/unit/dualXp.test.ts`, `dualXpCalculators.test.ts`, `dualXpIntegration.test.ts`, `dualXpMonitoring.test.ts`.
 
-Aucune migration de base de données n'est nécessaire : les gains restent calculés côté client et aucun nouveau champ n'est persisté. Si une courbe d'essence idle est modifiée ultérieurement, répercuter le changement dans `api/idle-processor` (`SELECT_COLUMNS` et `calculateIdleEssence`).
+Aucune modification de courbe n'exige de migration de base de données. La session Dual XP
+(active/passive/synergies) est persistée sur `characters.dual_xp` (JSONB, migration
+`supabase/migrations/20261217_add_dual_xp_column.md`) avec repli `localStorage` tant que la
+colonne n'est pas créée. Si une courbe d'essence idle est modifiée ultérieurement, répercuter
+le changement dans `api/idle-processor` (`SELECT_COLUMNS` et `calculateIdleEssence`).
