@@ -1,5 +1,35 @@
 import { describe, it, expect } from 'vitest';
-import { DUAL_XP_CONFIG, type DualXpConfig } from '../../config/dualXPConfig';
+import {
+  ACTIVE_XP_MULTIPLIER,
+  PASSIVE_XP_MULTIPLIER,
+  MAX_PASSIVE_RATIO,
+  SYNERGY_BONUS,
+  STREAK_MULTIPLIER,
+  DUAL_XP_CONFIG,
+  type DualXpConfig,
+} from '../../config/dualXPConfig';
+
+describe('dualXPConfig constants', () => {
+  it('exposes the active XP multiplier', () => {
+    expect(ACTIVE_XP_MULTIPLIER).toBe(DUAL_XP_CONFIG.ACTIVE_XP_MULTIPLIER);
+  });
+
+  it('exposes the passive XP multiplier', () => {
+    expect(PASSIVE_XP_MULTIPLIER).toBe(DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER);
+  });
+
+  it('exposes the maximum passive ratio', () => {
+    expect(MAX_PASSIVE_RATIO).toBe(DUAL_XP_CONFIG.MAX_PASSIVE_RATIO);
+  });
+
+  it('exposes the synergy bonus', () => {
+    expect(SYNERGY_BONUS).toBe(DUAL_XP_CONFIG.SYNERGY_BONUS);
+  });
+
+  it('exposes the streak multiplier', () => {
+    expect(STREAK_MULTIPLIER).toBe(DUAL_XP_CONFIG.STREAK_MULTIPLIER);
+  });
+});
 
 describe('dualXPConfig foundation', () => {
   it('is immutable at runtime', () => {
