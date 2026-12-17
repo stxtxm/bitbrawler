@@ -54,6 +54,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setWeekendSurgeEnabled(true);
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -391,9 +392,10 @@ describe('Boss Bleed (Weekend Surge)', () => {
   });
 
   it('cannot fell a fresh Phase 3 pool in a single attack', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const player = makePlayer({ level: 65 });
     const progress = createBossProgress(player);
-    const outcome = simulateBossAttack(player, progress);
+    const outcome = simulateBossAttack(player, progress, { seed: 1 });
 
     expect(outcome.won).toBe(false);
     expect(outcome.bossHpLeft).toBeGreaterThan(0);

@@ -58,6 +58,35 @@ describe('Combo Bonus', () => {
     expect(getComboMultiplier(broken, NOW + 1000)).toBe(1);
   });
 
+  it('une victoire dans la fenêtre prolonge le combo', () => {
+    const first = recordActiveFight(createSynergyState(), { won: true }, NOW);
+    const second = recordActiveFight(first, { won: true }, NOW + SYNERGY_CONFIG.COMBO.DURATION_MS);
+    expect(second.comboStacks).toBe(2);
+  });
+
+  it('un combo expiré repart du premier stack à la victoire suivante', () => {
+    let state = createSynergyState();
+    for (let i = 0; i < SYNERGY_CONFIG.COMBO.MAX_STACKS; i++) {
+      state = recordActiveFight(state, { won: true }, NOW + i * 1000);
+    }
+    expect(state.comboStacks).toBe(SYNERGY_CONFIG.COMBO.MAX_STACKS);
+    const lastWinAt = NOW + (SYNERGY_CONFIG.COMBO.MAX_STACKS - 1) * 1000;
+    const afterExpiry = lastWinAt + SYNERGY_CONFIG.COMBO.DURATION_MS + 1;
+    const restarted = recordActiveFight(state, { won: true }, afterExpiry);
+    expect(restarted.comboStacks).toBe(1);
+    expect(getComboMultiplier(restarted, afterExpiry)).toBeCloseTo(
+      1 + SYNERGY_CONFIG.COMBO.BONUS_PER_WIN,
+    );
+  });
+
+  it('la ventilation ignore les stacks de combo expirés', () => {
+    const state = recordActiveFight(createSynergyState(), { won: true }, NOW);
+    expect(getSynergyBreakdown(state, NOW).comboStacks).toBe(1);
+    expect(
+      getSynergyBreakdown(state, NOW + SYNERGY_CONFIG.COMBO.DURATION_MS + 1).comboStacks,
+    ).toBe(0);
+  });
+
   it('ne modifie pas l’état d’entrée', () => {
     const initial = createSynergyState();
     recordActiveFight(initial, { won: true }, NOW);

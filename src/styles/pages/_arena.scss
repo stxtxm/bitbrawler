@@ -1517,6 +1517,118 @@
     flex-shrink: 0;
 }
 
+.dual-xp {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 4px;
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
+
+    @include mobile {
+        gap: 2px;
+        margin-top: 2px;
+        font-size: 0.4rem;
+    }
+
+    &[data-capped='true'] .dual-xp-ratio {
+        color: #ffcf5a;
+        text-shadow: 0 0 6px rgba(255, 190, 70, 0.65);
+    }
+}
+
+.dual-xp-bar {
+    display: flex;
+    height: 7px;
+    border: 1px solid #3a2748;
+    background: linear-gradient(180deg, #170f1d 0%, #0c0710 100%);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+
+    @include mobile {
+        height: 5px;
+    }
+}
+
+.dual-xp-bar-fill {
+    height: 100%;
+    transition: width 0.4s ease;
+
+    &.dual-xp-bar-active {
+        background: linear-gradient(90deg, #6a3df0 0%, #b678ff 100%);
+        box-shadow: 0 0 6px rgba(170, 100, 255, 0.5);
+    }
+
+    &.dual-xp-bar-passive {
+        background: linear-gradient(90deg, #8fd8ff 0%, #2b6f8f 100%);
+        box-shadow: 0 0 6px rgba(80, 180, 230, 0.45);
+    }
+
+    &[data-capped='true'] {
+        background: linear-gradient(90deg, #ffcf5a 0%, #b57a1f 100%);
+        box-shadow: 0 0 6px rgba(255, 190, 70, 0.6);
+    }
+}
+
+.dual-xp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+
+    @include mobile {
+        gap: 2px;
+    }
+}
+
+.dual-xp-chip {
+    padding: 1px 5px;
+    border: 1px solid;
+    line-height: 1.4;
+    white-space: nowrap;
+
+    &.dual-xp-active {
+        color: #c9a6ff;
+        border-color: #6a3df0;
+        background: rgba(106, 61, 240, 0.18);
+    }
+
+    &.dual-xp-passive {
+        color: #8fd8ff;
+        border-color: #2b6f8f;
+        background: rgba(43, 111, 143, 0.18);
+    }
+}
+
+.dual-xp-ratio {
+    color: #b9a6c9;
+    padding: 0 2px;
+}
+
+.dual-xp-streak {
+    color: #ff9c5a;
+    white-space: nowrap;
+}
+
+.dual-xp-synergy {
+    color: #ffd75a;
+    white-space: nowrap;
+}
+
+.dual-xp-harmony {
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &[data-element='fire'] { color: #ff6b4a; }
+    &[data-element='water'] { color: #4aa8ff; }
+    &[data-element='wind'] { color: #7dffb0; }
+    &[data-element='earth'] { color: #d8a25a; }
+    &[data-element='light'] { color: #ffe98a; }
+    &[data-element='dark'] { color: #b48aff; }
+}
+
 .xp-header {
     display: flex;
     justify-content: space-between;

@@ -23,6 +23,9 @@ import { useLowPerformanceMode } from '../hooks/useLowPerformanceMode';
 import { useGoldenWisp } from '../hooks/useGoldenWisp';
 import { GoldenWisp } from './GoldenWisp';
 import { SceneBackground } from './SceneBackground';
+import { previewActiveXp } from '../dualXP/session';
+import { getDualXpSession } from '../dualXP/store';
+import { getCombatPerformance, type CombatPerformance } from '../dualXP/combat';
 
 const CODEX_KILL_MILESTONE = 25;
 
@@ -109,7 +112,7 @@ interface CombatViewProps {
     opponent: Character;
     matchType: MatchType;
     monsterId?: MonsterId | BossId;
-    onComplete: (won: boolean, xpGained: number, bossHpLeft?: number) => void;
+    onComplete: (won: boolean, xpGained: number, bossHpLeft?: number, performance?: CombatPerformance) => void;
     onClose: () => void;
     candidates?: Character[];
     comboCount?: number;
@@ -745,7 +748,8 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
             const bossHpLeft = matchType === 'boss'
                 ? (finalSnapshot?.defenderHp ?? opponent.hp)
                 : undefined;
-            await onComplete(combatResult.winner === 'attacker', xpGained, bossHpLeft);
+            const performance = getCombatPerformance(combatResult, player.maxHp || player.hp);
+            await onComplete(combatResult.winner === 'attacker', xpGained, bossHpLeft, performance);
         } finally {
             onClose();
         }
@@ -756,24 +760,26 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
 
     const xpGained = useMemo(() => {
         if (!combatResult) return 0;
+        const wonFight = combatResult.winner === 'attacker';
+        const session = getDualXpSession();
         if (matchType === 'boss') {
             const bossId = monsterId && BOSS_ASSETS.some((boss) => boss.id === monsterId)
                 ? monsterId as BossId
                 : undefined;
-            if (combatResult.winner === 'attacker') {
-                return getBossKillXp(player, bossId);
+            if (wonFight) {
+                return previewActiveXp(session, getBossKillXp(player, bossId), true);
             }
             const effectiveBossId = bossId ?? BOSS_ID;
             const progress = getBossProgressForId(player, effectiveBossId);
-            return getBossRewards(player, false, progress ?? effectiveBossId).xpGained;
+            return previewActiveXp(session, getBossRewards(player, false, progress ?? effectiveBossId).xpGained, false);
         }
-        const wonFight = combatResult.winner === 'attacker';
         const baseXp = calculateFightXp(wonFight, player.level, opponent.level);
         const activeXp = baseXp * getActiveWinXpMultiplier(player, wonFight);
-        return matchType === 'pve'
+        const rewardXp = matchType === 'pve'
             ? Math.floor(activeXp * getPveXpModifier((monsterId ?? '') as MonsterId))
             : Math.floor(activeXp);
-    }, [player, combatResult, matchType, monsterId]);
+        return previewActiveXp(session, rewardXp, wonFight);
+    }, [player, combatResult, matchType, monsterId, opponent]);
 
     const defeatDebrief = useMemo(() => {
         if (!combatResult || phase !== 'result') return null;

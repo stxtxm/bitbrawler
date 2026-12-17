@@ -60,13 +60,15 @@ export default {
    *  Les gaps 6-14 et 26-29 n'ont pas de profil de dépense dédié : ils restent
    *  `unsegmented` en analyse, ce qui évite de contaminer QA-MID/QA-END.
    *
-   *  `QA_COHORT` force un profil pour un run ciblé. Échelle (#1469) qui croise
-   *  les paliers de prix SHOP_OFFERS (30, 50, 58, 88) pour produire un signal
-   *  prix mesurable par cohorte. */
+   *  `QA_COHORT` force un profil pour un run ciblé. Chaque budget reste
+   *  INFÉRIEUR au prix de l'offre la plus chère (88 💎) : au-dessus, le plafond
+   *  ne mord jamais et le taux d'achat ne mesure plus le prix (#1308/#1310).
+   *  Les trois budgets sont distincts pour croiser des paliers de prix
+   *  SHOP_OFFERS différents par cohorte. */
   cohorts: [
-    { name: 'QA-FRESH', minLevel: 1, maxLevel: 5, essenceBudget: 30 },
-    { name: 'QA-MID', minLevel: 15, maxLevel: 25, essenceBudget: 58 },
-    { name: 'QA-END', minLevel: 30, essenceBudget: 90 },
+    { name: 'QA-FRESH', minLevel: 1, maxLevel: 5, essenceBudget: 50 },
+    { name: 'QA-MID', minLevel: 15, maxLevel: 25, essenceBudget: 40 },
+    { name: 'QA-END', minLevel: 30, essenceBudget: 60 },
   ],
   /** Cohorte forcée (QA-FRESH | QA-MID | QA-END) — QA_COHORT env. */
   cohort: process.env.QA_COHORT || null,

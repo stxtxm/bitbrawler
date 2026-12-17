@@ -7,6 +7,14 @@ import { getEffectiveFightsLeft } from '../../data/liveOps';
 import { useArenaCombat } from '../../hooks/useArenaCombat';
 import { assignRival, clearRival, getRival } from '../../utils/rivalUtils';
 import { clearMissionEvents, getSeasonId, readMissionEvents } from '../../utils/passMissionEvents';
+import { GAME_RULES } from '../../config/gameRules';
+import { calculateCombatStats } from '../../utils/combatUtils';
+import {
+  clearFirstSessionState,
+  getFirstSessionState,
+  isTrainingEligible,
+  markTrainingCompleted,
+} from '../../utils/firstSessionGuarantee';
 
 const { consumeAdMock, canWatchAdMock } = vi.hoisted(() => ({
   consumeAdMock: vi.fn(),
@@ -526,6 +534,8 @@ describe('useArenaCombat - rewarded fight bonus (#1598)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(DAY_ONE);
     localStorage.clear();
+    clearFirstSessionState();
+    markTrainingCompleted('hero-id');
     vi.clearAllMocks();
     canWatchAdMock.mockReturnValue(true);
     consumeAdMock.mockReturnValue(true);
@@ -713,11 +723,14 @@ describe('useArenaCombat - rival wiring (#1557)', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    clearFirstSessionState();
+    markTrainingCompleted('hero-id');
     clearRival();
   });
 
   afterEach(() => {
     localStorage.clear();
+    clearFirstSessionState();
     clearRival();
   });
 
@@ -926,11 +939,14 @@ describe('useArenaCombat - mission journal wiring (#1830)', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    clearFirstSessionState();
+    markTrainingCompleted('hero-id');
     clearMissionEvents();
   });
 
   afterEach(() => {
     localStorage.clear();
+    clearFirstSessionState();
     clearMissionEvents();
   });
 
@@ -1026,5 +1042,208 @@ describe('useArenaCombat - mission journal wiring (#1830)', () => {
 
     expect(readMissionEvents(seasonId, 'hero-id')).toHaveLength(1);
     expect(readMissionEvents(seasonId, 'other-id')).toEqual([]);
+  });
+});
+
+describe('useArenaCombat - first session training (#1971)', () => {
+  const CHAR_ID = 'hero-id';
+
+  const setEnabled = (enabled: boolean): void => {
+    (GAME_RULES.FIRST_SESSION_GUARANTEE as { ENABLED: boolean }).ENABLED = enabled;
+  };
+
+  const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
+    id: CHAR_ID,
+    seed: 'hero-seed',
+    name: 'Hero',
+    gender: 'male',
+    level: 1,
+    experience: 0,
+    strength: 7,
+    vitality: 7,
+    dexterity: 7,
+    luck: 7,
+    intelligence: 7,
+    focus: 7,
+    hp: 156,
+    maxHp: 156,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 5,
+    pveFightsLeft: 5,
+    lastFightReset: 0,
+    equippedItems: { weapon: null, armor: null, accessory: null },
+    ...overrides,
+  });
+
+  const makeOpponent = (): Character => makeCharacter({
+    id: 'bot-kael',
+    seed: 'seed-bot-kael',
+    name: 'Kael',
+  });
+
+  const buildOptions = (overrides: Partial<Parameters<typeof useArenaCombat>[0]> = {}) => {
+    const opponent = makeOpponent();
+    const match: MatchmakingResult = { opponent, matchType: 'balanced', candidates: [opponent] };
+    return {
+      character: makeCharacter(),
+      isOfflineMode: false,
+      connectionMessage: 'offline',
+      ensureConnection: vi.fn().mockResolvedValue(true),
+      openModal: vi.fn(),
+      startMatchmaking: vi.fn().mockResolvedValue(match),
+      findPreviewOpponent: vi.fn().mockResolvedValue(match),
+      useFight: vi.fn().mockResolvedValue(null),
+      useBossFight: vi.fn().mockResolvedValue(null),
+      onLevelUp: vi.fn(),
+      salvageItems: vi.fn().mockResolvedValue(null),
+      ...overrides,
+    };
+  };
+
+  const enterPvp = async (result: { current: ReturnType<typeof useArenaCombat> }) => {
+    await act(async () => {
+      result.current.actionPanelProps.onModeChange?.('pvp');
+    });
+    await act(async () => {});
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    clearFirstSessionState();
+    setEnabled(true);
+  });
+
+  afterEach(() => {
+    setEnabled(true);
+    clearFirstSessionState();
+    localStorage.clear();
+  });
+
+  it('route le premier combat PvP vers un adversaire d’entraînement sans matchmaking', async () => {
+    const options = buildOptions();
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFight();
+    });
+
+    expect(options.startMatchmaking).not.toHaveBeenCalled();
+    expect(options.findPreviewOpponent).not.toHaveBeenCalled();
+    expect(result.current.combatData?.matchType).toBe('balanced');
+    expect(result.current.combatData?.opponent.name).toBe('TRAINING BOT');
+    expect(result.current.combatData?.opponent.id).toMatch(/^training-/);
+  });
+
+  it('calibre l’adversaire à 60 % de puissance max avec des dégâts réduits et un plancher de HP', async () => {
+    const character = makeCharacter();
+    const options = buildOptions({ character });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFight();
+    });
+
+    const opponent = result.current.combatData?.opponent;
+    expect(opponent).toBeDefined();
+    const playerStats = calculateCombatStats(character);
+    const opponentStats = calculateCombatStats(opponent!);
+
+    expect(opponentStats.totalPower).toBeGreaterThan(0);
+    expect(opponentStats.totalPower).toBeLessThanOrEqual(playerStats.totalPower * 0.6 + 1e-9);
+    expect(opponentStats.offense).toBeLessThan(playerStats.offense);
+    expect(opponent!.hp).toBeGreaterThanOrEqual(1);
+    expect(opponent!.hp).toBeLessThan(character.maxHp);
+    expect(opponent!.level).toBe(character.level);
+  });
+
+  it('force la victoire à la résolution et marque la fin de l’entraînement', async () => {
+    const useFight = vi.fn().mockResolvedValue(null);
+    const options = buildOptions({ useFight });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(isTrainingEligible(CHAR_ID)).toBe(true);
+
+    await act(async () => {
+      await result.current.onCombatComplete(false, 10);
+    });
+
+    expect(useFight).toHaveBeenCalledWith(
+      true,
+      10,
+      'TRAINING BOT',
+      expect.stringMatching(/^training-/),
+      expect.objectContaining({ opponentLevel: 1 }),
+    );
+    expect(isTrainingEligible(CHAR_ID)).toBe(false);
+    expect(getFirstSessionState(CHAR_ID)).toMatchObject({
+      trainingCompleted: true,
+      sessionFightCount: 1,
+      tomorrowObjectiveProgress: 1,
+    });
+  });
+
+  it('repasse par le matchmaking normal une fois l’entraînement terminé', async () => {
+    markTrainingCompleted(CHAR_ID);
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(null) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFight();
+    });
+
+    expect(options.startMatchmaking).toHaveBeenCalled();
+    expect(result.current.combatData?.opponent.id).toBe('bot-kael');
+  });
+
+  it('ne déclenche rien quand FIRST_SESSION_GUARANTEE est désactivé', async () => {
+    setEnabled(false);
+    const options = buildOptions({ findPreviewOpponent: vi.fn().mockResolvedValue(null) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await enterPvp(result);
+    await act(async () => {
+      await result.current.onFight();
+    });
+
+    expect(options.startMatchmaking).toHaveBeenCalled();
+    expect(result.current.combatData?.opponent.id).toBe('bot-kael');
+
+    await act(async () => {
+      await result.current.onCombatComplete(true, 50);
+    });
+
+    setEnabled(true);
+    expect(getFirstSessionState(CHAR_ID)).toMatchObject({
+      trainingCompleted: false,
+      sessionFightCount: 0,
+    });
+  });
+
+  it('ne marque pas l’entraînement après un combat PvE', async () => {
+    const options = buildOptions({ character: makeCharacter({ level: 10 }) });
+    const { result } = renderHook(() => useArenaCombat(options));
+
+    await act(async () => {
+      await result.current.onFight();
+    });
+    expect(result.current.combatData?.matchType).toBe('pve');
+
+    await act(async () => {
+      await result.current.onCombatComplete(true, 40);
+    });
+
+    expect(isTrainingEligible(CHAR_ID)).toBe(true);
+    expect(getFirstSessionState(CHAR_ID)).toMatchObject({
+      trainingCompleted: false,
+      sessionFightCount: 0,
+    });
   });
 });

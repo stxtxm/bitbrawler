@@ -10,6 +10,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { findOpponent, MatchmakingResult } from '../utils/matchmakingUtils';
 import { ITEM_ASSETS } from '../data/itemAssets';
 import { canRollLootbox, computeNextStreak, getNewlyReachedMilestones, loadClaimedStreakMilestones, loadEpicPityState, rollLootbox, saveClaimedStreakMilestones, saveEpicPityState } from '../utils/lootboxUtils';
+import { isFirstLootEligible, markFirstLootGranted } from '../utils/firstSessionGuarantee';
 import {
   consumeAllChallengesBonus,
   getContractEssenceReward,
@@ -104,6 +105,8 @@ import { calculateCrewRewards, type CrewMember, type CrewReward } from '../utils
 import { applyAchievementReward } from '../utils/achievementUtils';
 import { planAutoSalvage } from '../utils/inventoryFilter';
 import { loadAutoSalvageState } from '../utils/inventoryAutopilotStorage';
+import { buildFightOutcome, getCombatPerformance } from '../dualXP/combat';
+import { awardActiveFight } from '../dualXP/store';
 
 interface GameContextType {
   activeCharacter: Character | null;
@@ -1610,8 +1613,18 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const won = combatResult.winner === 'attacker';
         const activeXpMultiplier = getActiveWinXpMultiplier(matchedChar, won);
         const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(matchedChar.companion);
-        const xpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
-        await useFight(won, xpGained, opponent.name, opponent.id || '', {
+        const baseXpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
+        const dualGain = awardActiveFight(
+          baseXpGained,
+          buildFightOutcome({
+            won,
+            player: matchedChar,
+            opponent,
+            ...getCombatPerformance(combatResult, matchedChar.maxHp || matchedChar.hp),
+          }),
+          matchedChar.id ?? matchedChar.seed,
+        );
+        await useFight(won, dualGain.xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: matchedChar,
           opponentLevel: opponent.level,
@@ -1625,8 +1638,18 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const won = combatResult.winner === 'attacker';
         const activeXpMultiplier = getActiveWinXpMultiplier(character, won);
         const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(character.companion);
-        const xpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
-        await useFight(won, xpGained, opponent.name, opponent.id || '', {
+        const baseXpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
+        const dualGain = awardActiveFight(
+          baseXpGained,
+          buildFightOutcome({
+            won,
+            player: character,
+            opponent,
+            ...getCombatPerformance(combatResult, character.maxHp || character.hp),
+          }),
+          character.id ?? character.seed,
+        );
+        await useFight(won, dualGain.xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: character,
           opponentLevel: opponent.level,
@@ -1688,6 +1711,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const claimedMilestones = loadClaimedStreakMilestones(char.id);
     const newMilestones = getNewlyReachedMilestones(newStreak, claimedMilestones);
     const milestoneMinRarity = newMilestones.includes(30) ? 'rare' as const : null;
+    const firstLootMinRarity = isFirstLootEligible(char.id) ? 'uncommon' as const : null;
+    const minRarityOverride = milestoneMinRarity ?? firstLootMinRarity;
 
     const result = rollLootbox(ITEM_ASSETS, {
       excludeIds: inventory,
@@ -1696,7 +1721,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       pityCount: lootboxPityCount,
       epicPityCount: lootboxEpicPityCount,
       commonStreak: lootboxCommonStreak,
-      minRarityOverride: milestoneMinRarity,
+      minRarityOverride,
     });
     if (!result.item) {
       throw new Error('No new loot available.');
@@ -1787,6 +1812,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       }
 
       persistCharacter(updatedChar);
+      if (firstLootMinRarity) {
+        markFirstLootGranted(char.id);
+      }
       recordMissionProgress('streak', getSeasonId(), updatedChar.id);
       trackEvent('lootbox_opened', { rarity: String(result.item.rarity ?? 'unknown') });
 
