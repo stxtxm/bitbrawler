@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-17T00:37:35Z",
+  "last_session": "2026-12-17T00:38:00Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "shop-panel lock test: missingIndex=1 suppose que l'offre Pièce rare est remplacée par Objet épique — faux selon la date (RNG seedé char+date). Toujours dériver l'index absent de getShopOffers() au lieu de le coder en dur.",
-      "issue": "#1931",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1926 (Dual XP ↔ idle): le gain idle utilise désormais calculatePassiveXp (0.3 + synergies) au lieu du XP_MODIFIER 0.5. Le contexte actif vient de fightHistory filtré sur le jour Paris (combats + streak de victoires + xpGained), sans aucune colonne DB nouvelle → pas de migration. Miroir OBLIGATOIRE dans api/idle-processor.ts (SELECT_COLUMNS +fight_history, interface Character locale, getDualActiveContext, calculateDualOfflineIdleXp), gardé par xpCurveSync.test.ts : toute courbe XP modifiée côté client doit être reflétée côté serveur ET testée dans ce fichier. TDD utile ici : tests unitaires idleXpUtils → hook useIdleCombat (renderHook + fake timers) → parité client/serveur.",
       "issue": "#1926",
@@ -198,6 +193,11 @@
     {
       "lesson": "Dual XP: le xp/min idle doit être attendu depuis snapshot.passiveMultiplier (PASSIVE * synergie complète combo/streak/mastery), jamais PASSIVE*(1+SYNERGY_PER_ACTIVE_FIGHT) — ce dernier ignore les multiplicateurs et fait échouer useIdleCombat-dualXp.",
       "issue": "#1925",
+      "date": "2026-12-17"
+    },
+    {
+      "lesson": "Issue #1994 Dual XP UI: les barres active/passive se calculent depuis passiveShare de la session (plafonné 0..1) avec repli passiveXp/totalXp ; streakMultiplier vient de dualXp.synergy.streak. Test préexistant rouge sur HEAD (non lié) : useIdleCombat-dualXp > rafraîchit l XP/min (208 vs 172).",
+      "issue": "#1994",
       "date": "2026-12-17"
     }
   ]
