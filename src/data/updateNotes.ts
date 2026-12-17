@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.56.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - useDualXP hook for UI integration (PR #1999)',
+    changes: [
+      '✅ feat: Dual XP System - useDualXP hook for UI integration — livré automatiquement apres le merge de la PR #1999.',
+    ],
+  },
+  {
     version: '5.55.0',
     date: '2026-12-17',
     title: 'feat: Dual XP System - Synergies calculation (combo, streak, elemental) (PR #1996)',
