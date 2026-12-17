@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.58.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - UI integration displaying active/passive XP (PR #2001)',
+    changes: [
+      '✅ feat: Dual XP System - UI integration displaying active/passive XP — livré automatiquement apres le merge de la PR #2001.',
+    ],
+  },
+  {
     version: '5.57.0',
     date: '2026-12-17',
     title: 'feat: Dual XP System - Combat system integration (PR #2000)',
