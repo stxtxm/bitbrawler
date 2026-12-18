@@ -2044,6 +2044,36 @@ const ITEM_TIERS: ItemTier[] = [
       [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
   ]},
+  { level: 81, items: [
+    { id: 'tidewrought_blade', name: 'Tidewrought Blade', slot: 'weapon', rarity: 'rare', stats: { dexterity: 6, strength: 3 }, element: 'water', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,7,7,0,0],[0,0,7,2,7,0,0,0],[0,0,0,7,7,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 83, items: [
+    { id: 'galebound_mantle', name: 'Galebound Mantle', slot: 'armor', rarity: 'epic', stats: { dexterity: 7, intelligence: 5, hp: 14 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 86, items: [
+    { id: 'obsidian_locket', name: 'Obsidian Locket', slot: 'accessory', rarity: 'rare', stats: { luck: 6, focus: 5 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0],[0,1,1,8,8,1,1,0],
+      [0,0,1,8,8,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 88, items: [
+    { id: 'eclipse_fang', name: 'Eclipse Fang', slot: 'weapon', rarity: 'epic', stats: { strength: 12, dexterity: 6, hp: 10 }, element: 'dark', pixels: [
+      [0,0,0,0,8,0,0,0],[0,0,0,8,1,0,0,0],[0,0,8,1,1,0,0,0],[0,0,8,1,1,0,0,0],
+      [0,0,0,1,1,8,0,0],[0,0,0,1,1,0,0,0],[0,0,1,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 89, items: [
+    { id: 'aegis_of_dawn', name: 'Aegis of Dawn', slot: 'armor', rarity: 'legendary', stats: { vitality: 13, focus: 7, hp: 32 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,2,4,4,2,4,4],[4,4,4,4,4,4,4,4],
+      [4,4,4,7,7,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+  ]},
   { level: 90, items: [
     { id: 'void_stone', name: 'Void Stone', slot: 'accessory', rarity: 'rare', stats: { luck: 8, focus: 7 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,8,8,8,8,0],

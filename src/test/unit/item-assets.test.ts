@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 250 items', () => {
-    expect(ITEM_ASSETS.length).toBe(250);
+  it('defines 255 items', () => {
+    expect(ITEM_ASSETS.length).toBe(255);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -450,6 +450,28 @@ describe('Item assets', () => {
       { id: 'comet_signet', name: 'Comet Signet', slot: 'accessory', rarity: 'epic', element: 'wind', requiredLevel: 93, stats: { dexterity: 7, luck: 5 } },
       { id: 'nebula_veil', name: 'Nebula Veil', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 94, stats: { intelligence: 8, focus: 6, hp: 16 } },
       { id: 'singularity_core', name: 'Singularity Core', slot: 'accessory', rarity: 'epic', element: 'dark', requiredLevel: 95, stats: { intelligence: 7, focus: 7, luck: 4 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 81-89 gap-filling items', () => {
+    const expected = [
+      { id: 'tidewrought_blade', name: 'Tidewrought Blade', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 81, stats: { dexterity: 6, strength: 3 } },
+      { id: 'galebound_mantle', name: 'Galebound Mantle', slot: 'armor', rarity: 'epic', element: 'wind', requiredLevel: 83, stats: { dexterity: 7, intelligence: 5, hp: 14 } },
+      { id: 'obsidian_locket', name: 'Obsidian Locket', slot: 'accessory', rarity: 'rare', element: 'dark', requiredLevel: 86, stats: { luck: 6, focus: 5 } },
+      { id: 'eclipse_fang', name: 'Eclipse Fang', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 88, stats: { strength: 12, dexterity: 6, hp: 10 } },
+      { id: 'aegis_of_dawn', name: 'Aegis of Dawn', slot: 'armor', rarity: 'legendary', element: 'light', requiredLevel: 89, stats: { vitality: 13, focus: 7, hp: 32 } },
     ];
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
