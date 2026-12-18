@@ -43,6 +43,8 @@ export interface SimulateCombatOptions {
   bossPatterns?: boolean;
   /** Hit-chance points removed from the attacker's strikes (idle difficulty knob). */
   attackerHitPenalty?: number;
+  /** Damage multiplier applied to the attacker's strikes only (return-rite buff). */
+  attackerDamageMultiplier?: number;
 }
 
 /** Structured combat event — richer machine-readable mirror of `details`. */
@@ -223,6 +225,7 @@ export function simulateCombat(
   const startTime = Date.now()
   const bossPatternsEnabled = options?.bossPatterns === true
   const attackerHitPenalty = Math.max(0, options?.attackerHitPenalty ?? 0)
+  const attackerDamageMultiplier = Math.max(0, options?.attackerDamageMultiplier ?? 1)
   const bossMaxHp = effectiveDefender.maxHp || effectiveDefender.hp
   let bossPatternState = createBossPatternState()
 
@@ -324,7 +327,7 @@ export function simulateCombat(
       )
       const damage = Math.max(
         COMBAT_BALANCE.damage.min,
-        Math.round((baseDamage + magicSurge) * varianceFactor * actorComeback * focusSurge * affinityMultiplier * patternMultiplier)
+        Math.round((baseDamage + magicSurge) * varianceFactor * actorComeback * focusSurge * affinityMultiplier * patternMultiplier * (side === 'attacker' ? attackerDamageMultiplier : 1))
       )
       targetHp -= damage
 
