@@ -188,6 +188,10 @@ export declare function parseProgressionCurve(
   level: number | null | undefined,
 ): ProgressionCurve | null
 
+export declare const TRAINING_OPPONENT_NAME: string
+
+export declare function isTrainingOpponentName(name: unknown): boolean
+
 export declare const BOSS_REMAINS_LABEL: string
 
 export declare function parseResultXpPopup(text: string | null | undefined): number | null

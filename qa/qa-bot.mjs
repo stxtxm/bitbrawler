@@ -8,6 +8,7 @@ import {
   parseAscensionLevel,
   parseProgressionCurve,
   parseResultXpPopup,
+  isTrainingOpponentName,
   persistentNameForGeneration,
   shouldForcePersistentReset,
   PERSISTENT_RESET_LEVEL_HEADROOM,
@@ -2959,11 +2960,14 @@ async function runFightSequence(page, runKey, runRecord, startLevel = null) {
 
     // Capture monster name from the combat DOM before the result poll
     let monsterName = null
+    let opponentName = null
     if (isPve) {
       monsterName = await captureMonsterNameDuringCombat(page)
       if (monsterName) {
         console.log(`   PvE monster spotted: ${monsterName}`)
       }
+    } else {
+      opponentName = await captureMonsterNameDuringCombat(page)
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -3120,15 +3124,23 @@ async function runFightSequence(page, runKey, runRecord, startLevel = null) {
 
     const xpGained = await readResultXpGained(page)
 
-    // Fallback: try parsing monster name from the result screen if not already captured
-    if (isPve && !monsterName) {
-      monsterName = await parseMonsterNameFromResult(page)
-      if (monsterName) {
+    // Fallback: try parsing the opponent name from the result screen if not already captured
+    const resultOpponentName = await parseMonsterNameFromResult(page)
+    if (isPve) {
+      if (!monsterName && resultOpponentName) {
+        monsterName = resultOpponentName
         console.log(`   PvE monster from result: ${monsterName}`)
       }
+    } else if (resultOpponentName) {
+      opponentName = resultOpponentName
     }
 
-    console.log(`   Result: ${isVictory ? '✅ VICTORY' : isDefeat ? '❌ DEFEAT' : '🤝 DRAW'} (${fightDuration}ms) [${isPve ? 'PVE' : 'PVP'}]${monsterName ? ` vs ${monsterName}` : ''}`)
+    const isTrainingFight = !isPve && isTrainingOpponentName(opponentName)
+    if (isTrainingFight) {
+      console.log('   🎓 Training bot fight detected (training: true)')
+    }
+
+    console.log(`   Result: ${isVictory ? '✅ VICTORY' : isDefeat ? '❌ DEFEAT' : '🤝 DRAW'} (${fightDuration}ms) [${isPve ? 'PVE' : 'PVP'}]${isPve && monsterName ? ` vs ${monsterName}` : ''}${isTrainingFight ? ' vs TRAINING BOT' : ''}`)
 
     // PvE XP modifier constant (must match GAME_RULES.PVE.XP_MODIFIER in gameRules.ts, currently 2.5)
     const PVE_XP_MODIFIER = 2.5
@@ -3144,6 +3156,7 @@ async function runFightSequence(page, runKey, runRecord, startLevel = null) {
       monster_name: monsterName,
       level_before_fight: currentLevel,
       ...(isPve ? { xp_before_modifier: pveXpBeforeModifier, xp_after_modifier: pveXpAfterModifier } : {}),
+      ...(isTrainingFight ? { training: true } : {}),
     }
 
     await page.screenshot({

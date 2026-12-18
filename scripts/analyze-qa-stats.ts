@@ -41,6 +41,7 @@ interface FightRecord {
   fight_type?: 'pvp' | 'pve' | 'idle' | 'boss'   // track PvP vs PvE vs idle vs boss fights
   monster_name?: string | null  // PvE monster name if applicable
   essence_gained?: number | null  // essence earned by the fight (0 when the fight grants none)
+  training?: boolean  // scripted first-session bout against the training bot (#2028)
   xp_before_modifier?: number | null  // PvE XP before 2.5x modifier (displayed value)
   xp_after_modifier?: number | null   // PvE XP after 2.5x modifier (actual saved value)
   boss_hp_left?: number | null  // boss HP remaining after a boss fight (persistent pool)
@@ -281,6 +282,8 @@ interface TrendWindow {
 interface NonRatedFightsSummary {
   total: number
   share: number
+  training_total: number
+  training_xp: number
 }
 
 interface CombatYield {
@@ -1811,6 +1814,7 @@ function computeRebalanceSignals(stats: RunRecord[]): RebalanceSignal[] {
 }
 
 export function isNonRatedFight(f: FightRecord): boolean {
+  if (f.training === true) return true
   const isPvp = f.fight_type !== 'pve' && f.fight_type !== 'boss' && f.fight_type !== 'idle'
   return (
     isPvp &&
@@ -1822,11 +1826,7 @@ export function isNonRatedFight(f: FightRecord): boolean {
   )
 }
 
-function estimateSingleFightXp(run: RunRecord): number | null {
-  const fights = run.fights ?? []
-  if (fights.length !== 1) return null
-  const fight = fights[0]
-  if (fight.xp !== null || isNonRatedFight(fight)) return null
+function estimateRunXpDelta(run: RunRecord): number | null {
   const progression = run.progression_curve
   const initialCurrent = typeof run.initial_xp?.current === 'number'
     ? run.initial_xp.current
@@ -1851,6 +1851,34 @@ function estimateSingleFightXp(run: RunRecord): number | null {
     delta += initialMax
   }
   return delta >= 0 ? delta : null
+}
+
+function estimateSingleFightXp(run: RunRecord): number | null {
+  const fights = run.fights ?? []
+  if (fights.length !== 1) return null
+  const fight = fights[0]
+  if (fight.xp !== null || isNonRatedFight(fight)) return null
+  return estimateRunXpDelta(run)
+}
+
+function observedIdleXp(run: RunRecord): number {
+  const idleFights = run.idle_fights ?? []
+  if (idleFights.length > 0) {
+    return idleFights.reduce((sum, f) => sum + (typeof f.xp === 'number' ? f.xp : 0), 0)
+  }
+  return typeof run.idle_runner?.xp_total === 'number' ? run.idle_runner.xp_total : 0
+}
+
+export function estimateTrainingXp(run: RunRecord): number | null {
+  const fights = run.fights ?? []
+  const trainingFights = fights.filter(f => f.training === true)
+  if (trainingFights.length !== 1) return null
+  const captured = trainingFights[0].xp
+  if (typeof captured === 'number') return captured
+  if (fights.length !== 1) return null
+  const delta = estimateRunXpDelta(run)
+  if (delta === null) return null
+  return Math.max(0, delta - observedIdleXp(run))
 }
 
 function computeTrendWindow(runs: RunRecord[], count: number, label: string): TrendWindow | null {
@@ -2063,6 +2091,8 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   // Aggregate fights
   const allFights = validRuns.flatMap(r => r.fights)
   const nonRatedFightCount = allFights.filter(isNonRatedFight).length
+  const trainingFightCount = allFights.filter(f => f.training === true).length
+  const trainingXp = validRuns.reduce((sum, r) => sum + (estimateTrainingXp(r) ?? 0), 0)
   const wins = allFights.filter(f => f.result === 'victory')
   const losses = allFights.filter(f => f.result === 'defeat')
   const draws = allFights.filter(f => f.result === 'draw')
@@ -3107,6 +3137,8 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     non_rated_fights: {
       total: nonRatedFightCount,
       share: allFights.length > 0 ? Math.round((nonRatedFightCount / allFights.length) * 1000) / 1000 : 0,
+      training_total: trainingFightCount,
+      training_xp: Math.round(trainingXp * 100) / 100,
     },
     successful_runs: successfulRuns.length,
     halfway_runs: halfwayRuns.length,
