@@ -59,6 +59,8 @@ import {
   RETRO_MODAL_DISMISS_BACKDROP,
   resolveOverlayDismissTarget,
   resolveRetroModalDismissAction,
+  TRAINING_OPPONENT_NAME,
+  isTrainingOpponentName,
 } from '../../utils/qa-bot-helpers'
 
 describe('qa-bot-helpers combat speed', () => {
@@ -423,6 +425,26 @@ describe('qa-bot-helpers result XP popup (#1312, #1716)', () => {
     expect(parseResultXpPopup('   ')).toBeNull()
     expect(parseResultXpPopup(null)).toBeNull()
     expect(parseResultXpPopup(undefined)).toBeNull()
+  })
+})
+
+describe('qa-bot-helpers training opponent (#2028)', () => {
+  it('reconnaît le nom du training bot, casse et espaces tolérés', () => {
+    expect(TRAINING_OPPONENT_NAME).toBe('TRAINING BOT')
+    expect(isTrainingOpponentName('TRAINING BOT')).toBe(true)
+    expect(isTrainingOpponentName('  training   bot ')).toBe(true)
+  })
+
+  it('ne confond pas un joueur dont le nom contient training', () => {
+    expect(isTrainingOpponentName('TrainingBot99')).toBe(false)
+    expect(isTrainingOpponentName('TRAINING BOT X')).toBe(false)
+    expect(isTrainingOpponentName('TRAINING')).toBe(false)
+  })
+
+  it('refuse les valeurs absentes ou vides', () => {
+    expect(isTrainingOpponentName(null)).toBe(false)
+    expect(isTrainingOpponentName(undefined)).toBe(false)
+    expect(isTrainingOpponentName('')).toBe(false)
   })
 })
 

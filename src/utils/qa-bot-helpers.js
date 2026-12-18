@@ -346,6 +346,14 @@ export function parseResultXpPopup(text) {
   return Number.isFinite(xp) ? xp : null
 }
 
+export const TRAINING_OPPONENT_NAME = 'TRAINING BOT'
+
+export function isTrainingOpponentName(name) {
+  if (typeof name !== 'string') return false
+  const normalized = name.trim().replace(/\s+/g, ' ').toUpperCase()
+  return normalized === TRAINING_OPPONENT_NAME
+}
+
 export const COMBAT_SPEED_STORAGE_KEY = 'bitbrawler_combat_speed'
 export const COMBAT_SPEED_OPTIONS = [1, 2, 4]
 export const COMBAT_SPEED_TOGGLE_SELECTOR = '.combat-speed-toggle'

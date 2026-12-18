@@ -54,6 +54,7 @@ interface FightRecord {
   fight_type?: 'pvp' | 'pve' | 'boss' | 'idle'
   monster_name?: string | null
   essence_gained?: number | null
+  training?: boolean
   boss_hp_left?: number | null
   boss_max_hp?: number | null
   boss_attunement_pct?: number | null
@@ -7920,5 +7921,116 @@ describe('XP réelle des combats rapides + exclusion des combats non notés (#20
 
     expect(report.non_rated_fights.total).toBe(1)
     expect(report.non_rated_fights.share).toBe(0.333)
+  })
+})
+
+describe('tag training explicite (#2028)', () => {
+  function run(overrides: Record<string, unknown> = {}): QARunRecord {
+    return {
+      date: '2026-12-18T10:00:00.000Z',
+      run: 'r',
+      character: 'QA-FRESH',
+      initial_level: 4,
+      final_stats: { level: 4, xp: 0, wins: null, losses: null },
+      fights: [],
+      errors: [],
+      ...overrides,
+    } as unknown as QARunRecord
+  }
+
+  const trainingFight: FightRecord = {
+    result: 'victory',
+    xp: null,
+    fight_duration_ms: 1100,
+    fight_type: 'pvp',
+    monster_name: null,
+    essence_gained: 0,
+    training: true,
+  }
+
+  it('le tag training prime sur l heuristique : XP, essence, durée et défaite ne le réhabilitent pas', () => {
+    expect(isNonRatedFight(trainingFight)).toBe(true)
+    expect(isNonRatedFight({ ...trainingFight, xp: 180, essence_gained: 5, fight_duration_ms: 9000 })).toBe(true)
+    expect(isNonRatedFight({ ...trainingFight, result: 'defeat' })).toBe(true)
+  })
+
+  it('garde l heuristique pour les anciens stats sans tag', () => {
+    const legacy = { ...trainingFight, training: undefined }
+    expect(isNonRatedFight(legacy)).toBe(true)
+    expect(isNonRatedFight({ ...legacy, xp: 120 })).toBe(false)
+  })
+
+  it('attribue l XP du training au résumé dédié sans la compter dans les tendances', () => {
+    const report = analyze([
+      run({
+        run: 'training',
+        fights: [trainingFight],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 220, wins: null, losses: null },
+      }),
+    ])
+
+    expect(report.non_rated_fights.total).toBe(1)
+    expect(report.non_rated_fights.training_total).toBe(1)
+    expect(report.non_rated_fights.training_xp).toBe(120)
+    const allTime = report.trends.find(t => t.label === 'all_time')
+    expect(allTime).toBeDefined()
+    expect(allTime!.non_rated_fights).toBe(1)
+    expect(allTime!.avg_xp_per_fight).toBe(0)
+    expect(allTime!.xp_capture_fallback_runs).toBe(0)
+  })
+
+  it('utilise l XP capturée du training quand elle existe', () => {
+    const report = analyze([
+      run({ run: 'training', fights: [{ ...trainingFight, xp: 90 }] }),
+    ])
+
+    expect(report.non_rated_fights.training_xp).toBe(90)
+  })
+
+  it('retire l XP idle observée du delta de barre attribué au training', () => {
+    const report = analyze([
+      run({
+        run: 'training-idle',
+        fights: [trainingFight],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 300, wins: null, losses: null },
+        idle_fights: [{ result: 'victory', xp: 80, essence: 1, monster: 'wraith' }],
+      }),
+    ])
+
+    expect(report.non_rated_fights.training_xp).toBe(120)
+  })
+
+  it('n attribue pas de delta de barre quand le training n est pas le seul combat du run', () => {
+    const report = analyze([
+      run({
+        run: 'mixed',
+        fights: [
+          trainingFight,
+          { result: 'victory', xp: 60, fight_duration_ms: 5000, fight_type: 'pvp', monster_name: null, essence_gained: 4 },
+        ],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 300, wins: null, losses: null },
+      }),
+    ])
+
+    expect(report.non_rated_fights.training_total).toBe(1)
+    expect(report.non_rated_fights.training_xp).toBe(0)
+  })
+})
+
+describe('QA bot training tag contract (#2028)', () => {
+  const qaBotSource = readFileSync(join(process.cwd(), 'qa', 'qa-bot.mjs'), 'utf-8')
+
+  it('importe le helper et tague le combat PvP du training bot', () => {
+    expect(qaBotSource).toContain('isTrainingOpponentName')
+    expect(qaBotSource).toMatch(/const isTrainingFight = [^\n]*isTrainingOpponentName\(/)
+    expect(qaBotSource).toContain('training: true')
+  })
+
+  it('capture le nom de l adversaire PvP pendant le combat puis sur l écran de résultat', () => {
+    expect(qaBotSource).toMatch(/opponentName = await captureMonsterNameDuringCombat\(page\)/)
+    expect(qaBotSource).toMatch(/opponentName = resultOpponentName/)
   })
 })
