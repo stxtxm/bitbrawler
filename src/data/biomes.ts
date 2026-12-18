@@ -4,7 +4,7 @@ import { getRushBiomeId, isRushActive } from '../utils/biomeRushUtils';
 
 export type BiomeId = 'plains' | 'volcanic' | 'mountain' | 'abyssal' | 'eclipse';
 
-const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook', 'earth_elemental', 'sand_wyrm', 'glacier_wisp', 'glacier_sentinel', 'rune_titan', 'basalt_warden'];
+const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook', 'earth_elemental', 'sand_wyrm', 'glacier_wisp', 'glacier_sentinel', 'rune_titan', 'basalt_warden', 'glacier_hydra'];
 
 export type BiomeDef = {
   id: BiomeId;
@@ -16,9 +16,9 @@ export type BiomeDef = {
   rewardMultiplier: number;
 };
 
-const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden'];
-const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'frost_wyrm', 'frost_wyrm_adolescent', 'frost_bite_wolf', 'glacier_sentinel', 'rune_titan', 'duskmoth', 'rimefang', 'frostmaw'];
-const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'void_reaper', 'duskmoth', 'aurora_moth', 'starforge_seraph'];
+const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing'];
+const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'frost_wyrm', 'frost_wyrm_adolescent', 'frost_bite_wolf', 'glacier_sentinel', 'rune_titan', 'duskmoth', 'rimefang', 'frostmaw', 'glacier_hydra'];
+const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'void_reaper', 'duskmoth', 'aurora_moth', 'starforge_seraph', 'emberwing'];
 const PLAINS_MONSTER_POOL: MonsterId[] = MONSTER_ASSETS
   .filter((monster) => !VOLCANIC_MONSTER_POOL.includes(monster.id))
   .map((monster) => monster.id);

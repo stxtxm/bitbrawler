@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 41 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(41);
+  it('defines exactly 43 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(43);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -532,6 +532,47 @@ describe('Monster assets', () => {
     expect(MONSTER_PALETTES.frostmaw).toBe(frostmaw!.palette);
     expect(getBiomeMonsterPool('eclipse')).toContain('starforge_seraph');
     expect(getBiomeMonsterPool('abyssal')).toContain('frostmaw');
+  });
+
+  it('includes the 81-89 glacier hydra and emberwing', () => {
+    const hydra = MONSTER_ASSETS.find((m) => m.id === 'glacier_hydra');
+    const emberwing = MONSTER_ASSETS.find((m) => m.id === 'emberwing');
+    expect(hydra).toBeDefined();
+    expect(emberwing).toBeDefined();
+    expect(hydra).toMatchObject({
+      name: 'Glacier Hydra',
+      element: 'water',
+      specialty: 'Frost Nova',
+      minLevel: 81,
+      maxLevel: 89,
+    });
+    expect(emberwing).toMatchObject({
+      name: 'Emberwing',
+      element: 'fire',
+      specialty: 'Cinder Dive',
+      minLevel: 82,
+      maxLevel: 89,
+    });
+    expect(hydra!.minLevel!).toBeLessThanOrEqual(hydra!.maxLevel!);
+    expect(emberwing!.minLevel!).toBeLessThanOrEqual(emberwing!.maxLevel!);
+    expect(hydra!.baseStats).toEqual({
+      strength: 12, vitality: 16, dexterity: 8, luck: 5, intelligence: 10, focus: 12, hp: 160,
+    });
+    expect(hydra!.growthRates).toEqual({
+      strength: 1.4, vitality: 2.2, dexterity: 0.8, luck: 0.5, intelligence: 1.1, focus: 1.4,
+    });
+    expect(emberwing!.baseStats).toEqual({
+      strength: 13, vitality: 7, dexterity: 15, luck: 9, intelligence: 10, focus: 7, hp: 85,
+    });
+    expect(emberwing!.growthRates).toEqual({
+      strength: 1.5, vitality: 0.6, dexterity: 2.2, luck: 1.1, intelligence: 1.0, focus: 0.7,
+    });
+    expect(MONSTER_PALETTES.glacier_hydra).toBe(hydra!.palette);
+    expect(MONSTER_PALETTES.emberwing).toBe(emberwing!.palette);
+    expect(getBiomeMonsterPool('abyssal')).toContain('glacier_hydra');
+    expect(getBiomeMonsterPool('mountain')).toContain('glacier_hydra');
+    expect(getBiomeMonsterPool('volcanic')).toContain('emberwing');
+    expect(getBiomeMonsterPool('eclipse')).toContain('emberwing');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {

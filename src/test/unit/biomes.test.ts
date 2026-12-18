@@ -111,7 +111,14 @@ describe('getBiomeMonsterPool', () => {
     const pool = getBiomeMonsterPool('volcanic');
     expect(pool.length).toBeGreaterThan(0);
     expect(pool).not.toEqual(getBiomeMonsterPool('plains'));
-    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden']);
+    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing']);
+  });
+
+  it('includes the 81-89 glacier hydra and emberwing in their pools', () => {
+    expect(getBiomeMonsterPool('abyssal')).toContain('glacier_hydra');
+    expect(getBiomeMonsterPool('mountain')).toContain('glacier_hydra');
+    expect(getBiomeMonsterPool('volcanic')).toContain('emberwing');
+    expect(getBiomeMonsterPool('eclipse')).toContain('emberwing');
   });
 
   it('registers basalt warden in volcanic and mountain and duskmoth in abyssal and eclipse', () => {

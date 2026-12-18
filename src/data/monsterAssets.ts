@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -144,6 +144,24 @@ const FROSTMAW_PALETTE: Record<number, string> = {
   3: '#9fe8ff',
   4: '#f2fdff',
   5: '#7ff0e0',
+};
+
+const GLACIER_HYDRA_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0b2233',
+  2: '#2f7fa8',
+  3: '#8fdcf2',
+  4: '#eafcff',
+  5: '#7a6bd6',
+};
+
+const EMBERWING_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a0a06',
+  2: '#7a2d12',
+  3: '#ff6b2a',
+  4: '#ffb347',
+  5: '#ffe9a8',
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
@@ -400,6 +418,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   rimefang: RIMEFANG_PALETTE,
   starforge_seraph: STARFORGE_SERAPH_PALETTE,
   frostmaw: FROSTMAW_PALETTE,
+  glacier_hydra: GLACIER_HYDRA_PALETTE,
+  emberwing: EMBERWING_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1581,6 +1601,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,1,2,1,0,0,1,2,1,0,0,1,2,1,0,0],
       [0,1,2,1,0,0,1,2,1,0,0,1,2,1,0,0],
       [0,1,1,1,0,0,1,1,1,0,0,1,1,1,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'glacier_hydra',
+    name: 'Glacier Hydra',
+    element: 'water',
+    specialty: 'Frost Nova',
+    baseStats: { strength: 12, vitality: 16, dexterity: 8, luck: 5, intelligence: 10, focus: 12, hp: 160 },
+    growthRates: { strength: 1.4, vitality: 2.2, dexterity: 0.8, luck: 0.5, intelligence: 1.1, focus: 1.4 },
+    palette: MONSTER_PALETTES.glacier_hydra,
+    minLevel: 81,
+    maxLevel: 89,
+    pixels: [
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
+      [0,0,0,1,1,0,1,3,3,1,0,1,1,0,0,0],
+      [0,0,1,2,2,1,2,3,3,2,1,2,2,1,0,0],
+      [0,1,2,5,2,2,3,5,5,3,2,2,5,2,1,0],
+      [0,1,2,2,3,2,2,4,4,2,2,3,2,2,1,0],
+      [0,1,2,4,2,2,3,3,3,3,2,2,4,2,1,0],
+      [0,0,1,2,2,3,2,2,2,2,3,2,2,1,0,0],
+      [0,1,2,3,3,2,2,3,3,2,2,3,3,2,1,0],
+      [1,2,3,4,3,2,3,4,4,3,2,3,4,3,2,1],
+      [1,2,3,3,2,2,3,3,3,3,2,2,3,3,2,1],
+      [0,1,2,3,2,2,2,2,2,2,2,2,3,2,1,0],
+      [0,1,2,1,0,1,2,2,2,2,1,0,1,2,1,0],
+      [0,1,1,0,0,1,2,2,2,2,1,0,0,1,1,0],
+      [0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'emberwing',
+    name: 'Emberwing',
+    element: 'fire',
+    specialty: 'Cinder Dive',
+    baseStats: { strength: 13, vitality: 7, dexterity: 15, luck: 9, intelligence: 10, focus: 7, hp: 85 },
+    growthRates: { strength: 1.5, vitality: 0.6, dexterity: 2.2, luck: 1.1, intelligence: 1.0, focus: 0.7 },
+    palette: MONSTER_PALETTES.emberwing,
+    minLevel: 82,
+    maxLevel: 89,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,5,5,1,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,4,4,1,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0],
+      [0,0,1,1,0,0,1,3,3,1,0,0,1,1,0,0],
+      [0,1,2,3,1,1,2,3,3,2,1,1,3,2,1,0],
+      [1,2,3,4,3,2,2,3,3,2,2,3,4,3,2,1],
+      [1,2,3,4,4,3,2,3,3,2,3,4,4,3,2,1],
+      [0,1,2,3,4,3,2,2,2,2,3,4,3,2,1,0],
+      [0,0,1,2,3,2,2,3,3,2,2,3,2,1,0,0],
+      [0,0,0,1,2,2,3,3,3,3,2,2,1,0,0,0],
+      [0,0,0,0,1,2,2,4,4,2,2,1,0,0,0,0],
+      [0,0,0,0,0,1,3,2,2,3,1,0,0,0,0,0],
+      [0,0,0,0,0,1,1,3,3,1,1,0,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },
