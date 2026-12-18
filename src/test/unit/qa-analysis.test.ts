@@ -34,6 +34,7 @@ import {
   computeAscensionAnalysis,
   computeFleetAnalysis,
   characterBuildValid,
+  isNonRatedFight,
   type RunRecord as QARunRecord,
   computeWinRateCi95,
   selectRecentFightsByCount,
@@ -52,6 +53,7 @@ interface FightRecord {
   max_hp?: number | null
   fight_type?: 'pvp' | 'pve' | 'boss' | 'idle'
   monster_name?: string | null
+  essence_gained?: number | null
   boss_hp_left?: number | null
   boss_max_hp?: number | null
   boss_attunement_pct?: number | null
@@ -106,6 +108,8 @@ interface RunRecord {
   cohort?: { name: string; essence_budget: number | null } | null
   initial_level?: number | null
   ascension_level?: number | null
+  initial_xp?: { current: number; max: number } | null
+  final_xp?: { current: number; max: number } | null
   final_stats?: { level: number | null; xp: number | null; wins: number | null; losses: number | null } | null
   progression_curve?: { level: number; total_xp: number; xp_for_next: number; percent: number }
   pve_data?: {
@@ -7793,5 +7797,128 @@ describe('level win rate attribué au niveau du combat (#2015)', () => {
     expect(winRateSignals).toHaveLength(1)
     expect(winRateSignals[0].detail).toContain('level 1')
     expect(report.balance_dashboard.rebalance_signals.every(s => !s.detail.includes('level 9'))).toBe(true)
+  })
+})
+
+describe('XP réelle des combats rapides + exclusion des combats non notés (#2018)', () => {
+  function trendRun(overrides: Record<string, unknown> = {}): QARunRecord {
+    return {
+      date: '2026-12-18T10:00:00.000Z',
+      run: 'r',
+      character: 'QA-FRESH',
+      initial_level: 4,
+      final_stats: { level: 4, xp: 0, wins: null, losses: null },
+      fights: [],
+      errors: [],
+      ...overrides,
+    } as unknown as QARunRecord
+  }
+
+  const trainingFight: FightRecord = {
+    result: 'victory',
+    xp: null,
+    fight_duration_ms: 1100,
+    fight_type: 'pvp',
+    monster_name: null,
+    essence_gained: 0,
+  }
+
+  describe('isNonRatedFight', () => {
+    const nonRated = (overrides: Partial<FightRecord> = {}): boolean =>
+      isNonRatedFight({ ...trainingFight, ...overrides })
+
+    it('reconnaît la signature du training bot : PvP, victoire, xp null, 1,1 s, essence 0', () => {
+      expect(nonRated()).toBe(true)
+      expect(nonRated({ essence_gained: null })).toBe(true)
+    })
+
+    it('ne classe pas un combat rapide qui a capturé son XP', () => {
+      expect(nonRated({ xp: 120 })).toBe(false)
+    })
+
+    it('ne classe pas un combat rapide qui a rapporté de l essence', () => {
+      expect(nonRated({ essence_gained: 3 })).toBe(false)
+    })
+
+    it('ne classe pas un combat lent sans XP capturée', () => {
+      expect(nonRated({ fight_duration_ms: 5000 })).toBe(false)
+    })
+
+    it('ne classe pas une défaite rapide sans XP', () => {
+      expect(nonRated({ result: 'defeat' })).toBe(false)
+    })
+
+    it('ne classe pas un combat PvE ou boss', () => {
+      expect(nonRated({ fight_type: 'pve' })).toBe(false)
+      expect(nonRated({ fight_type: 'boss' })).toBe(false)
+    })
+  })
+
+  it('exclut le combat training des tendances et attribue le delta de barre au combat xp null', () => {
+    const report = analyze([
+      trendRun({
+        run: 'training',
+        fights: [trainingFight],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 220, wins: null, losses: null },
+      }),
+      trendRun({
+        run: 'real-defeat',
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 5000, fight_type: 'pvp', monster_name: null }],
+      }),
+      trendRun({
+        run: 'xp-null-fallback',
+        initial_xp: { current: 500, max: 700 },
+        final_stats: { level: 4, xp: 620, wins: null, losses: null },
+        fights: [
+          { result: 'victory', xp: null, fight_duration_ms: 4000, fight_type: 'pvp', monster_name: null, essence_gained: 5 },
+        ],
+      }),
+    ])
+
+    const last3 = report.trends.find(t => t.label === 'last_3')
+    expect(last3).toBeDefined()
+    expect(last3!.fights_count).toBe(3)
+    expect(last3!.non_rated_fights).toBe(1)
+    expect(last3!.win_rate).toBe(0.5)
+    expect(last3!.avg_xp_per_fight).toBe(72.5)
+    expect(last3!.xp_capture_fallback_runs).toBe(1)
+    expect(last3!.avg_duration_ms).toBe(4500)
+  })
+
+  it('ajoute la barre maximale quand le niveau a monté pendant le combat', () => {
+    const report = analyze([
+      trendRun({
+        run: 'level-up',
+        initial_level: 4,
+        initial_xp: { current: 680, max: 700 },
+        final_stats: { level: 5, xp: 20, wins: null, losses: null },
+        fights: [
+          { result: 'victory', xp: null, fight_duration_ms: 4000, fight_type: 'pvp', monster_name: null, essence_gained: 5 },
+        ],
+      }),
+    ])
+
+    const allTime = report.trends.find(t => t.label === 'all_time')
+    expect(allTime).toBeDefined()
+    expect(allTime!.xp_capture_fallback_runs).toBe(1)
+    expect(allTime!.avg_xp_per_fight).toBe(40)
+  })
+
+  it('expose les combats non notés dans le rapport agrégé (total + part)', () => {
+    const report = analyze([
+      trendRun({ run: 'training', fights: [trainingFight] }),
+      trendRun({
+        run: 'real',
+        fights: [{ result: 'victory', xp: 120, fight_duration_ms: 5000, fight_type: 'pvp', monster_name: null }],
+      }),
+      trendRun({
+        run: 'real-2',
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 6000, fight_type: 'pvp', monster_name: null }],
+      }),
+    ])
+
+    expect(report.non_rated_fights.total).toBe(1)
+    expect(report.non_rated_fights.share).toBe(0.333)
   })
 })
