@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-18T23:02:34Z",
+  "last_session": "2026-12-18T23:31:40Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1934 hook useDualXP: (1) le test fourni utilisait stateEvents.at(-1) incompatible avec tsconfig target/lib ES2020 -> tsc cassait le build, corriger en stateEvents[stateEvents.length-1] plutot que de modifier la config globale. (2) Appels successifs a un setter dans un seul act() = stale closure (streak/fights restent a 1) : utiliser un stateRef mirror (pattern charRef de GameContext) et committer via ref+setState. (3) bossUtils.test.ts:398 'cannot fell a fresh Phase 3 pool' est flaky en suite complete (passe isolement 2x) - ne pas attribuer a un changement sans lien.",
-      "issue": "#1934",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1935 Dual XP monitoring: le signal QA 'ratio passif/actif infini' est un FAUX POSITIF quand les combats ont xp:null (harnais) — classer 'no-signal' et ne jamais suggérer de rééquilibrage sans XP active capturée; le rapport all-time reste informatif, la suggestion ne lit que les 30 derniers runs (>=5 avec données).",
       "issue": "#1935",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #2018 QA trends: un combat training bot = signature PvP victoire xp null monster null essence 0/null duree <3s (123/139 des xp null). Exclure les non-rated AVANT le fallback XP du delta de barre, sinon le training (victoire garantie) revient dans avg_xp_per_fight. Fallback barre = (final_xp.current ?? final_stats.xp) - initial_xp.current (+ initial_xp.max si niveau monte); progression_curve sert d'estimation de la position initiale quand initial_xp manque. Resultat reel: all_time win_rate 0.53 -> 0.494, 122 combats exclus.",
       "issue": "#2018",
+      "date": "2026-12-18"
+    },
+    {
+      "lesson": "useIdleCombat: un useEffect qui dépend de l'objet `character` boucle à l'infini (objet recréé à chaque render dans les tests renderHook) et finit en OOM du worker sous fake timers. Dépendre d'une clé stable (id/seed) et lire charRef.current dans l'effet.",
+      "issue": "#2020",
       "date": "2026-12-18"
     }
   ]
