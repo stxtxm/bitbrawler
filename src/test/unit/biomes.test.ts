@@ -163,6 +163,16 @@ describe('getBiomeMonsterPool', () => {
     expect(getBiomeMonsterPool('plains')).toContain('glacier_wisp');
   });
 
+  it('includes the 76-80 permafrost golem and umbral gryphon in their pools', () => {
+    expect(getBiomeMonsterPool('abyssal')).toContain('permafrost_golem');
+    expect(getBiomeMonsterPool('mountain')).toContain('permafrost_golem');
+    expect(getBiomeMonsterPool('eclipse')).toContain('umbral_gryphon');
+    expect(getBiomeMonsterPool('abyssal')).toContain('umbral_gryphon');
+    BIOMES.forEach((biome) => {
+      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
+    });
+  });
+
   it('keeps volcanic monsters out of the plains pool', () => {
     const plainsPool = getBiomeMonsterPool('plains');
     expect(plainsPool).not.toContain('magma_golem');

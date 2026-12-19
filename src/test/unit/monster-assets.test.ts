@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 43 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(43);
+  it('defines exactly 45 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(45);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -532,6 +532,47 @@ describe('Monster assets', () => {
     expect(MONSTER_PALETTES.frostmaw).toBe(frostmaw!.palette);
     expect(getBiomeMonsterPool('eclipse')).toContain('starforge_seraph');
     expect(getBiomeMonsterPool('abyssal')).toContain('frostmaw');
+  });
+
+  it('includes the 76-80 permafrost golem and umbral gryphon', () => {
+    const golem = MONSTER_ASSETS.find((m) => m.id === 'permafrost_golem');
+    const gryphon = MONSTER_ASSETS.find((m) => m.id === 'umbral_gryphon');
+    expect(golem).toBeDefined();
+    expect(gryphon).toBeDefined();
+    expect(golem).toMatchObject({
+      name: 'Permafrost Golem',
+      element: 'water',
+      specialty: 'Glacial Crush',
+      minLevel: 76,
+      maxLevel: 80,
+    });
+    expect(gryphon).toMatchObject({
+      name: 'Umbral Gryphon',
+      element: 'dark',
+      specialty: 'Nightfall Talons',
+      minLevel: 76,
+      maxLevel: 80,
+    });
+    expect(golem!.minLevel!).toBeLessThanOrEqual(golem!.maxLevel!);
+    expect(gryphon!.minLevel!).toBeLessThanOrEqual(gryphon!.maxLevel!);
+    expect(golem!.baseStats).toEqual({
+      strength: 12, vitality: 16, dexterity: 6, luck: 4, intelligence: 8, focus: 10, hp: 160,
+    });
+    expect(golem!.growthRates).toEqual({
+      strength: 1.2, vitality: 2.4, dexterity: 0.6, luck: 0.4, intelligence: 0.8, focus: 1.1,
+    });
+    expect(gryphon!.baseStats).toEqual({
+      strength: 13, vitality: 9, dexterity: 15, luck: 8, intelligence: 9, focus: 10, hp: 105,
+    });
+    expect(gryphon!.growthRates).toEqual({
+      strength: 1.4, vitality: 0.9, dexterity: 2.2, luck: 1.0, intelligence: 0.9, focus: 1.2,
+    });
+    expect(MONSTER_PALETTES.permafrost_golem).toBe(golem!.palette);
+    expect(MONSTER_PALETTES.umbral_gryphon).toBe(gryphon!.palette);
+    expect(getBiomeMonsterPool('abyssal')).toContain('permafrost_golem');
+    expect(getBiomeMonsterPool('mountain')).toContain('permafrost_golem');
+    expect(getBiomeMonsterPool('eclipse')).toContain('umbral_gryphon');
+    expect(getBiomeMonsterPool('abyssal')).toContain('umbral_gryphon');
   });
 
   it('includes the 81-89 glacier hydra and emberwing', () => {
