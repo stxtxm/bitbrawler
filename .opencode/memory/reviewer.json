@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-16T09:59:09Z",
+  "last_session": "2026-12-19T23:28:48Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR auto-générées (label auto-generated, créées par github-actions) : GitHub refuse `gh pr review --request-changes` sur sa propre PR (erreur GraphQL Review Can not request changes on your own pull request). Contournement : poster le feedback actionnable avec `gh pr comment --body-file -` (heredoc quoté) et écrire CHANGES dans /tmp/review-verdict.txt pour que le workflow relance le dev agent. Vérifier aussi l invincibilité réelle côté CombatView, pas seulement le resolvedWon du hook.",
-      "issue": "#1979"
+      "lesson": "Reviewer: gh pr review --request-changes peut echouer avec \"Review Can not request changes on your own pull request\" quand le token reviewer est l auteur de la PR (PR auto-generee par opencode-agent). Contournement: poster le feedback avec gh pr comment puis ecrire CHANGES dans /tmp/review-verdict.txt — reviewer.yml l.663-677 lit ce verdict, bloque le merge ET relance le dev agent sur l issue liee.",
+      "issue": "#2034"
     }
   ]
 }
