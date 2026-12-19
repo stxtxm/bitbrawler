@@ -61,6 +61,7 @@ import {
   resolveRetroModalDismissAction,
   TRAINING_OPPONENT_NAME,
   isTrainingOpponentName,
+  pickShopAttemptIndex,
 } from '../../utils/qa-bot-helpers'
 
 describe('qa-bot-helpers combat speed', () => {
@@ -1276,5 +1277,140 @@ describe('qa-bot-helpers overlay dismiss priority (#1852)', () => {
     })).toBe(RETRO_MODAL_DISMISS_NONE)
     expect(resolveRetroModalDismissAction({})).toBe(RETRO_MODAL_DISMISS_NONE)
     expect(resolveRetroModalDismissAction(null)).toBe(RETRO_MODAL_DISMISS_NONE)
+  })
+})
+
+describe('qa-bot-helpers pickShopAttemptIndex (#2032)', () => {
+  it('rotates between two affordable offers over 2 days', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+    ]
+    const budget = 60
+    
+    // Day 0: should pick offer 0 (30💎)
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    
+    // Day 1: should pick offer 1 (50💎) 
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(1)
+    
+    // Day 2: cycle back to offer 0
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0)
+    
+    // Day 3: offer 1 again
+    expect(pickShopAttemptIndex(offers, budget, 3, 0)).toBe(1)
+  })
+
+  it('always picks the cheapest offer when budget is too low for expensive one', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+    ]
+    const budget = 40
+    
+    // Even with multiple days, only 30💎 is affordable
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0)
+  })
+
+  it('picks the only affordable offer when there is just one', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: false },
+      { price: 88, affordable: false },
+    ]
+    const budget = 60
+    
+    // Always picks the only affordable offer
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0)
+  })
+
+  it('returns null when no offers are affordable', () => {
+    const offers = [
+      { price: 30, affordable: false },
+      { price: 50, affordable: false },
+      { price: 88, affordable: false },
+    ]
+    const budget = 20
+    
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBeNull()
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBeNull()
+  })
+
+  it('uses cohortIndex to break ties between affordable offers', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+      { price: 88, affordable: true },
+    ]
+    const budget = 100
+    
+    // Day 0, cohort 0: offer 0
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    
+    // Day 0, cohort 1: offer 1  
+    expect(pickShopAttemptIndex(offers, budget, 0, 1)).toBe(1)
+    
+    // Day 0, cohort 2: offer 2
+    expect(pickShopAttemptIndex(offers, budget, 0, 2)).toBe(2)
+    
+    // Day 1, cohort 0: offer 1 (cycle + cohort offset)
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(1)
+  })
+
+  it('cycles through all three affordable offers over 3 days', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+      { price: 88, affordable: true },
+    ]
+    const budget = 100
+    
+    // Day 0: offer 0
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    
+    // Day 1: offer 1
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(1)
+    
+    // Day 2: offer 2
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(2)
+    
+    // Day 3: cycle back to offer 0
+    expect(pickShopAttemptIndex(offers, budget, 3, 0)).toBe(0)
+  })
+
+  it('handles mixed affordable/non-affordable offers correctly', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: false },
+      { price: 58, affordable: true },
+      { price: 88, affordable: false },
+    ]
+    const budget = 60
+    
+    // Should rotate between the two affordable offers (30 and 58)
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0) // 30
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(2) // 58
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0) // 30
+  })
+
+  it('wraps around correctly when day + cohortIndex exceeds offer count', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+    ]
+    const budget = 100
+    
+    // Day 3, cohort 1: (3 + 1) % 2 = 0
+    expect(pickShopAttemptIndex(offers, budget, 3, 1)).toBe(0)
+    
+    // Day 4, cohort 2: (4 + 2) % 2 = 0
+    expect(pickShopAttemptIndex(offers, budget, 4, 2)).toBe(0)
+    
+    // Day 5, cohort 1: (5 + 1) % 2 = 0
+    expect(pickShopAttemptIndex(offers, budget, 5, 1)).toBe(0)
   })
 })

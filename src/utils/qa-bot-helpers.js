@@ -657,3 +657,43 @@ export function resolveBlockedAtPrice(offers, budget) {
     .map(offer => offer.price)
   return prices.length > 0 ? Math.min(...prices) : null
 }
+
+/**
+ * Sélectionne l'index d'offre à tenter dans le shop QA avec une rotation
+ * déterministe qui garantit que chaque price point abordable-dans-le-budget
+ * est tenté au moins une fois par cycle.
+ * 
+ * @param {Array} offers - Tableau d'offres avec propriété `affordable`
+ * @param {number} budget - Budget de la cohorte
+ * @param {number} day - Numéro du jour (0-based)
+ * @param {number} cohortIndex - Index de la cohorte
+ * @returns {number|null} Index de l'offre à tenter, ou null si aucune offre éligible
+ */
+export function pickShopAttemptIndex(offers, budget, day, cohortIndex) {
+  if (!Array.isArray(offers) || offers.length === 0) return null
+  if (typeof day !== 'number' || !Number.isFinite(day) || day < 0) return null
+  if (typeof cohortIndex !== 'number' || !Number.isFinite(cohortIndex) || cohortIndex < 0) return null
+  
+  // Filtrer les offres abordables dans le budget
+  const eligibleOffers = offers.filter(offer => 
+    offer && 
+    offer.affordable === true && 
+    isPurchaseWithinBudget(offer.price, budget)
+  )
+  
+  // Si aucune offre n'est éligible, retourner null
+  if (eligibleOffers.length === 0) return null
+  
+  // Si une seule offre est éligible, la choisir directement
+  if (eligibleOffers.length === 1) {
+    return offers.indexOf(eligibleOffers[0])
+  }
+  
+  // Rotation déterministe : (jour + index de cohorte) modulo nombre d'offres éligibles
+  // Le double modulo (+ eligibleOffers.length) garantit un index positif
+  const rotationIndex = ((day + cohortIndex) % eligibleOffers.length + eligibleOffers.length) % eligibleOffers.length
+  const selectedOffer = eligibleOffers[rotationIndex]
+  
+  // Retourner l'index original dans le tableau d'offres complet
+  return offers.indexOf(selectedOffer)
+}
