@@ -2002,6 +2002,12 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,3,0,0,0],[0,0,1,1,1,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
     ]},
   ]},
+  { level: 79, items: [
+    { id: 'hoarfrost_hammer', name: 'Hoarfrost Hammer', slot: 'weapon', rarity: 'rare', stats: { strength: 9, vitality: 4 }, element: 'water', pixels: [
+      [0,0,7,7,7,7,0,0],[0,7,7,3,3,7,7,0],[0,7,3,3,3,3,7,0],[0,0,7,7,7,7,0,0],
+      [0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
   { level: 85, items: [
     { id: 'void_crown', name: 'Void Crown', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, focus: 6, luck: 4, hp: 10 }, element: 'dark', pixels: [
       [0,8,0,8,0,8,0,0],[0,8,8,8,8,8,0,0],[8,8,5,8,5,8,8,0],[8,8,8,5,8,8,8,0],
@@ -2050,16 +2056,34 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
+  { level: 82, items: [
+    { id: 'thunderheart_charm', name: 'Thunderheart Charm', slot: 'accessory', rarity: 'rare', stats: { dexterity: 6, luck: 5 }, element: 'wind', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,4,0,0,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,4,4,0,0],
+      [0,0,5,5,4,0,0,0],[0,5,5,5,5,0,0,0],[0,0,5,5,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 83, items: [
     { id: 'galebound_mantle', name: 'Galebound Mantle', slot: 'armor', rarity: 'epic', stats: { dexterity: 7, intelligence: 5, hp: 14 }, element: 'wind', pixels: [
       [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
       [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
     ]},
   ]},
+  { level: 84, items: [
+    { id: 'obsidian_gauntlets', name: 'Obsidian Gauntlets', slot: 'armor', rarity: 'epic', stats: { strength: 6, vitality: 6, hp: 18 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[1,2,1,0,0,1,2,1],[1,8,2,1,1,2,8,1],
+      [0,1,2,2,2,2,1,0],[0,1,8,2,2,8,1,0],[0,1,2,2,2,2,1,0],[0,0,1,1,1,1,0,0],
+    ]},
+  ]},
   { level: 86, items: [
     { id: 'obsidian_locket', name: 'Obsidian Locket', slot: 'accessory', rarity: 'rare', stats: { luck: 6, focus: 5 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0],[0,1,1,8,8,1,1,0],
       [0,0,1,8,8,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 87, items: [
+    { id: 'sunfire_scepter', name: 'Sunfire Scepter', slot: 'weapon', rarity: 'epic', stats: { intelligence: 9, focus: 6, hp: 8 }, element: 'light', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,5,5,4,0,0],[0,4,5,4,4,5,4,0],[0,0,4,5,5,4,0,0],
+      [0,0,0,4,4,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
   { level: 88, items: [
@@ -2120,6 +2144,12 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'singularity_core', name: 'Singularity Core', slot: 'accessory', rarity: 'epic', stats: { intelligence: 7, focus: 7, luck: 4 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,5,5,8,8,0],
       [0,8,8,5,5,8,8,0],[0,0,8,8,8,8,0,0],[0,0,0,8,8,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 96, items: [
+    { id: 'eclipse_diadem', name: 'Eclipse Diadem', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 9, focus: 8, luck: 5 }, element: 'dark', pixels: [
+      [0,8,0,8,0,8,0,0],[0,8,8,8,8,8,0,0],[8,8,4,8,4,8,8,0],[8,4,1,4,1,4,8,0],
+      [0,8,4,8,4,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 99, items: [

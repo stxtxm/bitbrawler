@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 255 items', () => {
-    expect(ITEM_ASSETS.length).toBe(255);
+  it('defines 260 items', () => {
+    expect(ITEM_ASSETS.length).toBe(260);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -472,6 +472,28 @@ describe('Item assets', () => {
       { id: 'obsidian_locket', name: 'Obsidian Locket', slot: 'accessory', rarity: 'rare', element: 'dark', requiredLevel: 86, stats: { luck: 6, focus: 5 } },
       { id: 'eclipse_fang', name: 'Eclipse Fang', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 88, stats: { strength: 12, dexterity: 6, hp: 10 } },
       { id: 'aegis_of_dawn', name: 'Aegis of Dawn', slot: 'armor', rarity: 'legendary', element: 'light', requiredLevel: 89, stats: { vitality: 13, focus: 7, hp: 32 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the 79-96 gap-filling items', () => {
+    const expected = [
+      { id: 'hoarfrost_hammer', name: 'Hoarfrost Hammer', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 79, stats: { strength: 9, vitality: 4 } },
+      { id: 'thunderheart_charm', name: 'Thunderheart Charm', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 82, stats: { dexterity: 6, luck: 5 } },
+      { id: 'obsidian_gauntlets', name: 'Obsidian Gauntlets', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 84, stats: { strength: 6, vitality: 6, hp: 18 } },
+      { id: 'sunfire_scepter', name: 'Sunfire Scepter', slot: 'weapon', rarity: 'epic', element: 'light', requiredLevel: 87, stats: { intelligence: 9, focus: 6, hp: 8 } },
+      { id: 'eclipse_diadem', name: 'Eclipse Diadem', slot: 'accessory', rarity: 'legendary', element: 'dark', requiredLevel: 96, stats: { intelligence: 9, focus: 8, luck: 5 } },
     ];
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);

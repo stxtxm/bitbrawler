@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -161,6 +161,24 @@ const EMBERWING_PALETTE: Record<number, string> = {
   2: '#7a2d12',
   3: '#ff6b2a',
   4: '#ffb347',
+  5: '#ffe9a8',
+};
+
+const PERMAFROST_GOLEM_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0b2233',
+  2: '#2f7fa8',
+  3: '#8fdcf2',
+  4: '#eafcff',
+  5: '#7a6bd6',
+};
+
+const UMBRAL_GRYPHON_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#150f2e',
+  2: '#3b2c78',
+  3: '#7a6bd6',
+  4: '#c9b8ff',
   5: '#ffe9a8',
 };
 
@@ -420,6 +438,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   frostmaw: FROSTMAW_PALETTE,
   glacier_hydra: GLACIER_HYDRA_PALETTE,
   emberwing: EMBERWING_PALETTE,
+  permafrost_golem: PERMAFROST_GOLEM_PALETTE,
+  umbral_gryphon: UMBRAL_GRYPHON_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1660,6 +1680,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,0,0,1,3,2,2,3,1,0,0,0,0,0],
       [0,0,0,0,0,1,1,3,3,1,1,0,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'permafrost_golem',
+    name: 'Permafrost Golem',
+    element: 'water',
+    specialty: 'Glacial Crush',
+    baseStats: { strength: 12, vitality: 16, dexterity: 6, luck: 4, intelligence: 8, focus: 10, hp: 160 },
+    growthRates: { strength: 1.2, vitality: 2.4, dexterity: 0.6, luck: 0.4, intelligence: 0.8, focus: 1.1 },
+    palette: MONSTER_PALETTES.permafrost_golem,
+    minLevel: 76,
+    maxLevel: 80,
+    pixels: [
+      [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,0,0,1,2,3,3,2,1,0,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,0,0,1,5,2,2,5,1,0,0,0,0,0],
+      [0,0,0,0,1,1,2,2,2,2,1,1,0,0,0,0],
+      [0,0,1,3,1,2,2,4,4,2,2,1,3,1,0,0],
+      [0,1,3,3,2,2,4,4,4,4,2,2,3,3,1,0],
+      [0,1,2,3,2,2,4,4,4,4,2,2,3,2,1,0],
+      [0,1,2,2,5,3,2,2,2,2,3,5,2,2,1,0],
+      [0,1,2,2,2,3,2,2,2,2,3,2,2,2,1,0],
+      [0,0,1,2,2,2,2,3,3,2,2,2,2,1,0,0],
+      [0,0,1,2,2,2,2,2,2,2,2,2,2,1,0,0],
+      [0,0,1,2,2,2,1,0,0,1,2,2,2,1,0,0],
+      [0,0,1,2,1,1,0,0,0,0,1,1,2,1,0,0],
+      [0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0],
+    ],
+  },
+  {
+    id: 'umbral_gryphon',
+    name: 'Umbral Gryphon',
+    element: 'dark',
+    specialty: 'Nightfall Talons',
+    baseStats: { strength: 13, vitality: 9, dexterity: 15, luck: 8, intelligence: 9, focus: 10, hp: 105 },
+    growthRates: { strength: 1.4, vitality: 0.9, dexterity: 2.2, luck: 1.0, intelligence: 0.9, focus: 1.2 },
+    palette: MONSTER_PALETTES.umbral_gryphon,
+    minLevel: 76,
+    maxLevel: 80,
+    pixels: [
+      [0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,1,4,4,4,1,0,0,0,0,0,0],
+      [0,0,0,0,1,2,4,4,4,2,1,0,0,0,0,0],
+      [0,0,0,1,2,2,4,4,4,2,2,1,0,0,0,0],
+      [0,0,0,1,2,5,2,2,2,5,2,1,0,0,0,0],
+      [0,0,0,0,1,2,2,1,2,2,1,0,0,0,0,0],
+      [0,0,1,1,0,1,2,2,2,1,0,1,1,0,0,0],
+      [0,1,2,3,1,1,2,2,2,1,1,3,2,1,0,0],
+      [1,2,3,3,1,2,2,3,2,2,1,3,3,2,1,0],
+      [1,2,3,2,1,2,3,3,3,2,1,2,3,2,1,0],
+      [0,1,2,3,1,2,2,3,2,2,1,3,2,1,0,0],
+      [0,0,1,2,1,1,2,2,2,1,1,2,1,0,0,0],
+      [0,0,0,1,1,0,1,2,1,0,1,1,0,0,0,0],
+      [0,0,0,0,1,0,1,2,1,0,1,0,0,0,0,0],
+      [0,0,0,0,1,0,1,2,1,0,1,0,0,0,0,0],
+      [0,0,0,0,1,0,0,1,0,0,1,0,0,0,0,0],
     ],
   },
 ];
