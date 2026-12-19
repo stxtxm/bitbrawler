@@ -5,6 +5,7 @@ import { MonsterId } from '../data/monsterAssets'
 import { ScenePhase } from '../types/IdleCombat'
 import { buildReturnRitualSummary, shouldShowReturnRitual } from '../utils/returnRitualUtils'
 import { ReturnRitualModal } from './arena/ReturnRitualModal'
+import type { ReturnRiteBuffs, ReturnRiteDefinition, ReturnRiteId } from '../utils/returnRites'
 import { SpriteCanvas, SPRITE_ATTACK_IMPACT_MS } from './sprite/SpriteCanvas'
 import { PixelMonster } from './PixelMonster'
 import { ParticleSystem } from '../utils/particleSystem'
@@ -45,6 +46,10 @@ interface IdleRunnerSceneProps {
   streakMilestone?: number | null
   eliteName?: string | null
   eliteElement?: Element | null
+  returnRiteOffers?: ReturnRiteDefinition[]
+  selectedReturnRiteId?: ReturnRiteId | null
+  onSelectReturnRite?: (id: ReturnRiteId) => void
+  returnRiteBuffs?: ReturnRiteBuffs | null
   paused?: boolean
 }
 
@@ -110,6 +115,10 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
   streakMilestone = null,
   eliteName = null,
   eliteElement = null,
+  returnRiteOffers,
+  selectedReturnRiteId = null,
+  onSelectReturnRite,
+  returnRiteBuffs,
   paused = false,
 }: IdleRunnerSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -674,7 +683,33 @@ export const IdleRunnerScene = memo(function IdleRunnerScene({
         <ReturnRitualModal
           summary={ritualSummary}
           onClaim={onClearOfflineGains}
+          riteOffers={returnRiteOffers}
+          selectedRiteId={selectedReturnRiteId}
+          onSelectRite={onSelectReturnRite}
         />
+      )}
+
+      {returnRiteBuffs
+        && (returnRiteBuffs.xpFightsRemaining > 0
+          || returnRiteBuffs.damageFightsRemaining > 0
+          || returnRiteBuffs.idleSpeedRemainingMs > 0) && (
+        <div className="idle-rite-buffs" data-testid="idle-rite-buffs" aria-live="polite">
+          {returnRiteBuffs.xpFightsRemaining > 0 && (
+            <span className="idle-rite-buff" data-rite="fervor">
+              ✦ {returnRiteBuffs.xpFightsRemaining}
+            </span>
+          )}
+          {returnRiteBuffs.damageFightsRemaining > 0 && (
+            <span className="idle-rite-buff" data-rite="riposte">
+              ⚔ {returnRiteBuffs.damageFightsRemaining}
+            </span>
+          )}
+          {returnRiteBuffs.idleSpeedRemainingMs > 0 && (
+            <span className="idle-rite-buff" data-rite="momentum">
+              ⚡ {Math.ceil(returnRiteBuffs.idleSpeedRemainingMs / 60_000)}m
+            </span>
+          )}
+        </div>
       )}
 
       {offlineGains && !ritualSummary && typeof document !== 'undefined' && createPortal(
