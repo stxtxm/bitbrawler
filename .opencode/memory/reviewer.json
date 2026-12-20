@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-20T02:04:17Z",
+  "last_session": "2026-12-20T02:31:00Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR de bot : gh pr review --request-changes echoue (same identity as author) -> fallback gh pr review --comment puis verdict CHANGES dans /tmp/review-verdict.txt",
-      "issue": "#2034"
+      "lesson": "Vérifier qu un helper extrait change réellement le comportement : comparer les formules avec l ancien code (ici rotation (day+cohort)%len identique = no-op). Attention aux gardes cohortIndex < 0 retournant null quand l appelant passe -1 par défaut (qa-bot.mjs:3436) — l ancien code normalisait avec Math.max(0, cohortIndex). Exiger un test d intégration sur le symptôme annoncé (attempted_runs), pas seulement des tests unitaires du helper.",
+      "issue": "#2032"
     }
   ]
 }
