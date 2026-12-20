@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-20T07:17:37Z",
+  "last_session": "2026-12-20T08:23:18Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,7 +21,7 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR #2034 : reviewer ne peut pas faire gh pr review --request-changes sur une PR auto-générée (auteur = meme GitHub App) : passer par gh pr comment + /tmp/review-verdict.txt ; verifier que git show du HEAD differe du diff initial avant de re-juger",
+      "lesson": "PR #2034: pickShopAttemptIndex reproduit exactement l ancienne rotation (day+cohortIndex)%len — 0 diff sur 675 combos; dayOfRun=dateKey(now) reste constant par journée, donc aucun nouveau price point tenté. Verifier toute PR fix QA par comparaison formule ancienne/nouvelle avant approval.",
       "issue": "#2032"
     }
   ]
