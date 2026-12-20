@@ -46,6 +46,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   emberwing: 1.0,
   permafrost_golem: 1.4,
   umbral_gryphon: 1.25,
+  cinder_wyrm: 1.35,
+  frost_lich: 1.15,
 }
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {

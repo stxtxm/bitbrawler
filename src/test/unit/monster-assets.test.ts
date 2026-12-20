@@ -4,8 +4,8 @@ import { getBiomeMonsterPool } from '../../data/biomes';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 45 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(45);
+  it('defines exactly 47 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(47);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -614,6 +614,45 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('glacier_hydra');
     expect(getBiomeMonsterPool('volcanic')).toContain('emberwing');
     expect(getBiomeMonsterPool('eclipse')).toContain('emberwing');
+  });
+
+  it('includes the 62-78 cinder wyrm and frost lich', () => {
+    const wyrm = MONSTER_ASSETS.find((m) => m.id === 'cinder_wyrm');
+    const lich = MONSTER_ASSETS.find((m) => m.id === 'frost_lich');
+    expect(wyrm).toBeDefined();
+    expect(lich).toBeDefined();
+    expect(wyrm).toMatchObject({
+      name: 'Cinder Wyrm',
+      element: 'fire',
+      specialty: 'Molten Breath',
+      minLevel: 62,
+      maxLevel: 74,
+    });
+    expect(lich).toMatchObject({
+      name: 'Frost Lich',
+      element: 'water',
+      specialty: 'Grave Chill',
+      minLevel: 66,
+      maxLevel: 78,
+    });
+    expect(wyrm!.minLevel!).toBeLessThanOrEqual(wyrm!.maxLevel!);
+    expect(lich!.minLevel!).toBeLessThanOrEqual(lich!.maxLevel!);
+    expect(wyrm!.baseStats).toEqual({
+      strength: 11, vitality: 10, dexterity: 7, luck: 5, intelligence: 12, focus: 9, hp: 135,
+    });
+    expect(wyrm!.growthRates).toEqual({
+      strength: 1.1, vitality: 1.0, dexterity: 0.7, luck: 0.5, intelligence: 1.4, focus: 1.0,
+    });
+    expect(lich!.baseStats).toEqual({
+      strength: 8, vitality: 9, dexterity: 6, luck: 4, intelligence: 14, focus: 12, hp: 120,
+    });
+    expect(lich!.growthRates).toEqual({
+      strength: 0.8, vitality: 0.9, dexterity: 0.6, luck: 0.4, intelligence: 1.6, focus: 1.3,
+    });
+    expect(MONSTER_PALETTES.cinder_wyrm).toBe(wyrm!.palette);
+    expect(MONSTER_PALETTES.frost_lich).toBe(lich!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('cinder_wyrm');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_lich');
   });
 
   it('gale harpy and runic golem match their archetypes', () => {

@@ -1922,6 +1922,12 @@ const ITEM_TIERS: ItemTier[] = [
       [0,1,2,3,2,1,0,0],[0,0,1,2,1,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 61, items: [
+    { id: 'emberforged_ring', name: 'Emberforged Ring', slot: 'accessory', rarity: 'epic', stats: { strength: 6, luck: 3, hp: 8 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,5,5,4,4,0],[0,4,5,0,0,5,4,0],
+      [0,4,5,0,0,5,4,0],[0,4,4,5,5,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 62, items: [
     { id: 'glacier_fang', name: 'Glacier Fang', slot: 'weapon', rarity: 'rare', stats: { dexterity: 5, strength: 2 }, element: 'water', pixels: [
       [0,0,0,0,0,0,7,0],[0,0,0,0,0,7,7,0],[0,0,0,0,7,7,0,0],[0,0,0,7,7,0,0,0],
@@ -1958,6 +1964,24 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'frostbound_plate', name: 'Frostbound Plate', slot: 'armor', rarity: 'epic', stats: { vitality: 6, hp: 22, focus: 2 }, element: 'water', pixels: [
       [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
       [7,7,7,2,2,7,7,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 67, items: [
+    { id: 'glacier_warden_plate', name: 'Glacier Warden Plate', slot: 'armor', rarity: 'epic', stats: { vitality: 7, hp: 24, focus: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,7,2,2,7,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 68, items: [
+    { id: 'stormcaller_staff', name: 'Stormcaller Staff', slot: 'weapon', rarity: 'epic', stats: { intelligence: 7, focus: 5 }, element: 'wind', pixels: [
+      [0,0,0,6,6,0,0,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],[0,0,0,3,3,0,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 69, items: [
+    { id: 'obsidian_greaves', name: 'Obsidian Greaves', slot: 'armor', rarity: 'rare', stats: { vitality: 6, strength: 4, hp: 18 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,8,8,0,0,8,8,0],[0,8,8,0,0,8,8,0],[0,8,8,0,0,8,8,0],
+      [0,8,8,0,0,8,8,0],[0,8,8,8,8,8,8,0],[0,8,8,8,8,8,8,0],[0,1,1,0,0,1,1,0],
     ]},
   ]},
   { level: 72, items: [
@@ -2030,6 +2054,12 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'genesis_scythe', name: 'Genesis Scythe', slot: 'weapon', rarity: 'legendary', stats: { strength: 12, dexterity: 7, hp: 15 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,0,8,8,0,0],[0,0,0,8,8,4,0,0],[0,0,8,8,4,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 71, items: [
+    { id: 'phoenix_heart', name: 'Phoenix Heart', slot: 'accessory', rarity: 'legendary', stats: { vitality: 6, luck: 5, intelligence: 3, hp: 20 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,5,5,0,0,5,5,0],[5,5,4,5,5,4,5,5],[5,4,4,4,4,4,4,5],
+      [5,5,4,4,4,4,5,5],[0,5,5,4,4,5,5,0],[0,0,5,5,5,5,0,0],[0,0,0,5,5,0,0,0],
     ]},
   ]},
   { level: 80, items: [

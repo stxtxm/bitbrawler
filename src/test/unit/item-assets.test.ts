@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 260 items', () => {
-    expect(ITEM_ASSETS.length).toBe(260);
+  it('defines 265 items', () => {
+    expect(ITEM_ASSETS.length).toBe(265);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -495,6 +495,31 @@ describe('Item assets', () => {
       { id: 'sunfire_scepter', name: 'Sunfire Scepter', slot: 'weapon', rarity: 'epic', element: 'light', requiredLevel: 87, stats: { intelligence: 9, focus: 6, hp: 8 } },
       { id: 'eclipse_diadem', name: 'Eclipse Diadem', slot: 'accessory', rarity: 'legendary', element: 'dark', requiredLevel: 96, stats: { intelligence: 9, focus: 8, luck: 5 } },
     ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('covers the 61-71 item gaps', () => {
+    const expected = [
+      { id: 'emberforged_ring', name: 'Emberforged Ring', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 61, stats: { strength: 6, luck: 3, hp: 8 } },
+      { id: 'glacier_warden_plate', name: 'Glacier Warden Plate', slot: 'armor', rarity: 'epic', element: 'water', requiredLevel: 67, stats: { vitality: 7, hp: 24, focus: 3 } },
+      { id: 'stormcaller_staff', name: 'Stormcaller Staff', slot: 'weapon', rarity: 'epic', element: 'wind', requiredLevel: 68, stats: { intelligence: 7, focus: 5 } },
+      { id: 'obsidian_greaves', name: 'Obsidian Greaves', slot: 'armor', rarity: 'rare', element: 'dark', requiredLevel: 69, stats: { vitality: 6, strength: 4, hp: 18 } },
+      { id: 'phoenix_heart', name: 'Phoenix Heart', slot: 'accessory', rarity: 'legendary', element: 'fire', requiredLevel: 71, stats: { vitality: 6, luck: 5, intelligence: 3, hp: 20 } },
+    ];
+    [61, 67, 68, 69, 71].forEach((level) => {
+      expect(ITEM_ASSETS.some((item) => item.requiredLevel === level)).toBe(true);
+    });
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
       expect(matches).toHaveLength(1);
