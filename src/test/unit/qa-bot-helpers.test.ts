@@ -641,11 +641,11 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
 describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {
   const now = new Date('2026-12-11T12:00:00.000Z')
 
-  it('expose une grâce de 6h avant de reseeder un membre hors bande', () => {
+  it('expose une grâce de 6h avant de reseeder un membre au-dessus de sa bande', () => {
     expect(QA_FLEET_RESEED_GRACE_HOURS).toBe(6)
   })
 
-  it('reset un membre sous sa bande depuis plus de 6h (QA-END 18/30)', () => {
+  it('ne reset plus un membre sous sa bande depuis plus de 6h (QA-END 18/30) (#2036)', () => {
     const result = resolvePersistentCharacter(
       {
         generation: 1,
@@ -657,12 +657,12 @@ describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {
       30,
       99,
     )
-    expect(result.reset).toBe(true)
-    expect(result.generation).toBe(2)
-    expect(result.name).toBe('QA-END-3')
+    expect(result.reset).toBe(false)
+    expect(result.generation).toBe(1)
+    expect(result.name).toBe('QA-END-2')
   })
 
-  it('reset un membre retombé sous sa bande (QA-MID 1/15)', () => {
+  it('ne reset plus un membre retombé sous sa bande (QA-MID 1/15) (#2036)', () => {
     const result = resolvePersistentCharacter(
       {
         generation: 0,
@@ -675,7 +675,9 @@ describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {
       15,
       25,
     )
-    expect(result.reset).toBe(true)
+    expect(result.reset).toBe(false)
+    expect(result.generation).toBe(0)
+    expect(result.name).toBe('QA-MID')
   })
 
   it('reset un membre au-dessus de maxLevel (QA-FRESH 20/5)', () => {
@@ -747,10 +749,10 @@ describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {
   })
 })
 
-describe('qa-bot-helpers needs_reseed réservé au bootstrap (#1881)', () => {
+describe('qa-bot-helpers needs_reseed (#1881, #2036)', () => {
   const now = new Date('2026-12-11T12:00:00.000Z')
 
-  it('ne court-circuite plus la grâce quand un personnage est déjà en place', () => {
+  it('reseed quand needs_reseed est posé, même avec un personnage existant (#2036)', () => {
     const result = resolvePersistentCharacter(
       {
         generation: 0,
@@ -764,9 +766,10 @@ describe('qa-bot-helpers needs_reseed réservé au bootstrap (#1881)', () => {
       15,
       25,
     )
-    expect(result.reset).toBe(false)
-    expect(result.generation).toBe(0)
-    expect(result.name).toBe('QA-MID')
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.name).toBe('QA-MID-2')
+    expect(result.createdAt).toBeNull()
   })
 
   it('reseed immédiatement un abandon de bootstrap sans personnage', () => {
@@ -786,6 +789,52 @@ describe('qa-bot-helpers needs_reseed réservé au bootstrap (#1881)', () => {
     expect(result.reset).toBe(true)
     expect(result.generation).toBe(1)
     expect(result.name).toBe('QA-MID-2')
+  })
+})
+
+describe('qa-bot-helpers flotte sous bande (#2036)', () => {
+  const dayMs = 24 * 60 * 60 * 1000
+  const start = new Date('2026-12-01T00:00:00.000Z')
+
+  it('simule 7 jours de runs sous bande : au plus un incrément de génération, pas un par run', () => {
+    interface FleetSimState {
+      generation: number
+      created_at: string
+      level: number
+      character: string
+      needs_reseed: boolean
+      band_violation: { member: string; level: number; minLevel: number; maxLevel: number } | null
+    }
+    let state: FleetSimState = {
+      generation: 0,
+      created_at: start.toISOString(),
+      level: 1,
+      character: 'QA-END',
+      needs_reseed: false,
+      band_violation: null,
+    }
+    for (let run = 0; run < 14; run += 1) {
+      const runNow = new Date(start.getTime() + (run / 2) * dayMs)
+      const result = resolvePersistentCharacter(state, runNow, 'QA-END', 30, 99)
+      if (result.reset) {
+        state = {
+          ...state,
+          generation: result.generation,
+          created_at: runNow.toISOString(),
+          level: 1,
+          character: result.name,
+        }
+      } else {
+        const nextLevel = state.level + 0.79
+        state = {
+          ...state,
+          level: nextLevel,
+          band_violation: { member: 'QA-END', level: nextLevel, minLevel: 30, maxLevel: 99 },
+        }
+      }
+    }
+    expect(state.generation).toBeLessThanOrEqual(1)
+    expect(state.character).toBe('QA-END')
   })
 })
 
