@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-18T23:31:40Z",
+  "last_session": "2026-12-20T07:47:27Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1935 Dual XP monitoring: le signal QA 'ratio passif/actif infini' est un FAUX POSITIF quand les combats ont xp:null (harnais) — classer 'no-signal' et ne jamais suggérer de rééquilibrage sans XP active capturée; le rapport all-time reste informatif, la suggestion ne lit que les 30 derniers runs (>=5 avec données).",
-      "issue": "#1935",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "#1914 : data_freshness ne voyait pas un gel du pipeline (aucun run valide depuis des jours, 0 run d erreur traînant). Ajout de FRESHNESS_STALE_HOURS=48 + age_hours dans DataFreshness, calculé relativement à `now` (Date.parse tolère les suffixes type -f1 via NaN guard). computeDataFreshness est maintenant exportée pour tester le vrai code, pas une copie locale. Test local: vérifier le cas réel qa/stats.json avec un `now` fixé avant de conclure.",
       "issue": "#1914",
@@ -199,6 +194,11 @@
       "lesson": "useIdleCombat: un useEffect qui dépend de l'objet `character` boucle à l'infini (objet recréé à chaque render dans les tests renderHook) et finit en OOM du worker sous fake timers. Dépendre d'une clé stable (id/seed) et lire charRef.current dans l'effet.",
       "issue": "#2020",
       "date": "2026-12-18"
+    },
+    {
+      "lesson": "Flaky test monster-utils (#2032 CI): generateMonster pose lastFightReset: Date.now(), donc deux appels comparés avec toEqual peuvent tomber sur deux millisecondes différentes. Fix = vi.useFakeTimers + vi.setSystemTime dans le describe (même pattern que 'ascension PvE scaling'), pas un changement de comportement prod.",
+      "issue": "#2032",
+      "date": "2026-12-20"
     }
   ]
 }
