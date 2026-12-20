@@ -374,3 +374,21 @@ export declare function resolveBlockedAtPrice(
   offers: Array<{ price: number | null | undefined; affordable?: boolean | null }> | null | undefined,
   budget: number | null | undefined,
 ): number | null
+
+/**
+ * Sélectionne l'index d'offre à tenter dans le shop QA avec une rotation
+ * déterministe qui garantit que chaque price point abordable-dans-le-budget
+ * est tenté au moins une fois par cycle.
+ * 
+ * @param offers - Tableau d'offres avec propriété `affordable`
+ * @param budget - Budget de la cohorte
+ * @param day - Numéro du jour (0-based)
+ * @param cohortIndex - Index de la cohorte
+ * @returns Index de l'offre à tenter, ou null si aucune offre éligible
+ */
+export declare function pickShopAttemptIndex(
+  offers: Array<{ affordable: boolean; price: number } | null | undefined>,
+  budget: number,
+  day: number,
+  cohortIndex: number,
+): number | null

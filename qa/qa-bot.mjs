@@ -48,6 +48,7 @@ import {
   OVERLAY_DISMISS_COMBAT,
   RETRO_MODAL_DISMISS_PRIMARY_BUTTON,
   RETRO_MODAL_DISMISS_BACKDROP,
+  pickShopAttemptIndex,
 } from '../src/utils/qa-bot-helpers.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -3461,14 +3462,19 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   const budgetBlockedPrice = blockedAtPrice
 
   if (affordableWithinBudget.length > 0) {
-    const rotationIndex = ((dayOfRun + Math.max(0, cohortIndex)) % affordableWithinBudget.length + affordableWithinBudget.length) % affordableWithinBudget.length
-    const target = affordableWithinBudget[rotationIndex]
-    attemptedIndex = target.index
-    offersArr[attemptedIndex].attempted = true
-    shopResult.shop_data.attempted_index = attemptedIndex
-    purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
-    purchasedIndex = attemptedIndex
-    console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=${affordableWithinBudget.length} -> offer #${attemptedIndex + 1}`)
+    // Utiliser le helper pur pour garantir une rotation qui couvre tous les price points
+    attemptedIndex = pickShopAttemptIndex(offersArr, essenceBudget, dayOfRun, Math.max(0, cohortIndex))
+
+    if (attemptedIndex !== null) {
+      offersArr[attemptedIndex].attempted = true
+      shopResult.shop_data.attempted_index = attemptedIndex
+      purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
+      purchasedIndex = attemptedIndex
+
+      // Logger la liste des prix éligibles et l'index retenu
+      const eligiblePrices = affordableWithinBudget.map(item => item.price)
+      console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=[${eligiblePrices.join(', ')}] -> offer #${attemptedIndex + 1} (${offersArr[attemptedIndex].price}💎)`)
+    }
   }
 
   if (purchasedIndex !== null && purchaseBtn !== null) {
@@ -3507,6 +3513,9 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   } else {
     console.log('   No purchasable offers (already bought or insufficient essence)')
   }
+
+  // Persister attempted/purchased après le bloc d'achat
+  shopResult.shop_data.offers = offersArr
 
   // Capture essence after
   shopResult.essence_after = await parseEssence(page)
