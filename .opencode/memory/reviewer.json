@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-20T05:44:02Z",
+  "last_session": "2026-12-20T07:17:37Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,7 +21,7 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR #2034 : 3e signalement du meme blocage — pickShopAttemptIndex rejette cohortIndex=-1 (qa-bot-helpers.js:675) alors que l appelant qa-bot.mjs:3435 passe -1 sans cohorte ; clamper a 0 + test budget=null. Verifier que le commit de tete integre le correctif : les 2 revues precedentes portaient sur des oids force-pushes (08e705b, 4b95758), le code actuel f556330 etait identical au diff initial.",
+      "lesson": "PR #2034 : reviewer ne peut pas faire gh pr review --request-changes sur une PR auto-générée (auteur = meme GitHub App) : passer par gh pr comment + /tmp/review-verdict.txt ; verifier que git show du HEAD differe du diff initial avant de re-juger",
       "issue": "#2032"
     }
   ]
