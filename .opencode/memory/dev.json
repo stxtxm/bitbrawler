@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-20T07:47:27Z",
+  "last_session": "2026-12-20T22:22:20Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1914 : data_freshness ne voyait pas un gel du pipeline (aucun run valide depuis des jours, 0 run d erreur traînant). Ajout de FRESHNESS_STALE_HOURS=48 + age_hours dans DataFreshness, calculé relativement à `now` (Date.parse tolère les suffixes type -f1 via NaN guard). computeDataFreshness est maintenant exportée pour tester le vrai code, pas une copie locale. Test local: vérifier le cas réel qa/stats.json avec un `now` fixé avant de conclure.",
-      "issue": "#1914",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1952 combatCoach: set d equipement partiel -> nommer le set des pieces portees ; aucun equipement -> set accessible le plus haut (requiredLevel <= niveau, tie-break id). Les tests combatUtils doivent utiliser de vrais ids ITEM_ASSETS sinon getEquippedItems filtre les elements.",
       "issue": "#1952",
@@ -198,6 +193,11 @@
     {
       "lesson": "Flaky test monster-utils (#2032 CI): generateMonster pose lastFightReset: Date.now(), donc deux appels comparés avec toEqual peuvent tomber sur deux millisecondes différentes. Fix = vi.useFakeTimers + vi.setSystemTime dans le describe (même pattern que 'ascension PvE scaling'), pas un changement de comportement prod.",
       "issue": "#2032",
+      "date": "2026-12-20"
+    },
+    {
+      "lesson": "resolvePersistentCharacter (#2036) : belowBand ne déclenche plus de reseed (laisser monter, cohorte déjà exclue) ; needs_reseed redevient un reset dur même avec un personnage existant car qa-bot ne le pose plus sur band violation (#1881). Ne pas re-conditionner needs_reseed à !character sans rouvrir #2036, et garder le test source qui interdit needs_reseed dérivé de bandViolation.",
+      "issue": "#2036",
       "date": "2026-12-20"
     }
   ]
