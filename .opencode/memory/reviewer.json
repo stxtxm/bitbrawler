@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-20T02:31:00Z",
+  "last_session": "2026-12-20T04:34:33Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Vérifier qu un helper extrait change réellement le comportement : comparer les formules avec l ancien code (ici rotation (day+cohort)%len identique = no-op). Attention aux gardes cohortIndex < 0 retournant null quand l appelant passe -1 par défaut (qa-bot.mjs:3436) — l ancien code normalisait avec Math.max(0, cohortIndex). Exiger un test d intégration sur le symptôme annoncé (attempted_runs), pas seulement des tests unitaires du helper.",
-      "issue": "#2032"
+      "lesson": "Sur les PR auto-générées, `gh pr review --request-changes` échoue avec 'Review Can not request changes on your own pull request' (token = auteur). Contournement vérifié : publier le feedback via `gh pr comment N --body-file ...` ET via `gh issue comment <issue liée> --body-file ...` (le dev relancé lit les commentaires de l'issue), puis écrire `echo CHANGES > /tmp/review-verdict.txt` — le gate shell bloque le merge et relance le dev sur LINKED_ISSUE sans review GitHub.",
+      "issue": "#2034"
     }
   ]
 }
