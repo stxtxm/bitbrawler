@@ -3463,14 +3463,14 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
 
   if (affordableWithinBudget.length > 0) {
     // Utiliser le helper pur pour garantir une rotation qui couvre tous les price points
-    attemptedIndex = pickShopAttemptIndex(offersArr, essenceBudget, dayOfRun, cohortIndex)
-    
+    attemptedIndex = pickShopAttemptIndex(offersArr, essenceBudget, dayOfRun, Math.max(0, cohortIndex))
+
     if (attemptedIndex !== null) {
       offersArr[attemptedIndex].attempted = true
       shopResult.shop_data.attempted_index = attemptedIndex
       purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
       purchasedIndex = attemptedIndex
-      
+
       // Logger la liste des prix éligibles et l'index retenu
       const eligiblePrices = affordableWithinBudget.map(item => item.price)
       console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=[${eligiblePrices.join(', ')}] -> offer #${attemptedIndex + 1} (${offersArr[attemptedIndex].price}💎)`)
@@ -3513,6 +3513,9 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   } else {
     console.log('   No purchasable offers (already bought or insufficient essence)')
   }
+
+  // Persister attempted/purchased après le bloc d'achat
+  shopResult.shop_data.offers = offersArr
 
   // Capture essence after
   shopResult.essence_after = await parseEssence(page)
