@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-20T08:23:18Z",
+  "last_session": "2026-12-20T08:42:01Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR #2034: pickShopAttemptIndex reproduit exactement l ancienne rotation (day+cohortIndex)%len — 0 diff sur 675 combos; dayOfRun=dateKey(now) reste constant par journée, donc aucun nouveau price point tenté. Verifier toute PR fix QA par comparaison formule ancienne/nouvelle avant approval.",
-      "issue": "#2032"
+      "lesson": "PR QA fix: un helper extrait peut être mathématiquement identique à l’ancienne logique (rotation shop #2034, 0 divergence sur 20k scénarios) — toujours comparer ancienne/nouvelle sélection avant de croire que la métrique bougera; vérifier aussi que les flags persistés existent réellement dans stats.json.",
+      "issue": "#2034"
     }
   ]
 }
