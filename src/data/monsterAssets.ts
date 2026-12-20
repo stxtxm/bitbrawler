@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -180,6 +180,24 @@ const UMBRAL_GRYPHON_PALETTE: Record<number, string> = {
   3: '#7a6bd6',
   4: '#c9b8ff',
   5: '#ffe9a8',
+};
+
+const CINDER_WYRM_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a0a06',
+  2: '#7a2d12',
+  3: '#b8451a',
+  4: '#ff6b2a',
+  5: '#ffb347',
+};
+
+const FROST_LICH_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0e2a3d',
+  2: '#2f7fa8',
+  3: '#7fdcf2',
+  4: '#eafcff',
+  5: '#9b8cff',
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
@@ -440,6 +458,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   emberwing: EMBERWING_PALETTE,
   permafrost_golem: PERMAFROST_GOLEM_PALETTE,
   umbral_gryphon: UMBRAL_GRYPHON_PALETTE,
+  cinder_wyrm: CINDER_WYRM_PALETTE,
+  frost_lich: FROST_LICH_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1738,6 +1758,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,0,1,0,1,2,1,0,1,0,0,0,0,0],
       [0,0,0,0,1,0,1,2,1,0,1,0,0,0,0,0],
       [0,0,0,0,1,0,0,1,0,0,1,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'cinder_wyrm',
+    name: 'Cinder Wyrm',
+    element: 'fire',
+    specialty: 'Molten Breath',
+    baseStats: { strength: 11, vitality: 10, dexterity: 7, luck: 5, intelligence: 12, focus: 9, hp: 135 },
+    growthRates: { strength: 1.1, vitality: 1.0, dexterity: 0.7, luck: 0.5, intelligence: 1.4, focus: 1.0 },
+    palette: MONSTER_PALETTES.cinder_wyrm,
+    minLevel: 62,
+    maxLevel: 74,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,4,5,4,0,0,0,0,0,0],
+      [0,0,0,0,0,1,1,1,4,1,1,0,0,0,0,0],
+      [0,0,0,0,1,2,2,2,1,2,2,1,0,0,0,0],
+      [0,0,0,1,2,5,2,5,2,1,2,1,0,0,0,0],
+      [0,0,0,1,2,2,2,2,2,1,1,0,0,0,0,0],
+      [0,0,0,1,1,3,2,3,1,0,0,0,0,0,0,0],
+      [0,0,1,2,2,1,3,1,2,2,1,1,0,0,0,0],
+      [0,0,1,2,2,2,1,2,2,3,3,2,1,1,0,0],
+      [0,0,0,1,2,2,2,2,3,3,4,4,3,2,1,0],
+      [0,0,0,0,1,1,2,2,2,3,4,5,4,3,1,0],
+      [0,0,0,0,0,1,1,1,1,1,3,3,3,2,1,0],
+      [0,0,0,0,0,1,2,1,0,0,1,2,1,0,0,0],
+      [0,0,0,0,0,1,2,1,0,0,1,2,1,0,0,0],
+      [0,0,0,0,1,1,1,1,0,0,1,1,1,0,0,0],
+    ],
+  },
+  {
+    id: 'frost_lich',
+    name: 'Frost Lich',
+    element: 'water',
+    specialty: 'Grave Chill',
+    baseStats: { strength: 8, vitality: 9, dexterity: 6, luck: 4, intelligence: 14, focus: 12, hp: 120 },
+    growthRates: { strength: 0.8, vitality: 0.9, dexterity: 0.6, luck: 0.4, intelligence: 1.6, focus: 1.3 },
+    palette: MONSTER_PALETTES.frost_lich,
+    minLevel: 66,
+    maxLevel: 78,
+    pixels: [
+      [0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,1,2,2,2,2,1,0,0,0,0,0,0],
+      [0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,1,2,1,1,1,1,2,1,0,0,0,0,0],
+      [0,0,0,1,1,4,1,1,4,1,1,0,0,3,0,0],
+      [0,0,0,1,2,1,3,1,3,1,2,0,3,4,3,0],
+      [0,0,0,1,2,2,1,1,1,2,2,0,0,3,0,0],
+      [0,0,0,1,2,2,2,2,2,2,2,0,0,2,0,0],
+      [0,0,1,2,2,2,3,2,3,2,2,1,0,2,0,0],
+      [0,0,1,2,2,2,2,3,2,2,2,1,4,2,0,0],
+      [0,0,1,2,2,3,2,2,2,3,2,1,0,2,0,0],
+      [0,0,1,2,2,2,2,2,2,2,2,1,0,2,0,0],
+      [0,0,0,1,2,2,2,2,2,2,1,0,0,2,0,0],
+      [0,0,0,0,1,2,2,2,2,1,0,0,0,2,0,0],
+      [0,0,0,0,0,1,2,2,1,0,0,0,0,1,0,0],
+      [0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
     ],
   },
 ];
