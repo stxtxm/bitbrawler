@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-20T01:37:58Z",
+  "last_session": "2026-12-20T02:04:17Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,7 +21,7 @@
   ],
   "session_notes": [
     {
-      "lesson": "Sur une PR auto-generee (label auto-generated), gh pr review --request-changes echoue: Review Can not request changes on your own pull request (token = auteur de la PR). Contournement: poster le feedback bloquant via gh pr comment puis ecrire CHANGES dans /tmp/review-verdict.txt. Verifie aussi qu un helper extrait reproduit vraiment un nouveau comportement: ici pickShopAttemptIndex reproduisait l ancienne formule (day+cohortIndex)%N avec dayOfRun figure par session, donc le bug annonce restait present.",
+      "lesson": "PR de bot : gh pr review --request-changes echoue (same identity as author) -> fallback gh pr review --comment puis verdict CHANGES dans /tmp/review-verdict.txt",
       "issue": "#2034"
     }
   ]
