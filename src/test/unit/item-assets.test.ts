@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 265 items', () => {
-    expect(ITEM_ASSETS.length).toBe(265);
+  it('defines 270 items', () => {
+    expect(ITEM_ASSETS.length).toBe(270);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -416,6 +416,31 @@ describe('Item assets', () => {
         rarity: entry.rarity,
         element: entry.element,
         requiredLevel: 58,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 51-59 fire items', () => {
+    const expected = [
+      { id: 'cinderfang_blade', name: 'Cinderfang Blade', slot: 'weapon', rarity: 'epic', element: 'fire', requiredLevel: 51, stats: { strength: 7, dexterity: 4, hp: 6 } },
+      { id: 'ashscale_vest', name: 'Ashscale Vest', slot: 'armor', rarity: 'rare', element: 'fire', requiredLevel: 53, stats: { vitality: 5, hp: 16, focus: 2 } },
+      { id: 'pyreheart_charm', name: 'Pyreheart Charm', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 55, stats: { intelligence: 5, focus: 4, luck: 3 } },
+      { id: 'molten_edge', name: 'Molten Edge', slot: 'weapon', rarity: 'legendary', element: 'fire', requiredLevel: 57, stats: { strength: 8, dexterity: 5, hp: 8 } },
+      { id: 'inferno_aegis', name: 'Inferno Aegis', slot: 'armor', rarity: 'legendary', element: 'fire', requiredLevel: 59, stats: { vitality: 9, hp: 26, intelligence: 4 } },
+    ];
+    [51, 53, 55, 57, 59].forEach((level) => {
+      expect(ITEM_ASSETS.some((item) => item.requiredLevel === level)).toBe(true);
+    });
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
       });
       expect(matches[0].stats).toEqual(entry.stats);
     });
