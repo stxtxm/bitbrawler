@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-22T01:23:39Z",
+  "last_session": "2026-12-22T23:55:53Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1918 attunement boss : (1) titanLedgerUtils.ts (branche feat/auto-1895) et l'application dans simulateBossAttack (commit 4204b0c0) ne sont PAS sur master — les remplacer par src/utils/combatBalance.ts (paliers 1.0/1.3/1.32/1.34/1.36, bonus lvl20+ 10%, plancher 0.8) et réconcilier à la fusion ; (2) le bonus de niveau DOIT rester conditionné à totalDamageDealt >= 5000 (palier >= 1), sinon le test garde-fou 'cannot fell a fresh Phase 3 pool in a single attack' casse en Boss Bleed (pool -25%) — design anti-1-shot documenté en mémoire DEV ; (3) le multiplicateur s'applique après simulateCombat sur baseDamage, avec won = bossHpLeft <= 0, damageDealt plafonné au pool.",
-      "issue": "#1918",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Content PRs that add items must bump the hardcoded count assertions in src/test/unit/codexData.test.ts and src/test/unit/item-assets.test.ts (#1956 forgot -> master red at 225 items vs expected 220). When a CI failure shows expected N got N+5, check whether a merged content commit updated the data but not the count tests before touching the data.",
       "issue": "#1918",
@@ -199,6 +194,11 @@
       "date": "2026-12-22",
       "issue": "#2040",
       "lesson": "Ajout d items: ITEM_TIERS est trié par niveau et ITEM_ASSETS/codex sont dérivés (codex.ts flatMap+sort), donc seuls item-assets.test.ts et codexData.test.ts codent en dur le total (265 -> 270). La grille codex reste 12 x ceil(total/12) = 276."
+    },
+    {
+      "lesson": "Ajout de contenu monsters/items (#2043): les compteurs de tests sont centralisés (monster-assets, item-assets, codexData) mais biomes.test.ts asserte le pool volcanic en toEqual EXACT et codexData fige le produit grille (12*23=276) en plus du count: mettre a jour le count ET l array exact, pas seulement le total. MONSTER_PALETTES et MONSTER_VISUAL_SCALE sont des Record<MonsterId,...> donc le compilateur impose les 2 nouvelles entrees.",
+      "issue": "#2043",
+      "date": "2026-12-22"
     }
   ]
 }
