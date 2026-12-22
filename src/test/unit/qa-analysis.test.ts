@@ -5320,13 +5320,13 @@ describe('QA Bot Energy Skip Contract (#1197)', () => {
 
     it('plafonne les tentatives a l energie disponible via capFightAttempts, budget plein en repli null', () => {
       const fn = requireAsyncFunction('runFightSequence')
-      const budgetIdx = fn.indexOf('let attemptBudget = config.fightsPerRun')
+      const budgetIdx = fn.indexOf('let attemptBudget = fightBudget')
       expect(budgetIdx).toBeGreaterThan(-1)
       const loopIdx = fn.indexOf('i < attemptBudget')
       expect(loopIdx).toBeGreaterThan(budgetIdx)
       const energyIdx = fn.indexOf('const fightsAvailable = arenaStatus.fightsAvailable', budgetIdx)
       expect(energyIdx).toBeGreaterThan(-1)
-      const capIdx = fn.indexOf('capFightAttempts(config.fightsPerRun, fightsAvailable)', energyIdx)
+      const capIdx = fn.indexOf('capFightAttempts(fightBudget, fightsAvailable)', energyIdx)
       expect(capIdx).toBeGreaterThan(energyIdx)
     })
 
@@ -5334,7 +5334,7 @@ describe('QA Bot Energy Skip Contract (#1197)', () => {
       const fn = requireAsyncFunction('runFightSequence')
       const replaceIdx = fn.indexOf("maybeReplaceExhaustedCharacter(page, runKey, runRecord, 'exhausted-energy')")
       expect(replaceIdx).toBeGreaterThan(-1)
-      const budgetResetIdx = fn.indexOf('attemptBudget = config.fightsPerRun', replaceIdx)
+      const budgetResetIdx = fn.indexOf('attemptBudget = fightBudget', replaceIdx)
       expect(budgetResetIdx).toBeGreaterThan(replaceIdx)
     })
 

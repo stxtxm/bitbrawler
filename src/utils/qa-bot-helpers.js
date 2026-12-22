@@ -242,6 +242,33 @@ export function persistentNameForGeneration(baseName, generation) {
   return `${base}${suffix}`
 }
 
+// Miroir de GAME_RULES.COMBAT.MAX_DAILY_FIGHTS (src/config/gameRules.ts) : le
+// quota de combats quotidiens par personnage que le bot peut consommer.
+export const MAX_DAILY_FIGHTS = 5
+
+export function resolveFightBudget(fightsPerRun, underBand, maxDailyFights = MAX_DAILY_FIGHTS) {
+  const base = typeof fightsPerRun === 'number' && Number.isFinite(fightsPerRun) && fightsPerRun > 0
+    ? Math.floor(fightsPerRun)
+    : 1
+  if (underBand !== true) return base
+  const quota = typeof maxDailyFights === 'number' && Number.isFinite(maxDailyFights) && maxDailyFights > 0
+    ? Math.floor(maxDailyFights)
+    : base
+  return Math.max(base, quota)
+}
+
+function resolveBootstrapLevel(minLevel, maxLevel, level, reset) {
+  if (typeof minLevel !== 'number' || !Number.isFinite(minLevel)) return null
+  const floor = Math.floor(minLevel)
+  if (floor <= 1) return null
+  const ceiling = typeof maxLevel === 'number' && Number.isFinite(maxLevel)
+    ? Math.max(floor, Math.floor(maxLevel))
+    : floor
+  const target = Math.min(floor, ceiling)
+  const isNewGeneration = reset === true || typeof level !== 'number' || !Number.isFinite(level)
+  return isNewGeneration ? target : null
+}
+
 export function resolvePersistentCharacter(state, now, baseName = config.persistentCharacterName, minLevel = null, maxLevel = null) {
   const generation = state?.persistent_generation ?? state?.generation ?? 0
   const createdAtRaw = state?.persistent_created_at ?? state?.created_at ?? null
@@ -265,6 +292,7 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
       generation,
       createdAt: createdAtRaw,
       reset: false,
+      bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, false),
     }
   }
   const nextGeneration = generation + 1
@@ -273,6 +301,7 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
     generation: nextGeneration,
     createdAt: null,
     reset: true,
+    bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, true),
   }
 }
 
