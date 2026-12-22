@@ -1828,10 +1828,22 @@ const ITEM_TIERS: ItemTier[] = [
       [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
   ]},
+  { level: 51, items: [
+    { id: 'cinderfang_blade', name: 'Cinderfang Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 7, dexterity: 4, hp: 6 }, element: 'fire', pixels: [
+      [0,0,0,5,0,0,0,0],[0,0,5,5,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,0,2,5,0,0,0],
+      [0,0,4,4,4,4,0,0],[0,0,0,2,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
   { level: 52, items: [
     { id: 'quarry_maul', name: 'Quarry Maul', slot: 'weapon', rarity: 'uncommon', stats: { strength: 3, vitality: 1 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,2,2,2,2,0,0],[0,2,2,3,3,2,2,0],[0,2,3,3,3,3,2,0],
       [0,0,2,2,2,2,0,0],[0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
+  { level: 53, items: [
+    { id: 'ashscale_vest', name: 'Ashscale Vest', slot: 'armor', rarity: 'rare', stats: { vitality: 5, hp: 16, focus: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,5,5,0,0,5,5,0],[5,5,3,5,5,3,5,5],[5,3,5,5,5,5,3,5],
+      [5,5,4,5,5,4,5,5],[0,5,5,3,3,5,5,0],[0,0,5,5,5,5,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 54, items: [
@@ -1856,10 +1868,22 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,2,2,2,0,0,0],[0,0,0,3,0,0,0,0],[0,0,9,3,3,0,0,0],[0,0,0,3,0,0,0,0],
     ]},
   ]},
+  { level: 55, items: [
+    { id: 'pyreheart_charm', name: 'Pyreheart Charm', slot: 'accessory', rarity: 'epic', stats: { intelligence: 5, focus: 4, luck: 3 }, element: 'fire', pixels: [
+      [0,0,2,0,0,2,0,0],[0,2,2,0,0,2,2,0],[0,0,2,2,2,2,0,0],[0,5,5,0,5,5,0,0],
+      [5,5,4,5,5,4,5,0],[5,5,5,5,5,5,5,0],[0,5,5,5,5,5,0,0],[0,0,5,5,5,0,0,0],
+    ]},
+  ]},
   { level: 56, items: [
     { id: 'aeon_charm', name: 'Aeon Charm', slot: 'accessory', rarity: 'epic', stats: { focus: 2, intelligence: 2, hp: 4 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,7,7,7,4,4,0],[0,4,4,7,4,4,4,0],
       [0,4,4,4,7,4,4,0],[0,4,7,7,7,7,4,0],[0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
+  { level: 57, items: [
+    { id: 'molten_edge', name: 'Molten Edge', slot: 'weapon', rarity: 'legendary', stats: { strength: 8, dexterity: 5, hp: 8 }, element: 'fire', pixels: [
+      [0,0,0,5,0,0,0,0],[0,0,5,5,5,0,0,0],[0,0,5,8,5,0,0,0],[0,0,5,5,5,0,0,0],
+      [0,4,4,5,4,4,0,0],[0,0,8,4,8,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
   { level: 58, items: [
@@ -1882,6 +1906,12 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'permafrost_crown', name: 'Permafrost Crown', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, focus: 5, hp: 12 }, element: 'water', pixels: [
       [0,7,0,7,0,7,0,0],[0,7,7,7,7,7,0,0],[7,7,2,7,2,7,7,0],[7,7,7,7,7,7,7,0],
       [0,7,2,7,7,2,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 59, items: [
+    { id: 'inferno_aegis', name: 'Inferno Aegis', slot: 'armor', rarity: 'legendary', stats: { vitality: 9, hp: 26, intelligence: 4 }, element: 'fire', pixels: [
+      [0,5,0,0,0,0,5,0],[5,5,2,0,0,2,5,5],[5,2,2,2,2,2,2,5],[2,2,4,2,2,4,2,2],
+      [2,2,2,2,2,2,2,2],[0,2,2,4,4,2,2,0],[0,0,2,2,2,2,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 60, items: [
