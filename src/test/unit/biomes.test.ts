@@ -111,7 +111,7 @@ describe('getBiomeMonsterPool', () => {
     const pool = getBiomeMonsterPool('volcanic');
     expect(pool.length).toBeGreaterThan(0);
     expect(pool).not.toEqual(getBiomeMonsterPool('plains'));
-    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing', 'cinder_wyrm']);
+    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing', 'cinder_wyrm', 'cinder_knight']);
   });
 
   it('includes the 81-89 glacier hydra and emberwing in their pools', () => {
@@ -126,6 +126,17 @@ describe('getBiomeMonsterPool', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('basalt_warden');
     expect(getBiomeMonsterPool('abyssal')).toContain('duskmoth');
     expect(getBiomeMonsterPool('eclipse')).toContain('duskmoth');
+  });
+
+  it('registers the cinder knight in volcanic and the tempest shade in mountain', () => {
+    const registered = new Set(MONSTER_ASSETS.map((m) => m.id));
+    expect(getBiomeMonsterPool('volcanic')).toContain('cinder_knight');
+    expect(getBiomeMonsterPool('mountain')).toContain('tempest_shade');
+    expect(registered.has('cinder_knight')).toBe(true);
+    expect(registered.has('tempest_shade')).toBe(true);
+    BIOMES.forEach((biome) => {
+      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
+    });
   });
 
   it('keeps every monster pool free of duplicates', () => {

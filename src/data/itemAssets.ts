@@ -1426,6 +1426,30 @@ const ITEM_TIERS: ItemTier[] = [
       [0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 23, items: [
+    { id: 'emberlash', name: 'Emberlash', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 2, hp: 4 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,5,4,5,0,0,0],[0,0,0,4,5,0,0,0],
+      [0,1,1,1,1,1,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'ashen_mantle', name: 'Ashen Mantle', slot: 'armor', rarity: 'uncommon', stats: { vitality: 2, hp: 7 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,9,9,0,0,9,9,0],[9,9,5,9,9,5,9,9],[9,9,9,9,9,9,9,9],
+      [9,9,9,5,5,9,9,9],[0,9,9,9,9,9,9,0],[0,0,9,9,9,9,0,0],[0,0,0,9,9,0,0,0],
+    ]},
+    { id: 'zephyr_charm', name: 'Zephyr Charm', slot: 'accessory', rarity: 'rare', stats: { dexterity: 2, luck: 2, focus: 1 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,7,0,0,0,0],[0,0,7,7,7,0,0,0],[0,7,7,4,7,7,0,0],
+      [0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+  ]},
+  { level: 24, items: [
+    { id: 'solar_buckler', name: 'Solar Buckler', slot: 'armor', rarity: 'epic', stats: { vitality: 4, hp: 12, focus: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,7,7,4,4,0],[0,4,7,4,4,7,4,0],
+      [0,4,4,4,4,4,4,0],[0,0,4,7,7,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+    { id: 'ashen_fang', name: 'Ashen Fang', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 3, luck: 1 }, element: 'fire', pixels: [
+      [0,0,0,5,0,0,0,0],[0,0,5,2,0,0,0,0],[0,0,5,2,5,0,0,0],[0,0,0,2,5,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
   { level: 25, items: [
     { id: 'dire_cleaver', name: 'Dire Cleaver', slot: 'weapon', rarity: 'rare', stats: { strength: 5, vitality: 2, hp: 10 }, element: 'earth', pixels: [
       [0,0,0,2,2,0,0,0],[0,0,2,2,2,0,0,0],[0,0,2,2,2,0,0,0],[0,0,0,2,2,0,0,0],

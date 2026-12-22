@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { MONSTER_ASSETS, MONSTER_PALETTES } from '../../data/monsterAssets';
 import { getBiomeMonsterPool } from '../../data/biomes';
+import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 47 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(47);
+  it('defines exactly 49 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(49);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -669,5 +670,44 @@ describe('Monster assets', () => {
     expect(golem.baseStats.vitality).toBeGreaterThan(golem.baseStats.dexterity);
     expect(golem.baseStats.hp).toBeGreaterThan(gale.baseStats.hp);
     expect(golem.growthRates.vitality).toBeGreaterThan(golem.growthRates.dexterity);
+  });
+
+  it('includes the level 42/47 cinder knight and tempest shade', () => {
+    const knight = MONSTER_ASSETS.find((m) => m.id === 'cinder_knight');
+    const shade = MONSTER_ASSETS.find((m) => m.id === 'tempest_shade');
+    expect(knight).toBeDefined();
+    expect(shade).toBeDefined();
+    expect(knight).toMatchObject({
+      name: 'Cinder Knight',
+      element: 'fire',
+      specialty: 'Ember Parry',
+      minLevel: 42,
+      maxLevel: 54,
+    });
+    expect(shade).toMatchObject({
+      name: 'Tempest Shade',
+      element: 'wind',
+      specialty: 'Whirl Veil',
+      minLevel: 47,
+      maxLevel: 59,
+    });
+    expect(knight!.baseStats).toEqual({
+      strength: 10, vitality: 11, dexterity: 5, luck: 4, intelligence: 4, focus: 7, hp: 95,
+    });
+    expect(knight!.growthRates).toEqual({
+      strength: 1.4, vitality: 1.6, dexterity: 0.5, luck: 0.4, intelligence: 0.4, focus: 0.9,
+    });
+    expect(shade!.baseStats).toEqual({
+      strength: 5, vitality: 6, dexterity: 13, luck: 9, intelligence: 10, focus: 11, hp: 70,
+    });
+    expect(shade!.growthRates).toEqual({
+      strength: 0.5, vitality: 0.6, dexterity: 2.0, luck: 1.2, intelligence: 1.4, focus: 1.5,
+    });
+    expect(MONSTER_PALETTES.cinder_knight).toBe(knight!.palette);
+    expect(MONSTER_PALETTES.tempest_shade).toBe(shade!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('cinder_knight');
+    expect(getBiomeMonsterPool('mountain')).toContain('tempest_shade');
+    expect(MONSTER_VISUAL_SCALE.cinder_knight).toBe(1.35);
+    expect(MONSTER_VISUAL_SCALE.tempest_shade).toBe(1.1);
   });
 });
