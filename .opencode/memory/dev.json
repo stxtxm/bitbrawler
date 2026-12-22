@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-20T22:22:20Z",
+  "last_session": "2026-12-22T01:22:24Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1952 combatCoach: set d equipement partiel -> nommer le set des pieces portees ; aucun equipement -> set accessible le plus haut (requiredLevel <= niveau, tie-break id). Les tests combatUtils doivent utiliser de vrais ids ITEM_ASSETS sinon getEquippedItems filtre les elements.",
-      "issue": "#1952",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue dépendante dispatchée avant sa dépendance (#1954 avant #1952) : quand un type partagé manque, créer le contrat minimal (type seul) dans le fichier prévu pour garder build/tests verts, sans implémenter la logique de la dépendance.",
       "issue": "#1954",
@@ -199,6 +194,11 @@
       "lesson": "resolvePersistentCharacter (#2036) : belowBand ne déclenche plus de reseed (laisser monter, cohorte déjà exclue) ; needs_reseed redevient un reset dur même avec un personnage existant car qa-bot ne le pose plus sur band violation (#1881). Ne pas re-conditionner needs_reseed à !character sans rouvrir #2036, et garder le test source qui interdit needs_reseed dérivé de bandViolation.",
       "issue": "#2036",
       "date": "2026-12-20"
+    },
+    {
+      "lesson": "QA bot (#2039): tout overlay plein écran du jeu doit avoir un page.addLocatorHandler dans qa-bot.mjs, sinon il intercepte les clics d'onglets pendant 30 s et le run finit à 0 combat. .offline-gains-overlay réapparaît après reload: handler avec flag suppressOfflineGainsHandler (levé pendant checkOfflineGains qui doit lire .idle-offline-notification/.offline-claim-btn), force click 2 s puis waitFor hidden 3 s, noWaitAfter. Borner aussi les clics critiques (button.click({timeout:5000})) sur les onglets PVE/PVP.",
+      "issue": "#2039",
+      "date": "2026-12-22"
     }
   ]
 }
