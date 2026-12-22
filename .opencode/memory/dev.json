@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-22T01:22:24Z",
+  "last_session": "2026-12-22T01:23:39Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue dépendante dispatchée avant sa dépendance (#1954 avant #1952) : quand un type partagé manque, créer le contrat minimal (type seul) dans le fichier prévu pour garder build/tests verts, sans implémenter la logique de la dépendance.",
-      "issue": "#1954",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1918 attunement boss : (1) titanLedgerUtils.ts (branche feat/auto-1895) et l'application dans simulateBossAttack (commit 4204b0c0) ne sont PAS sur master — les remplacer par src/utils/combatBalance.ts (paliers 1.0/1.3/1.32/1.34/1.36, bonus lvl20+ 10%, plancher 0.8) et réconcilier à la fusion ; (2) le bonus de niveau DOIT rester conditionné à totalDamageDealt >= 5000 (palier >= 1), sinon le test garde-fou 'cannot fell a fresh Phase 3 pool in a single attack' casse en Boss Bleed (pool -25%) — design anti-1-shot documenté en mémoire DEV ; (3) le multiplicateur s'applique après simulateCombat sur baseDamage, avec won = bossHpLeft <= 0, damageDealt plafonné au pool.",
       "issue": "#1918",
@@ -199,6 +194,11 @@
       "lesson": "QA bot (#2039): tout overlay plein écran du jeu doit avoir un page.addLocatorHandler dans qa-bot.mjs, sinon il intercepte les clics d'onglets pendant 30 s et le run finit à 0 combat. .offline-gains-overlay réapparaît après reload: handler avec flag suppressOfflineGainsHandler (levé pendant checkOfflineGains qui doit lire .idle-offline-notification/.offline-claim-btn), force click 2 s puis waitFor hidden 3 s, noWaitAfter. Borner aussi les clics critiques (button.click({timeout:5000})) sur les onglets PVE/PVP.",
       "issue": "#2039",
       "date": "2026-12-22"
+    },
+    {
+      "date": "2026-12-22",
+      "issue": "#2040",
+      "lesson": "Ajout d items: ITEM_TIERS est trié par niveau et ITEM_ASSETS/codex sont dérivés (codex.ts flatMap+sort), donc seuls item-assets.test.ts et codexData.test.ts codent en dur le total (265 -> 270). La grille codex reste 12 x ceil(total/12) = 276."
     }
   ]
 }
