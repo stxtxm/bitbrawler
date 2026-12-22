@@ -1780,6 +1780,23 @@ describe('QA Bot Overlay Deadlock Contract', () => {
     expect(handlerBlock).toContain('noWaitAfter: true')
   })
 
+  it('registers a locator handler for .offline-gains-overlay guarded by suppressOfflineGainsHandler (#2039)', () => {
+    expect(qaBotSource).toContain('let suppressOfflineGainsHandler = false')
+    const overlayLocatorIdx = qaBotSource.indexOf("page.locator('.offline-gains-overlay')")
+    expect(overlayLocatorIdx).toBeGreaterThan(-1)
+    const handlerBlock = qaBotSource.slice(overlayLocatorIdx, overlayLocatorIdx + 700)
+    expect(handlerBlock).toContain('if (suppressOfflineGainsHandler) return')
+    expect(handlerBlock).toContain('force: true')
+    expect(handlerBlock).toContain("state: 'hidden'")
+    expect(handlerBlock).toContain('noWaitAfter: true')
+  })
+
+  it('checkOfflineGains suppresses the offline-gains handler while capturing and re-arms it in finally (#2039)', () => {
+    const fn = requireAsyncFunction('checkOfflineGains')
+    expect(fn).toContain('suppressOfflineGainsHandler = true')
+    expect(fn).toContain('suppressOfflineGainsHandler = false')
+  })
+
   it('handleDailyLootbox suppresses the inventory handler before opening inventory and re-arms it on every exit path (#645)', () => {
     const fn = requireAsyncFunction('handleDailyLootbox')
     const setIdx = fn.indexOf('suppressInventoryHandler = true')
@@ -1982,6 +1999,7 @@ describe('QA Bot Fight CTA Robustness Contract', () => {
     expect(fn).toContain("getAttribute('aria-selected')")
     expect(fn).toContain('readSelected')
     expect(fn).toContain('force: true')
+    expect(fn).toContain('button.click({ timeout: 5000 })')
     expect(fn).not.toContain('isOn !== enablePve')
   })
 

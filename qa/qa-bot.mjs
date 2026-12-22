@@ -60,6 +60,7 @@ const QA_TIME_ZONE = config.timeZone || 'Europe/Paris'
 let runStartTime = Date.now()
 let suppressInventoryHandler = false
 let suppressReturnRitualHandler = false
+let suppressOfflineGainsHandler = false
 /** QA Combat Fleet (#1387 Phase 1): fleet member selected for the current run
  *  — shared with persistQaState so the per-member bookkeeping lands in state. */
 let activeFleetMember = null
@@ -1446,6 +1447,7 @@ export async function checkOfflineGains(page, runKey) {
   }
 
   suppressReturnRitualHandler = true
+  suppressOfflineGainsHandler = true
   try {
     await page.reload({ waitUntil: 'networkidle', timeout: 30000 })
     await page.waitForTimeout(2000)
@@ -1541,6 +1543,7 @@ export async function checkOfflineGains(page, runKey) {
     console.log(`   ⚠️ Offline gains check failed: ${err.message}`)
   } finally {
     suppressReturnRitualHandler = false
+    suppressOfflineGainsHandler = false
   }
 
   return result
@@ -1895,7 +1898,7 @@ async function togglePveMode(page, enablePve) {
   }
 
   if (!(await readSelected())) {
-    await button.click()
+    await button.click({ timeout: 5000 })
     await page.waitForTimeout(600)
 
     if (await readSelected()) {
@@ -3868,6 +3871,16 @@ async function run() {
     async () => {
       if (suppressReturnRitualHandler) return
       await dismissReturnRitual(page)
+    },
+    { noWaitAfter: true }
+  )
+
+  page.addLocatorHandler(
+    page.locator('.offline-gains-overlay'),
+    async () => {
+      if (suppressOfflineGainsHandler) return
+      await page.locator('.offline-gains-overlay').first().click({ force: true, timeout: 2000 }).catch(() => {})
+      await page.waitForSelector('.offline-gains-overlay', { state: 'hidden', timeout: 3000 }).catch(() => {})
     },
     { noWaitAfter: true }
   )
