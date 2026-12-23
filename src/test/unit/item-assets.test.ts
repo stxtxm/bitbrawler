@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 270 items', () => {
-    expect(ITEM_ASSETS.length).toBe(270);
+  it('defines 275 items', () => {
+    expect(ITEM_ASSETS.length).toBe(275);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -575,5 +575,27 @@ describe('Item assets', () => {
     expect(quarryMaul?.stats).toEqual({ strength: 3, vitality: 1 });
     expect(aeonCharm).toMatchObject({ slot: 'accessory', rarity: 'epic', requiredLevel: 56, element: 'light' });
     expect(aeonCharm?.stats).toEqual({ focus: 2, intelligence: 2, hp: 4 });
+  });
+
+  it('includes the tier 23-24 gap-filling items', () => {
+    const expected = [
+      { id: 'emberlash', name: 'Emberlash', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 23, stats: { strength: 4, dexterity: 2, hp: 4 } },
+      { id: 'ashen_mantle', name: 'Ashen Mantle', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 23, stats: { vitality: 2, hp: 7 } },
+      { id: 'zephyr_charm', name: 'Zephyr Charm', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 23, stats: { dexterity: 2, luck: 2, focus: 1 } },
+      { id: 'solar_buckler', name: 'Solar Buckler', slot: 'armor', rarity: 'epic', element: 'light', requiredLevel: 24, stats: { vitality: 4, hp: 12, focus: 2 } },
+      { id: 'ashen_fang', name: 'Ashen Fang', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 24, stats: { strength: 4, dexterity: 3, luck: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
   });
 });

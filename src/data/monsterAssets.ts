@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -197,6 +197,25 @@ const FROST_LICH_PALETTE: Record<number, string> = {
   2: '#2f7fa8',
   3: '#7fdcf2',
   4: '#eafcff',
+  5: '#9b8cff',
+};
+
+const CINDER_KNIGHT_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a0a06',
+  2: '#4a1c0e',
+  3: '#b8451a',
+  4: '#ff6b2a',
+  5: '#ffb347',
+  6: '#f5e6c8',
+};
+
+const TEMPEST_SHADE_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0e1a2a',
+  2: '#2f5f7a',
+  3: '#7fc8e8',
+  4: '#c8f0ff',
   5: '#9b8cff',
 };
 
@@ -460,6 +479,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   umbral_gryphon: UMBRAL_GRYPHON_PALETTE,
   cinder_wyrm: CINDER_WYRM_PALETTE,
   frost_lich: FROST_LICH_PALETTE,
+  cinder_knight: CINDER_KNIGHT_PALETTE,
+  tempest_shade: TEMPEST_SHADE_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1816,6 +1837,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,0,1,2,2,2,2,1,0,0,0,2,0,0],
       [0,0,0,0,0,1,2,2,1,0,0,0,0,1,0,0],
       [0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'cinder_knight',
+    name: 'Cinder Knight',
+    element: 'fire',
+    specialty: 'Ember Parry',
+    baseStats: { strength: 10, vitality: 11, dexterity: 5, luck: 4, intelligence: 4, focus: 7, hp: 95 },
+    growthRates: { strength: 1.4, vitality: 1.6, dexterity: 0.5, luck: 0.4, intelligence: 0.4, focus: 0.9 },
+    palette: MONSTER_PALETTES.cinder_knight,
+    minLevel: 42,
+    maxLevel: 54,
+    pixels: [
+      [0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,1,2,3,3,3,3,2,1,0,0,5,0,0],
+      [0,0,0,1,2,3,6,4,6,3,2,0,0,5,4,0],
+      [0,0,0,1,2,2,4,4,4,2,2,0,0,4,5,0],
+      [0,0,1,2,2,3,3,3,3,3,2,2,0,5,4,0],
+      [0,1,2,3,2,3,4,5,4,3,2,3,2,5,4,0],
+      [0,1,2,3,2,2,4,5,4,2,2,3,2,4,5,0],
+      [0,1,2,3,2,2,3,4,3,2,2,3,2,5,4,0],
+      [0,0,1,2,2,2,3,3,3,2,2,2,3,3,3,0],
+      [0,0,1,2,2,2,2,3,2,2,2,2,0,2,0,0],
+      [0,0,0,1,2,1,0,0,0,1,2,1,2,0,0,0],
+      [0,0,0,1,2,1,0,0,0,1,2,1,4,0,0,0],
+      [0,0,0,1,2,1,0,0,0,1,2,1,0,0,0,0],
+      [0,0,1,2,2,1,0,0,0,1,2,2,1,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'tempest_shade',
+    name: 'Tempest Shade',
+    element: 'wind',
+    specialty: 'Whirl Veil',
+    baseStats: { strength: 5, vitality: 6, dexterity: 13, luck: 9, intelligence: 10, focus: 11, hp: 70 },
+    growthRates: { strength: 0.5, vitality: 0.6, dexterity: 2.0, luck: 1.2, intelligence: 1.4, focus: 1.5 },
+    palette: MONSTER_PALETTES.tempest_shade,
+    minLevel: 47,
+    maxLevel: 59,
+    pixels: [
+      [0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,1,2,2,1,0,0,0,0,0,0,0,0],
+      [0,0,0,1,2,3,3,2,1,0,0,0,0,0,0,0],
+      [0,0,1,2,3,4,4,3,2,1,0,0,0,0,0,0],
+      [0,0,1,2,3,4,4,3,2,1,0,0,0,0,0,0],
+      [0,0,1,2,3,3,3,3,2,1,0,0,0,0,0,0],
+      [0,0,1,2,5,3,3,5,2,1,0,0,0,0,0,0],
+      [0,1,2,2,3,3,3,3,2,2,1,0,0,0,0,0],
+      [1,2,3,2,2,3,3,2,2,3,2,1,0,0,0,0],
+      [1,2,3,4,2,2,2,2,3,4,2,1,0,0,0,0],
+      [0,1,2,3,2,2,2,2,3,2,1,0,0,0,0,0],
+      [0,0,1,2,3,2,2,3,2,1,0,0,0,0,0,0],
+      [0,0,0,1,2,3,3,2,1,0,0,0,0,0,0,0],
+      [0,0,0,0,1,2,2,1,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },
 ];
