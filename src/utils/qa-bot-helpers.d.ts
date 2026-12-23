@@ -150,6 +150,7 @@ export declare interface PersistentCharacterResolution {
   generation: number
   createdAt: string | null
   reset: boolean
+  bootstrapLevel: number | null
 }
 
 export declare function resolvePersistentCharacter(
@@ -165,6 +166,16 @@ export declare function shouldForcePersistentReset(
   maxLevel?: number,
   headroom?: number,
 ): boolean
+
+/** Miroir de GAME_RULES.COMBAT.MAX_DAILY_FIGHTS (#2044). */
+export declare const MAX_DAILY_FIGHTS: number
+
+/** Budget de combats d'un run : quota quotidien complet quand le membre est sous sa bande (#2044). */
+export declare function resolveFightBudget(
+  fightsPerRun: number | null | undefined,
+  underBand: boolean,
+  maxDailyFights?: number,
+): number
 
 export declare function parseLevelFromText(text: string): number | null
 

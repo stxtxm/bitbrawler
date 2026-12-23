@@ -5,6 +5,7 @@ import {
   getXpRequiredForNextLevel as getGameXpRequiredForNextLevel,
   getTotalXpForLevel as getGameTotalXpForLevel,
 } from '../../utils/xpUtils'
+import { GAME_RULES } from '../../config/gameRules'
 import {
   COMBAT_SPEED_STORAGE_KEY,
   COMBAT_SPEED_OPTIONS,
@@ -62,6 +63,8 @@ import {
   TRAINING_OPPONENT_NAME,
   isTrainingOpponentName,
   pickShopAttemptIndex,
+  MAX_DAILY_FIGHTS,
+  resolveFightBudget,
 } from '../../utils/qa-bot-helpers'
 
 describe('qa-bot-helpers combat speed', () => {
@@ -551,6 +554,7 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
       generation: 2,
       createdAt: '2026-11-01T00:00:00.000Z',
       reset: false,
+      bootstrapLevel: null,
     })
   })
 
@@ -568,6 +572,7 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
       generation: 1,
       createdAt: '2026-11-10T00:00:00.000Z',
       reset: false,
+      bootstrapLevel: null,
     })
   })
 
@@ -635,6 +640,63 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
     )
     expect(result.reset).toBe(true)
     expect(result.generation).toBe(1)
+  })
+
+  it('amorce une génération neuve au plancher de sa bande (#2044)', () => {
+    const result = resolvePersistentCharacter({}, now, 'QA-MID', 15, 25)
+    expect(result.bootstrapLevel).toBeGreaterThanOrEqual(15)
+    expect(result.bootstrapLevel).toBeLessThanOrEqual(25)
+  })
+
+  it('ne touche pas au bootstrap d un membre déjà dans sa bande (#2044)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-11-10T00:00:00.000Z',
+        level: 20,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.bootstrapLevel).toBeNull()
+  })
+
+  it('garde le reset au-dessus de maxLevel et amorce la nouvelle génération (#2044)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 2,
+        created_at: '2026-11-20T12:00:00.000Z',
+        level: 20,
+      },
+      now,
+      'QA-FRESH',
+      1,
+      5,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.name).toBe('QA-FRESH-4')
+    expect(result.bootstrapLevel).toBeNull()
+  })
+
+  it('garde le reset needs_reseed et amorce la nouvelle génération (#2044)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+        needs_reseed: true,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.bootstrapLevel).toBe(15)
   })
 })
 
@@ -838,6 +900,32 @@ describe('qa-bot-helpers flotte sous bande (#2036)', () => {
   })
 })
 
+describe('qa-bot-helpers quota de combat sous bande (#2044)', () => {
+  it('mirroir du quota quotidien de combat du jeu', () => {
+    expect(MAX_DAILY_FIGHTS).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS)
+  })
+
+  it('garde le budget normal quand le membre est dans sa bande', () => {
+    expect(resolveFightBudget(1, false)).toBe(1)
+    expect(resolveFightBudget(2, false)).toBe(2)
+  })
+
+  it('consomme le quota quotidien complet quand le membre est sous sa bande', () => {
+    expect(resolveFightBudget(1, true)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS)
+    expect(resolveFightBudget(1, true, 3)).toBe(3)
+  })
+
+  it('ne réduit jamais un budget déjà supérieur au quota', () => {
+    expect(resolveFightBudget(8, true)).toBe(8)
+  })
+
+  it('retombe sur 1 pour un budget invalide', () => {
+    expect(resolveFightBudget(0, false)).toBe(1)
+    expect(resolveFightBudget(null, false)).toBe(1)
+    expect(resolveFightBudget(undefined, false)).toBe(1)
+  })
+})
+
 describe('qa-bot.mjs reseed de la flotte (#1864)', () => {
   const source = readFileSync(join(process.cwd(), 'qa', 'qa-bot.mjs'), 'utf-8')
 
@@ -846,6 +934,11 @@ describe('qa-bot.mjs reseed de la flotte (#1864)', () => {
     expect(call).toContain('fleetMember.name')
     expect(call).toContain('fleetMember.minLevel')
     expect(call).toContain('fleetMember.maxLevel')
+  })
+
+  it('amorce le niveau de bootstrap et étend le budget de combat sous bande (#2044)', () => {
+    expect(source).toContain('bootstrapLevel')
+    expect(source).toContain('resolveFightBudget(config.fightsPerRun')
   })
 
   it('abandonne le run quand le bootstrap du nouveau personnage de flotte échoue', () => {

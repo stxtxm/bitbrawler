@@ -8,6 +8,7 @@ import {
   parseAscensionLevel,
   parseProgressionCurve,
   parseResultXpPopup,
+  getTotalXpForLevel,
   isTrainingOpponentName,
   persistentNameForGeneration,
   shouldForcePersistentReset,
@@ -41,6 +42,8 @@ import {
   selectFleetMember,
   resolvePersistentCharacter,
   resolveFleetBandViolation,
+  isFleetMemberInBand,
+  resolveFightBudget,
   resolveOverlayDismissTarget,
   resolveRetroModalDismissAction,
   OVERLAY_DISMISS_RETURN_RITUAL,
@@ -578,6 +581,56 @@ async function loginOrCreatePersistentCharacter(page, runKey, charName) {
     return createResult
   }
   throw new Error(`Persistent QA fighter ${charName} could not be created or reused`)
+}
+
+/**
+ * QA fleet bootstrap (#2044): a new generation is born at level 1 and needs
+ * weeks to reach its band. The app's save merge already heals a character up
+ * to the level justified by its experience (`normalizeCharacter`), so we import
+ * a save whose experience matches the band floor and let the app persist it.
+ * The init script runs once, before the app boots, to avoid a race with the
+ * in-memory save. Returns the level read back from the arena, or null.
+ */
+async function bootstrapFleetCharacterLevel(context, page, targetLevel) {
+  if (typeof targetLevel !== 'number' || !Number.isFinite(targetLevel) || targetLevel <= 1) return null
+  const level = Math.floor(targetLevel)
+  const targetXp = getTotalXpForLevel(level)
+  const flagKey = `qa_bootstrap_level_${level}`
+  try {
+    await context.addInitScript(({ targetXp, flagKey }) => {
+      try {
+        if (localStorage.getItem(flagKey) === '1') return
+        const key = 'bitbrawler_active_char'
+        const raw = localStorage.getItem(key)
+        if (!raw) return
+        const char = JSON.parse(raw)
+        if (!char || typeof char !== 'object' || !char.id) return
+        const currentXp = typeof char.experience === 'number' && Number.isFinite(char.experience) ? char.experience : 0
+        if (currentXp < targetXp) {
+          char.experience = targetXp
+          localStorage.setItem(key, JSON.stringify(char))
+        }
+        localStorage.setItem(flagKey, '1')
+      } catch {
+        // localStorage unavailable (about:blank) or corrupted save: skip.
+      }
+    }, { targetXp, flagKey })
+    console.log(`   🚀 Fleet bootstrap: importing a save at LVL ${level} (${targetXp} XP)`)
+    await page.reload({ waitUntil: 'networkidle', timeout: 30000 }).catch(() => {})
+    await waitForArena(page, 15000)
+    let reached = null
+    const deadline = Date.now() + 8000
+    while (Date.now() < deadline) {
+      reached = parseLevelFromText(await readBodyText(page))
+      if (typeof reached === 'number' && reached >= level) break
+      await sleep(500)
+    }
+    console.log(`   🚀 Fleet bootstrap: LVL ${reached ?? '?'} (target ${level})`)
+    return reached
+  } catch (err) {
+    console.log(`   ⚠️ Fleet bootstrap failed: ${err.message}`)
+    return null
+  }
 }
 
 async function dismissReturnRitual(page) {
@@ -2688,13 +2741,13 @@ async function captureUiFeatureChecks(page, runRecord) {
   return checks
 }
 
-async function runFightSequence(page, runKey, runRecord, startLevel = null) {
+async function runFightSequence(page, runKey, runRecord, startLevel = null, fightBudget = config.fightsPerRun) {
   let recreatedForExhaustion = false
   let currentLevel = startLevel ?? runRecord.initial_level
   let pvpSinceLastPve = runRecord.pvp_since_last_pve ?? 0
   let pveLockedRecoveries = 0
   const forcedPvpIndexes = new Set()
-  let attemptBudget = config.fightsPerRun
+  let attemptBudget = fightBudget
 
   for (let i = 0; i < attemptBudget; i++) {
     await humanDelay(page)
@@ -2778,7 +2831,7 @@ async function runFightSequence(page, runKey, runRecord, startLevel = null) {
     }
 
     if (fightsAvailable !== null) {
-      attemptBudget = Math.min(attemptBudget, i + capFightAttempts(config.fightsPerRun, fightsAvailable))
+      attemptBudget = Math.min(attemptBudget, i + capFightAttempts(fightBudget, fightsAvailable))
     }
 
     if (shouldSkipForEnergy(fightsAvailable) && !arenaStatus.isPveLocked) {
@@ -2787,7 +2840,7 @@ async function runFightSequence(page, runKey, runRecord, startLevel = null) {
         if (isPve) await togglePveMode(page, false)
         await maybeReplaceExhaustedCharacter(page, runKey, runRecord, 'exhausted-energy')
         recreatedForExhaustion = true
-        attemptBudget = config.fightsPerRun
+        attemptBudget = fightBudget
         i = -1
         continue
       }
@@ -2815,7 +2868,7 @@ async function runFightSequence(page, runKey, runRecord, startLevel = null) {
       }
     }
 
-    if (arenaStatus.isPveLocked && pveLockedRecoveries < config.fightsPerRun) {
+    if (arenaStatus.isPveLocked && pveLockedRecoveries < fightBudget) {
       pveLockedRecoveries++
       const bossLockedLevel = arenaStatus.bossLockedLevel ?? BOSS_UNLOCK_LEVEL
 
@@ -2956,7 +3009,7 @@ async function runFightSequence(page, runKey, runRecord, startLevel = null) {
       break
     }
 
-    console.log(`⚔️ ${isPve ? 'PvE' : 'PvP'} Fight ${i + 1}/${config.fightsPerRun}...`)
+    console.log(`⚔️ ${isPve ? 'PvE' : 'PvP'} Fight ${i + 1}/${fightBudget}...`)
 
     const fightBtn = page.locator('button.primary-btn.giant-btn').first()
     const fightStart = Date.now()
@@ -4055,6 +4108,13 @@ async function run() {
       })
     }
 
+    const bandFloor = useFleet && typeof fleetMember.minLevel === 'number' ? fleetMember.minLevel : null
+    const bootstrapTarget = persistentInfo?.bootstrapLevel
+      ?? (runRecord.character_action === 'reset-overlevel' ? bandFloor : null)
+    if (bootstrapTarget !== null) {
+      await bootstrapFleetCharacterLevel(context, page, bootstrapTarget)
+    }
+
     await page.screenshot({ path: join(SCREENSHOTS_DIR, `${runKey}-03-arena.png`) })
 
     // ── Capture initial stats ─────────────────────────────────────
@@ -4078,6 +4138,14 @@ async function run() {
       runRecord.fleet_band_violation = typeof runRecord.initial_level === 'number'
         ? resolveFleetBandViolation(fleetMember, runRecord.initial_level)
         : fleetBandViolation
+    }
+
+    const fleetUnderBand = useFleet && fleetMember
+      ? isFleetMemberInBand(runRecord.initial_level, fleetMember) === false
+      : false
+    const fightBudget = resolveFightBudget(config.fightsPerRun, fleetUnderBand)
+    if (fightBudget > config.fightsPerRun) {
+      console.log(`   ⚔️ ${fleetMember.name} sous sa bande (LVL ${runRecord.initial_level ?? '?'} < ${fleetMember.minLevel ?? '?'}) — quota quotidien complet: ${fightBudget} combats`)
     }
 
     // ── Cohorte QA (QA-COHORT-V2, #1230, #1450) ───────────────────
@@ -4229,7 +4297,7 @@ async function run() {
     console.log(`  ⚔️ Fight Sequence (${config.pveOnly ? 'PvE only' : config.pveRatio > 0 ? `PvP/PvE ratio: ${config.pveRatio}` : 'PvP only'})`)
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
 
-    await runFightSequence(page, runKey, runRecord, preFightLevel)
+    await runFightSequence(page, runKey, runRecord, preFightLevel, fightBudget)
 
     await page.waitForSelector('.combat-overlay', { state: 'hidden', timeout: 5000 }).catch(() => {})
     const overlayStillPresent = await page.evaluate(() => document.querySelector('.combat-overlay') !== null).catch(() => false)
