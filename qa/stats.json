@@ -307349,5 +307349,255 @@
       "essence_after_purchase": null
     },
     "error_patterns": []
+  },
+  {
+    "date": "2026-12-24T12:57:06.017Z",
+    "run": "2026-12-24",
+    "character": "QA-MID-3",
+    "character_action": "reused",
+    "replaced_character": null,
+    "character_type": "persistent",
+    "fleet_member": "QA-MID",
+    "fleet_band_violation": {
+      "member": "QA-MID",
+      "level": 7,
+      "minLevel": 15,
+      "maxLevel": 25
+    },
+    "fights": [
+      {
+        "result": "victory",
+        "xp": null,
+        "fight_duration_ms": 1088,
+        "max_hp": 300,
+        "fight_type": "pvp",
+        "monster_name": null,
+        "level_before_fight": 7,
+        "essence_after": 143.26,
+        "essence_before": 143.26,
+        "essence_gained": 0
+      }
+    ],
+    "lootbox": null,
+    "auto_mode_enabled": false,
+    "auto_mode_sync_ok": false,
+    "arena_status": {
+      "fightButtonLabel": "FIGHT!",
+      "fightButtonVisible": true,
+      "fightButtonEnabled": true,
+      "fightsAvailable": null,
+      "isResting": false,
+      "hasFightCta": true,
+      "isSearching": false,
+      "isPveLocked": false,
+      "bossLockedLevel": null
+    },
+    "initial_stats": {
+      "str": 26,
+      "vit": 13,
+      "dex": 15,
+      "luk": 8,
+      "int": 7,
+      "foc": 6,
+      "fights": 0
+    },
+    "initial_level": 7,
+    "ascension_level": 0,
+    "initial_xp": {
+      "current": 1168,
+      "max": 2975
+    },
+    "final_xp": null,
+    "progression_curve": {
+      "level": 7,
+      "total_xp": 7594,
+      "xp_for_next": 2975,
+      "percent": 39.3
+    },
+    "initial_max_hp": 300,
+    "initial_equipment": [
+      {
+        "slot": "⚔️",
+        "name": "Flame Dagger",
+        "rarity": "EPIC"
+      }
+    ],
+    "initial_streak": 1,
+    "final_stats": null,
+    "final_character_stats": null,
+    "final_max_hp": null,
+    "final_equipment": null,
+    "final_streak": null,
+    "lootbox_equipment": null,
+    "lootbox_streak": null,
+    "pve_data": {
+      "fights": 0,
+      "wins": 0,
+      "xp_total": 0,
+      "monsters_faced": [],
+      "pve_shifted": false
+    },
+    "level_up_events": [],
+    "idle_runner": {
+      "observation_duration_ms": 25471,
+      "cycles_observed": 0,
+      "monsters_faced": [
+        "wolf"
+      ],
+      "victories": 1,
+      "defeats": 0,
+      "xp_total": 6,
+      "xp_events": [
+        {
+          "time_ms": 25471,
+          "xp": 6,
+          "monster": "wolf",
+          "result": "VICTORY"
+        }
+      ],
+      "streak_banner_shown": false,
+      "level_up_fx_detected": false,
+      "level_up_events": [],
+      "phase_transition_times_ms": [
+        512,
+        1540,
+        25471
+      ]
+    },
+    "idle_fights": [
+      {
+        "result": "victory",
+        "xp": 6,
+        "essence": 0.84,
+        "monster": "wolf"
+      }
+    ],
+    "efficiency_panel": {
+      "visible": true,
+      "essence_per_min": 3.25,
+      "next_level_eta": "⬆ 17m 51s",
+      "power_ratio": "⚔ 0.55x",
+      "speed_ratio": "⚡ 0.50x",
+      "magic_mult": "🧠 0.93x",
+      "interval": "11.2s",
+      "streak_bonus": "🔥 1-win streak (+25%)"
+    },
+    "initial_essence": null,
+    "final_essence": null,
+    "essence": {
+      "before_idle": 142.42,
+      "after_idle": 143.26,
+      "per_fight": [
+        143.26
+      ],
+      "forge_before": null,
+      "forge_after_salvage": null,
+      "forge_after_fusion": null,
+      "forge_after_upgrade": null,
+      "forge_after": null,
+      "shop_before": null,
+      "shop_after": null,
+      "final": null,
+      "flow": {
+        "idle_gained": 0.84,
+        "fights_change": null,
+        "salvage_gained": null,
+        "fusion_cost": null,
+        "upgrade_cost": null,
+        "forge_net": null,
+        "shop_cost": null,
+        "net_change": null
+      }
+    },
+    "level_up_fx": {
+      "detected": false,
+      "glow_class_applied": false,
+      "float_text_shown": false,
+      "level": null
+    },
+    "offline_gains": null,
+    "no_legacy_overlay": {
+      "level_up_pop_overlay": false,
+      "stat_points_badge": false,
+      "all_clear": true
+    },
+    "forge": null,
+    "shop": null,
+    "cohort": null,
+    "combat_speed": 2,
+    "pvp_since_last_pve": 0,
+    "skipped_inventory": null,
+    "skipped_fights": [],
+    "ui_feature_checks": {
+      "arena_tabs": {
+        "pve": true,
+        "pvp": true,
+        "boss": true
+      },
+      "boss_ui": {
+        "visible": false,
+        "cta": "LOCKED LVL 20"
+      },
+      "biome_ui": {
+        "visible": true,
+        "bonus": "GAINS x1.00",
+        "options": [
+          {
+            "name": "Plains",
+            "mult": "x1.00",
+            "locked": false,
+            "selected": true
+          },
+          {
+            "name": "Volcanic",
+            "mult": "x1.20",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Mountain",
+            "mult": "x1.35",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Frostpeak",
+            "mult": "x1.50",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Eclipse",
+            "mult": "x1.70",
+            "locked": true,
+            "selected": false
+          }
+        ],
+        "interaction": null
+      },
+      "idle_rates": {
+        "essence_per_min": "💎 ~3.25",
+        "xp_per_min": "⚡ ~93"
+      }
+    },
+    "comeback": {
+      "second_wind_essence": null,
+      "recovery_quest_active": null,
+      "recovery_claimed": null
+    },
+    "errors": [
+      "locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.arena-bottom-tabs [role=\"tab\"]').filter({ hasText: 'PVE' }).first()\n    - locator resolved to <button role=\"tab\" type=\"button\" tabindex=\"-1\" data-tab=\"pve\" aria-selected=\"false\" id=\"arena-mode-tab-pve\" class=\"arena-bottom-tab \" aria-controls=\"arena-mode-panel-pve\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"combat-overlay\">…</div> intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"combat-overlay\">…</div> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    9 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"combat-overlay\">…</div> intercepts pointer events\n    - retrying click action\n      - waiting 500ms\n"
+    ],
+    "load_times_ms": {
+      "home": 2100,
+      "arena": 428
+    },
+    "aborted": false,
+    "abort_reason": null,
+    "retry_after_failure": true,
+    "error_patterns": [
+      "browser_error",
+      "timeout"
+    ]
   }
 ]
