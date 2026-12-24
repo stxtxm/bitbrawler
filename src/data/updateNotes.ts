@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.58.5',
+    date: '2026-12-24',
+    title: 'fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) (PR #2076)',
+    changes: [
+      '✅ fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) — livré automatiquement apres le merge de la PR #2076.',
+    ],
+  },
+  {
     version: '5.58.4',
     date: '2026-12-17',
     title: 'fix(inventory): layout mobile réparé (scroll unique, boutons d\'action atteignables) (PR #2013)',
