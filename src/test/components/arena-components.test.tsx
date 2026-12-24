@@ -161,8 +161,10 @@ describe('arena extracted components', () => {
     expect(screen.getByText('STR')).toBeInTheDocument();
     expect(screen.getByText('HP')).toBeInTheDocument();
     expect(screen.getByText('goblin')).toBeInTheDocument();
-    expect(screen.getByText(/~0/)).toBeInTheDocument();
-    expect(screen.getByText(/2m 5s/)).toBeInTheDocument();
+    // Les débits idle (essence/min, XP/min, prochain niveau) vivent dans le
+    // header en PvE — plus de doublon dans le panneau de stats.
+    expect(screen.queryByText('XP/min')).not.toBeInTheDocument();
+    expect(screen.queryByText(/2m 5s/)).not.toBeInTheDocument();
     expect(screen.getByText('💀 9 slain')).toBeInTheDocument();
   });
 
@@ -190,9 +192,9 @@ describe('arena extracted components', () => {
     );
 
     expect(screen.getByRole('radiogroup', { name: 'Idle biome' })).toBeInTheDocument();
-    expect(screen.getByText('XP/min')).toBeInTheDocument();
-    expect(screen.getByText(/~120/)).toBeInTheDocument();
-    expect(screen.getByText(/~2.50/)).toBeInTheDocument();
+    // Débits affichés dans le bandeau idle du header (PvE), pas dans ce panneau.
+    expect(screen.queryByText('XP/min')).not.toBeInTheDocument();
+    expect(screen.queryByText(/~120/)).not.toBeInTheDocument();
     const volcanic = screen.getByRole('radio', { name: /Volcanic/i });
     expect(volcanic).not.toBeDisabled();
     fireEvent.click(volcanic);
@@ -655,6 +657,42 @@ describe('arena extracted components', () => {
     expect(screen.getByText(surge.label)).toBeInTheDocument();
     expect(screen.getByText('+25%')).toBeInTheDocument();
     expect(screen.queryByText(/Biome Surge:/)).toBeNull();
+  });
+
+  it('ArenaHeader affiche la bande idle PvE (débits, prochain niveau, série)', () => {
+    render(
+      <ArenaHeader
+        characterName="Idle Hero"
+        level={7}
+        essence={99}
+        idleStrip={{ essencePerMinute: 5.256, xpPerMinute: 1234.6, nextLevelInSeconds: 754, streak: 4 }}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const strip = screen.getByTestId('header-idle-strip');
+    expect(strip).toHaveTextContent('💎 ~5.26/min');
+    expect(strip).toHaveTextContent('⚡ ~1 235/min');
+    expect(strip).toHaveTextContent('⬆ 12m 34s');
+    expect(strip).toHaveTextContent('🔥 4');
+  });
+
+  it('ArenaHeader masque la bande idle sans données (PvP/Boss)', () => {
+    render(
+      <ArenaHeader
+        characterName="No Strip Hero"
+        level={7}
+        essence={99}
+        idleStrip={null}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('header-idle-strip')).not.toBeInTheDocument();
   });
 
   it('ArenaHeader hides the rebirth badge when soul embers are absent', () => {
