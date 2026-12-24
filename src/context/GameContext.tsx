@@ -64,6 +64,7 @@ import {
   coerceMonotonicProgress,
   SyncResult,
 } from '../utils/persistenceUtils';
+import { addActiveXp } from '../utils/activeXpUtils';
 import {
   getEssenceYield,
   performFusion,
@@ -418,6 +419,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       idleMaxStreak: Math.max(local.idleMaxStreak ?? 0, freshRow?.idle_max_streak ?? 0),
       idleTotalKills: Math.max(local.idleTotalKills ?? 0, freshRow?.idle_total_kills ?? 0),
       idleTotalXp: Math.max(local.idleTotalXp ?? 0, freshRow?.idle_total_xp ?? 0),
+      activeXp: Math.max(local.activeXp ?? 0, freshRow?.active_xp ?? 0),
       essence: Math.max(local.essence ?? 0, freshRow?.essence ?? 0),
       lastDailyEssenceClaim:
         freshRow?.last_daily_essence_claim ?? local.lastDailyEssenceClaim,
@@ -618,6 +620,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const mergedAbyss = mergedProgresses.abyssal_monarch;
         const mergedChar: Character = {
           ...bestChar,
+          activeXp: Math.max(localChar.activeXp ?? 0, serverChar.activeXp ?? 0),
           bossProgress: mergedVoid ?? anyBest.bossProgress ?? anyLocal.bossProgress ?? undefined,
           bossProgresses: Object.keys(mergedProgresses).length > 0 ? mergedProgresses : undefined,
           abyssalBossProgress: mergedAbyss ?? anyBest.abyssalBossProgress ?? anyLocal.abyssalBossProgress ?? undefined,
@@ -970,6 +973,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     let updatedChar: Character = normalizeCharacter({
       ...xpResult.updatedCharacter,
+      activeXp: addActiveXp(baseCharacter, xpGained).activeXp,
       essence: (xpResult.updatedCharacter.essence ?? baseCharacter.essence ?? 0) + comebackEssence + activeWinEssence,
       fightsLeft: isFieldOpsFight
         ? (baseCharacter.fightsLeft ?? GAME_RULES.COMBAT.MAX_DAILY_FIGHTS)
@@ -1005,6 +1009,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           fights_left: updatedChar.fightsLeft,
           level: updatedChar.level,
           experience: updatedChar.experience,
+          active_xp: updatedChar.activeXp,
           wins: updatedChar.wins,
           losses: updatedChar.losses,
           fight_history: updatedChar.fightHistory,

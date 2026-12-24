@@ -148,6 +148,37 @@ describe('arena extracted components', () => {
     expect(screen.getByText('★ MAX LEVEL ★')).toBeInTheDocument();
   });
 
+  it('ExperienceBar displays active contribution versus idle gains when provided', () => {
+    render(
+      <ExperienceBar
+        xpText="10 / 100 XP"
+        xpPercentage={35}
+        xpBarAnimating={false}
+        isMaxLevel={false}
+        showXpGain={false}
+        lastXpGain={null}
+        activeXp={{
+          activeXp: 40_000,
+          idleXp: 60_000,
+          totalXp: 100_000,
+          activeSharePct: 40,
+          idleSharePct: 60,
+          synergyBonusPct: 20,
+          title: 'Fighter II',
+          nextMilestone: null,
+          nextMilestoneRemaining: 0,
+          nextMilestonePercentage: 100,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('active-xp-contribution')).toBeInTheDocument();
+    expect(screen.getByText(/YOUR CONTRIBUTION 40%/)).toBeInTheDocument();
+    expect(screen.getByText(/IDLE GAINS 60%/)).toBeInTheDocument();
+    expect(screen.getByText('Fighter II')).toBeInTheDocument();
+    expect(screen.getByTestId('active-xp-bar-fill')).toHaveStyle({ width: '40%' });
+  });
+
   it('StatsPanel renders combat stats, HP, and PvE efficiency', () => {
     render(
       <StatsPanel
@@ -164,6 +195,42 @@ describe('arena extracted components', () => {
     expect(screen.getByText(/~0/)).toBeInTheDocument();
     expect(screen.getByText(/2m 5s/)).toBeInTheDocument();
     expect(screen.getByText('💀 9 slain')).toBeInTheDocument();
+  });
+
+  it('StatsPanel shows lifetime active/idle XP breakdown, synergy and milestone progress', () => {
+    render(
+      <StatsPanel
+        effectiveCharacter={character}
+        pveMode
+        statOptions={statOptions}
+        idle={idle}
+        activeXp={{
+          activeXp: 45_000,
+          idleXp: 55_000,
+          totalXp: 100_000,
+          activeSharePct: 45,
+          idleSharePct: 55,
+          synergyBonusPct: 22.5,
+          title: 'Fighter II',
+          nextMilestone: {
+            id: 'title-50000',
+            threshold: 50_000,
+            kind: 'title',
+            label: 'Warrior II',
+            reward: 'Warrior II',
+          },
+          nextMilestoneRemaining: 5_000,
+          nextMilestonePercentage: 50,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('active-xp-stats')).toBeInTheDocument();
+    expect(screen.getByText(/ACTIVE 45,000/)).toBeInTheDocument();
+    expect(screen.getByText(/IDLE 55,000/)).toBeInTheDocument();
+    expect(screen.getByText(/\+22.5% IDLE XP SYNERGY/)).toBeInTheDocument();
+    expect(screen.getByText(/NEXT: Warrior II/)).toBeInTheDocument();
+    expect(screen.getByText(/5,000 ACTIVE XP/)).toBeInTheDocument();
   });
 
   it('StatsPanel shows biome selector with locked/unlocked states and real-time rates', () => {

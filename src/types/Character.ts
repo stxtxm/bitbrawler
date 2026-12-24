@@ -179,6 +179,7 @@ export interface Character {
   idleMaxStreak?: number;
   idleTotalKills?: number;
   idleTotalXp?: number;
+  activeXp?: number;
 
   // Forge system
   essence?: number; // Essence resource for forging/upgrading

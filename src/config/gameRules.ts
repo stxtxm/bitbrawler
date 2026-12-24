@@ -197,6 +197,19 @@ export const GAME_RULES = {
         MAX_WIN_XP: 120,
         MAX_WIN_ESSENCE: 25,
     },
+    ACTIVE_XP: {
+        TITLE_STEP: 10000,
+        TITLES: ['Fighter', 'Warrior', 'Champion'],
+        FRAME_STEP: 50000,
+        FRAME_REWARD: 'Card frame',
+        PARTICLES_STEP: 100000,
+        PARTICLES_REWARD: 'Victory particles',
+        EMOTE_STEP: 250000,
+        EMOTE_REWARD: 'Exclusive emote',
+        MAX_MILESTONE_XP: 250000,
+        SYNERGY_PER_XP: 0.000005,
+        SYNERGY_CAP: 0.5,
+    },
 } as const;
 
 export type CombatSpeed = (typeof GAME_RULES)['COMBAT']['SPEED_OPTIONS'][number];

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Character } from '../../types/Character';
-import { loadLocalData, normalizeCharacter, saveLocalData } from '../../utils/persistenceUtils';
+import { coerceMonotonicProgress, loadLocalData, normalizeCharacter, saveLocalData } from '../../utils/persistenceUtils';
 
 describe('LocalStorage Persistence', () => {
     const mockChar: Character = {
@@ -168,5 +168,26 @@ describe('build presets normalization', () => {
         const reloaded = normalizeCharacter(loadLocalData() as Character);
 
         expect(reloaded.buildPresets).toEqual([preset]);
+    });
+});
+
+describe('activeXp normalization', () => {
+    it('defaults activeXp to 0 when missing', () => {
+        expect(normalizeCharacter({} as Character).activeXp).toBe(0);
+    });
+
+    it('preserves activeXp across localStorage round-trip', () => {
+        saveLocalData({ activeXp: 24_000 } as Character);
+
+        expect(normalizeCharacter(loadLocalData() as Character).activeXp).toBe(24_000);
+    });
+
+    it('never regresses activeXp when merging stale snapshots of the same character', () => {
+        const current = { id: 'char-1', experience: 1000, activeXp: 50_000 };
+        const stale = { id: 'char-1', experience: 500, activeXp: 10_000 };
+        expect(coerceMonotonicProgress(stale, current).activeXp).toBe(50_000);
+
+        const fresher = { id: 'char-1', experience: 1200, activeXp: 60_000 };
+        expect(coerceMonotonicProgress(fresher, current).activeXp).toBe(60_000);
     });
 });

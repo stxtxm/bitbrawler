@@ -888,3 +888,72 @@ describe('build presets conversion', () => {
     expect(convertToSupabase(char).build_presets).toEqual([preset])
   })
 })
+
+describe('active_xp persistence mapping', () => {
+  const pgrst204 = (column: string) => ({
+    code: 'PGRST204',
+    message: `Could not find the '${column}' column of 'characters' in the schema cache`,
+  })
+
+  const baseRow: CharacterRow = {
+    id: 'abc-123',
+    created_at: '2026-01-01T00:00:00Z',
+    name: 'Hero',
+    gender: 'male',
+    seed: 'seed',
+    level: 1,
+    hp: 100,
+    max_hp: 100,
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+    experience: 0,
+    wins: 0,
+    losses: 0,
+    fights_left: 5,
+    last_fight_reset: 0,
+    fight_history: [],
+    fought_today: [],
+    stat_points: 0,
+    pending_fight: null,
+    inventory: [],
+    last_loot_roll: 0,
+    lootbox_streak: 0,
+    incoming_fight_history: [],
+    is_bot: false,
+    auto_mode: false,
+    equipped_items: null,
+    pve_fights_left: 5,
+    last_idle_check: null,
+    last_active: null,
+    idle_streak: 0,
+    idle_max_streak: 0,
+    idle_total_kills: 0,
+    idle_total_xp: 0,
+    essence: 0,
+    item_upgrades: null,
+  }
+
+  it('reads active_xp from the row', () => {
+    expect(convertFromSupabase({ ...baseRow, active_xp: 12_500 }).activeXp).toBe(12_500)
+  })
+
+  it('tolerates legacy rows without active_xp', () => {
+    expect(convertFromSupabase(baseRow).activeXp).toBe(0)
+  })
+
+  it('writes active_xp only when defined', () => {
+    expect(convertToSupabase({ activeXp: 3_000 } as Character).active_xp).toBe(3_000)
+    expect(convertToSupabase({} as Character)).not.toHaveProperty('active_xp')
+  })
+
+  it('treats active_xp as a missing optional column for pre-migration databases', () => {
+    expect(getMissingOptionalColumn(pgrst204('active_xp'))).toBe('active_xp')
+    expect(
+      retryWithoutColumn({ name: 'Hero', active_xp: 100 }, pgrst204('active_xp'))?.payload,
+    ).toEqual({ name: 'Hero' })
+  })
+})

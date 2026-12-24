@@ -3,6 +3,7 @@ import { BIOMES, type BiomeId } from '../../data/biomes';
 import { Character } from '../../types/Character';
 import { STAT_TOOLTIPS } from '../../utils/statUtils';
 import { PixelIcon } from '../PixelIcon';
+import type { ActiveXpViewModel } from '../../utils/activeXpUtils';
 import type { ArenaIdleViewModel, ArenaStatOption } from './arenaTypes';
 
 interface StatsPanelProps {
@@ -10,6 +11,7 @@ interface StatsPanelProps {
   pveMode: boolean;
   statOptions: ArenaStatOption[];
   idle: ArenaIdleViewModel;
+  activeXp?: ActiveXpViewModel;
 }
 
 const formatDuration = (seconds: number): string => {
@@ -29,6 +31,7 @@ export const StatsPanel = memo(function StatsPanel({
   pveMode,
   statOptions,
   idle,
+  activeXp,
 }: StatsPanelProps) {
   const remainingSeconds = idle.remainingSeconds;
 
@@ -133,6 +136,22 @@ export const StatsPanel = memo(function StatsPanel({
             {idle.efficiencyData.streakMilestone != null && (
               <span className="eff-milestone">🎯 {idle.efficiencyData.streakMilestone} milestone!</span>
             )}
+          </div>
+        </div>
+      )}
+
+      {activeXp && (
+        <div className="active-xp-stats" data-testid="active-xp-stats">
+          <div className="active-xp-row">
+            <span className="active-xp-label">ACTIVE {activeXp.activeXp.toLocaleString()}</span>
+            <span className="active-xp-idle">IDLE {activeXp.idleXp.toLocaleString()} ({activeXp.idleSharePct}%)</span>
+          </div>
+          <div className="active-xp-synergy">
+            <span className="active-xp-synergy-pct">+{activeXp.synergyBonusPct}% IDLE XP SYNERGY</span>
+          </div>
+          <div className="active-xp-progress">
+            <span className="active-xp-next-milestone">NEXT: {activeXp.nextMilestone?.label ?? '—'}</span>
+            <span className="active-xp-remaining">{activeXp.nextMilestoneRemaining.toLocaleString()} ACTIVE XP</span>
           </div>
         </div>
       )}

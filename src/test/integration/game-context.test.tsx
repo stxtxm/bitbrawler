@@ -274,6 +274,34 @@ describe('GameContext Integration', () => {
 
     expect(result.current.activeCharacter?.fightsLeft).toBe(initialFights - 1);
     expect(result.current.activeCharacter?.experience).toBeGreaterThan(500);
+    expect(result.current.activeCharacter?.activeXp).toBe(50);
+  });
+
+  it('accumulates lifetime activeXp across active fights and writes active_xp', async () => {
+    const fighter: Character = { ...mockCharacter, activeXp: 120, fightHistory: [] };
+    (localStorage.getItem as any).mockReturnValue(JSON.stringify(fighter));
+    const builder = setupMockCharacter(fighter);
+
+    const { result } = renderHook(() => useGame(), {
+      wrapper: createWrapper()
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.useFight(true, 50, 'MOCK_FOE', 'opp-active-1');
+    });
+    expect(result.current.activeCharacter?.activeXp).toBe(170);
+
+    await act(async () => {
+      await result.current.useFight(false, 30, 'MOCK_FOE', 'opp-active-2');
+    });
+    expect(result.current.activeCharacter?.activeXp).toBe(200);
+
+    const updates = (builder.update as ReturnType<typeof vi.fn>).mock.calls;
+    expect(updates.some(([payload]: any[]) => payload?.active_xp === 170)).toBe(true);
   });
 
   it('credits the active win essence faucet on a PvP victory', async () => {
