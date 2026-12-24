@@ -1,3 +1,19 @@
+export type ActiveXpMilestoneRewardType = 'title' | 'frame' | 'particles' | 'emote';
+
+export interface ActiveXpMilestone {
+    readonly threshold: number;
+    readonly type: ActiveXpMilestoneRewardType;
+    readonly id: string;
+    readonly label: string;
+}
+
+export const ACTIVE_XP_MILESTONES: readonly ActiveXpMilestone[] = [
+    { threshold: 10_000, type: 'title', id: 'active_xp_title_fighter', label: 'Fighter' },
+    { threshold: 50_000, type: 'frame', id: 'active_xp_frame_veteran', label: 'Veteran Frame' },
+    { threshold: 100_000, type: 'particles', id: 'active_xp_particles_champion', label: 'Champion Victory Sparks' },
+    { threshold: 250_000, type: 'emote', id: 'active_xp_emote_legend', label: 'Legend Salute' },
+] as const;
+
 export const GAME_RULES = {
     /** Documentés mais non implémentés ([1387]) — paliers de terrain pour les
      *  nouveaux biomes régionaux. Implémentation à faire plus tard. */
@@ -197,6 +213,9 @@ export const GAME_RULES = {
         MAX_WIN_XP: 120,
         MAX_WIN_ESSENCE: 25,
     },
+    ACTIVE_XP: {
+        MILESTONES: ACTIVE_XP_MILESTONES,
+    },
 } as const;
 
 export type CombatSpeed = (typeof GAME_RULES)['COMBAT']['SPEED_OPTIONS'][number];
@@ -212,4 +231,29 @@ export function getIdleWinEssence(won: boolean, playerLevel: number): number {
     const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.IDLE;
     const raw = BASE + playerLevel * PER_LEVEL;
     return Math.min(CAP, Math.round(raw * 100) / 100);
+}
+
+function sanitizeActiveXp(value: number): number {
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+export function getUnlockedActiveXpMilestones(activeXp: number): readonly ActiveXpMilestone[] {
+    const xp = sanitizeActiveXp(activeXp);
+    return ACTIVE_XP_MILESTONES.filter((milestone) => xp >= milestone.threshold);
+}
+
+export function getNextActiveXpMilestone(activeXp: number): ActiveXpMilestone | null {
+    const xp = sanitizeActiveXp(activeXp);
+    return ACTIVE_XP_MILESTONES.find((milestone) => xp < milestone.threshold) ?? null;
+}
+
+export function getNewlyUnlockedActiveXpMilestones(
+    previousXp: number,
+    nextXp: number,
+): readonly ActiveXpMilestone[] {
+    const previous = sanitizeActiveXp(previousXp);
+    const next = sanitizeActiveXp(nextXp);
+    return ACTIVE_XP_MILESTONES.filter(
+        (milestone) => milestone.threshold > previous && milestone.threshold <= next,
+    );
 }
