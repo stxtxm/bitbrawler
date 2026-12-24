@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { BIOMES, type BiomeId } from '../../data/biomes';
 import { Character } from '../../types/Character';
 import { STAT_TOOLTIPS } from '../../utils/statUtils';
+import { ACTIVE_XP_MILESTONES, getActiveXpMilestoneProgress } from '../../utils/activeXpMilestoneUtils';
 import { getXpAccounting } from '../../utils/xpUtils';
 import { PixelIcon } from '../PixelIcon';
 import type { ArenaIdleViewModel, ArenaStatOption } from './arenaTypes';
@@ -11,26 +12,6 @@ interface StatsPanelProps {
   pveMode: boolean;
   statOptions: ArenaStatOption[];
   idle: ArenaIdleViewModel;
-}
-
-const ACTIVE_XP_MILESTONES = [10_000, 50_000, 100_000, 250_000] as const;
-
-function getActiveXpMilestoneProgress(activeXp: number) {
-  const clean = Number.isFinite(activeXp) && activeXp > 0 ? Math.floor(activeXp) : 0;
-  const reached = ACTIVE_XP_MILESTONES.filter((threshold) => clean >= threshold);
-  const next = ACTIVE_XP_MILESTONES.find((threshold) => clean < threshold) ?? null;
-  const floor = reached.length > 0 ? ACTIVE_XP_MILESTONES[reached.length - 1] : 0;
-  const percentage = next === null
-    ? 100
-    : Math.min(100, Math.max(0, ((clean - floor) / (next - floor)) * 100));
-
-  return {
-    activeXp: clean,
-    reachedCount: reached.length,
-    next,
-    percentage,
-    remaining: next === null ? 0 : next - clean,
-  };
 }
 
 const formatDuration = (seconds: number): string => {

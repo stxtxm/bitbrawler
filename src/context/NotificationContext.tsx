@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useState, ReactNode } from 'react';
 
-export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'xp' | 'level-up';
+export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'xp' | 'level-up' | 'milestone';
 
 export interface Notification {
   id: string;
@@ -49,7 +49,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
       // Vibration feedback
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        if (type === 'success' || type === 'level-up') {
+        if (type === 'success' || type === 'level-up' || type === 'milestone') {
           navigator.vibrate(100);
         } else if (type === 'error') {
           navigator.vibrate([200, 100, 200]);
