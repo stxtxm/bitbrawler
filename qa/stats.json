@@ -306081,5 +306081,320 @@
       "essence_after_purchase": null
     },
     "error_patterns": []
+  },
+  {
+    "date": "2026-12-24T02:01:33.601Z",
+    "run": "2026-12-24",
+    "character": "QA-FRESH-7",
+    "character_action": "reused",
+    "replaced_character": null,
+    "character_type": "persistent",
+    "fleet_member": "QA-FRESH",
+    "fleet_band_violation": null,
+    "fights": [],
+    "lootbox": {
+      "available": false,
+      "opened": false,
+      "reason": "overlay-blocked",
+      "skipped_inventory": "overlay"
+    },
+    "auto_mode_enabled": false,
+    "auto_mode_sync_ok": false,
+    "arena_status": {
+      "fightButtonLabel": "FIGHT!",
+      "fightButtonVisible": true,
+      "fightButtonEnabled": true,
+      "fightsAvailable": 5,
+      "isResting": false,
+      "hasFightCta": true,
+      "isSearching": false,
+      "isPveLocked": false,
+      "bossLockedLevel": null
+    },
+    "initial_stats": {
+      "str": 8,
+      "vit": 24,
+      "dex": 12,
+      "luk": 8,
+      "int": 8,
+      "foc": 7,
+      "fights": 0
+    },
+    "initial_level": 2,
+    "ascension_level": 0,
+    "initial_xp": {
+      "current": 165,
+      "max": 376
+    },
+    "final_xp": {
+      "current": 245,
+      "max": 376
+    },
+    "progression_curve": {
+      "level": 2,
+      "total_xp": 285,
+      "xp_for_next": 376,
+      "percent": 43.9
+    },
+    "initial_max_hp": 312,
+    "initial_equipment": [],
+    "initial_streak": 0,
+    "final_stats": {
+      "level": 2,
+      "xp": 245,
+      "wins": null,
+      "losses": null
+    },
+    "final_character_stats": {
+      "str": 8,
+      "vit": 24,
+      "dex": 12,
+      "luk": 8,
+      "int": 8,
+      "foc": 7,
+      "last xp": 13,
+      "fights": 3
+    },
+    "final_max_hp": 312,
+    "final_equipment": [],
+    "final_streak": 0,
+    "lootbox_equipment": [],
+    "lootbox_streak": 0,
+    "pve_data": {
+      "fights": 0,
+      "wins": 0,
+      "xp_total": 0,
+      "monsters_faced": [],
+      "pve_shifted": false
+    },
+    "level_up_events": [],
+    "idle_runner": {
+      "observation_duration_ms": 20058,
+      "cycles_observed": 1,
+      "monsters_faced": [
+        "ogre",
+        "goblin"
+      ],
+      "victories": 2,
+      "defeats": 0,
+      "xp_total": 18,
+      "xp_events": [
+        {
+          "time_ms": 14972,
+          "xp": 5,
+          "monster": "ogre",
+          "result": "VICTORY"
+        },
+        {
+          "time_ms": 15497,
+          "xp": 13,
+          "monster": "goblin",
+          "result": "VICTORY"
+        }
+      ],
+      "streak_banner_shown": false,
+      "level_up_fx_detected": false,
+      "level_up_events": [],
+      "phase_transition_times_ms": [
+        523,
+        1564,
+        14972
+      ]
+    },
+    "idle_fights": [
+      {
+        "result": "victory",
+        "xp": 5,
+        "essence": 0.36,
+        "monster": "ogre"
+      },
+      {
+        "result": "victory",
+        "xp": 13,
+        "essence": 0.36,
+        "monster": "goblin"
+      }
+    ],
+    "efficiency_panel": {
+      "visible": true,
+      "essence_per_min": 2.66,
+      "next_level_eta": "⬆ 1m 48s",
+      "power_ratio": "⚔ 0.59x",
+      "speed_ratio": "⚡ 0.50x",
+      "magic_mult": "🧠 0.95x",
+      "interval": "11.7s",
+      "streak_bonus": "🔥 1-win streak (+24%)"
+    },
+    "initial_essence": 39.54,
+    "final_essence": 40.26,
+    "essence": {
+      "before_idle": 39.54,
+      "after_idle": 40.26,
+      "per_fight": [],
+      "forge_before": null,
+      "forge_after_salvage": null,
+      "forge_after_fusion": null,
+      "forge_after_upgrade": null,
+      "forge_after": null,
+      "shop_before": null,
+      "shop_after": null,
+      "final": 40.26,
+      "flow": {
+        "idle_gained": 0.72,
+        "fights_change": null,
+        "salvage_gained": null,
+        "fusion_cost": null,
+        "upgrade_cost": null,
+        "forge_net": null,
+        "shop_cost": null,
+        "net_change": 0.72
+      }
+    },
+    "level_up_fx": {
+      "detected": false,
+      "glow_class_applied": false,
+      "float_text_shown": false,
+      "level": null
+    },
+    "offline_gains": {
+      "notification_shown": true,
+      "modal": "offline-notification",
+      "offline_time": "⏰ 1m 17s",
+      "fights": 0,
+      "xp_gained": 0,
+      "essence_gained": null,
+      "levels_gained": null,
+      "claimed": true
+    },
+    "no_legacy_overlay": {
+      "level_up_pop_overlay": false,
+      "stat_points_badge": false,
+      "all_clear": true
+    },
+    "forge": {
+      "visited": false,
+      "essence_before": null,
+      "essence_after_salvage": null,
+      "essence_after_fusion": null,
+      "essence_after_upgrade": null,
+      "items_before": null,
+      "salvage_attempted": false,
+      "salvage_succeeded": false,
+      "fusion_attempted": false,
+      "fusion_succeeded": false,
+      "upgrade_attempted": false,
+      "upgrade_succeeded": false,
+      "essence_after": null,
+      "items_after": null,
+      "salvage_essence_gained": null,
+      "fusion_cost": null,
+      "upgrade_cost": null,
+      "skipped": true,
+      "skip_reason": "forge requires LVL 6"
+    },
+    "shop": {
+      "visited": false,
+      "offers_count": 0,
+      "purchased": false,
+      "offer_type": null,
+      "item_rarity": null,
+      "cost": null,
+      "essence_before": null,
+      "essence_after": null,
+      "skipped": true,
+      "skip_reason": "overlay-blocked",
+      "shop_data": {
+        "offers": [],
+        "purchased_offer": null,
+        "essence_after_purchase": null
+      }
+    },
+    "cohort": {
+      "name": "QA-FRESH",
+      "essence_budget": 50
+    },
+    "combat_speed": 2,
+    "pvp_since_last_pve": 2,
+    "skipped_inventory": "overlay",
+    "skipped_fights": [
+      {
+        "index": 1,
+        "reason": "no_start"
+      }
+    ],
+    "ui_feature_checks": {
+      "arena_tabs": {
+        "pve": true,
+        "pvp": true,
+        "boss": true
+      },
+      "boss_ui": {
+        "visible": false,
+        "cta": "LOCKED LVL 20"
+      },
+      "biome_ui": {
+        "visible": true,
+        "bonus": "GAINS x1.00",
+        "options": [
+          {
+            "name": "Plains",
+            "mult": "x1.00",
+            "locked": false,
+            "selected": true
+          },
+          {
+            "name": "Volcanic",
+            "mult": "x1.20",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Mountain",
+            "mult": "x1.35",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Frostpeak",
+            "mult": "x1.50",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Eclipse",
+            "mult": "x1.70",
+            "locked": true,
+            "selected": false
+          }
+        ],
+        "interaction": null
+      },
+      "idle_rates": {
+        "essence_per_min": "💎 ~2.66",
+        "xp_per_min": "⚡ ~73"
+      }
+    },
+    "comeback": {
+      "second_wind_essence": null,
+      "recovery_quest_active": null,
+      "recovery_claimed": null
+    },
+    "errors": [],
+    "load_times_ms": {
+      "home": 2430,
+      "arena": 564
+    },
+    "aborted": false,
+    "abort_reason": null,
+    "retry_after_failure": true,
+    "skipped_summary": {
+      "no_start": 1
+    },
+    "shop_data": {
+      "offers": [],
+      "purchased_offer": null,
+      "essence_after_purchase": null
+    },
+    "error_patterns": []
   }
 ]
