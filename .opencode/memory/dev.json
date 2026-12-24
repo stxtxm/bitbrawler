@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T00:26:47Z",
+  "last_session": "2026-12-24T00:28:50Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,40 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "version": 1,
-      "agent": "orchestrator",
-      "last_session": "2026-12-16T00:00:00Z",
-      "parent_issue": 1970,
-      "campaign_label": "campaign-1970",
-      "sub_issues_created": [
-        1971,
-        1972,
-        1973,
-        1974
-      ],
-      "anti_duplication_checked": true,
-      "dag_pattern": "chain with parallel fan-out: 1971 (base) -> 1972 + 1973 (parallel) -> 1974 (merge)",
-      "level_0_sub_issues": [
-        1971
-      ],
-      "level_1_sub_issues": [
-        1972,
-        1973
-      ],
-      "level_2_sub_issues": [
-        1974
-      ],
-      "lessons_learned": [
-        "First Session Guarantee : l'utilitaire #1503 est deja livre mais jamais appele. La campagne cible uniquement le cablage, pas la logique pure.",
-        "Carte DEMAIN : reutiliser les classes tactical-lens / SessionWrapPanel existantes pour tenir la limite de 2 fichiers par sous-issue.",
-        "Premier loot : minRarityOverride existe deja dans rollLootbox -> cablage dans GameContext.tsx, pas besoin de modifier lootboxUtils.ts."
-      ],
-      "issues_encountered": [
-        "Label campaign-1970 deja present sur le repo (creation idempotente).",
-        "Aucune sous-issue campaign-1970 existante avant planification : creation autorisee."
-      ]
-    },
     {
       "lesson": "Issue #1969 ajout de 5 items (tiers 73-77) : les compteurs d items sont codés en dur dans DEUX tests (item-assets.test.ts et codexData.test.ts, y compris l unicité des ids) ; la grille codex reste valide tant que ceil(n/12)=20 (12*20=240). Sprites 8x8 = pixels via ITEM_PALETTE (0-9), polishSprite ajoute contour/volume.",
       "issue": "#1969",
@@ -198,6 +164,11 @@
     {
       "lesson": "Issue #2057 synergy active XP → gains idle : formule +1% par 2000 active XP (50k = +25%, 100k = +50% cap) dans GAME_RULES.ACTIVE_XP_SYNERGY, fonctions pures dans src/utils/xpUtils.ts (sanitize NaN/Infinity/négatif, floor). Dépendances #2052/#2053 non mergées : API prête à brancher sans toucher au schéma DB ni à useIdleCombat (hors périmètre).",
       "issue": "#2057",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2054 Active XP (campagne #2051) : xpUtils.ts expose getActiveXp (tolère activeXp et active_xp en attendant la migration #2052), getActiveXpSynergyBonus (+1% idle / 2000 XP actif, plafond +50% = 50k → +25%), applyActiveXpGain / gainActiveXp (source pvp|pve|boss, sans compter medalXpBonus/soulEmbers dans activeXp), gainIdleXp et getXpAccounting (fenêtre explicite idleXp/totalXp optionnelle). Ne pas toucher Character.ts ni dualXPConfig.ts : périmètre xpUtils.ts uniquement.",
+      "issue": "#2054",
       "date": "2026-12-24"
     }
   ]
