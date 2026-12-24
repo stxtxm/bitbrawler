@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-20T08:42:01Z",
+  "last_session": "2026-12-24T00:30:40Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR QA fix: un helper extrait peut être mathématiquement identique à l’ancienne logique (rotation shop #2034, 0 divergence sur 20k scénarios) — toujours comparer ancienne/nouvelle sélection avant de croire que la métrique bougera; vérifier aussi que les flags persistés existent réellement dans stats.json.",
-      "issue": "#2034"
+      "lesson": "Refuser les PRs dont le diff ne contient que .opencode/memory/orchestrator.json : ce fichier de mémoire prive de l'orchestrateur ne doit jamais etre livre par une PR feat/fix, et son contenu ecrase la campagne precedente. Verifier que le code de l'issue (ex. gameRules.ts HP_MULTIPLIER) est reellement modifie avant d'approuver une PR qui dit Closes #N.",
+      "issue": "#2063"
     }
   ]
 }
