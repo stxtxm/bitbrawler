@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-24T00:40:22Z",
+  "last_session": "2026-12-24T00:47:59Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Les sous-issues de migration générées par l orchestrator peuvent porter /oc et demander ALTER TABLE en code (#2055) : contraire à DB Safety (issue dédiée SANS /oc avec SQL copiable). Approuver la PR TS à champ optionnel qui précède, mais alerter sur la sous-issue migration.",
-      "issue": "2055"
+      "lesson": "PR auto-générée sur une issue parent /proposal (ex #2047 → PR #2063) : seul .opencode/memory/orchestrator.json est commité (titre/Closes trompeurs), le vrai fix vit dans les sous-issues (#2069 / #2061, tests #2067 / #2062). Si JSON valide + CI verte + pas de code applicatif → APPROVE (bookkeeping), ne pas request-changes au risque de faire dupliquer le fix par le dev agent.",
+      "issue": "#2063"
     }
   ]
 }
