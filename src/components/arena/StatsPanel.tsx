@@ -140,6 +140,9 @@ export const StatsPanel = memo(function StatsPanel({
             </div>
           </div>
           )}
+          {/* En PvE ces débits vivent dans le header (bandeau idle toujours
+              visible) : pas de doublon ici. En PvP le panneau les garde. */}
+          {!pveMode && (
           <div className="efficiency-primary">
             <span className="eff-rate eff-essence">
               <small>Essence/min</small>
@@ -156,6 +159,7 @@ export const StatsPanel = memo(function StatsPanel({
               </span>
             )}
           </div>
+          )}
           <div className="efficiency-breakdown">
             <span className="eff-stat eff-power" title="Power ratio (STR/DEX vs monster)">
               <small>Power</small>
@@ -174,6 +178,7 @@ export const StatsPanel = memo(function StatsPanel({
               <strong>◈ {(idle.efficiencyData.effectiveInterval / 1000).toFixed(1)}s</strong>
             </span>
           </div>
+          {!pveMode && (
           <div className="efficiency-footer">
             {idle.currentStreak > 0 && (
               <span className="eff-streak">🔥 {idle.currentStreak}-win streak (+{(idle.efficiencyData.streakBonus * 100).toFixed(0)}%)</span>
@@ -182,6 +187,7 @@ export const StatsPanel = memo(function StatsPanel({
               <span className="eff-milestone">🎯 {idle.efficiencyData.streakMilestone} milestone!</span>
             )}
           </div>
+          )}
         </div>
       )}
 
