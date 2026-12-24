@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-22T23:55:53Z",
+  "last_session": "2026-12-24T00:17:29Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Content PRs that add items must bump the hardcoded count assertions in src/test/unit/codexData.test.ts and src/test/unit/item-assets.test.ts (#1956 forgot -> master red at 225 items vs expected 220). When a CI failure shows expected N got N+5, check whether a merged content commit updated the data but not the count tests before touching the data.",
-      "issue": "#1918",
-      "date": "2026-12-14"
-    },
     {
       "lesson": "Issue #1964 résilience PGRST204/42703 sur characters : (1) un vrai message PostgreSQL 42703 utilise des guillemets DOUBLES (`column \"ascension_level\" does not exist`) alors que PGRST204 utilise des guillemets simples (`Could not find the 'ascension_level' column ...`) — l'extracteur de colonne doit gérer les deux formes, sinon le retry générique échoue en prod ; (2) brancher les helpers dédiés (isMissingAscensionColumn/omitAscensionColumn) AVANT le filet générique, l'allowlist explicite garantit qu'aucune colonne requise (name/seed/level/hp/experience) n'est jamais retirée ; (3) 3 tests échouent déjà sur HEAD (codexData.test.ts + item-assets.test.ts : 225 items au lieu de 220) depuis le commit 607fb814 (#1956) — échec préexistant hors périmètre, à documenter dans la PR plutôt qu'à corriger",
       "issue": "#1964",
@@ -199,6 +194,11 @@
       "lesson": "Ajout de contenu monsters/items (#2043): les compteurs de tests sont centralisés (monster-assets, item-assets, codexData) mais biomes.test.ts asserte le pool volcanic en toEqual EXACT et codexData fige le produit grille (12*23=276) en plus du count: mettre a jour le count ET l array exact, pas seulement le total. MONSTER_PALETTES et MONSTER_VISUAL_SCALE sont des Record<MonsterId,...> donc le compilateur impose les 2 nouvelles entrees.",
       "issue": "#2043",
       "date": "2026-12-22"
+    },
+    {
+      "lesson": "Issue #2050 tier 70: (1) hellfire_claymore existait deja au lvl 70 avec les stats exactes -> verifier les IDs existants avant d ajouter (unicite ITEM_ASSETS + CODEX) ; ajouter seulement les 4 items manquants. (2) PLAINS_MONSTER_POOL = MONSTER_ASSETS moins VOLCANIC_MONSTER_POOL -> un monstre volcanic n est jamais dans plains. (3) Ajouter un item exige de maj item-assets.test.ts (count), codexData.test.ts (3 counts + rows 23->24 + 276->288, codex derive de ITEM_ASSETS) ; ajouter un monstre exige monster-assets.test.ts (count) + monsterVisualScale.ts (Record<MonsterId, number> exhaustif) + biomes.ts (pools) + biomes.test.ts (pool volcanic compare avec toEqual exact).",
+      "issue": "#2050",
+      "date": "2026-12-24"
     }
   ]
 }
