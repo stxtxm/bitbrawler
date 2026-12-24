@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T00:41:57Z",
+  "last_session": "2026-12-24T00:55:18Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1920 campagne parente déjà décomposée par orchestrator (8 sous-issues) : avant de coder, vérifier git status + git log master..HEAD — fondations (config/synergies/utils + tests) étaient déjà mergées sur master et la couche intégration (session/store/hook/UI/branchement combat-idle) était en working tree non commitée. Le bon réflexe : finaliser/committer l existant au lieu de recoder, sans créer de sous-issues (interdit au dev). Vérifier aussi l absence de commentaires dans le nouveau code (règle projet).",
-      "issue": "#1920",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "Issue #1970 : la branche feat/auto-1970 contenait DEJA le travail complet non commité d'une session précédente (15 fichiers, training bot + loot + carte DEMAIN). Réflexe : toujours `git status --short` avant de coder — compléter/valider l'existant (tests + lint + build) plutôt que repartir de zéro et écraser le travail. Vérifié : 4683 tests / 283 fichiers verts, lint et build OK, commit sans push.",
       "issue": "#1970",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2049 faucet early-game: (1) DAILY_LOGIN_ESSENCE a un miroir serveur dans api/idle-processor.ts (test dailyLoginServer.test.ts exige l egalite avec GAME_RULES.ECONOMY) — toujours le synchroniser; (2) pour booster lvl 1-5 sans inflation mid/end, ajouter EARLY_GAME_BASE/EARLY_GAME_MAX_LEVEL dans ESSENCE_FAUCET.ACTIVE et selectionner la base dans getActiveWinEssence (precedent IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL), plutot que modifier BASE globalement; (3) les budgets de qa/qa-bot.config.js (#1469: QA-FRESH=50, QA-MID=40, QA-END=60) sont figes par tests + contrat prix — ne pas les toucher pour un signal faucet",
       "issue": "#2049",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2056 UI active XP: ExperienceBar/StatsPanel props-only + CharacterDisplay passage de getXpAccounting(character) ; jalons [10k,50k,100k,250k] calcules localement dans StatsPanel (compatible #2053 non merge) ; getByText echoue surtexte avec emoji -> envelopper le compteur dans un span dedie",
+      "issue": "#2056",
       "date": "2026-12-24"
     }
   ]
