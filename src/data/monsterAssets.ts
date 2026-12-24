@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -217,6 +217,27 @@ const TEMPEST_SHADE_PALETTE: Record<number, string> = {
   3: '#7fc8e8',
   4: '#c8f0ff',
   5: '#9b8cff',
+};
+
+const MAGMA_DRAKE_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a0a06',
+  2: '#7a2d12',
+  3: '#b8451a',
+  4: '#ff6b2a',
+  5: '#ffb347',
+  6: '#ffe9a8',
+  7: '#ff3b1f',
+};
+
+const FROST_SENTINEL_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0b2233',
+  2: '#2f7fa8',
+  3: '#8fdcf2',
+  4: '#eafcff',
+  5: '#ffffff',
+  6: '#7ff0e0',
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
@@ -481,6 +502,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   frost_lich: FROST_LICH_PALETTE,
   cinder_knight: CINDER_KNIGHT_PALETTE,
   tempest_shade: TEMPEST_SHADE_PALETTE,
+  magma_drake: MAGMA_DRAKE_PALETTE,
+  frost_sentinel: FROST_SENTINEL_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1894,6 +1917,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,1,2,3,3,2,1,0,0,0,0,0,0,0],
       [0,0,0,0,1,2,2,1,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'magma_drake',
+    name: 'Magma Drake',
+    element: 'fire',
+    specialty: 'Lava Breath',
+    baseStats: { strength: 14, vitality: 12, dexterity: 6, luck: 4, intelligence: 8, focus: 7, hp: 145 },
+    growthRates: { strength: 1.8, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 0.9, focus: 0.8 },
+    palette: MONSTER_PALETTES.magma_drake,
+    minLevel: 68,
+    maxLevel: 72,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,4,5,4,3,1,0,0,0,0],
+      [0,0,0,0,0,1,4,5,6,5,4,1,0,0,0,0],
+      [0,0,1,1,0,1,2,4,5,4,2,1,0,1,1,0],
+      [0,1,3,4,1,1,2,2,4,2,2,1,1,4,3,1],
+      [1,3,4,5,4,2,2,4,5,4,2,2,4,5,4,3],
+      [0,1,3,4,4,2,2,4,6,4,2,2,4,4,3,1],
+      [0,0,1,3,4,2,2,2,4,2,2,2,4,3,1,0],
+      [0,0,0,1,2,2,2,4,4,2,2,2,1,1,0,0],
+      [0,0,0,0,1,2,2,4,4,2,2,1,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'frost_sentinel',
+    name: 'Frost Sentinel',
+    element: 'water',
+    specialty: 'Ice Shard',
+    baseStats: { strength: 9, vitality: 15, dexterity: 5, luck: 3, intelligence: 10, focus: 11, hp: 155 },
+    growthRates: { strength: 1.1, vitality: 2.2, dexterity: 0.5, luck: 0.3, intelligence: 1.3, focus: 1.5 },
+    palette: MONSTER_PALETTES.frost_sentinel,
+    minLevel: 70,
+    maxLevel: 74,
+    pixels: [
+      [0,0,0,0,0,0,1,4,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,1,3,5,3,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,4,2,1,0,0,0,0,6,0],
+      [0,0,0,0,0,1,2,3,2,1,0,0,0,0,5,0],
+      [0,0,1,1,1,1,3,5,3,1,1,1,1,0,5,0],
+      [0,1,2,3,3,3,2,4,2,3,3,3,2,1,5,0],
+      [0,1,2,4,3,2,2,4,2,2,3,4,2,1,5,0],
+      [0,1,2,3,3,2,2,6,2,2,3,3,2,1,5,0],
+      [0,0,1,2,2,2,2,4,2,2,2,2,1,0,5,0],
+      [0,0,0,1,2,3,2,4,2,3,2,1,0,0,5,0],
+      [0,0,0,0,1,2,2,2,2,2,1,0,0,0,6,0],
+      [0,0,0,0,1,2,1,0,0,1,2,1,0,0,6,0],
+      [0,0,0,0,1,2,1,0,0,1,2,1,0,0,0,0],
+      [0,0,0,0,1,3,1,0,0,1,3,1,0,0,0,0],
+      [0,0,0,1,2,2,1,0,0,1,2,2,1,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },

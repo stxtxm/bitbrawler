@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 49 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(49);
+  it('defines exactly 51 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(51);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -709,5 +709,45 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('tempest_shade');
     expect(MONSTER_VISUAL_SCALE.cinder_knight).toBe(1.35);
     expect(MONSTER_VISUAL_SCALE.tempest_shade).toBe(1.1);
+  });
+
+  it('includes the tier 70 magma drake and frost sentinel', () => {
+    const drake = MONSTER_ASSETS.find((m) => m.id === 'magma_drake');
+    const sentinel = MONSTER_ASSETS.find((m) => m.id === 'frost_sentinel');
+    expect(drake).toBeDefined();
+    expect(sentinel).toBeDefined();
+    expect(drake).toMatchObject({
+      name: 'Magma Drake',
+      element: 'fire',
+      specialty: 'Lava Breath',
+      minLevel: 68,
+      maxLevel: 72,
+    });
+    expect(sentinel).toMatchObject({
+      name: 'Frost Sentinel',
+      element: 'water',
+      specialty: 'Ice Shard',
+      minLevel: 70,
+      maxLevel: 74,
+    });
+    expect(drake!.baseStats).toEqual({
+      strength: 14, vitality: 12, dexterity: 6, luck: 4, intelligence: 8, focus: 7, hp: 145,
+    });
+    expect(drake!.growthRates).toEqual({
+      strength: 1.8, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 0.9, focus: 0.8,
+    });
+    expect(sentinel!.baseStats).toEqual({
+      strength: 9, vitality: 15, dexterity: 5, luck: 3, intelligence: 10, focus: 11, hp: 155,
+    });
+    expect(sentinel!.growthRates).toEqual({
+      strength: 1.1, vitality: 2.2, dexterity: 0.5, luck: 0.3, intelligence: 1.3, focus: 1.5,
+    });
+    expect(MONSTER_PALETTES.magma_drake).toBe(drake!.palette);
+    expect(MONSTER_PALETTES.frost_sentinel).toBe(sentinel!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('magma_drake');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_sentinel');
+    expect(getBiomeMonsterPool('mountain')).toContain('frost_sentinel');
+    expect(MONSTER_VISUAL_SCALE.magma_drake).toBe(1.4);
+    expect(MONSTER_VISUAL_SCALE.frost_sentinel).toBe(1.35);
   });
 });

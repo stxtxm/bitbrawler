@@ -2109,6 +2109,22 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,0,0,0,8,8,0,0],[0,0,0,8,8,4,0,0],[0,0,8,8,4,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
+    { id: 'frostplate_armor', name: 'Frostplate Armor', slot: 'armor', rarity: 'epic', stats: { vitality: 7, hp: 22, focus: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'ember_ring', name: 'Ember Ring', slot: 'accessory', rarity: 'rare', stats: { intelligence: 4, focus: 3, luck: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,5,5,0,0,0],[0,0,4,5,5,4,0,0],[0,4,4,5,5,4,4,0],
+      [0,4,4,5,5,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'glacier_signet', name: 'Glacier Signet', slot: 'accessory', rarity: 'epic', stats: { vitality: 5, focus: 4, intelligence: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,7,7,0,0,0],[0,0,7,2,2,7,0,0],[0,7,7,2,2,7,7,0],
+      [0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,2,2,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'volatile_wand', name: 'Volatile Wand', slot: 'weapon', rarity: 'rare', stats: { intelligence: 6, focus: 5 }, element: 'fire', pixels: [
+      [0,0,0,5,4,0,0,0],[0,0,5,4,5,0,0,0],[0,0,4,5,4,0,0,0],[0,0,0,3,0,0,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 71, items: [
     { id: 'phoenix_heart', name: 'Phoenix Heart', slot: 'accessory', rarity: 'legendary', stats: { vitality: 6, luck: 5, intelligence: 3, hp: 20 }, element: 'fire', pixels: [
