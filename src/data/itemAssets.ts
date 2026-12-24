@@ -2091,6 +2091,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,8,0,8,0,8,0,0],[0,8,8,8,8,8,0,0],[8,8,5,8,5,8,8,0],[8,8,8,5,8,8,8,0],
       [0,8,8,8,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'chrono_hammer', name: 'Chrono Hammer', slot: 'weapon', rarity: 'legendary', stats: { strength: 12, vitality: 8, hp: 30 }, element: 'light', pixels: [
+      [0,1,1,1,1,1,1,0],[1,4,4,7,7,4,4,1],[1,4,7,4,4,7,4,1],[1,7,4,4,4,4,7,1],
+      [1,4,7,4,4,7,4,1],[1,4,4,7,7,4,4,1],[0,1,1,3,3,1,1,0],[0,0,0,3,3,0,0,0],
+    ]},
   ]},
   { level: 70, items: [
     { id: 'hellfire_claymore', name: 'Hellfire Claymore', slot: 'weapon', rarity: 'rare', stats: { strength: 8, dexterity: 4 }, element: 'fire', pixels: [
@@ -2149,6 +2153,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,7,4,4,7,4,4],[4,4,4,4,4,4,4,4],
       [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
+    { id: 'voidforged_blade', name: 'Voidforged Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 10, dexterity: 6, hp: 20 }, element: 'dark', pixels: [
+      [0,0,0,0,0,8,0,0],[0,0,0,0,8,1,8,0],[0,0,0,8,1,1,8,0],[0,0,8,1,1,8,0,0],
+      [0,1,8,8,8,0,0,0],[0,0,1,8,1,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 81, items: [
     { id: 'tidewrought_blade', name: 'Tidewrought Blade', slot: 'weapon', rarity: 'rare', stats: { dexterity: 6, strength: 3 }, element: 'water', pixels: [
@@ -2161,17 +2169,29 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,4,4,0,0,0],[0,0,4,4,0,0,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,4,4,0,0],
       [0,0,5,5,4,0,0,0],[0,5,5,5,5,0,0,0],[0,0,5,5,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'chrono_shard', name: 'Chrono Shard', slot: 'accessory', rarity: 'rare', stats: { dexterity: 8, luck: 6, focus: 5 }, element: 'light', pixels: [
+      [0,0,0,7,7,0,0,0],[0,0,7,4,4,7,0,0],[0,7,4,7,7,4,7,0],[0,7,4,7,4,4,7,0],
+      [0,7,4,7,7,4,7,0],[0,0,7,4,4,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
   ]},
   { level: 83, items: [
     { id: 'galebound_mantle', name: 'Galebound Mantle', slot: 'armor', rarity: 'epic', stats: { dexterity: 7, intelligence: 5, hp: 14 }, element: 'wind', pixels: [
       [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
       [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
     ]},
+    { id: 'abyssal_mail', name: 'Abyssal Mail', slot: 'armor', rarity: 'epic', stats: { vitality: 9, intelligence: 7, hp: 25 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[1,8,2,1,1,2,8,1],[1,8,8,2,2,8,8,1],
+      [1,8,2,8,8,2,8,1],[0,1,2,8,8,2,1,0],[0,0,1,2,2,1,0,0],[0,0,0,1,1,0,0,0],
+    ]},
   ]},
   { level: 84, items: [
     { id: 'obsidian_gauntlets', name: 'Obsidian Gauntlets', slot: 'armor', rarity: 'epic', stats: { strength: 6, vitality: 6, hp: 18 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[1,2,1,0,0,1,2,1],[1,8,2,1,1,2,8,1],
       [0,1,2,2,2,2,1,0],[0,1,8,2,2,8,1,0],[0,1,2,2,2,2,1,0],[0,0,1,1,1,1,0,0],
+    ]},
+    { id: 'temporal_cloak', name: 'Temporal Cloak', slot: 'armor', rarity: 'rare', stats: { dexterity: 7, luck: 8, focus: 6 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,4,7,7,7,7,4,7],[7,7,7,4,4,7,7,7],
+      [7,7,4,7,7,4,7,7],[0,7,7,7,7,7,7,0],[0,0,7,4,4,7,0,0],[0,0,0,7,7,0,0,0],
     ]},
   ]},
   { level: 86, items: [
