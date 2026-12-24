@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T00:31:05Z",
+  "last_session": "2026-12-24T00:34:45Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "firstSessionGuarantee garde un memoryStore module-level : localStorage.clear() ne le vide PAS, les tests PvP existants doivent appeler clearFirstSessionState() puis markTrainingCompleted(id) sinon le routage training intercepte le premier onFight. Invincibilite du training enforcee a la resolution (won force), le clamp HP du simulateur est hors scope du hook.",
-      "issue": "#1971",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "Issue #1974: toujours lancer `git status` en début de session sur feat/auto-N — une session précédente peut avoir déjà implémenté code + tests en attente (9 fichiers ici). Dans ce cas, ne pas réécrire : lire le diff, vérifier chaque exigence de l'issue, puis valider `npm run lint -- --fix && npm run lint && npm test && npm run build` et committer. Le travail incluait aussi les dépendances #1970-#1973 non commitées (GameContext, useArenaCombat, firstSessionGuarantee) : les conserver, sinon les tests échouent. First Session Guarantee: la page Arena ne fait que composer TomorrowCard + miroir local de getFirstSessionState/markTomorrowCardSeen ; toute la logique (training non perdable via buildTrainingPlayer/BuildTrainingOpponent, loot >= uncommon via resolveFirstSessionMinRarity, persistance par clé bitbrawler_fsg_<id>) reste dans hooks/utils.",
       "issue": "#1974",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2052 (Active XP schema): champ activeXp?: number ajoute a Character (camelCase -> colonne DB active_xp, optionnel pour retrocompatibilite avant migration). Test de contrat de type avec expectTypeOf<Character>().toHaveProperty(\"activeXp\") : echec a tsc en RED avant implémentation, vert apres. Migration SQL laisse a #2055 (regle: jamais de fichier sous supabase/migrations/ dans une PR de dev, pr-impact.mjs le classerait major).",
       "issue": "#2052",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2061 boss HP_MULTIPLIER 2.1→1.8 (fallback + void_titan tier) : 3 pièges de tests couplés à la constante — (1) arrondi intermédiaire vs final dans bossUtils.test.ts (Math.round(baseMax*0.6) ≠ Math.round(maxHp*mult*0.75*0.6)) → calculer depuis la formule complète ; (2) scénarios déterministes (seed) de 'cannot one-shot' qui deviennent gagnants quand le HP baisse → changer le seed plutôt que l'intention du test ; (3) crew-raids.test.tsx avec boss_hp_left en dur (300) > nouveau bossHp du héros (263) → dériver boss_hp_left de makeBossProgress(hero).bossHp - 1 pour découpler le test de la config",
+      "issue": "#2061",
       "date": "2026-12-24"
     }
   ]
