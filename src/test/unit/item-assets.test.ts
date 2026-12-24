@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 275 items', () => {
-    expect(ITEM_ASSETS.length).toBe(275);
+  it('defines 280 items', () => {
+    expect(ITEM_ASSETS.length).toBe(280);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -228,7 +228,7 @@ describe('Item assets', () => {
       { id: 'soul_gaze_dagger', name: 'Soul-Gaze Dagger', slot: 'weapon', rarity: 'uncommon', element: 'fire', stats: { strength: 2, dexterity: 2 } },
       { id: 'eclipse_signet', name: 'Eclipse Signet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 1, dexterity: 1, focus: 1, luck: 1 } },
     ];
-    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(6);
+    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(7);
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
       expect(matches).toHaveLength(1);
@@ -597,5 +597,28 @@ describe('Item assets', () => {
       });
       expect(matches[0].stats).toEqual(entry.stats);
     });
+  });
+
+  it('includes the tier 25-30 obsidian edge, ember scale amulet, frost ward ring, titansteel greatsword and celestial focus stone', () => {
+    const expected = [
+      { id: 'obsidian_edge', name: 'Obsidian Edge', slot: 'weapon', rarity: 'rare', element: 'earth', requiredLevel: 25, stats: { strength: 4, dexterity: 2 } },
+      { id: 'ember_scale_amulet', name: 'Ember Scale Amulet', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 26, stats: { intelligence: 2, focus: 1, hp: 3 } },
+      { id: 'frost_ward_ring', name: 'Frost Ward Ring', slot: 'accessory', rarity: 'rare', element: 'water', requiredLevel: 27, stats: { focus: 2, intelligence: 1 } },
+      { id: 'titansteel_greatsword', name: 'Titansteel Greatsword', slot: 'weapon', rarity: 'legendary', element: 'earth', requiredLevel: 28, stats: { strength: 6, dexterity: 1, hp: 5 } },
+      { id: 'celestial_focus_stone', name: 'Celestial Focus Stone', slot: 'accessory', rarity: 'epic', element: 'light', requiredLevel: 30, stats: { focus: 3, intelligence: 2 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+    expect(new Set(ITEM_ASSETS.map((item) => item.id)).size).toBe(ITEM_ASSETS.length);
   });
 });

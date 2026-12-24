@@ -111,7 +111,7 @@ describe('getBiomeMonsterPool', () => {
     const pool = getBiomeMonsterPool('volcanic');
     expect(pool.length).toBeGreaterThan(0);
     expect(pool).not.toEqual(getBiomeMonsterPool('plains'));
-    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing', 'cinder_wyrm', 'cinder_knight']);
+    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing', 'cinder_wyrm', 'cinder_knight', 'lava_colossus_alternate']);
   });
 
   it('includes the 81-89 glacier hydra and emberwing in their pools', () => {
@@ -134,6 +134,18 @@ describe('getBiomeMonsterPool', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('tempest_shade');
     expect(registered.has('cinder_knight')).toBe(true);
     expect(registered.has('tempest_shade')).toBe(true);
+    BIOMES.forEach((biome) => {
+      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
+    });
+  });
+
+  it('registers the molten colossus in volcanic and the frost crystal entity in abyssal', () => {
+    const registered = new Set(MONSTER_ASSETS.map((m) => m.id));
+    expect(getBiomeMonsterPool('volcanic')).toContain('lava_colossus_alternate');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_crystal_entity');
+    expect(getBiomeMonsterPool('plains')).not.toContain('lava_colossus_alternate');
+    expect(registered.has('lava_colossus_alternate')).toBe(true);
+    expect(registered.has('frost_crystal_entity')).toBe(true);
     BIOMES.forEach((biome) => {
       expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
     });

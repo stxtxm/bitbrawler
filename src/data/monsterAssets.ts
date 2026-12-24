@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'lava_colossus_alternate' | 'frost_crystal_entity';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -217,6 +217,16 @@ const TEMPEST_SHADE_PALETTE: Record<number, string> = {
   3: '#7fc8e8',
   4: '#c8f0ff',
   5: '#9b8cff',
+};
+
+const FROST_CRYSTAL_ENTITY_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0b1d3a',
+  2: '#4fc3f7',
+  3: '#b3e5fc',
+  4: '#ffffff',
+  5: '#eafcff',
+  6: '#9b8cff',
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
@@ -481,6 +491,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   frost_lich: FROST_LICH_PALETTE,
   cinder_knight: CINDER_KNIGHT_PALETTE,
   tempest_shade: TEMPEST_SHADE_PALETTE,
+  lava_colossus_alternate: LAVA_COLOSSUS_PALETTE,
+  frost_crystal_entity: FROST_CRYSTAL_ENTITY_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1894,6 +1906,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,1,2,3,3,2,1,0,0,0,0,0,0,0],
       [0,0,0,0,1,2,2,1,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'lava_colossus_alternate',
+    name: 'Molten Colossus',
+    element: 'fire',
+    specialty: 'Magma Surge',
+    baseStats: { strength: 14, vitality: 16, dexterity: 5, luck: 4, intelligence: 3, focus: 6, hp: 180 },
+    growthRates: { strength: 2.0, vitality: 2.8, dexterity: 0.5, luck: 0.4, intelligence: 0.3, focus: 0.7 },
+    palette: MONSTER_PALETTES.lava_colossus_alternate,
+    minLevel: 25,
+    maxLevel: 40,
+    pixels: [
+      [0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0],
+      [0,0,0,1,2,3,3,4,4,3,3,2,1,0,0,0],
+      [0,0,1,2,3,4,5,6,6,5,4,3,2,1,0,0],
+      [0,0,1,2,3,4,5,7,7,5,4,3,2,1,0,0],
+      [0,0,1,2,3,3,4,5,5,4,3,3,2,1,0,0],
+      [0,1,2,3,2,3,3,4,4,3,3,2,3,2,1,0],
+      [1,2,3,4,3,3,4,6,6,4,3,3,4,3,2,1],
+      [1,2,4,5,3,4,5,7,7,5,4,3,5,4,2,1],
+      [1,2,3,4,3,3,4,6,6,4,3,3,4,3,2,1],
+      [0,1,2,3,2,3,3,5,5,3,3,2,3,2,1,0],
+      [0,0,1,2,2,3,4,5,5,4,3,2,2,1,0,0],
+      [0,0,1,3,2,3,3,4,4,3,3,2,3,1,0,0],
+      [0,0,0,1,3,2,3,5,5,3,2,3,1,0,0,0],
+      [0,0,0,1,3,2,3,4,4,3,2,3,1,0,0,0],
+      [0,0,1,2,3,1,0,0,0,0,1,3,2,1,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'frost_crystal_entity',
+    name: 'Frost Crystal Entity',
+    element: 'water',
+    specialty: 'Glacial Aura',
+    baseStats: { strength: 10, vitality: 12, dexterity: 8, luck: 5, intelligence: 10, focus: 10, hp: 130 },
+    growthRates: { strength: 1.2, vitality: 2.2, dexterity: 0.9, luck: 0.6, intelligence: 1.5, focus: 1.3 },
+    palette: MONSTER_PALETTES.frost_crystal_entity,
+    minLevel: 28,
+    maxLevel: 45,
+    pixels: [
+      [0,0,0,0,0,0,1,4,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,1,4,3,4,1,0,0,0,0,0,0],
+      [0,0,0,0,1,3,4,5,4,3,1,0,0,0,0,0],
+      [0,0,1,0,1,3,5,4,5,3,1,0,1,0,0,0],
+      [0,1,3,1,1,2,4,4,4,2,1,1,3,1,0,0],
+      [0,0,1,3,2,3,5,6,5,3,2,3,1,0,0,0],
+      [0,0,0,1,3,4,5,6,5,4,3,1,0,0,0,0],
+      [0,0,0,1,2,4,5,4,5,4,2,1,0,0,0,0],
+      [0,0,0,0,1,3,4,4,4,3,1,0,0,0,0,0],
+      [0,0,0,1,2,3,4,5,4,3,2,1,0,0,0,0],
+      [0,0,1,3,2,2,3,4,3,2,2,3,1,0,0,0],
+      [0,1,3,1,0,1,3,4,3,1,0,1,3,1,0,0],
+      [0,0,1,0,0,0,1,3,1,0,0,0,1,0,0,0],
+      [0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },

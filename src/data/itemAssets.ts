@@ -1479,6 +1479,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,0,8,8,8,0,0,0],[0,8,8,7,8,8,0,0],[8,8,7,4,7,8,8,0],
       [0,8,8,7,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'obsidian_edge', name: 'Obsidian Edge', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,1,0,0,0],[0,0,0,1,3,0,0,0],[0,0,1,3,3,0,0,0],[0,0,1,3,1,0,0,0],
+      [0,0,0,1,0,0,0,0],[0,0,4,1,4,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 26, items: [
     { id: 'tempest_voile', name: 'Tempest Voile', slot: 'accessory', rarity: 'uncommon', stats: { dexterity: 1, focus: 1 }, element: 'wind', pixels: [
@@ -1505,11 +1509,19 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,7,7,4,4,0],[4,4,7,4,4,7,4,0],
       [4,4,7,4,4,7,4,0],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
+    { id: 'ember_scale_amulet', name: 'Ember Scale Amulet', slot: 'accessory', rarity: 'epic', stats: { intelligence: 2, focus: 1, hp: 3 }, element: 'fire', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,1,1,4,0,0],[0,4,1,5,5,1,4,0],[0,4,1,5,4,5,1,4],
+      [0,0,4,1,5,1,4,0],[0,0,0,4,1,4,0,0],[0,0,0,0,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
   ]},
   { level: 27, items: [
     { id: 'obsidian_blade', name: 'Obsidian Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 3, dexterity: 1 }, element: 'dark', pixels: [
       [0,0,0,8,0,0,0,0],[0,0,0,8,2,0,0,0],[0,0,0,8,2,0,0,0],[0,0,0,8,2,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'frost_ward_ring', name: 'Frost Ward Ring', slot: 'accessory', rarity: 'rare', stats: { focus: 2, intelligence: 1 }, element: 'water', pixels: [
+      [0,0,0,7,7,0,0,0],[0,0,0,7,7,0,0,0],[0,0,4,2,2,4,0,0],[0,2,2,0,0,2,2,0],
+      [0,2,0,0,0,0,2,0],[0,0,2,0,0,2,0,0],[0,0,0,2,2,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 28, items: [
@@ -1532,6 +1544,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'gale_idol', name: 'Gale Idol', slot: 'accessory', rarity: 'rare', stats: { dexterity: 3, luck: 2 }, element: 'wind', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,7,0,0,0,0],[0,0,7,7,7,0,0,0],[0,7,7,4,7,7,0,0],
       [0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+    { id: 'titansteel_greatsword', name: 'Titansteel Greatsword', slot: 'weapon', rarity: 'legendary', stats: { strength: 6, dexterity: 1, hp: 5 }, element: 'earth', pixels: [
+      [0,0,0,0,2,0,0,0],[0,0,0,2,4,2,0,0],[0,0,0,2,4,2,0,0],[0,0,0,2,4,2,0,0],
+      [0,0,0,2,2,2,0,0],[0,0,4,4,4,4,4,0],[0,0,0,3,1,3,0,0],[0,0,0,0,4,0,0,0],
     ]},
   ]},
   { level: 29, items: [
@@ -1576,6 +1592,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'solar_crest', name: 'Solar Crest', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 2, focus: 2, luck: 1 }, element: 'light', pixels: [
       [0,0,4,0,0,4,0,0],[0,0,0,4,4,0,0,0],[4,0,0,4,4,0,0,4],[0,4,4,4,4,4,4,0],
       [0,4,4,4,4,4,4,0],[4,0,0,4,4,0,0,4],[0,0,0,4,4,0,0,0],[0,0,4,0,0,4,0,0],
+    ]},
+    { id: 'celestial_focus_stone', name: 'Celestial Focus Stone', slot: 'accessory', rarity: 'epic', stats: { focus: 3, intelligence: 2 }, element: 'light', pixels: [
+      [0,0,4,0,0,4,0,0],[0,0,0,4,4,0,0,0],[0,4,4,7,7,4,4,0],[4,0,7,4,4,7,0,4],
+      [0,4,4,7,7,4,4,0],[0,0,0,4,4,0,0,0],[0,0,4,0,0,4,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 31, items: [

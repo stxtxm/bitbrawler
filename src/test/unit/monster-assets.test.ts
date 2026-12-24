@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 49 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(49);
+  it('defines exactly 51 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(51);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -709,5 +709,57 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('tempest_shade');
     expect(MONSTER_VISUAL_SCALE.cinder_knight).toBe(1.35);
     expect(MONSTER_VISUAL_SCALE.tempest_shade).toBe(1.1);
+  });
+
+  it('includes the level 25-30 molten colossus and frost crystal entity', () => {
+    const colossus = MONSTER_ASSETS.find((m) => m.id === 'lava_colossus_alternate');
+    const crystal = MONSTER_ASSETS.find((m) => m.id === 'frost_crystal_entity');
+    expect(colossus).toBeDefined();
+    expect(crystal).toBeDefined();
+    expect(colossus).toMatchObject({
+      name: 'Molten Colossus',
+      element: 'fire',
+      specialty: 'Magma Surge',
+      minLevel: 25,
+      maxLevel: 40,
+    });
+    expect(crystal).toMatchObject({
+      name: 'Frost Crystal Entity',
+      element: 'water',
+      specialty: 'Glacial Aura',
+      minLevel: 28,
+      maxLevel: 45,
+    });
+    expect(colossus!.baseStats).toEqual({
+      strength: 14, vitality: 16, dexterity: 5, luck: 4, intelligence: 3, focus: 6, hp: 180,
+    });
+    expect(colossus!.growthRates).toEqual({
+      strength: 2.0, vitality: 2.8, dexterity: 0.5, luck: 0.4, intelligence: 0.3, focus: 0.7,
+    });
+    expect(crystal!.baseStats).toEqual({
+      strength: 10, vitality: 12, dexterity: 8, luck: 5, intelligence: 10, focus: 10, hp: 130,
+    });
+    expect(crystal!.growthRates).toEqual({
+      strength: 1.2, vitality: 2.2, dexterity: 0.9, luck: 0.6, intelligence: 1.5, focus: 1.3,
+    });
+    expect(MONSTER_PALETTES.lava_colossus_alternate).toBe(MONSTER_PALETTES.lava_colossus);
+    expect(MONSTER_PALETTES.lava_colossus_alternate).toBe(colossus!.palette);
+    expect(MONSTER_PALETTES.frost_crystal_entity).toBe(crystal!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('lava_colossus_alternate');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_crystal_entity');
+    expect(getBiomeMonsterPool('plains')).not.toContain('lava_colossus_alternate');
+    expect(MONSTER_VISUAL_SCALE.lava_colossus_alternate).toBeGreaterThan(MONSTER_VISUAL_SCALE.magma_golem);
+    expect(MONSTER_VISUAL_SCALE.lava_colossus_alternate).toBeLessThan(MONSTER_VISUAL_SCALE.lava_colossus);
+    expect(MONSTER_VISUAL_SCALE.frost_crystal_entity).toBe(1.15);
+    [colossus!, crystal!].forEach((monster) => {
+      expect(monster.pixels.length).toBe(16);
+      monster.pixels.forEach((row) => {
+        expect(row.length).toBe(16);
+        row.forEach((index) => {
+          expect(index).toBeGreaterThanOrEqual(0);
+          expect(index).toBeLessThan(Object.keys(monster.palette).length);
+        });
+      });
+    });
   });
 });
