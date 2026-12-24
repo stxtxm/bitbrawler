@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.59.0',
+    date: '2026-12-24',
+    title: 'feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP (PR #2077)',
+    changes: [
+      '✅ feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP — livré automatiquement apres le merge de la PR #2077.',
+    ],
+  },
+  {
     version: '5.58.5',
     date: '2026-12-24',
     title: 'fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) (PR #2076)',
