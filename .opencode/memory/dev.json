@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T00:29:29Z",
+  "last_session": "2026-12-24T00:31:05Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "#1973 TomorrowCard: carte DEMAIN props-only dans src/components/arena/ ; goal par defaut = TOMORROW_OBJECTIVE_GOAL (3), onSeen garde par useRef (un seul appel meme sur double clic), barre de progression reutilise xp-bar-container/xp-bar sans nouveau SCSS. Le cablage markTomorrowCardSeen se fait dans la composition.",
-      "issue": "#1973",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "firstSessionGuarantee garde un memoryStore module-level : localStorage.clear() ne le vide PAS, les tests PvP existants doivent appeler clearFirstSessionState() puis markTrainingCompleted(id) sinon le routage training intercepte le premier onFight. Invincibilite du training enforcee a la resolution (won force), le clamp HP du simulateur est hors scope du hook.",
       "issue": "#1971",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2062: vitest 1.6 ne supporte pas --testPathPattern (option Jest) -> utiliser npx vitest run <chemin>. Le test de garde d alignement BOSS.HP_MULTIPLIER / BOSS_TIERS.void_titan.HP_MULTIPLIER doit comparer les deux configs sans figer la valeur (2.1 aujourd hui, 1.8 au moment de la redaction de l issue) pour survivre aux futurs ajustements de balance.",
       "issue": "#2062",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2052 (Active XP schema): champ activeXp?: number ajoute a Character (camelCase -> colonne DB active_xp, optionnel pour retrocompatibilite avant migration). Test de contrat de type avec expectTypeOf<Character>().toHaveProperty(\"activeXp\") : echec a tsc en RED avant implémentation, vert apres. Migration SQL laisse a #2055 (regle: jamais de fichier sous supabase/migrations/ dans une PR de dev, pr-impact.mjs le classerait major).",
+      "issue": "#2052",
       "date": "2026-12-24"
     }
   ]
