@@ -5,14 +5,30 @@
   "parent_issue": 2047,
   "campaign_label": "campaign-2047",
   "anti_duplication_check": "gh issue list --label campaign-2047 --state all → [] (0 existante) → nouvelle campagne créée",
-  "sub_issues_created": [2061, 2062],
+  "sub_issues_created": [
+    2061,
+    2062
+  ],
   "dag": {
-    "level_0": [2061],
-    "level_1": [2062],
-    "edges": { "2062": ["#2047", "#2061"] }
+    "level_0": [
+      2061
+    ],
+    "level_1": [
+      2062
+    ],
+    "edges": {
+      "2062": [
+        "#2047",
+        "#2061"
+      ]
+    }
   },
   "dispatched": [
-    { "issue": 2061, "run": 51472154772, "claim": "dispatched" }
+    {
+      "issue": 2061,
+      "run": 51472154772,
+      "claim": "dispatched"
+    }
   ],
   "plan_comment": "https://github.com/stxtxm/bitbrawler/issues/2047#issuecomment-8014352965",
   "technical_finding": "getBossTier() (src/utils/bossUtils.ts:26) résout BOSS_TIERS[bosId] ?? GAME_RULES.BOSS : le void_titan vit utilise BOSS_TIERS.void_titan.HP_MULTIPLIER (ligne 68), tandis que les tests unitaires assertent GAME_RULES.BOSS.HP_MULTIPLIER (ligne 44). Les deux valent 2.1 et doivent passer à 1.8 ensemble.",

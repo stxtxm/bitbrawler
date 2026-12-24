@@ -13,6 +13,7 @@ const TestComponent = () => {
       <button onClick={() => notify('Test success', 'success', 3000)}>Success</button>
       <button onClick={() => notify('Test error', 'error', 3000)}>Error</button>
       <button onClick={() => notify('Test xp', 'xp', 2000)}>XP</button>
+      <button onClick={() => notify('Milestone unlocked', 'milestone', 2000)}>Milestone</button>
     </div>
   );
 };
@@ -178,5 +179,23 @@ describe('NotificationContext', () => {
     expect(screen.getByText('Test xp')).toBeInTheDocument();
     const notification = screen.getByRole('alert');
     expect(notification).toHaveClass('notification--xp');
+  });
+
+  it('should show milestone notification', () => {
+    render(
+      <NotificationProvider>
+        <NotificationDisplay />
+        <TestComponent />
+      </NotificationProvider>,
+    );
+
+    act(() => {
+      screen.getByText('Milestone').click();
+    });
+
+    expect(screen.getByText('Milestone unlocked')).toBeInTheDocument();
+    const notification = screen.getByRole('alert');
+    expect(notification).toHaveClass('notification--milestone');
+    expect(notification).toHaveTextContent('🏆');
   });
 });
