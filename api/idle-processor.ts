@@ -67,7 +67,7 @@ const ESSENCE_LEVEL_SCALE = 0.03
 export const IDLE_MONSTER_POWER_MULT = 1.1
 export const ESSENCE_EARLY_GAME_MAX_LEVEL = 5
 export const ESSENCE_EARLY_GAME_MULT = 2
-export const DAILY_LOGIN_ESSENCE = 5
+export const DAILY_LOGIN_ESSENCE = 10
 const DAILY_RESET_TIMEZONE = 'Europe/Paris'
 // Offline (cron-processed) essence earns a fraction of the watching rate —
 // watching the Idle Runner stays the best income, AFK nights stay modest.
