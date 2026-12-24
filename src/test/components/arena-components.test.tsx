@@ -674,7 +674,7 @@ describe('arena extracted components', () => {
 
     const strip = screen.getByTestId('header-idle-strip');
     expect(strip).toHaveTextContent('💎 ~5.26/min');
-    expect(strip).toHaveTextContent('⚡ ~1 235/min');
+    expect(strip).toHaveTextContent(/⚡ ~1[,\s\u202f]235\/min/);
     expect(strip).toHaveTextContent('⬆ 12m 34s');
     expect(strip).toHaveTextContent('🔥 4');
   });
