@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T00:34:45Z",
+  "last_session": "2026-12-24T00:41:57Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1974: toujours lancer `git status` en début de session sur feat/auto-N — une session précédente peut avoir déjà implémenté code + tests en attente (9 fichiers ici). Dans ce cas, ne pas réécrire : lire le diff, vérifier chaque exigence de l'issue, puis valider `npm run lint -- --fix && npm run lint && npm test && npm run build` et committer. Le travail incluait aussi les dépendances #1970-#1973 non commitées (GameContext, useArenaCombat, firstSessionGuarantee) : les conserver, sinon les tests échouent. First Session Guarantee: la page Arena ne fait que composer TomorrowCard + miroir local de getFirstSessionState/markTomorrowCardSeen ; toute la logique (training non perdable via buildTrainingPlayer/BuildTrainingOpponent, loot >= uncommon via resolveFirstSessionMinRarity, persistance par clé bitbrawler_fsg_<id>) reste dans hooks/utils.",
-      "issue": "#1974",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "Issue #1920 campagne parente déjà décomposée par orchestrator (8 sous-issues) : avant de coder, vérifier git status + git log master..HEAD — fondations (config/synergies/utils + tests) étaient déjà mergées sur master et la couche intégration (session/store/hook/UI/branchement combat-idle) était en working tree non commitée. Le bon réflexe : finaliser/committer l existant au lieu de recoder, sans créer de sous-issues (interdit au dev). Vérifier aussi l absence de commentaires dans le nouveau code (règle projet).",
       "issue": "#1920",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2061 boss HP_MULTIPLIER 2.1→1.8 (fallback + void_titan tier) : 3 pièges de tests couplés à la constante — (1) arrondi intermédiaire vs final dans bossUtils.test.ts (Math.round(baseMax*0.6) ≠ Math.round(maxHp*mult*0.75*0.6)) → calculer depuis la formule complète ; (2) scénarios déterministes (seed) de 'cannot one-shot' qui deviennent gagnants quand le HP baisse → changer le seed plutôt que l'intention du test ; (3) crew-raids.test.tsx avec boss_hp_left en dur (300) > nouveau bossHp du héros (263) → dériver boss_hp_left de makeBossProgress(hero).bossHp - 1 pour découpler le test de la config",
       "issue": "#2061",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2049 faucet early-game: (1) DAILY_LOGIN_ESSENCE a un miroir serveur dans api/idle-processor.ts (test dailyLoginServer.test.ts exige l egalite avec GAME_RULES.ECONOMY) — toujours le synchroniser; (2) pour booster lvl 1-5 sans inflation mid/end, ajouter EARLY_GAME_BASE/EARLY_GAME_MAX_LEVEL dans ESSENCE_FAUCET.ACTIVE et selectionner la base dans getActiveWinEssence (precedent IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL), plutot que modifier BASE globalement; (3) les budgets de qa/qa-bot.config.js (#1469: QA-FRESH=50, QA-MID=40, QA-END=60) sont figes par tests + contrat prix — ne pas les toucher pour un signal faucet",
+      "issue": "#2049",
       "date": "2026-12-24"
     }
   ]
