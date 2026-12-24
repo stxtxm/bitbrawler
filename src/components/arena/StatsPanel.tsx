@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { BIOMES, type BiomeId } from '../../data/biomes';
 import { Character } from '../../types/Character';
 import { STAT_TOOLTIPS } from '../../utils/statUtils';
+import { getXpAccounting } from '../../utils/xpUtils';
 import { PixelIcon } from '../PixelIcon';
 import type { ArenaIdleViewModel, ArenaStatOption } from './arenaTypes';
 
@@ -10,6 +11,26 @@ interface StatsPanelProps {
   pveMode: boolean;
   statOptions: ArenaStatOption[];
   idle: ArenaIdleViewModel;
+}
+
+const ACTIVE_XP_MILESTONES = [10_000, 50_000, 100_000, 250_000] as const;
+
+function getActiveXpMilestoneProgress(activeXp: number) {
+  const clean = Number.isFinite(activeXp) && activeXp > 0 ? Math.floor(activeXp) : 0;
+  const reached = ACTIVE_XP_MILESTONES.filter((threshold) => clean >= threshold);
+  const next = ACTIVE_XP_MILESTONES.find((threshold) => clean < threshold) ?? null;
+  const floor = reached.length > 0 ? ACTIVE_XP_MILESTONES[reached.length - 1] : 0;
+  const percentage = next === null
+    ? 100
+    : Math.min(100, Math.max(0, ((clean - floor) / (next - floor)) * 100));
+
+  return {
+    activeXp: clean,
+    reachedCount: reached.length,
+    next,
+    percentage,
+    remaining: next === null ? 0 : next - clean,
+  };
 }
 
 const formatDuration = (seconds: number): string => {
@@ -36,6 +57,12 @@ export const StatsPanel = memo(function StatsPanel({
     ? (effectiveCharacter.hp / effectiveCharacter.maxHp) * 100
     : 0;
 
+  const accounting = useMemo(() => getXpAccounting(effectiveCharacter), [effectiveCharacter]);
+  const milestone = useMemo(
+    () => getActiveXpMilestoneProgress(accounting.activeXp),
+    [accounting.activeXp],
+  );
+
   return (
     <div className={`stats-panel ${pveMode ? 'stats-panel-pve' : 'stats-panel-pvp'}`}>
       <div className="stats-grid-compact">
@@ -57,6 +84,46 @@ export const StatsPanel = memo(function StatsPanel({
             <div className="bar hp-bar" style={{ width: `${hpPercentage}%` }} />
           </div>
           <span className="stat-val">{effectiveCharacter.maxHp}</span>
+        </div>
+        <div className="stat-row active-xp-share-row" title="Share of lifetime XP earned in active combat">
+          <span>ACTIVE XP</span>
+          <div className="bar-container">
+            <div className="bar active-xp-share-bar" style={{ width: `${accounting.activeShare * 100}%` }} />
+          </div>
+          <span className="stat-val">{Math.round(accounting.activeShare * 100)}%</span>
+        </div>
+      </div>
+
+      <div className="active-xp-milestones" data-testid="active-xp-milestones">
+        <div className="active-xp-milestone-head">
+          <span className="active-xp-milestone-label">ACTIVE MILESTONE</span>
+          <span className="active-xp-milestone-value">
+            {milestone.next === null
+              ? `${milestone.activeXp.toLocaleString()} XP · ALL MILESTONES`
+              : `${milestone.activeXp.toLocaleString()} / ${milestone.next.toLocaleString()} XP`}
+          </span>
+        </div>
+        <div
+          className="active-xp-milestone-bar"
+          role="progressbar"
+          aria-label="Active XP milestone progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(milestone.percentage)}
+        >
+          <div className="active-xp-milestone-fill" style={{ width: `${milestone.percentage}%` }} />
+        </div>
+        <div className="active-xp-milestone-foot">
+          <span>
+            🎯 <span className="active-xp-milestone-count">{milestone.reachedCount}/{ACTIVE_XP_MILESTONES.length}</span>
+          </span>
+          {milestone.next !== null ? (
+            <span>{milestone.remaining.toLocaleString()} XP to next</span>
+          ) : (
+            <span className="active-xp-milestone-synergy">
+              +{Math.round(accounting.synergyBonus * 100)}% IDLE SYNERGY
+            </span>
+          )}
         </div>
       </div>
 
