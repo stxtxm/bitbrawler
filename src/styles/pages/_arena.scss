@@ -1629,6 +1629,161 @@
     &[data-element='dark'] { color: #b48aff; }
 }
 
+.active-xp-contribution {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 4px;
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
+
+    @include mobile {
+        gap: 2px;
+        margin-top: 2px;
+        font-size: 0.4rem;
+    }
+}
+
+.active-xp-contribution-head {
+    display: flex;
+    justify-content: space-between;
+    color: #c9a6ff;
+}
+
+.active-xp-contribution-bar {
+    display: flex;
+    height: 7px;
+    border: 1px solid #3a2748;
+    background: linear-gradient(180deg, #170f1d 0%, #0c0710 100%);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+
+    @include mobile {
+        height: 5px;
+    }
+}
+
+.active-xp-contribution-fill {
+    height: 100%;
+    transition: width 0.4s ease;
+
+    &.active {
+        background: linear-gradient(90deg, #6a3df0 0%, #b678ff 100%);
+        box-shadow: 0 0 6px rgba(170, 100, 255, 0.5);
+    }
+
+    &.idle {
+        background: linear-gradient(90deg, #8fd8ff 0%, #2b6f8f 100%);
+        box-shadow: 0 0 6px rgba(80, 180, 230, 0.45);
+    }
+}
+
+.active-xp-contribution-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+
+    @include mobile {
+        gap: 2px;
+    }
+}
+
+.active-xp-chip {
+    padding: 1px 5px;
+    border: 1px solid;
+    line-height: 1.4;
+    white-space: nowrap;
+
+    &.active {
+        color: #c9a6ff;
+        border-color: #6a3df0;
+        background: rgba(106, 61, 240, 0.18);
+    }
+
+    &.idle {
+        color: #8fd8ff;
+        border-color: #2b6f8f;
+        background: rgba(43, 111, 143, 0.18);
+    }
+}
+
+.active-xp-share-row {
+    font-size: 0.65rem;
+
+    @include mobile {
+        font-size: 0.5rem;
+    }
+}
+
+.active-xp-share-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #6a3df0 0%, #b678ff 100%);
+    box-shadow:
+        0 0 8px rgba(170, 100, 255, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.active-xp-milestones {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 4px;
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
+
+    @include mobile {
+        gap: 2px;
+        margin-top: 2px;
+        font-size: 0.4rem;
+    }
+}
+
+.active-xp-milestone-head,
+.active-xp-milestone-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+}
+
+.active-xp-milestone-label {
+    color: #b9a6c9;
+}
+
+.active-xp-milestone-value,
+.active-xp-milestone-count {
+    color: #ffcf5a;
+    text-shadow: 0 0 6px rgba(255, 190, 70, 0.45);
+}
+
+.active-xp-milestone-bar {
+    height: 6px;
+    border: 1px solid #5a3c22;
+    background: linear-gradient(180deg, #170f1d 0%, #0c0710 100%);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+
+    @include mobile {
+        height: 5px;
+    }
+}
+
+.active-xp-milestone-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #b57a1f 0%, #ffcf5a 100%);
+    box-shadow: 0 0 8px rgba(255, 190, 70, 0.55);
+    transition: width 0.6s ease;
+}
+
+.active-xp-milestone-foot {
+    color: #b9a6c9;
+}
+
+.active-xp-milestone-synergy {
+    color: #7dffb0;
+}
+
 .xp-header {
     display: flex;
     justify-content: space-between;
