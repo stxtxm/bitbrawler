@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-24T00:36:40Z",
+  "last_session": "2026-12-24T00:40:22Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Refuser toute PR auto-implement qui ne modifie que .opencode/memory/*.json sans le code de l issue : cas PR #2063 (Closes #2047, titre boost boss win rate) contenant uniquement la mémoire orchestrateur alors que HP_MULTIPLIER reste a 2.1 et que #2061/#2062 sont ouvertes. Verifier toujours que le diff touche les fichiers de l issue avant d approuver.",
-      "issue": "#2063"
+      "lesson": "Les sous-issues de migration générées par l orchestrator peuvent porter /oc et demander ALTER TABLE en code (#2055) : contraire à DB Safety (issue dédiée SANS /oc avec SQL copiable). Approuver la PR TS à champ optionnel qui précède, mais alerter sur la sous-issue migration.",
+      "issue": "2055"
     }
   ]
 }
