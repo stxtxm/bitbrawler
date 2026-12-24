@@ -2272,6 +2272,15 @@
     }
 }
 
+// Bouton REVANCHE de la bannière rival (Arène) : en ligne flex sur mobile,
+// il ne doit pas hériter du width:100% de .button (_buttons.scss).
+.rival-fight-btn {
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    flex-shrink: 0;
+}
+
 .status-label {
     display: flex;
     align-items: center;
