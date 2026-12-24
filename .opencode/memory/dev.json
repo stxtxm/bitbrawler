@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T01:05:01Z",
+  "last_session": "2026-12-24T06:25:11Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1921 (proposition Dual XP) était déjà intégralement implémentée par la campaign-1921 (PR #1938, #1949, #1950, #1951, #1984) quand un dev-retry l'a redispatchée sur le parent. Vérifier TOUJOURS git log --all -- <fichiers> + l'état des sous-issues avant de coder une proposition /proposal ré-dispatchée : produire du code redondant casserait l'équilibrage calibré (documenté dans docs/DUAL_XP_BALANCING.md). Les 3 vrais sous-systèmes de synergie (DUAL_XP_CONFIG dans dualXpUtils/session, SYNERGY_CONFIG dans dualXP/synergies, miroir api/idle-processor) sont déjà câblés ; applySynergyToPassiveXp reste volontairement non utilisé en prod (double comptage + divergence miroir).",
-      "issue": "#1921",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "Dual XP #1924: le module src/dualXP/synergies.ts était déjà livré (#1949/#1984) ; le vrai trou était le gain passif de session qui n utilisait que comboStacks. Désormais previewPassiveXp/recordPassiveGain/snapshot appliquent calculateSynergyMultiplier(now) sous le cap 2x actif. Toujours vérifier master avant de réimplémenter une sous-issue de campagne déjà mergée.",
       "issue": "#1924",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2053 Active XP milestones: le fichier est src/config/gameRules.ts (pas src/data/gameRules.ts comme indique l issue). Configuration ajoutee: ACTIVE_XP_MILESTONES (10k title / 50k frame / 100k particles / 250k emote) + GAME_RULES.ACTIVE_XP.MILESTONES + helpers getUnlockedActiveXpMilestones, getNextActiveXpMilestone, getNewlyUnlockedActiveXpMilestones (assainissement XP negatif/NaN). TDD dans src/test/unit/gameRules.test.ts.",
       "issue": "#2053",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2058 Active XP milestones: (1) persistance locale par characterId sur modele cosmeticStorage (localStorage + memoryStore, cle bitbrawler_active_xp_milestones_<id>) = zero migration Supabase ; grantCosmetic reutilise pour les cosmeticId du catalogue. (2) paliers 10k/50k/100k/250k centralises dans src/data/activeXpMilestones.ts et reutilises par StatsPanel (suppression duplication). (3) type milestone ajoute a NotificationType + toast dedie ActiveXpMilestoneToast monte dans App via useActiveXpMilestones (idempotent, sans boucle de re-render). (4) normalizeState JSON: typer explicitement id: string|null via Record<string,unknown> sinon TS2345 au build.",
+      "issue": "#2058",
       "date": "2026-12-24"
     }
   ]
