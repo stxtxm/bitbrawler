@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T00:17:29Z",
+  "last_session": "2026-12-24T00:26:47Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1964 résilience PGRST204/42703 sur characters : (1) un vrai message PostgreSQL 42703 utilise des guillemets DOUBLES (`column \"ascension_level\" does not exist`) alors que PGRST204 utilise des guillemets simples (`Could not find the 'ascension_level' column ...`) — l'extracteur de colonne doit gérer les deux formes, sinon le retry générique échoue en prod ; (2) brancher les helpers dédiés (isMissingAscensionColumn/omitAscensionColumn) AVANT le filet générique, l'allowlist explicite garantit qu'aucune colonne requise (name/seed/level/hp/experience) n'est jamais retirée ; (3) 3 tests échouent déjà sur HEAD (codexData.test.ts + item-assets.test.ts : 225 items au lieu de 220) depuis le commit 607fb814 (#1956) — échec préexistant hors périmètre, à documenter dans la PR plutôt qu'à corriger",
-      "issue": "#1964",
-      "date": "2026-12-15"
-    },
     {
       "version": 1,
       "agent": "orchestrator",
@@ -198,6 +193,11 @@
     {
       "lesson": "Issue #2050 tier 70: (1) hellfire_claymore existait deja au lvl 70 avec les stats exactes -> verifier les IDs existants avant d ajouter (unicite ITEM_ASSETS + CODEX) ; ajouter seulement les 4 items manquants. (2) PLAINS_MONSTER_POOL = MONSTER_ASSETS moins VOLCANIC_MONSTER_POOL -> un monstre volcanic n est jamais dans plains. (3) Ajouter un item exige de maj item-assets.test.ts (count), codexData.test.ts (3 counts + rows 23->24 + 276->288, codex derive de ITEM_ASSETS) ; ajouter un monstre exige monster-assets.test.ts (count) + monsterVisualScale.ts (Record<MonsterId, number> exhaustif) + biomes.ts (pools) + biomes.test.ts (pool volcanic compare avec toEqual exact).",
       "issue": "#2050",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2057 synergy active XP → gains idle : formule +1% par 2000 active XP (50k = +25%, 100k = +50% cap) dans GAME_RULES.ACTIVE_XP_SYNERGY, fonctions pures dans src/utils/xpUtils.ts (sanitize NaN/Infinity/négatif, floor). Dépendances #2052/#2053 non mergées : API prête à brancher sans toucher au schéma DB ni à useIdleCombat (hors périmètre).",
+      "issue": "#2057",
       "date": "2026-12-24"
     }
   ]
