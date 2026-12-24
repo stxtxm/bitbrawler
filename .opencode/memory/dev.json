@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T00:28:50Z",
+  "last_session": "2026-12-24T00:29:29Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1969 ajout de 5 items (tiers 73-77) : les compteurs d items sont codés en dur dans DEUX tests (item-assets.test.ts et codexData.test.ts, y compris l unicité des ids) ; la grille codex reste valide tant que ceil(n/12)=20 (12*20=240). Sprites 8x8 = pixels via ITEM_PALETTE (0-9), polishSprite ajoute contour/volume.",
-      "issue": "#1969",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "#1973 TomorrowCard: carte DEMAIN props-only dans src/components/arena/ ; goal par defaut = TOMORROW_OBJECTIVE_GOAL (3), onSeen garde par useRef (un seul appel meme sur double clic), barre de progression reutilise xp-bar-container/xp-bar sans nouveau SCSS. Le cablage markTomorrowCardSeen se fait dans la composition.",
       "issue": "#1973",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2054 Active XP (campagne #2051) : xpUtils.ts expose getActiveXp (tolère activeXp et active_xp en attendant la migration #2052), getActiveXpSynergyBonus (+1% idle / 2000 XP actif, plafond +50% = 50k → +25%), applyActiveXpGain / gainActiveXp (source pvp|pve|boss, sans compter medalXpBonus/soulEmbers dans activeXp), gainIdleXp et getXpAccounting (fenêtre explicite idleXp/totalXp optionnelle). Ne pas toucher Character.ts ni dualXPConfig.ts : périmètre xpUtils.ts uniquement.",
       "issue": "#2054",
+      "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #2062: vitest 1.6 ne supporte pas --testPathPattern (option Jest) -> utiliser npx vitest run <chemin>. Le test de garde d alignement BOSS.HP_MULTIPLIER / BOSS_TIERS.void_titan.HP_MULTIPLIER doit comparer les deux configs sans figer la valeur (2.1 aujourd hui, 1.8 au moment de la redaction de l issue) pour survivre aux futurs ajustements de balance.",
+      "issue": "#2062",
       "date": "2026-12-24"
     }
   ]
