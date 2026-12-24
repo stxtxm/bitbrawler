@@ -175,3 +175,20 @@ export function formatXpDisplay(character: Character): string {
 export function getMaxLevel(): number {
     return MAX_LEVEL;
 }
+
+function sanitizeXpValue(value: number): number {
+    return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+export function calculateActiveXpSynergyBonus(activeXp: number): number {
+    const { XP_PER_1_PERCENT, MAX_BONUS } = GAME_RULES.ACTIVE_XP_SYNERGY;
+    return Math.min(sanitizeXpValue(activeXp) / (XP_PER_1_PERCENT * 100), MAX_BONUS);
+}
+
+export function getActiveXpSynergyMultiplier(activeXp: number): number {
+    return 1 + calculateActiveXpSynergyBonus(activeXp);
+}
+
+export function applyActiveXpSynergyToIdleXp(idleXp: number, activeXp: number): number {
+    return Math.floor(sanitizeXpValue(idleXp) * getActiveXpSynergyMultiplier(activeXp));
+}
