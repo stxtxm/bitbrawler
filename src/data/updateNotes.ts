@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.59.2',
+    date: '2026-12-25',
+    title: 'fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% (PR #2071)',
+    changes: [
+      '✅ fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% — livré automatiquement apres le merge de la PR #2071.',
+    ],
+  },
+  {
     version: '5.59.1',
     date: '2026-12-25',
     title: 'fix: Reduce boss HP multiplier 2.1 → 1.8 (boost boss win rate) (PR #2069)',
