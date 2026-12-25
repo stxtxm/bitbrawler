@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.64.0',
+    date: '2026-12-25',
+    title: 'feat: Biome Rush — miroir serveur dans idle-processor (PR #1882)',
+    changes: [
+      '✅ feat: Biome Rush — miroir serveur dans idle-processor — livré automatiquement apres le merge de la PR #1882.',
+    ],
+  },
+  {
     version: '5.63.0',
     date: '2026-12-25',
     title: 'feat: Biome Rush — appliquer le bonus aux gains idle côté client (PR #1890)',
