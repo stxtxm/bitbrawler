@@ -451,6 +451,12 @@ const Arena = () => {
         soulEmbers={activeCharacter.soulEmbers ?? 0}
         rebirthCount={activeCharacter.rebirthCount ?? 0}
         xpMultiplier={rebirthPreview?.multiplierBefore}
+        idleStrip={combat.pveMode && idleView.efficiencyData ? {
+          essencePerMinute: idleView.efficiencyData.essencePerMinute,
+          xpPerMinute: idleView.efficiencyData.xpPerMinute ?? 0,
+          nextLevelInSeconds: idleView.remainingSeconds,
+          streak: idleView.currentStreak,
+        } : null}
         onOpenCrew={crew ? openCrew : undefined}
         onOpenSettings={settings.openSettings}
         onOpenInventory={inventory.openInventory}
@@ -495,7 +501,6 @@ const Arena = () => {
             />
             <ActionPanel
               {...combat.actionPanelProps}
-              onOpenInventory={inventory.openInventoryFiltered}
               rivalHeadline={combat.rivalHeadline}
               onFightRival={combat.onFightRival}
               pvpHistory={settings.combinedHistory}

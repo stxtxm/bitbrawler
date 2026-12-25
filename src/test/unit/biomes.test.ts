@@ -193,6 +193,16 @@ describe('getBiomeMonsterPool', () => {
     });
   });
 
+  it('registers void reaver in abyssal and chrono drake in eclipse pools', () => {
+    expect(getBiomeMonsterPool('abyssal')).toContain('void_reaver');
+    expect(getBiomeMonsterPool('eclipse')).toContain('chrono_drake');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('void_reaver');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('chrono_drake');
+    BIOMES.forEach((biome) => {
+      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
+    });
+  });
+
   it('keeps volcanic monsters out of the plains pool', () => {
     const plainsPool = getBiomeMonsterPool('plains');
     expect(plainsPool).not.toContain('magma_golem');

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 279 items', () => {
-    expect(ITEM_ASSETS.length).toBe(279);
+  it('defines 284 items', () => {
+    expect(ITEM_ASSETS.length).toBe(284);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -616,6 +616,28 @@ describe('Item assets', () => {
         rarity: entry.rarity,
         element: entry.element,
         requiredLevel: 70,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 80-85 voidforged and chrono equipment', () => {
+    const expected = [
+      { id: 'voidforged_blade', name: 'Voidforged Blade', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 80, stats: { strength: 10, dexterity: 6, hp: 20 } },
+      { id: 'chrono_shard', name: 'Chrono Shard', slot: 'accessory', rarity: 'rare', element: 'light', requiredLevel: 82, stats: { dexterity: 8, luck: 6, focus: 5 } },
+      { id: 'abyssal_mail', name: 'Abyssal Mail', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 83, stats: { vitality: 9, intelligence: 7, hp: 25 } },
+      { id: 'temporal_cloak', name: 'Temporal Cloak', slot: 'armor', rarity: 'rare', element: 'light', requiredLevel: 84, stats: { dexterity: 7, luck: 8, focus: 6 } },
+      { id: 'chrono_hammer', name: 'Chrono Hammer', slot: 'weapon', rarity: 'legendary', element: 'light', requiredLevel: 85, stats: { strength: 12, vitality: 8, hp: 30 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
       });
       expect(matches[0].stats).toEqual(entry.stats);
     });

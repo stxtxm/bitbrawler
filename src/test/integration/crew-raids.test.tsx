@@ -405,9 +405,10 @@ describe('Crew Raids — flux complet', () => {
       crewContrib: 120,
       bossProgress: makeBossProgress(makeHero()),
     });
+    const bossHp = makeBossProgress(makeHero()).bossHp;
     const db = setup({
       character: hero,
-      crew: crewRow({ boss_hp_left: 300 }),
+      crew: crewRow({ boss_hp_left: bossHp - 1 }),
       members: [memberRow('mate-id', 300)],
     });
     const { result } = renderHook(() => useGame(), { wrapper: createWrapper() });
