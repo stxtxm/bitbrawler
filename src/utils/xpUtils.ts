@@ -11,6 +11,71 @@ const EARLY_SHIFT = 0;
 const MAX_LEVEL = 99;
 const LOSS_DIFF_BONUS_CAP = 0.15;
 const DIFF_BONUS_FLOOR = -0.5;
+const ACTIVE_XP_SYNERGY_DIVISOR = 200_000;
+const ACTIVE_XP_SYNERGY_MAX_BONUS = 0.5;
+
+export type ActiveXpSource = 'pvp' | 'pve' | 'boss';
+export type ActiveXpCharacter = Character & { activeXp?: number };
+
+export interface ActiveXpGainResult {
+    updatedCharacter: ActiveXpCharacter;
+    activeXpGained: number;
+    totalActiveXp: number;
+    source: ActiveXpSource;
+}
+
+export interface GainActiveXpResult {
+    updatedCharacter: ActiveXpCharacter;
+    leveledUp: boolean;
+    levelsGained: number;
+    newLevel: number;
+    activeXpGained: number;
+    totalActiveXp: number;
+    source: ActiveXpSource;
+}
+
+export interface GainIdleXpResult {
+    updatedCharacter: ActiveXpCharacter;
+    leveledUp: boolean;
+    levelsGained: number;
+    newLevel: number;
+    baseXp: number;
+    xpGained: number;
+    synergyBonus: number;
+    efficiencyMultiplier: number;
+}
+
+export interface XpAccounting {
+    activeXp: number;
+    idleXp: number;
+    totalXp: number;
+    activeShare: number;
+    idleShare: number;
+    synergyBonus: number;
+    efficiencyMultiplier: number;
+}
+
+function sanitizeXpValue(value: number): number {
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+export function getActiveXp(character: ActiveXpCharacter): number {
+    const raw = character as unknown as Record<string, unknown>;
+    const value = typeof raw.activeXp === 'number'
+        ? raw.activeXp
+        : typeof raw.active_xp === 'number'
+            ? raw.active_xp
+            : 0;
+    return sanitizeXpValue(value);
+}
+
+export function getActiveXpSynergyBonus(activeXp: number): number {
+    return Math.min(sanitizeXpValue(activeXp) / ACTIVE_XP_SYNERGY_DIVISOR, ACTIVE_XP_SYNERGY_MAX_BONUS);
+}
+
+export function getActiveXpEfficiencyMultiplier(activeXp: number): number {
+    return 1 + getActiveXpSynergyBonus(activeXp);
+}
 
 /**
  * Calculate the total XP required to reach a specific level.
@@ -174,4 +239,88 @@ export function formatXpDisplay(character: Character): string {
  */
 export function getMaxLevel(): number {
     return MAX_LEVEL;
+}
+
+export function applyActiveXpGain(
+    character: ActiveXpCharacter,
+    xpGained: number,
+    source: ActiveXpSource = 'pvp',
+): ActiveXpGainResult {
+    const activeXpGained = sanitizeXpValue(xpGained);
+    const totalActiveXp = getActiveXp(character) + activeXpGained;
+    return {
+        updatedCharacter: { ...character, activeXp: totalActiveXp },
+        activeXpGained,
+        totalActiveXp,
+        source,
+    };
+}
+
+export function gainActiveXp(
+    character: ActiveXpCharacter,
+    xpGained: number,
+    source: ActiveXpSource = 'pvp',
+): GainActiveXpResult {
+    const progression = gainXp(character, xpGained);
+    const tracked = applyActiveXpGain(progression.updatedCharacter, xpGained, source);
+    return {
+        ...progression,
+        updatedCharacter: tracked.updatedCharacter,
+        activeXpGained: tracked.activeXpGained,
+        totalActiveXp: tracked.totalActiveXp,
+        source,
+    };
+}
+
+export function gainIdleXp(
+    character: ActiveXpCharacter,
+    baseXp: number,
+): GainIdleXpResult {
+    const base = sanitizeXpValue(baseXp);
+    const synergyBonus = getActiveXpSynergyBonus(getActiveXp(character));
+    const efficiencyMultiplier = 1 + synergyBonus;
+    const xpGained = Math.floor(base * efficiencyMultiplier);
+    const progression = gainXp(character, xpGained);
+    return {
+        ...progression,
+        baseXp: base,
+        xpGained,
+        synergyBonus,
+        efficiencyMultiplier,
+    };
+}
+
+export function getActiveXpShare(activeXp: number, totalXp: number): number {
+    const total = sanitizeXpValue(totalXp);
+    if (total === 0) return 0;
+    return Math.min(1, sanitizeXpValue(activeXp) / total);
+}
+
+export function getXpAccounting(
+    character: ActiveXpCharacter,
+    options?: { idleXp?: number; totalXp?: number },
+): XpAccounting {
+    const storedActiveXp = getActiveXp(character);
+    const explicitIdle = options?.idleXp === undefined ? null : sanitizeXpValue(options.idleXp);
+    const explicitTotal = options?.totalXp === undefined ? null : sanitizeXpValue(options.totalXp);
+
+    let activeXp = storedActiveXp;
+    let idleXp = explicitIdle ?? Math.max(0, sanitizeXpValue(character.experience) - storedActiveXp);
+    const totalXp = explicitTotal ?? activeXp + idleXp;
+
+    if (explicitTotal !== null) {
+        idleXp = Math.min(idleXp, totalXp);
+        activeXp = Math.max(0, totalXp - idleXp);
+    }
+
+    const synergyBonus = getActiveXpSynergyBonus(storedActiveXp);
+    return {
+        activeXp,
+        idleXp,
+        totalXp,
+        activeShare: getActiveXpShare(activeXp, totalXp),
+        idleShare: totalXp > 0 ? idleXp / totalXp : 0,
+        synergyBonus,
+        efficiencyMultiplier: 1 + synergyBonus,
+    };
 }

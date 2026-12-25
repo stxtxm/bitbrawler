@@ -337,7 +337,7 @@ describe('BossScreen', () => {
       expect(screen.getByText('ATTUNEMENT +0%')).toBeInTheDocument();
       expect(container.querySelectorAll('.attunement-crystal')).toHaveLength(4);
       expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(0);
-      expect(screen.getByText('+2% à 5 000')).toBeInTheDocument();
+      expect(screen.getByText('+43% à 5 000')).toBeInTheDocument();
     });
 
     it('treats a missing totalDamageDealt as zero', () => {
@@ -352,17 +352,17 @@ describe('BossScreen', () => {
         bossProgress: { ...progress, totalDamageDealt: 5000 },
       });
 
-      expect(screen.getByText('ATTUNEMENT +2%')).toBeInTheDocument();
+      expect(screen.getByText('ATTUNEMENT +43%')).toBeInTheDocument();
       expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(1);
-      expect(screen.getByText('+4% à 15 000')).toBeInTheDocument();
+      expect(screen.getByText('+45% à 15 000')).toBeInTheDocument();
     });
 
-    it('lights all four crystals at the +8% cap and hides the next tier', () => {
+    it('lights all four crystals at the +50% cap (level 25 bonus included) and hides the next tier', () => {
       const { container } = renderBoss({
         bossProgress: { ...progress, totalDamageDealt: 60000 },
       });
 
-      expect(screen.getByText('ATTUNEMENT +8%')).toBeInTheDocument();
+      expect(screen.getByText('ATTUNEMENT +50%')).toBeInTheDocument();
       expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(4);
       expect(screen.queryByText(/à 60 000/)).not.toBeInTheDocument();
     });
@@ -372,7 +372,7 @@ describe('BossScreen', () => {
         bossProgress: { ...progress, totalDamageDealt: 250000 },
       });
 
-      expect(screen.getByText('ATTUNEMENT +8%')).toBeInTheDocument();
+      expect(screen.getByText('ATTUNEMENT +50%')).toBeInTheDocument();
       expect(container.querySelectorAll('.attunement-crystal.active')).toHaveLength(4);
     });
 

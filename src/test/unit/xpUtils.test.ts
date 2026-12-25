@@ -6,7 +6,16 @@ import {
     gainXp,
     calculateFightXp,
     formatXpDisplay,
-    getMaxLevel
+    getMaxLevel,
+    getActiveXp,
+    getActiveXpSynergyBonus,
+    getActiveXpEfficiencyMultiplier,
+    applyActiveXpGain,
+    gainActiveXp,
+    gainIdleXp,
+    getActiveXpShare,
+    getXpAccounting,
+    type ActiveXpCharacter
 } from '../../utils/xpUtils';
 import { GAME_RULES } from '../../config/gameRules';
 import { Character } from '../../types/Character';
@@ -15,8 +24,8 @@ import { Character } from '../../types/Character';
 const createTestCharacter = (
     level: number,
     experience: number,
-    overrides: Partial<Character> = {}
-): Character => ({
+    overrides: Partial<ActiveXpCharacter> = {}
+): ActiveXpCharacter => ({
     seed: 'test-seed',
     name: 'TestFighter',
     gender: 'male',
@@ -413,6 +422,186 @@ describe('XP Utils', () => {
             const winXp = calculateFightXp(true, 50);
             const fights = Math.ceil(xpNeeded / winXp);
             expect(fights).toBeLessThan(250);
+        });
+    });
+
+    describe('Active XP tracking', () => {
+        it('reads activeXp from character, defaulting to 0 and sanitizing invalid values', () => {
+            expect(getActiveXp(createTestCharacter(1, 0))).toBe(0);
+            expect(getActiveXp(createTestCharacter(1, 0, { activeXp: 420 }))).toBe(420);
+            expect(getActiveXp(createTestCharacter(1, 0, { activeXp: -10 }))).toBe(0);
+            expect(getActiveXp(createTestCharacter(1, 0, { activeXp: Number.NaN }))).toBe(0);
+            expect(getActiveXp(createTestCharacter(1, 0, { activeXp: Number.POSITIVE_INFINITY }))).toBe(0);
+            expect(getActiveXp(createTestCharacter(1, 0, { activeXp: 12.9 }))).toBe(12);
+        });
+
+        it('reads the snake_case active_xp column from raw DB rows', () => {
+            const raw = { ...createTestCharacter(1, 0), active_xp: 250 } as unknown as Character;
+            expect(getActiveXp(raw)).toBe(250);
+        });
+
+        it('applies active XP gain without touching progression XP or level', () => {
+            const char = createTestCharacter(1, 0, { activeXp: 100 });
+            const result = applyActiveXpGain(char, 90, 'pve');
+
+            expect(result.updatedCharacter.activeXp).toBe(190);
+            expect(result.updatedCharacter.experience).toBe(0);
+            expect(result.updatedCharacter.level).toBe(1);
+            expect(result.activeXpGained).toBe(90);
+            expect(result.totalActiveXp).toBe(190);
+            expect(result.source).toBe('pve');
+            expect(char.activeXp).toBe(100);
+        });
+
+        it('defaults source to pvp and ignores invalid gains', () => {
+            const char = createTestCharacter(1, 0);
+            expect(applyActiveXpGain(char, 50).source).toBe('pvp');
+            expect(applyActiveXpGain(char, -50).totalActiveXp).toBe(0);
+            expect(applyActiveXpGain(char, Number.NaN).totalActiveXp).toBe(0);
+            expect(applyActiveXpGain(char, Number.POSITIVE_INFINITY).totalActiveXp).toBe(0);
+        });
+
+        it('credits both progression XP and lifetime active XP through gainActiveXp', () => {
+            const char = createTestCharacter(1, 0, { activeXp: 200 });
+            const result = gainActiveXp(char, 90, 'boss');
+
+            expect(result.updatedCharacter.experience).toBe(90);
+            expect(result.updatedCharacter.activeXp).toBe(290);
+            expect(result.activeXpGained).toBe(90);
+            expect(result.totalActiveXp).toBe(290);
+            expect(result.source).toBe('boss');
+        });
+
+        it('keeps medal and rebirth bonuses out of the lifetime active XP counter', () => {
+            const result = gainActiveXp(
+                createTestCharacter(1, 0, { activeXp: 100, medalXpBonus: 20, soulEmbers: 5 }),
+                100,
+                'pvp'
+            );
+
+            expect(result.updatedCharacter.experience).toBe(180);
+            expect(result.updatedCharacter.activeXp).toBe(200);
+            expect(result.activeXpGained).toBe(100);
+        });
+
+        it('still levels up through gainActiveXp', () => {
+            const xpNeeded = getXpRequiredForNextLevel(1);
+            const result = gainActiveXp(createTestCharacter(1, xpNeeded - 10), 50, 'pvp');
+
+            expect(result.leveledUp).toBe(true);
+            expect(result.newLevel).toBe(2);
+            expect(result.totalActiveXp).toBe(50);
+        });
+    });
+
+    describe('Active XP synergy bonus', () => {
+        it('grants +1% idle efficiency per 2000 active XP (50k = +25%)', () => {
+            expect(getActiveXpSynergyBonus(50_000)).toBeCloseTo(0.25, 6);
+            expect(getActiveXpEfficiencyMultiplier(50_000)).toBeCloseTo(1.25, 6);
+        });
+
+        it('caps the synergy bonus at +50%', () => {
+            expect(getActiveXpSynergyBonus(100_000)).toBeCloseTo(0.5, 6);
+            expect(getActiveXpSynergyBonus(1_000_000)).toBe(0.5);
+            expect(getActiveXpEfficiencyMultiplier(1_000_000)).toBe(1.5);
+        });
+
+        it('returns no synergy for absent or invalid active XP', () => {
+            expect(getActiveXpSynergyBonus(0)).toBe(0);
+            expect(getActiveXpSynergyBonus(-500)).toBe(0);
+            expect(getActiveXpSynergyBonus(Number.NaN)).toBe(0);
+            expect(getActiveXpSynergyBonus(Number.POSITIVE_INFINITY)).toBe(0);
+            expect(getActiveXpEfficiencyMultiplier(0)).toBe(1);
+        });
+
+        it('boosts idle gains by the active XP synergy without incrementing active XP', () => {
+            const char = createTestCharacter(1, 0, { activeXp: 50_000 });
+            const result = gainIdleXp(char, 100);
+
+            expect(result.xpGained).toBe(125);
+            expect(result.updatedCharacter.experience).toBe(125);
+            expect(result.updatedCharacter.activeXp).toBe(50_000);
+            expect(result.baseXp).toBe(100);
+            expect(result.synergyBonus).toBeCloseTo(0.25, 6);
+            expect(result.efficiencyMultiplier).toBeCloseTo(1.25, 6);
+        });
+
+        it('caps boosted idle gains at +50%', () => {
+            const result = gainIdleXp(createTestCharacter(1, 0, { activeXp: 500_000 }), 100);
+            expect(result.xpGained).toBe(150);
+            expect(result.synergyBonus).toBe(0.5);
+        });
+
+        it('keeps the baseline idle gain when no active XP was earned', () => {
+            const result = gainIdleXp(createTestCharacter(1, 0), 100);
+            expect(result.xpGained).toBe(100);
+            expect(result.synergyBonus).toBe(0);
+            expect(result.efficiencyMultiplier).toBe(1);
+        });
+
+        it('ignores invalid idle base XP', () => {
+            expect(gainIdleXp(createTestCharacter(1, 0, { activeXp: 50_000 }), -100).xpGained).toBe(0);
+            expect(gainIdleXp(createTestCharacter(1, 0, { activeXp: 50_000 }), Number.NaN).xpGained).toBe(0);
+        });
+    });
+
+    describe('Active / idle XP accounting', () => {
+        it('returns a 0 share when total XP is missing or invalid', () => {
+            expect(getActiveXpShare(100, 0)).toBe(0);
+            expect(getActiveXpShare(100, -50)).toBe(0);
+            expect(getActiveXpShare(100, Number.NaN)).toBe(0);
+            expect(getActiveXpShare(Number.NaN, 100)).toBe(0);
+        });
+
+        it('computes the active share bounded between 0 and 1', () => {
+            expect(getActiveXpShare(40, 100)).toBeCloseTo(0.4, 6);
+            expect(getActiveXpShare(150, 100)).toBe(1);
+            expect(getActiveXpShare(-10, 100)).toBe(0);
+        });
+
+        it('splits lifetime experience into active and idle contributions', () => {
+            const accounting = getXpAccounting(createTestCharacter(1, 1000, { activeXp: 400 }));
+
+            expect(accounting.activeXp).toBe(400);
+            expect(accounting.idleXp).toBe(600);
+            expect(accounting.totalXp).toBe(1000);
+            expect(accounting.activeShare).toBeCloseTo(0.4, 6);
+            expect(accounting.idleShare).toBeCloseTo(0.6, 6);
+            expect(accounting.synergyBonus).toBeCloseTo(0.002, 6);
+            expect(accounting.efficiencyMultiplier).toBeCloseTo(1.002, 6);
+        });
+
+        it('reports all XP as idle for legacy characters without activeXp', () => {
+            const accounting = getXpAccounting(createTestCharacter(1, 1000));
+
+            expect(accounting.activeXp).toBe(0);
+            expect(accounting.idleXp).toBe(1000);
+            expect(accounting.activeShare).toBe(0);
+            expect(accounting.idleShare).toBe(1);
+            expect(accounting.synergyBonus).toBe(0);
+        });
+
+        it('supports an explicit session window for active/idle accounting', () => {
+            const accounting = getXpAccounting(createTestCharacter(1, 9999, { activeXp: 50_000 }), {
+                idleXp: 300,
+                totalXp: 500,
+            });
+
+            expect(accounting.activeXp).toBe(200);
+            expect(accounting.idleXp).toBe(300);
+            expect(accounting.totalXp).toBe(500);
+            expect(accounting.activeShare).toBeCloseTo(0.4, 6);
+            expect(accounting.idleShare).toBeCloseTo(0.6, 6);
+            expect(accounting.synergyBonus).toBeCloseTo(0.25, 6);
+        });
+
+        it('never reports negative idle XP when activeXp exceeds experience', () => {
+            const accounting = getXpAccounting(createTestCharacter(1, 100, { activeXp: 500 }));
+
+            expect(accounting.idleXp).toBe(0);
+            expect(accounting.activeXp).toBe(500);
+            expect(accounting.totalXp).toBe(500);
+            expect(accounting.activeShare).toBe(1);
         });
     });
 });

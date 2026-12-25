@@ -23,6 +23,7 @@ import {
   QA_COHORT_CONTRACT_DATE,
 } from '../src/utils/qa-bot-helpers.js'
 import { IDLE_CONFIG } from '../src/config/idleConfig'
+import { DUAL_XP_CONFIG } from '../src/config/dualXPConfig'
 import { GAME_RULES } from '../src/config/gameRules'
 import { getLuckAllocationCap } from '../src/utils/statUtils'
 
@@ -39,10 +40,14 @@ interface FightRecord {
   max_hp?: number | null
   fight_type?: 'pvp' | 'pve' | 'idle' | 'boss'   // track PvP vs PvE vs idle vs boss fights
   monster_name?: string | null  // PvE monster name if applicable
+  essence_gained?: number | null  // essence earned by the fight (0 when the fight grants none)
+  training?: boolean  // scripted first-session bout against the training bot (#2028)
   xp_before_modifier?: number | null  // PvE XP before 2.5x modifier (displayed value)
   xp_after_modifier?: number | null   // PvE XP after 2.5x modifier (actual saved value)
   boss_hp_left?: number | null  // boss HP remaining after a boss fight (persistent pool)
   boss_max_hp?: number | null   // boss max HP pool
+  boss_attunement_pct?: number | null  // Titan Ledger attunement bonus (%) read from the boss screen
+  level_before_fight?: number | null  // character level when the fight started (#2015)
 }
 
 interface LevelUpEvent {
@@ -137,6 +142,8 @@ interface FleetAnalysis {
   runs_with_fleet: number
   members: Record<string, number>
   fleet_band_violations: FleetBandViolationReport[]
+  violations_window_days: number
+  violations_recent_count: number
 }
 
 interface FleetCoverage {
@@ -194,6 +201,7 @@ export interface RunRecord {
   /** Palier d'ascension du personnage au début du run (#1510). */
   ascension_level?: number | null
   initial_xp?: { current: number; max: number } | null
+  final_xp?: { current: number; max: number } | null
   initial_max_hp?: number | null
   initial_equipment?: Array<{ slot: string; name: string; rarity?: string }> | null
   initial_streak?: number | null
@@ -262,11 +270,20 @@ interface TrendWindow {
   label: string
   count: number
   fights_count: number
+  non_rated_fights: number
   win_rate: number
   avg_fights: number
   avg_level: number | null
   avg_xp_per_fight: number
   avg_duration_ms: number
+  xp_capture_fallback_runs: number
+}
+
+interface NonRatedFightsSummary {
+  total: number
+  share: number
+  training_total: number
+  training_xp: number
 }
 
 interface CombatYield {
@@ -295,6 +312,7 @@ interface PveAnalysis {
   boss_avg_xp_per_fight: number | null    // average XP per won boss fight (losses never grant XP)
   boss_avg_xp_per_loss: number | null     // average XP per lost boss fight (expected 0)
   boss_avg_hp_left: number | null         // average boss HP remaining after boss fights (pool progress)
+  boss_avg_attunement_pct: number | null  // average Titan Ledger attunement bonus (%) over boss fights carrying it
   boss_last_fight_at: string | null       // most recent run date carrying a boss fight
   boss_data_stale: boolean                // true when boss metrics are older than BOSS_DATA_STALE_DAYS (#1323)
   eclipse_unlocked_runs: number
@@ -484,6 +502,7 @@ interface IdleAnalysis {
 
 interface DataFreshness {
   last_valid_run_at: string | null
+  age_hours: number | null
   trailing_error_runs: number
   trailing_empty_runs: number
   stale: boolean
@@ -568,6 +587,12 @@ interface LevelWinRateDeltaEntry {
   fights: number
 }
 
+interface LevelWinRateSource {
+  field: 'level_before_fight'
+  fallback: 'initial_level'
+  excluded: 'final_stats.level'
+}
+
 interface RebalanceSignal {
   severity: 'info' | 'warning' | 'alert'
   type: 'win_rate_drop' | 'win_rate_rise' | 'loot_rate_drop' | 'loot_rate_rise'
@@ -577,9 +602,24 @@ interface RebalanceSignal {
 interface BalanceDashboard {
   level_win_rate_trend: LevelWinRateTrendEntry[]
   level_win_rate_delta: LevelWinRateDeltaEntry[]
+  level_win_rate_source: LevelWinRateSource
   loot_rates_recent: Record<string, number>
   loot_rate_delta: Record<string, number>
   rebalance_signals: RebalanceSignal[]
+}
+
+export type DualXpClassification = 'empty' | 'no-signal' | 'active-dominant' | 'balanced' | 'passive-dominant'
+
+export interface DualXpBalance {
+  runs_with_data: number
+  active_xp: number
+  passive_xp: number
+  passive_share_pct: number
+  passive_to_active_ratio: number | null
+  ratio_breached: boolean
+  classification: DualXpClassification
+  lifetime_passive_xp: number
+  lifetime_idle_share_pct: number
 }
 
 export interface AnalysisReport {
@@ -590,6 +630,7 @@ export interface AnalysisReport {
   }
   total_runs: number
   total_fights: number
+  non_rated_fights: NonRatedFightsSummary
   successful_runs: number
   halfway_runs: number
   error_runs: number
@@ -628,6 +669,7 @@ export interface AnalysisReport {
   idle_analysis: IdleAnalysis | null
   progression_curve: ProgressionCurveSummary | null
   xp_accounting: XpAccounting
+  dual_xp: DualXpBalance
   shop: {
     simulated: ShopSimulatedAnalysis | null
     real: ShopRealAnalysis | null
@@ -810,6 +852,11 @@ function isEmptyRun(r: RunRecord): boolean {
 // plus empty runs after which aggregates must be considered stale (#730, #1186).
 const FRESHNESS_STALE_RUNS = 10
 
+// Age threshold of the last valid run: a pipeline that stopped producing valid
+// runs keeps a green freshness (no trailing errors/empties) while the report
+// aggregates days-old data (#1914). 48 h = 2 days of silence.
+const FRESHNESS_STALE_HOURS = 48
+
 // Minimum total fights the recent alert window must carry for balance signals
 // (win rate, idle, shop, progression, streak) to be actionable (#1186).
 const MIN_RECENT_FIGHTS = 10
@@ -851,7 +898,11 @@ const MIN_LEVEL_PROGRESSION_SESSIONS = 5
 const MIN_XP_ACCOUNTING_RUNS = 5
 const XP_UNACCOUNTED_MIN_PCT = 60
 
-function computeDataFreshness(stats: RunRecord[]): DataFreshness {
+// Fenêtre glissante (jours) des violations de bande re-signalées (#1892),
+// ancrée sur le dernier run valide et non sur la date du rapport.
+const FLEET_VIOLATION_WINDOW_DAYS = 7
+
+export function computeDataFreshness(stats: RunRecord[], now: Date = new Date()): DataFreshness {
   let trailing_error_runs = 0
   let trailing_empty_runs = 0
   let lastValid: RunRecord | undefined
@@ -864,11 +915,22 @@ function computeDataFreshness(stats: RunRecord[]): DataFreshness {
     if (isErrorRun(r)) trailing_error_runs++
     else trailing_empty_runs++
   }
+  const last_valid_run_at = lastValid?.date ?? null
+  let age_hours: number | null = null
+  if (last_valid_run_at) {
+    const lastValidMs = Date.parse(last_valid_run_at)
+    if (Number.isFinite(lastValidMs)) {
+      age_hours = Math.round(((now.getTime() - lastValidMs) / 3_600_000) * 100) / 100
+    }
+  }
   return {
-    last_valid_run_at: lastValid?.date ?? null,
+    last_valid_run_at,
+    age_hours,
     trailing_error_runs,
     trailing_empty_runs,
-    stale: trailing_error_runs + trailing_empty_runs >= FRESHNESS_STALE_RUNS,
+    stale:
+      trailing_error_runs + trailing_empty_runs >= FRESHNESS_STALE_RUNS ||
+      (age_hours !== null && age_hours > FRESHNESS_STALE_HOURS),
   }
 }
 
@@ -1207,7 +1269,48 @@ function xpAccountingSuggestions(accounting: XpAccounting): string[] {
   if (accounting.runs_with_data < MIN_XP_ACCOUNTING_RUNS) return []
   if (accounting.unaccounted_pct < XP_UNACCOUNTED_MIN_PCT) return []
   return [
-    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; see #1377.`,
+    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; check the idle/offline XP curve before touching combat balance.`,
+  ]
+}
+
+function classifyDualXp(activeXp: number, passiveXp: number): DualXpClassification {
+  if (activeXp <= 0 && passiveXp <= 0) return 'empty'
+  if (activeXp <= 0) return 'no-signal'
+  const ratio = passiveXp / activeXp
+  if (ratio > DUAL_XP_CONFIG.MAX_PASSIVE_RATIO) return 'passive-dominant'
+  if (ratio < 1 / DUAL_XP_CONFIG.MAX_PASSIVE_RATIO) return 'active-dominant'
+  return 'balanced'
+}
+
+function computeDualXpBalance(accounting: XpAccounting): DualXpBalance {
+  const activeXp = accounting.xp_fights
+  const observedPassiveXp = accounting.xp_idle_observed
+  const lifetimePassiveXp = observedPassiveXp + accounting.xp_unaccounted
+  const observedTotal = activeXp + observedPassiveXp
+  const lifetimeTotal = activeXp + lifetimePassiveXp
+  const ratio = activeXp > 0 ? Math.round((observedPassiveXp / activeXp) * 100) / 100 : null
+  return {
+    runs_with_data: accounting.runs_with_data,
+    active_xp: activeXp,
+    passive_xp: observedPassiveXp,
+    passive_share_pct: observedTotal > 0 ? Math.round((observedPassiveXp / observedTotal) * 1000) / 10 : 0,
+    passive_to_active_ratio: ratio,
+    ratio_breached: activeXp > 0 && observedPassiveXp > activeXp * DUAL_XP_CONFIG.MAX_PASSIVE_RATIO,
+    classification: classifyDualXp(activeXp, observedPassiveXp),
+    lifetime_passive_xp: lifetimePassiveXp,
+    lifetime_idle_share_pct: lifetimeTotal > 0 ? Math.round((lifetimePassiveXp / lifetimeTotal) * 1000) / 10 : 0,
+  }
+}
+
+function dualXpBalanceSuggestions(balance: DualXpBalance): string[] {
+  if (balance.runs_with_data < MIN_XP_ACCOUNTING_RUNS) return []
+  if (balance.active_xp <= 0 || balance.classification === 'no-signal') return []
+  if (!balance.ratio_breached) return []
+  const ratioLabel = balance.passive_to_active_ratio === null
+    ? 'n/a'
+    : String(balance.passive_to_active_ratio)
+  return [
+    `Dual XP ratio passive/active ${ratioLabel} > ${DUAL_XP_CONFIG.MAX_PASSIVE_RATIO} (${balance.passive_share_pct.toFixed(1)} % observed passive on ${balance.runs_with_data} runs) — observed passive progression dominates the active loop; rebalance PASSIVE_XP_MULTIPLIER in src/config/dualXPConfig.ts.`,
   ]
 }
 
@@ -1587,15 +1690,36 @@ function computeShopRealAnalysis(runs: RunRecord[]): ShopRealAnalysis | null {
   }
 }
 
+// #2015 : le niveau d'un combat est celui AU MOMENT du combat
+// (`level_before_fight`, enregistré par le bot QA), jamais le niveau final du
+// run — un run qui finit bas est par construction un run qui a perdu, ce qui
+// gonflait artificiellement la win rate des niveaux bas (biais de survie).
+// Fallback historique : `initial_level` pour les runs sans ce champ.
+const LEVEL_WIN_RATE_SOURCE: LevelWinRateSource = {
+  field: 'level_before_fight',
+  fallback: 'initial_level',
+  excluded: 'final_stats.level',
+}
+
+function resolveFightLevel(r: RunRecord, f: FightRecord): number | null {
+  if (typeof f.level_before_fight === 'number' && Number.isFinite(f.level_before_fight)) {
+    return f.level_before_fight
+  }
+  if (typeof r.initial_level === 'number' && Number.isFinite(r.initial_level)) {
+    return r.initial_level
+  }
+  return null
+}
+
 // #1387 Phase 3 — win rates par niveau (fenêtre récente : tous les combats
-// par niveau final, avec ≥ 2 combats à destination).
+// regroupés par niveau au moment du combat).
 function computeLevelWinRateTrend(runs: RunRecord[]): LevelWinRateTrendEntry[] {
   const byLevel = new Map<number, { fights: number; wins: number }>()
   for (const r of runs) {
-    const level = r.final_stats?.level
-    if (typeof level !== 'number' || !Number.isFinite(level)) continue
     for (const f of r.fights ?? []) {
       if (f.result !== 'victory' && f.result !== 'defeat') continue
+      const level = resolveFightLevel(r, f)
+      if (level === null) continue
       const entry = byLevel.get(level) ?? { fights: 0, wins: 0 }
       entry.fights += 1
       if (f.result === 'victory') entry.wins += 1
@@ -1603,7 +1727,6 @@ function computeLevelWinRateTrend(runs: RunRecord[]): LevelWinRateTrendEntry[] {
     }
   }
   return [...byLevel.entries()]
-    .filter(([, e]) => e.fights >= 2)
     .map(([level, e]) => ({
       level,
       win_rate: Math.round((e.wins / e.fights) * 1000) / 1000,
@@ -1690,28 +1813,108 @@ function computeRebalanceSignals(stats: RunRecord[]): RebalanceSignal[] {
   return signals
 }
 
+export function isNonRatedFight(f: FightRecord): boolean {
+  if (f.training === true) return true
+  const isPvp = f.fight_type !== 'pve' && f.fight_type !== 'boss' && f.fight_type !== 'idle'
+  return (
+    isPvp &&
+    f.result === 'victory' &&
+    f.xp === null &&
+    (f.monster_name ?? null) === null &&
+    (f.essence_gained === 0 || f.essence_gained === null) &&
+    f.fight_duration_ms < 3000
+  )
+}
+
+function estimateRunXpDelta(run: RunRecord): number | null {
+  const progression = run.progression_curve
+  const initialCurrent = typeof run.initial_xp?.current === 'number'
+    ? run.initial_xp.current
+    : typeof progression?.percent === 'number' && typeof progression?.xp_for_next === 'number'
+      ? Math.round((progression.percent / 100) * progression.xp_for_next)
+      : null
+  const initialMax = typeof run.initial_xp?.max === 'number'
+    ? run.initial_xp.max
+    : typeof progression?.xp_for_next === 'number'
+      ? progression.xp_for_next
+      : null
+  const finalXp = typeof run.final_xp?.current === 'number'
+    ? run.final_xp.current
+    : typeof run.final_stats?.xp === 'number'
+      ? run.final_stats.xp
+      : null
+  if (initialCurrent === null || initialMax === null || finalXp === null) return null
+  let delta = finalXp - initialCurrent
+  const initialLevel = run.initial_level
+  const finalLevel = run.final_stats?.level
+  if (typeof initialLevel === 'number' && typeof finalLevel === 'number' && finalLevel > initialLevel) {
+    delta += initialMax
+  }
+  return delta >= 0 ? delta : null
+}
+
+function estimateSingleFightXp(run: RunRecord): number | null {
+  const fights = run.fights ?? []
+  if (fights.length !== 1) return null
+  const fight = fights[0]
+  if (fight.xp !== null || isNonRatedFight(fight)) return null
+  return estimateRunXpDelta(run)
+}
+
+function observedIdleXp(run: RunRecord): number {
+  const idleFights = run.idle_fights ?? []
+  if (idleFights.length > 0) {
+    return idleFights.reduce((sum, f) => sum + (typeof f.xp === 'number' ? f.xp : 0), 0)
+  }
+  return typeof run.idle_runner?.xp_total === 'number' ? run.idle_runner.xp_total : 0
+}
+
+export function estimateTrainingXp(run: RunRecord): number | null {
+  const fights = run.fights ?? []
+  const trainingFights = fights.filter(f => f.training === true)
+  if (trainingFights.length !== 1) return null
+  const captured = trainingFights[0].xp
+  if (typeof captured === 'number') return captured
+  if (fights.length !== 1) return null
+  const delta = estimateRunXpDelta(run)
+  if (delta === null) return null
+  return Math.max(0, delta - observedIdleXp(run))
+}
+
 function computeTrendWindow(runs: RunRecord[], count: number, label: string): TrendWindow | null {
   const window = runs.slice(-count)
   if (window.length === 0) return null
   const fights = window.flatMap(r => r.fights)
-  const wins = fights.filter(f => f.result === 'victory')
+  const ratedFights = fights.filter(f => !isNonRatedFight(f))
+  const wins = ratedFights.filter(f => f.result === 'victory')
   const levels = window
     .map(r => r.final_stats?.level)
     .filter(l => l !== null && l !== undefined) as number[]
-  const fightsWithXp = fights.filter(f => f.xp !== null) as FightRecord[]
+  const xpSamples = ratedFights
+    .filter((f): f is FightRecord & { xp: number } => typeof f.xp === 'number')
+    .map(f => f.xp)
+  let xpCaptureFallbackRuns = 0
+  for (const r of window) {
+    const estimated = estimateSingleFightXp(r)
+    if (estimated === null) continue
+    xpSamples.push(estimated)
+    xpCaptureFallbackRuns++
+  }
   return {
     label,
     count: window.length,
     fights_count: fights.length,
-    win_rate: fights.length > 0 ? wins.length / fights.length : 0,
+    non_rated_fights: fights.length - ratedFights.length,
+    win_rate: ratedFights.length > 0 ? wins.length / ratedFights.length : 0,
     avg_fights: window.reduce((s, r) => s + r.fights.length, 0) / window.length,
     avg_level: levels.length > 0 ? levels.reduce((s, l) => s + l, 0) / levels.length : null,
-    avg_xp_per_fight: fightsWithXp.length > 0
-      ? fightsWithXp.reduce((s, f) => s + (f.xp ?? 0), 0) / fightsWithXp.length
+    avg_xp_per_fight: xpSamples.length > 0
+      ? xpSamples.reduce((s, v) => s + v, 0) / xpSamples.length
       : 0,
-    avg_duration_ms: fights.length > 0
-      ? fights.reduce((s, f) => s + f.fight_duration_ms, 0) / fights.length
+    avg_duration_ms: ratedFights.length > 0
+      ? ratedFights.reduce((s, f) => s + f.fight_duration_ms, 0) / ratedFights.length
       : 0,
+    xp_capture_fallback_runs: xpCaptureFallbackRuns,
   }
 }
 
@@ -1804,7 +2007,28 @@ export function computeFleetAnalysis(runs: RunRecord[]): FleetAnalysis {
     runs_with_fleet: runsWithFleet.length,
     members,
     fleet_band_violations,
+    violations_window_days: FLEET_VIOLATION_WINDOW_DAYS,
+    violations_recent_count: 0,
   }
+}
+
+// #1892 : les violations de bande antérieures aux correctifs #1876/#1885/#1864
+// (mergés le 11/12) restaient rejouées chaque jour comme des bugs vivants. Seules
+// les violations de la fenêtre glissante ancrée sur le dernier run valide sont
+// re-signalées, et en une seule suggestion consolidée.
+export function countRecentFleetViolations(
+  violations: FleetBandViolationReport[],
+  lastValidRunAt: string | null,
+  windowDays = FLEET_VIOLATION_WINDOW_DAYS,
+): number {
+  if (!lastValidRunAt) return 0
+  const anchorMs = Date.parse(lastValidRunAt)
+  if (!Number.isFinite(anchorMs)) return 0
+  const windowStartMs = anchorMs - windowDays * 24 * 60 * 60 * 1000
+  return violations.filter(v => {
+    const violationMs = Date.parse(v.date)
+    return Number.isFinite(violationMs) && violationMs >= windowStartMs && violationMs <= anchorMs
+  }).length
 }
 
 /**
@@ -1827,7 +2051,7 @@ export function isBalanceRun(r: RunRecord): boolean {
 
 export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()): AnalysisReport {
   const now = typeof nowInput === 'string' ? nowInput : nowInput.toISOString()
-  const data_freshness = computeDataFreshness(stats)
+  const data_freshness = computeDataFreshness(stats, new Date(now))
 
   // Categorize runs. Empty runs (0 fight, 0 error — silent skipped attempts,
   // #1186) are their own category, never folded into successful_runs.
@@ -1855,6 +2079,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const balanceDashboard: BalanceDashboard = {
     level_win_rate_trend: levelWinRateTrend,
     level_win_rate_delta: levelWinRateDelta,
+    level_win_rate_source: LEVEL_WIN_RATE_SOURCE,
     loot_rates_recent: lootRatesRecent,
     loot_rate_delta: lootRateDelta,
     rebalance_signals: rebalanceSignals,
@@ -1865,6 +2090,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
 
   // Aggregate fights
   const allFights = validRuns.flatMap(r => r.fights)
+  const nonRatedFightCount = allFights.filter(isNonRatedFight).length
+  const trainingFightCount = allFights.filter(f => f.training === true).length
+  const trainingXp = validRuns.reduce((sum, r) => sum + (estimateTrainingXp(r) ?? 0), 0)
   const wins = allFights.filter(f => f.result === 'victory')
   const losses = allFights.filter(f => f.result === 'defeat')
   const draws = allFights.filter(f => f.result === 'draw')
@@ -2093,7 +2321,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   if (avgXpWin < 50) issues.push(`Avg XP per win is only ${avgXpWin.toFixed(0)} — may feel unrewarding`)
   const pvpXp = xpByFightType.pvp
   if (recentPvpCoverage >= MIN_PVP_XP_FIGHTS && pvpXp.n_win > 0 && pvpXp.n_loss > 0) {
-    if (pvpXp.ratio < 2) suggestions.push(`PvP XP win/loss ratio is ${pvpXp.ratio.toFixed(1)}x (expected ~4x). Often a matchmaking symptom (#570/#725) — investigate MM before adjusting COMBAT.XP_WIN/XP_LOSS in gameRules.ts (100/25).`)
+    if (pvpXp.ratio < 2) suggestions.push(`PvP XP win/loss ratio is ${pvpXp.ratio.toFixed(1)}x (expected ~4x). Often a matchmaking symptom — investigate MM before adjusting COMBAT.XP_WIN/XP_LOSS in gameRules.ts (100/25).`)
     if (pvpXp.ratio > 8) suggestions.push(`PvP XP win/loss ratio is ${pvpXp.ratio.toFixed(1)}x — very punishing. Consider raising COMBAT.XP_LOSS (currently 25).`)
   }
 
@@ -2133,6 +2361,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const xpAccounting = computeXpAccounting(stats)
   const recentXpAccounting = computeXpAccounting(recentRuns)
   suggestions.push(...xpAccountingSuggestions(recentXpAccounting))
+
+  const dualXp = computeDualXpBalance(xpAccounting)
+  suggestions.push(...dualXpBalanceSuggestions(computeDualXpBalance(recentXpAccounting)))
 
   // Stats balance — only real character stats are read here; the structured
   // parse also captures non-stat counters (e.g. 'fights' from the PvE panel).
@@ -2283,6 +2514,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     const bossHpLeftFights = bossFights.filter((f): f is FightRecord & { boss_hp_left: number } =>
       f.boss_hp_left !== null && f.boss_hp_left !== undefined
     )
+    const bossAttunementFights = bossFights.filter((f): f is FightRecord & { boss_attunement_pct: number } =>
+      f.boss_attunement_pct !== null && f.boss_attunement_pct !== undefined
+    )
 
     pveAnalysis = {
       total_fights: pveFights.length,
@@ -2307,6 +2541,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         : null,
       boss_avg_hp_left: bossHpLeftFights.length > 0
         ? Math.round((bossHpLeftFights.reduce((s, f) => s + f.boss_hp_left, 0) / bossHpLeftFights.length) * 100) / 100
+        : null,
+      boss_avg_attunement_pct: bossAttunementFights.length > 0
+        ? Math.round((bossAttunementFights.reduce((s, f) => s + f.boss_attunement_pct, 0) / bossAttunementFights.length) * 100) / 100
         : null,
       boss_last_fight_at: bossFreshness.boss_last_fight_at,
       boss_data_stale: bossFreshness.boss_data_stale,
@@ -2575,6 +2812,11 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
   const shopReal = computeShopRealAnalysis(stats)
   const comebackAnalysis = computeComebackAnalysis(stats)
   const fleet = computeFleetAnalysis(stats)
+  fleet.violations_recent_count = countRecentFleetViolations(
+    fleet.fleet_band_violations,
+    data_freshness.last_valid_run_at,
+    fleet.violations_window_days,
+  )
   const ascension = computeAscensionAnalysis(stats)
   const recentFleetRuns = stats
     .slice(-RECENT_WINDOW_RUNS)
@@ -2787,11 +3029,13 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         if (rate === null) continue
         const cellLabel = `${cohort.cohort} @ ${cell.price}💎 (${cell.purchases}/${cell.runs}, n=${cell.runs})`
         if (cell.affordable_runs === 0) {
-          suggestions.push(`Shop price point ${cell.price}💎 is not affordable in ${cohort.cohort} (n=${cell.runs}, 0 accessible) — faucet/essence supply issue (#1318), not a price signal. Do not change SHOP_OFFERS prices.`)
-        } else if (rate < 0.1) {
-          suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider lowering this price point.`)
-        } else if (rate > 0.6) {
-          suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider raising this price point.`)
+          suggestions.push(`Shop price point ${cell.price}💎 is not affordable in ${cohort.cohort} (n=${cell.runs}, 0 accessible) — faucet/essence supply issue, not a price signal. Do not change SHOP_OFFERS prices.`)
+        } else if (cell.attempted_runs > 0) {
+          if (rate < 0.1) {
+            suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider lowering this price point.`)
+          } else if (rate > 0.6) {
+            suggestions.push(`Shop cell ${cellLabel}: purchase rate ${(rate * 100).toFixed(0)}% — consider raising this price point.`)
+          }
         }
       }
     }
@@ -2809,7 +3053,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
           .join(', ')
         const hasInaccessibleCohort = cohortsWithRates.some(e => e.cohort.funnel.unaffordable_runs > 0 || e.cohort.funnel.shop_locked_runs > 0)
         if (hasInaccessibleCohort) {
-          suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue (#1318), not a price signal.`)
+          suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue, not a price signal.`)
         } else {
           suggestions.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — exceeds ${SHOP_COHORT_DIVERGENCE_PTS} pts without accessibility explanation. Investigate segmentation before acting on price.`)
         }
@@ -2822,7 +3066,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         .filter(c => c.budget_limited_runs > 0)
         .map(c => `${c.cohort} ${c.budget_limited_runs}/${c.runs_with_shop_data}`)
         .join(', ')
-      suggestions.push(`QA cohort budgets (#1230) blocked ${shopReal.budget_limited_runs}/${shopReal.runs_with_shop_data} shop runs (${limitedShare}%${perCohort ? `: ${perCohort}` : ''}) — the cheapest affordable offer cost more than the profile's per-item budget. That is the price signal: the shop is out of reach for that cohort. Read shop.real.cohorts before acting on the raw rate.`)
+      suggestions.push(`QA cohort budgets blocked ${shopReal.budget_limited_runs}/${shopReal.runs_with_shop_data} shop runs (${limitedShare}%${perCohort ? `: ${perCohort}` : ''}) — the cheapest affordable offer cost more than the profile's per-item budget. That is the price signal: the shop is out of reach for that cohort. Read shop.real.cohorts before acting on the raw rate.`)
     }
   } else if (shopSimulated && shopSimulated.runs_with_shop_data >= 3) {
     if (shopSimulated.simulated_purchase_rate !== null && shopSimulated.simulated_purchase_rate < 0.1) {
@@ -2832,17 +3076,10 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     }
   }
 
-  if (fleet.fleet_band_violations.length > 0) {
-    const counts = new Map<string, { member: string; level: number | null; min: number | null; max: number | null; count: number }>()
-    for (const v of fleet.fleet_band_violations) {
-      const key = `${v.member}|${v.level}|${v.min_level}|${v.max_level}`
-      const entry = counts.get(key)
-      if (entry) entry.count++
-      else counts.set(key, { member: v.member, level: v.level, min: v.min_level, max: v.max_level, count: 1 })
-    }
-    for (const { member, level, min, max, count } of counts.values()) {
-      suggestions.push(`${member} ran at level ${level ?? 'unknown'} outside band ${min ?? '?'}-${max ?? '?'} (${count} run(s)) — fleet rotation/reset bug`)
-    }
+  if (fleet.violations_recent_count > 0) {
+    suggestions.push(
+      `⚠️ ${fleet.violations_recent_count} violations de bande sur les ${fleet.violations_window_days} derniers jours (correctifs récents mergés le 11/12 — vérifier régression)`,
+    )
   }
 
   // Idle suggestions
@@ -2897,6 +3134,12 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     },
     total_runs: stats.length,
     total_fights: allFights.length,
+    non_rated_fights: {
+      total: nonRatedFightCount,
+      share: allFights.length > 0 ? Math.round((nonRatedFightCount / allFights.length) * 1000) / 1000 : 0,
+      training_total: trainingFightCount,
+      training_xp: Math.round(trainingXp * 100) / 100,
+    },
     successful_runs: successfulRuns.length,
     halfway_runs: halfwayRuns.length,
     error_runs: errorRuns.length,
@@ -2937,6 +3180,7 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     idle_analysis: idleAnalysis,
     progression_curve: progressionCurve,
     xp_accounting: xpAccounting,
+    dual_xp: dualXp,
     shop: {
       simulated: shopSimulated,
       real: shopReal,
@@ -2997,7 +3241,9 @@ function printReport(report: AnalysisReport): void {
   }
   console.log(`  ${bold}Fights:${reset} ${report.total_fights} (avg ${report.avg_fights_per_run}/run)`)
   if (report.data_freshness.stale) {
-    console.log(`  ${yellow}DATA STALE — ${report.data_freshness.trailing_error_runs} error run(s) + ${report.data_freshness.trailing_empty_runs} trailing empty run(s) since ${report.data_freshness.last_valid_run_at ?? 'unknown'} — aggregates reflect pre-outage data${reset}`)
+    const ageHours = report.data_freshness.age_hours
+    const ageLabel = ageHours === null ? 'age unknown' : `${ageHours.toFixed(1)} h old`
+    console.log(`  ${yellow}DATA STALE — ${report.data_freshness.trailing_error_runs} error run(s) + ${report.data_freshness.trailing_empty_runs} trailing empty run(s), last valid run ${report.data_freshness.last_valid_run_at ?? 'unknown'} (${ageLabel}, threshold ${FRESHNESS_STALE_HOURS} h) — aggregates reflect pre-outage data${reset}`)
   } else if (report.data_freshness.trailing_error_runs > 0 || report.data_freshness.trailing_empty_runs > 0) {
     console.log(`  Freshness:      ${report.data_freshness.trailing_error_runs} trailing error run(s), ${report.data_freshness.trailing_empty_runs} trailing empty run(s), last valid ${report.data_freshness.last_valid_run_at ?? 'n/a'}`)
   }
@@ -3015,6 +3261,14 @@ function printReport(report: AnalysisReport): void {
   console.log(`  Level dist:     ${Object.entries(report.level_distribution).map(([k, v]) => `${k}=${v}`).join(', ')}`)
   if (report.xp_accounting.runs_with_data > 0) {
     console.log(`  XP hors combats : ${report.xp_accounting.xp_unaccounted} (${report.xp_accounting.unaccounted_pct.toFixed(1)} %)`)
+  }
+  if (report.dual_xp.runs_with_data > 0) {
+    const ratioLabel = report.dual_xp.passive_to_active_ratio === null
+      ? 'n/a (no active XP)'
+      : report.dual_xp.passive_to_active_ratio.toFixed(2)
+    const breachLabel = report.dual_xp.ratio_breached ? ' ABOVE CAP' : ''
+    console.log(`  Dual XP :       active=${report.dual_xp.active_xp} observed passive=${report.dual_xp.passive_xp} (${report.dual_xp.passive_share_pct.toFixed(1)} % observed passive, ratio ${ratioLabel}${breachLabel}, ${report.dual_xp.classification})`)
+    console.log(`  Lifetime idle : ${report.dual_xp.lifetime_passive_xp} XP (${report.dual_xp.lifetime_idle_share_pct.toFixed(1)} % of XP, indicative — no cap verdict)`)
   }
   console.log('')
   console.log(`  ── ${bold}Character Stats${reset} ──`)
@@ -3073,6 +3327,9 @@ function printReport(report: AnalysisReport): void {
       }
       if (report.pve_analysis.boss_avg_hp_left !== null) {
         console.log(`  Boss HP left:   ${report.pve_analysis.boss_avg_hp_left.toFixed(0)} (pool progress)`)
+      }
+      if (report.pve_analysis.boss_avg_attunement_pct !== null) {
+        console.log(`  Boss attune:    +${report.pve_analysis.boss_avg_attunement_pct.toFixed(1)}% (Titan Ledger)`)
       }
       if (report.pve_analysis.boss_last_fight_at !== null) {
         const staleLabel = report.pve_analysis.boss_data_stale ? ` ${red}STALE${reset}` : ''
@@ -3239,7 +3496,9 @@ function printReport(report: AnalysisReport): void {
   console.log(`  ── ${bold}Trends${reset} ──`)
   for (const tw of report.trends) {
     const winColor = tw.win_rate > 0.5 ? green : red
-    console.log(`  ${tw.label.padEnd(10)} ${tw.count}runs  ${winColor}${fmtPct(tw.win_rate)}${reset}  ${tw.avg_fights.toFixed(1)} fights/run  ${tw.avg_level !== null ? `lvl ${tw.avg_level.toFixed(1)}` : 'lvl N/A'}  ${report.avg_xp_per_fight.toFixed(0)} XP/f  ${fmtSec(tw.avg_duration_ms)}`)
+    const nonRated = tw.non_rated_fights > 0 ? ` (${tw.non_rated_fights} non-rated excluded)` : ''
+    const fallback = tw.xp_capture_fallback_runs > 0 ? ` [${tw.xp_capture_fallback_runs} xp fallback]` : ''
+    console.log(`  ${tw.label.padEnd(10)} ${tw.count}runs  ${winColor}${fmtPct(tw.win_rate)}${reset}  ${tw.avg_fights.toFixed(1)} fights/run  ${tw.avg_level !== null ? `lvl ${tw.avg_level.toFixed(1)}` : 'lvl N/A'}  ${tw.avg_xp_per_fight.toFixed(0)} XP/f${nonRated}${fallback}  ${fmtSec(tw.avg_duration_ms)}`)
   }
   console.log('')
 
@@ -3256,6 +3515,8 @@ function printReport(report: AnalysisReport): void {
   } else {
     console.log(`  ${green}All bands present (QA-FRESH, QA-MID, QA-END)${reset}`)
   }
+  const recentViolations = report.fleet.violations_recent_count
+  console.log(`  Band violations: ${report.fleet.fleet_band_violations.length} total, ${recentViolations} in the last ${report.fleet.violations_window_days} days (window anchored on last valid run)`)
   console.log('')
 
   if (report.issues.length > 0) {

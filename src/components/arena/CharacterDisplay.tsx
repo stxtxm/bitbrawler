@@ -1,9 +1,10 @@
 import { memo, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { Character } from '../../types/Character';
-import { formatXpDisplay, getMaxLevel, getXpProgress } from '../../utils/xpUtils';
+import { formatXpDisplay, getMaxLevel, getXpAccounting, getXpProgress } from '../../utils/xpUtils';
 import { getAscensionEssenceMultiplier, getAscensionTitle, isTerminalAscension } from '../../utils/ascensionUtils';
 import { ExperienceBar } from './ExperienceBar';
+import { DualXpIndicator, type DualXpIndicatorProps } from './DualXpIndicator';
 import { SceneBox } from './SceneBox';
 import { StatsPanel } from './StatsPanel';
 import type { ArenaIdleViewModel, ArenaStatOption } from './arenaTypes';
@@ -17,6 +18,7 @@ interface CharacterDisplayProps {
   lastXpGain: number | null;
   statOptions: ArenaStatOption[];
   idle: ArenaIdleViewModel;
+  dualXp?: DualXpIndicatorProps;
 }
 
 export const CharacterDisplay = memo(function CharacterDisplay({
@@ -28,9 +30,11 @@ export const CharacterDisplay = memo(function CharacterDisplay({
   lastXpGain,
   statOptions,
   idle,
+  dualXp,
 }: CharacterDisplayProps) {
   const xpProgress = useMemo(() => getXpProgress(character), [character]);
   const xpText = useMemo(() => formatXpDisplay(character), [character]);
+  const xpAccounting = useMemo(() => getXpAccounting(character), [character]);
   const isMaxLevel = character.level >= getMaxLevel();
   const ascensionLevel = character.ascensionLevel ?? 0;
   const ascensionTitle = getAscensionTitle(ascensionLevel);
@@ -64,7 +68,10 @@ export const CharacterDisplay = memo(function CharacterDisplay({
         isMaxLevel={isMaxLevel}
         showXpGain={showXpGain}
         lastXpGain={lastXpGain}
+        activeXp={xpAccounting.activeXp}
+        idleXp={xpAccounting.idleXp}
       />
+      {dualXp && <DualXpIndicator {...dualXp} />}
       <StatsPanel
         effectiveCharacter={effectiveCharacter}
         pveMode={pveMode}

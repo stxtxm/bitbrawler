@@ -20,10 +20,10 @@ import {
 import { calculateCombatStats } from '../../utils/combatUtils';
 import { estimateBossOutcome } from '../../utils/bossPreview';
 import {
-  ATTUNEMENT_BONUS_PCT_PER_TIER,
   ATTUNEMENT_THRESHOLDS,
+  getAttunementMultiplier,
   getAttunementTier,
-} from '../../utils/titanLedgerUtils';
+} from '../../utils/combatBalance';
 import { GAME_RULES } from '../../config/gameRules';
 import { PixelMonster } from '../PixelMonster';
 import { SpriteCanvas } from '../sprite/SpriteCanvas';
@@ -196,12 +196,18 @@ export const BossScreen = memo(function BossScreen({
     ? Math.round(((bossMaxHp - bossHp) / bossMaxHp) * 100)
     : 0;
   const pityStacks = progress.pityStacks ?? 0;
+  // La jauge affiche le multiplicateur réellement appliqué par
+  // simulateBossAttack (combatBalance, bonus de niveau inclus s'il mord) —
+  // une seule source de vérité pour les paliers et les valeurs.
   const attunementTier = getAttunementTier(progress.totalDamageDealt);
-  const attunementPct = attunementTier * ATTUNEMENT_BONUS_PCT_PER_TIER;
+  const attunementMult = getAttunementMultiplier(progress.totalDamageDealt, character.level);
+  const attunementPct = Math.round((attunementMult - 1) * 100);
   const nextAttunement = attunementTier < ATTUNEMENT_THRESHOLDS.length
     ? {
       threshold: ATTUNEMENT_THRESHOLDS[attunementTier],
-      bonusPct: (attunementTier + 1) * ATTUNEMENT_BONUS_PCT_PER_TIER,
+      bonusPct: Math.round(
+        (getAttunementMultiplier(ATTUNEMENT_THRESHOLDS[attunementTier], character.level) - 1) * 100,
+      ),
     }
     : null;
   const bossPhase = bossPhaseProp ?? getBossHpPhase(bossHp, bossMaxHp);

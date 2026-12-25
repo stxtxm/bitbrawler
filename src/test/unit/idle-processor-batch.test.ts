@@ -56,12 +56,16 @@ interface ClientOptions {
 }
 
 /** Minimal PostgREST-shaped client: only what the cron path touches. */
-const makeClient = ({ rows = [], rpcResult }: ClientOptions) => ({
+const makeClient = ({ rows = [], rpcResult }: ClientOptions) => {
+  const orderCalls: unknown[][] = []
+  const client = {
+  orderCalls,
   from: () => {
     const builder = {
       select() { return builder },
       or() { return builder },
       is() { return builder },
+      order(...args: unknown[]) { orderCalls.push(args); return builder },
       limit() { return builder },
       eq() { return builder },
       maybeSingle: async () => ({ data: null, error: null }),
@@ -73,7 +77,9 @@ const makeClient = ({ rows = [], rpcResult }: ClientOptions) => ({
     return builder
   },
   rpc: vi.fn(async () => rpcResult ?? { data: rows.length, error: null }),
-})
+  }
+  return client
+}
 
 const runCron = (client: unknown): Promise<Response> => {
   createClientMock.mockReturnValue(client)
@@ -146,6 +152,23 @@ describe('idle cron batches every write into one RPC', () => {
     const [fn, args] = call
     expect(fn).toBe('apply_idle_updates')
     expect(args.p_updates).toHaveLength(2)
+  })
+
+  it('sweeps the oldest idle checks first so deep rows cannot starve', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(START)
+    const lastCheck = new Date(START - 13 * 60_000).toISOString()
+    const client = makeClient({ rows: [makeRow(lastCheck)] })
+
+    const res = await runCron(client)
+
+    expect(res.status).toBe(200)
+    // Without this ordering the sweep re-picks the first physical rows every
+    // 12 minutes and deeper characters never receive offline XP/essence.
+    expect(client.orderCalls).toContainEqual([
+      'last_idle_check',
+      { ascending: true, nullsFirst: true },
+    ])
   })
 
   it('falls back to per-character writes while the migration is pending', async () => {

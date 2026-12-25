@@ -185,7 +185,58 @@ describe('Shop Demand Curve — garde-fou de verdict (#1324)', () => {
     )
     const suggestions = analyze(runs).suggestions
     expect(suggestions.some(s => s.includes('QA-FRESH @ 88💎'))).toBe(false)
-    expect(suggestions.some(s => s.includes('#1318'))).toBe(true)
+    expect(suggestions.some(s => s.includes('faucet/essence supply issue'))).toBe(true)
+  })
+
+  it('ne rend aucun verdict prix quand la cellule n a jamais ete tentee', () => {
+    const runs = Array.from({ length: 12 }, (_, i) =>
+      demandRun({
+        run: `nt-${i}`,
+        cohort: 'QA-MID',
+        budget: 50,
+        price: 50,
+        purchased: false,
+        affordable: true,
+        attempted: false,
+      }),
+    )
+    const suggestions = analyze(runs).suggestions
+    expect(suggestions.some(s => s.startsWith('Shop cell'))).toBe(false)
+    expect(suggestions.some(s => s.includes('lowering this price point'))).toBe(false)
+    expect(suggestions.some(s => s.includes('raising this price point'))).toBe(false)
+  })
+
+  it('conserve le verdict de baisse quand la cellule a ete tentee sans achat', () => {
+    const runs = Array.from({ length: 12 }, (_, i) =>
+      demandRun({
+        run: `at-${i}`,
+        cohort: 'QA-MID',
+        budget: 50,
+        price: 50,
+        purchased: false,
+        affordable: true,
+        attempted: true,
+      }),
+    )
+    const suggestions = analyze(runs).suggestions
+    expect(suggestions.some(s => s.startsWith('Shop cell') && s.includes('lowering this price point'))).toBe(true)
+  })
+
+  it('conserve le message robinet quand la cellule est hors de portee', () => {
+    const runs = Array.from({ length: 12 }, (_, i) =>
+      demandRun({
+        run: `af-${i}`,
+        cohort: 'QA-FRESH',
+        budget: 90,
+        price: 88,
+        purchased: false,
+        affordable: false,
+        attempted: false,
+        essenceBefore: 20,
+      }),
+    )
+    const suggestions = analyze(runs).suggestions
+    expect(suggestions.some(s => s.includes('is not affordable in QA-FRESH') && s.includes('faucet/essence supply issue'))).toBe(true)
   })
 
   it('ne suggestionne pas une hausse aggreguee quand la cellule d entree a n < 10', () => {
