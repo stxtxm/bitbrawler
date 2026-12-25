@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.63.0',
+    date: '2026-12-25',
+    title: 'feat: Biome Rush — appliquer le bonus aux gains idle côté client (PR #1890)',
+    changes: [
+      '✅ feat: Biome Rush — appliquer le bonus aux gains idle côté client — livré automatiquement apres le merge de la PR #1890.',
+    ],
+  },
+  {
     version: '5.62.1',
     date: '2026-12-25',
     title: 'Proposition: Titan Ledger — progression permanente par boss qui capitalise les défaites (PR #1900)',
