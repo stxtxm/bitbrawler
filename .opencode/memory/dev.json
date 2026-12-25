@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-25T20:01:27Z",
+  "last_session": "2026-12-25T23:57:28Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1926 (Dual XP idle): le scope était déjà absorbé par #1984/#1985 (PR #1946 fermée sans merge) — avant de recoder, vérifier master. Restait un vrai trou: useIdleCombat affichait l'XP/min brute alors que awardPassiveGain ne crédite que la part passive (×0.3 + synergie, plafond 2x). Fix: souscrire au store Dual XP via useSyncExternalStore et inclure dualXp.passiveMultiplier dans l'estimation ET dans les deps de l'effet d'efficience (sinon l'estimation ne se rafraîchit pas après un combat actif). Test harness: renderHook + isPaused true, pas besoin de mocker monster/combat pour l'effet d'efficience; mocker Math.random et isBurstActive.",
-      "issue": "#1926",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "Campagne #1919: les sous-issues Dual XP (ex #1992) décrivent un travail déjà mergé (#1984-#1987). Vérifier le code existant avant d’implémenter. Bug réel trouvé: après expiration de la fenêtre combo, recordActiveFight conservait les anciens stacks (plafond immédiat) → getComboStacks(state, now) borne à 0 avant d’incrémenter, et la ventilation UI utilise les stacks effectifs. useIdleCombat-dualXp avait une attente obsolète (multiplier sans streak/mastery) déjà rouge sur master.",
       "issue": "#1992",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #1928 (Dual XP UI) etait deja largement livree via #1984 + #2001 (useDualXpSession, DualXpIndicator, ExperienceBar, styles .dual-xp-*) ; seul manquait le readout dans InventoryPanel. Sur un dev-retry, comparer l etat actuel avec le scope avant de reimplementer, puis ajouter uniquement le manquant (variante compact + testids dedies pour eviter les doublons avec CharacterDisplay).",
       "issue": "#1928",
+      "date": "2026-12-25"
+    },
+    {
+      "lesson": "Issue #2079: les 4 chemins cites dans le corps (src/idle/IdleProcessor.ts, src/components/arena/CombatView.tsx, src/utils/networkUtils.ts) n existaient pas -> toujours verifier les chemins reels avant de coder. 8 tests useIdleCombat-packs/dualXp echouent de facon preexistante sur HEAD propre a la date du 2026-12-25 (facteur exact x1.5 liveOps) : stasher pour confirmer avant d imputer un echec a ses changements. Fix retenu : fetchWithTimeout (AbortController + Promise.race, pas seulement abort car un fetch mocké/figé peut ignorer le signal) + yieldToMainThread (scheduler.yield / setTimeout 0) dans runLocalCatchUp.",
+      "issue": "#2079",
       "date": "2026-12-25"
     }
   ]
