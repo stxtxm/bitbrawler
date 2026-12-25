@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.64.1',
+    date: '2026-12-25',
+    title: 'Proposition: Return Rites — transformer le rituel de retour offline en choix (1 rite parmi 3) (PR #2029)',
+    changes: [
+      '✅ Proposition: Return Rites — transformer le rituel de retour offline en choix (1 rite parmi 3) — livré automatiquement apres le merge de la PR #2029.',
+    ],
+  },
+  {
     version: '5.64.0',
     date: '2026-12-25',
     title: 'feat: Biome Rush — miroir serveur dans idle-processor (PR #1882)',
