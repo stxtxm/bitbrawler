@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.61.0',
+    date: '2026-12-25',
+    title: 'feat: Titan Ledger — utilitaire pur des paliers d\'attunement (+ tests de bornes) (PR #1903)',
+    changes: [
+      '✅ feat: Titan Ledger — utilitaire pur des paliers d\'attunement (+ tests de bornes) — livré automatiquement apres le merge de la PR #1903.',
+    ],
+  },
+  {
     version: '5.60.0',
     date: '2026-12-25',
     title: 'feat: Active XP System - Create SQL migration for active_xp column (PR #2066)',
