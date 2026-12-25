@@ -40,6 +40,8 @@ interface FightRecord {
   max_hp?: number | null
   fight_type?: 'pvp' | 'pve' | 'idle' | 'boss'   // track PvP vs PvE vs idle vs boss fights
   monster_name?: string | null  // PvE monster name if applicable
+  essence_gained?: number | null  // essence earned by the fight (0 when the fight grants none)
+  training?: boolean  // scripted first-session bout against the training bot (#2028)
   xp_before_modifier?: number | null  // PvE XP before 2.5x modifier (displayed value)
   xp_after_modifier?: number | null   // PvE XP after 2.5x modifier (actual saved value)
   boss_hp_left?: number | null  // boss HP remaining after a boss fight (persistent pool)
@@ -199,6 +201,7 @@ export interface RunRecord {
   /** Palier d'ascension du personnage au début du run (#1510). */
   ascension_level?: number | null
   initial_xp?: { current: number; max: number } | null
+  final_xp?: { current: number; max: number } | null
   initial_max_hp?: number | null
   initial_equipment?: Array<{ slot: string; name: string; rarity?: string }> | null
   initial_streak?: number | null
@@ -267,11 +270,20 @@ interface TrendWindow {
   label: string
   count: number
   fights_count: number
+  non_rated_fights: number
   win_rate: number
   avg_fights: number
   avg_level: number | null
   avg_xp_per_fight: number
   avg_duration_ms: number
+  xp_capture_fallback_runs: number
+}
+
+interface NonRatedFightsSummary {
+  total: number
+  share: number
+  training_total: number
+  training_xp: number
 }
 
 interface CombatYield {
@@ -618,6 +630,7 @@ export interface AnalysisReport {
   }
   total_runs: number
   total_fights: number
+  non_rated_fights: NonRatedFightsSummary
   successful_runs: number
   halfway_runs: number
   error_runs: number
@@ -1800,28 +1813,108 @@ function computeRebalanceSignals(stats: RunRecord[]): RebalanceSignal[] {
   return signals
 }
 
+export function isNonRatedFight(f: FightRecord): boolean {
+  if (f.training === true) return true
+  const isPvp = f.fight_type !== 'pve' && f.fight_type !== 'boss' && f.fight_type !== 'idle'
+  return (
+    isPvp &&
+    f.result === 'victory' &&
+    f.xp === null &&
+    (f.monster_name ?? null) === null &&
+    (f.essence_gained === 0 || f.essence_gained === null) &&
+    f.fight_duration_ms < 3000
+  )
+}
+
+function estimateRunXpDelta(run: RunRecord): number | null {
+  const progression = run.progression_curve
+  const initialCurrent = typeof run.initial_xp?.current === 'number'
+    ? run.initial_xp.current
+    : typeof progression?.percent === 'number' && typeof progression?.xp_for_next === 'number'
+      ? Math.round((progression.percent / 100) * progression.xp_for_next)
+      : null
+  const initialMax = typeof run.initial_xp?.max === 'number'
+    ? run.initial_xp.max
+    : typeof progression?.xp_for_next === 'number'
+      ? progression.xp_for_next
+      : null
+  const finalXp = typeof run.final_xp?.current === 'number'
+    ? run.final_xp.current
+    : typeof run.final_stats?.xp === 'number'
+      ? run.final_stats.xp
+      : null
+  if (initialCurrent === null || initialMax === null || finalXp === null) return null
+  let delta = finalXp - initialCurrent
+  const initialLevel = run.initial_level
+  const finalLevel = run.final_stats?.level
+  if (typeof initialLevel === 'number' && typeof finalLevel === 'number' && finalLevel > initialLevel) {
+    delta += initialMax
+  }
+  return delta >= 0 ? delta : null
+}
+
+function estimateSingleFightXp(run: RunRecord): number | null {
+  const fights = run.fights ?? []
+  if (fights.length !== 1) return null
+  const fight = fights[0]
+  if (fight.xp !== null || isNonRatedFight(fight)) return null
+  return estimateRunXpDelta(run)
+}
+
+function observedIdleXp(run: RunRecord): number {
+  const idleFights = run.idle_fights ?? []
+  if (idleFights.length > 0) {
+    return idleFights.reduce((sum, f) => sum + (typeof f.xp === 'number' ? f.xp : 0), 0)
+  }
+  return typeof run.idle_runner?.xp_total === 'number' ? run.idle_runner.xp_total : 0
+}
+
+export function estimateTrainingXp(run: RunRecord): number | null {
+  const fights = run.fights ?? []
+  const trainingFights = fights.filter(f => f.training === true)
+  if (trainingFights.length !== 1) return null
+  const captured = trainingFights[0].xp
+  if (typeof captured === 'number') return captured
+  if (fights.length !== 1) return null
+  const delta = estimateRunXpDelta(run)
+  if (delta === null) return null
+  return Math.max(0, delta - observedIdleXp(run))
+}
+
 function computeTrendWindow(runs: RunRecord[], count: number, label: string): TrendWindow | null {
   const window = runs.slice(-count)
   if (window.length === 0) return null
   const fights = window.flatMap(r => r.fights)
-  const wins = fights.filter(f => f.result === 'victory')
+  const ratedFights = fights.filter(f => !isNonRatedFight(f))
+  const wins = ratedFights.filter(f => f.result === 'victory')
   const levels = window
     .map(r => r.final_stats?.level)
     .filter(l => l !== null && l !== undefined) as number[]
-  const fightsWithXp = fights.filter(f => f.xp !== null) as FightRecord[]
+  const xpSamples = ratedFights
+    .filter((f): f is FightRecord & { xp: number } => typeof f.xp === 'number')
+    .map(f => f.xp)
+  let xpCaptureFallbackRuns = 0
+  for (const r of window) {
+    const estimated = estimateSingleFightXp(r)
+    if (estimated === null) continue
+    xpSamples.push(estimated)
+    xpCaptureFallbackRuns++
+  }
   return {
     label,
     count: window.length,
     fights_count: fights.length,
-    win_rate: fights.length > 0 ? wins.length / fights.length : 0,
+    non_rated_fights: fights.length - ratedFights.length,
+    win_rate: ratedFights.length > 0 ? wins.length / ratedFights.length : 0,
     avg_fights: window.reduce((s, r) => s + r.fights.length, 0) / window.length,
     avg_level: levels.length > 0 ? levels.reduce((s, l) => s + l, 0) / levels.length : null,
-    avg_xp_per_fight: fightsWithXp.length > 0
-      ? fightsWithXp.reduce((s, f) => s + (f.xp ?? 0), 0) / fightsWithXp.length
+    avg_xp_per_fight: xpSamples.length > 0
+      ? xpSamples.reduce((s, v) => s + v, 0) / xpSamples.length
       : 0,
-    avg_duration_ms: fights.length > 0
-      ? fights.reduce((s, f) => s + f.fight_duration_ms, 0) / fights.length
+    avg_duration_ms: ratedFights.length > 0
+      ? ratedFights.reduce((s, f) => s + f.fight_duration_ms, 0) / ratedFights.length
       : 0,
+    xp_capture_fallback_runs: xpCaptureFallbackRuns,
   }
 }
 
@@ -1997,6 +2090,9 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
 
   // Aggregate fights
   const allFights = validRuns.flatMap(r => r.fights)
+  const nonRatedFightCount = allFights.filter(isNonRatedFight).length
+  const trainingFightCount = allFights.filter(f => f.training === true).length
+  const trainingXp = validRuns.reduce((sum, r) => sum + (estimateTrainingXp(r) ?? 0), 0)
   const wins = allFights.filter(f => f.result === 'victory')
   const losses = allFights.filter(f => f.result === 'defeat')
   const draws = allFights.filter(f => f.result === 'draw')
@@ -3038,6 +3134,12 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
     },
     total_runs: stats.length,
     total_fights: allFights.length,
+    non_rated_fights: {
+      total: nonRatedFightCount,
+      share: allFights.length > 0 ? Math.round((nonRatedFightCount / allFights.length) * 1000) / 1000 : 0,
+      training_total: trainingFightCount,
+      training_xp: Math.round(trainingXp * 100) / 100,
+    },
     successful_runs: successfulRuns.length,
     halfway_runs: halfwayRuns.length,
     error_runs: errorRuns.length,
@@ -3394,7 +3496,9 @@ function printReport(report: AnalysisReport): void {
   console.log(`  ── ${bold}Trends${reset} ──`)
   for (const tw of report.trends) {
     const winColor = tw.win_rate > 0.5 ? green : red
-    console.log(`  ${tw.label.padEnd(10)} ${tw.count}runs  ${winColor}${fmtPct(tw.win_rate)}${reset}  ${tw.avg_fights.toFixed(1)} fights/run  ${tw.avg_level !== null ? `lvl ${tw.avg_level.toFixed(1)}` : 'lvl N/A'}  ${report.avg_xp_per_fight.toFixed(0)} XP/f  ${fmtSec(tw.avg_duration_ms)}`)
+    const nonRated = tw.non_rated_fights > 0 ? ` (${tw.non_rated_fights} non-rated excluded)` : ''
+    const fallback = tw.xp_capture_fallback_runs > 0 ? ` [${tw.xp_capture_fallback_runs} xp fallback]` : ''
+    console.log(`  ${tw.label.padEnd(10)} ${tw.count}runs  ${winColor}${fmtPct(tw.win_rate)}${reset}  ${tw.avg_fights.toFixed(1)} fights/run  ${tw.avg_level !== null ? `lvl ${tw.avg_level.toFixed(1)}` : 'lvl N/A'}  ${tw.avg_xp_per_fight.toFixed(0)} XP/f${nonRated}${fallback}  ${fmtSec(tw.avg_duration_ms)}`)
   }
   console.log('')
 
