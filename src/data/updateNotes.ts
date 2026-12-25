@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.65.1',
+    date: '2026-12-25',
+    title: 'docs(patch-notes): entrée Combat Coach v5.50.0 (supersède #1983) (PR #2083)',
+    changes: [
+      '✅ docs(patch-notes): entrée Combat Coach v5.50.0 (supersède #1983) — livré automatiquement apres le merge de la PR #2083.',
+    ],
+  },
+  {
     version: '5.65.0',
     date: '2026-12-25',
     title: 'feat: Add 2 monsters + 5 items for tier 25-30 (underrepresented level range) (PR #2070)',
