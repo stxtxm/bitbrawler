@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.60.0',
+    date: '2026-12-25',
+    title: 'feat: Active XP System - Create SQL migration for active_xp column (PR #2066)',
+    changes: [
+      '✅ feat: Active XP System - Create SQL migration for active_xp column — livré automatiquement apres le merge de la PR #2066.',
+    ],
+  },
+  {
     version: '5.59.2',
     date: '2026-12-25',
     title: 'fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% (PR #2071)',
