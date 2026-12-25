@@ -1305,13 +1305,20 @@ function computeDualXpBalance(accounting: XpAccounting): DualXpBalance {
 function dualXpBalanceSuggestions(balance: DualXpBalance): string[] {
   if (balance.runs_with_data < MIN_XP_ACCOUNTING_RUNS) return []
   if (balance.active_xp <= 0 || balance.classification === 'no-signal') return []
-  if (!balance.ratio_breached) return []
   const ratioLabel = balance.passive_to_active_ratio === null
     ? 'n/a'
     : String(balance.passive_to_active_ratio)
-  return [
-    `Dual XP ratio passive/active ${ratioLabel} > ${DUAL_XP_CONFIG.MAX_PASSIVE_RATIO} (${balance.passive_share_pct.toFixed(1)} % observed passive on ${balance.runs_with_data} runs) — observed passive progression dominates the active loop; rebalance PASSIVE_XP_MULTIPLIER in src/config/dualXPConfig.ts.`,
-  ]
+  if (balance.ratio_breached) {
+    return [
+      `Dual XP ratio passive/active ${ratioLabel} > ${DUAL_XP_CONFIG.MAX_PASSIVE_RATIO} (${balance.passive_share_pct.toFixed(1)} % observed passive on ${balance.runs_with_data} runs) — observed passive progression dominates the active loop; rebalance PASSIVE_XP_MULTIPLIER in src/config/dualXPConfig.ts.`,
+    ]
+  }
+  if (balance.classification === 'active-dominant') {
+    return [
+      `Dual XP ratio passive/active ${ratioLabel} < ${1 / DUAL_XP_CONFIG.MAX_PASSIVE_RATIO} (${balance.passive_share_pct.toFixed(1)} % observed passive on ${balance.runs_with_data} runs) — passive progression is marginal; consider increasing PASSIVE_XP_MULTIPLIER in src/config/dualXPConfig.ts by steps of 0.05 without exceeding 0.4.`,
+    ]
+  }
+  return []
 }
 
 function resolveStreakCohort(r: RunRecord): StreakCohort {
