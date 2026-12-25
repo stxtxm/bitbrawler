@@ -19,6 +19,11 @@ import {
 } from './bossPhaseTells';
 import { calculateCombatStats } from '../../utils/combatUtils';
 import { estimateBossOutcome } from '../../utils/bossPreview';
+import {
+  ATTUNEMENT_THRESHOLDS,
+  getAttunementMultiplier,
+  getAttunementTier,
+} from '../../utils/combatBalance';
 import { GAME_RULES } from '../../config/gameRules';
 import { PixelMonster } from '../PixelMonster';
 import { SpriteCanvas } from '../sprite/SpriteCanvas';
@@ -34,6 +39,8 @@ const ELEMENT_EMOJI: Record<Element, string> = {
   light: '✨',
   dark: '🌑',
 };
+
+const formatThreshold = (value: number) => value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 interface BossStatRowProps {
   label: string;
@@ -189,6 +196,20 @@ export const BossScreen = memo(function BossScreen({
     ? Math.round(((bossMaxHp - bossHp) / bossMaxHp) * 100)
     : 0;
   const pityStacks = progress.pityStacks ?? 0;
+  // La jauge affiche le multiplicateur réellement appliqué par
+  // simulateBossAttack (combatBalance, bonus de niveau inclus s'il mord) —
+  // une seule source de vérité pour les paliers et les valeurs.
+  const attunementTier = getAttunementTier(progress.totalDamageDealt);
+  const attunementMult = getAttunementMultiplier(progress.totalDamageDealt, character.level);
+  const attunementPct = Math.round((attunementMult - 1) * 100);
+  const nextAttunement = attunementTier < ATTUNEMENT_THRESHOLDS.length
+    ? {
+      threshold: ATTUNEMENT_THRESHOLDS[attunementTier],
+      bonusPct: Math.round(
+        (getAttunementMultiplier(ATTUNEMENT_THRESHOLDS[attunementTier], character.level) - 1) * 100,
+      ),
+    }
+    : null;
   const bossPhase = bossPhaseProp ?? getBossHpPhase(bossHp, bossMaxHp);
   const bossHpSegments = useMemo(() => getBossHpSegments(bossHp, bossMaxHp), [bossHp, bossMaxHp]);
   const phaseTellActive = shouldShowBossPhaseTell(lastBossPhaseChange);
@@ -339,6 +360,26 @@ export const BossScreen = memo(function BossScreen({
             <span className="boss-phase-inline">PHASE SHIFT {lastBossPhaseChange.fromPhase}→{lastBossPhaseChange.toPhase}</span>
           )}
         </div>
+      </div>
+
+      <div
+        className="boss-attacks-row boss-attunement"
+        role="img"
+        aria-label={`ATTUNEMENT +${attunementPct}%`}
+        data-tier={attunementTier}
+      >
+        <span className="boss-attacks-count">ATTUNEMENT +{attunementPct}%</span>
+        <div className="boss-attacks-pips" aria-hidden="true">
+          {ATTUNEMENT_THRESHOLDS.map((threshold, index) => (
+            <span
+              key={threshold}
+              className={`boss-attack-pip attunement-crystal${attunementTier > index ? ' active' : ''}`}
+            />
+          ))}
+        </div>
+        {nextAttunement && (
+          <span className="boss-attunement-next">+{nextAttunement.bonusPct}% à {formatThreshold(nextAttunement.threshold)}</span>
+        )}
       </div>
 
       <div className={`boss-stage${phaseTellTone ? ` phase-tell-${phaseTellTone}` : ''}`}>

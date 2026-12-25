@@ -99,14 +99,6 @@ export const useInventory = ({
     setInventoryFilterElement(null);
     setInventoryOpen(true);
   }, []);
-  const openInventoryFiltered = useCallback((element?: Element | string | null) => {
-    if (element && typeof element === 'string' && ['fire', 'water', 'wind', 'earth', 'light', 'dark'].includes(element)) {
-      setInventoryFilterElement(element as Element);
-    } else {
-      setInventoryFilterElement(null);
-    }
-    setInventoryOpen(true);
-  }, []);
   const closeInventory = useCallback(() => {
     setInventoryOpen(false);
     setInventoryFilterElement(null);
@@ -249,7 +241,6 @@ export const useInventory = ({
   return {
     inventoryOpen,
     openInventory,
-    openInventoryFiltered,
     closeInventory,
     inventoryFilterElement,
     inventory,

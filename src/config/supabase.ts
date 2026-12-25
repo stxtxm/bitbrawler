@@ -99,6 +99,7 @@ export type CharacterRow = {
   crew_contrib?: number | null;
   rebirth_count?: number | null;
   soul_embers?: number | null;
+  dual_xp?: unknown | null;
 }
 
 export type ServerTimeRow = {
