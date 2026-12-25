@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.65.0',
+    date: '2026-12-25',
+    title: 'feat: Add 2 monsters + 5 items for tier 25-30 (underrepresented level range) (PR #2070)',
+    changes: [
+      '✅ feat: Add 2 monsters + 5 items for tier 25-30 (underrepresented level range) — livré automatiquement apres le merge de la PR #2070.',
+    ],
+  },
+  {
     version: '5.64.1',
     date: '2026-12-25',
     title: 'Proposition: Return Rites — transformer le rituel de retour offline en choix (1 rite parmi 3) (PR #2029)',
