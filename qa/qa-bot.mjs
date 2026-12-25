@@ -583,6 +583,8 @@ async function loginOrCreatePersistentCharacter(page, runKey, charName) {
   throw new Error(`Persistent QA fighter ${charName} could not be created or reused`)
 }
 
+let lastReturnRites = null
+
 /**
  * QA fleet bootstrap (#2044): a new generation is born at level 1 and needs
  * weeks to reach its band. The app's save merge already heals a character up
@@ -634,6 +636,22 @@ async function bootstrapFleetCharacterLevel(context, page, targetLevel) {
 }
 
 async function dismissReturnRitual(page) {
+  const overlay = page.locator('.return-ritual-overlay').first()
+  if (await overlay.isVisible({ timeout: 2000 }).catch(() => false)) {
+    const cards = overlay.locator('.return-rite-card')
+    const count = await cards.count().catch(() => 0)
+    const offered = []
+    for (let i = 0; i < count; i += 1) {
+      const testId = await cards.nth(i).getAttribute('data-testid').catch(() => null)
+      if (testId) offered.push(testId.replace('return-rite-', ''))
+    }
+    let chosen = null
+    if (count > 0) {
+      await cards.first().click({ timeout: 3000 }).catch(() => {})
+      chosen = offered[0] ?? null
+    }
+    lastReturnRites = { offered, chosen }
+  }
   const claimBtn = page.locator('.return-ritual-overlay button.return-ritual-claim').first()
   if (await claimBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
     await claimBtn.click({ timeout: 5000 }).catch(() => {})
@@ -3928,6 +3946,7 @@ async function run() {
     { noWaitAfter: true }
   )
 
+  lastReturnRites = null
   page.addLocatorHandler(
     page.locator('.offline-gains-overlay'),
     async () => {
@@ -3968,6 +3987,7 @@ async function run() {
     final_streak: null,
     lootbox_equipment: null,
     lootbox_streak: null,
+    return_rites: null,
     pve_data: {
       fights: 0,
       wins: 0,
@@ -4540,6 +4560,7 @@ async function run() {
 
     // ── Save ──────────────────────────────────────────────────────
     // Phase 2.1 (#1387): record the crash patterns of this run on the stats record.
+    runRecord.return_rites = lastReturnRites
     runRecord.error_patterns = classifyQaRunErrors(runRecord)
     const stats = loadStats()
     stats.push(runRecord)
@@ -4556,6 +4577,7 @@ async function run() {
     console.error('❌ Error:', err.message)
     console.error(`   Stack: ${err.stack}`)
     runRecord.errors.push(err.message)
+    runRecord.return_rites = lastReturnRites
     runRecord.error_patterns = classifyQaRunErrors(runRecord)
     const abortReason = config.abortOnInfraError ? normalizeAbortReason(err) : null
     runRecord.aborted = abortReason !== null

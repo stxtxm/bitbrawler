@@ -3,10 +3,15 @@ import { createPortal } from 'react-dom';
 import { ModalShell } from '../ui/ModalShell';
 import { ParticleSystem } from '../../utils/particleSystem';
 import type { ReturnRitualSummary } from '../../utils/returnRitualUtils';
+import type { ReturnRiteDefinition, ReturnRiteId } from '../../utils/returnRites';
+import { ReturnRiteChoice } from './ReturnRiteChoice';
 
 export interface ReturnRitualModalProps {
   summary: ReturnRitualSummary;
   onClaim: () => void;
+  riteOffers?: ReturnRiteDefinition[];
+  selectedRiteId?: ReturnRiteId | null;
+  onSelectRite?: (id: ReturnRiteId) => void;
 }
 
 const COUNT_UP_MS = 1_100;
@@ -212,7 +217,13 @@ function RitualStat({ kind, icon, value, label, accent }: RitualStatProps) {
   );
 }
 
-export function ReturnRitualModal({ summary, onClaim }: ReturnRitualModalProps) {
+export function ReturnRitualModal({
+  summary,
+  onClaim,
+  riteOffers = [],
+  selectedRiteId = null,
+  onSelectRite,
+}: ReturnRitualModalProps) {
   const animatedXp = useCountUp(summary.xp);
   const animatedEssence = useCountUp(summary.essence);
   const fxHostRef = useRef<HTMLDivElement | null>(null);
@@ -289,6 +300,14 @@ export function ReturnRitualModal({ summary, onClaim }: ReturnRitualModalProps) 
             ? 'Ton brawler a continué de forger sa légende.'
             : 'Même le repos forge un brawler. Ton prochain run t attend.'}
         </p>
+
+        {onSelectRite && (
+          <ReturnRiteChoice
+            offers={riteOffers}
+            selectedId={selectedRiteId}
+            onSelect={onSelectRite}
+          />
+        )}
 
         <button
           type="button"

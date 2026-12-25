@@ -37,6 +37,17 @@ import {
 import { getSeasonId } from '../utils/passMissionEvents'
 import { recordMissionProgress } from '../utils/passMissionRewards'
 import { awardPassiveGain, getDualXpStoreSnapshot, subscribeDualXp } from '../dualXP/store'
+import {
+  chooseReturnRite,
+  consumeReturnRiteFight,
+  ensureReturnRiteOffers,
+  getReturnRiteBuffs,
+  getReturnRiteDefinition,
+  type ReturnRiteBuffs,
+  type ReturnRiteDefinition,
+  type ReturnRiteId,
+} from '../utils/returnRites'
+import { grantFreeReroll } from '../utils/shopStorage'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -71,6 +82,10 @@ interface UseIdleCombatReturn {
   unlockedBiomeIds: BiomeId[]
   biomeRewardMultiplier: number
   selectBiome: (id: BiomeId) => void
+  returnRiteOffers: ReturnRiteDefinition[]
+  selectedReturnRiteId: ReturnRiteId | null
+  selectReturnRite: (id: ReturnRiteId) => void
+  returnRiteBuffs: ReturnRiteBuffs
 }
 
 // Deterministic pack schedule (every 8th visit, every 4th in burst):
@@ -134,6 +149,11 @@ export function useIdleCombat({
   const [eliteName, setEliteName] = useState<string | null>(null)
   const [eliteElement, setEliteElement] = useState<Element | null>(null)
   const [selectedBiomeId, setSelectedBiomeIdState] = useState<BiomeId | null>(null)
+  const [returnRites, setReturnRites] = useState<{ offers: ReturnRiteDefinition[]; selectedId: ReturnRiteId | null }>({
+    offers: [],
+    selectedId: null,
+  })
+  const [returnRiteBuffs, setReturnRiteBuffs] = useState<ReturnRiteBuffs>(() => getReturnRiteBuffs(''))
   const biomeRewardRef = useRef<number>(1)
 
   const dualXp = useSyncExternalStore(subscribeDualXp, getDualXpStoreSnapshot, getDualXpStoreSnapshot)
@@ -171,6 +191,63 @@ export function useIdleCombat({
     setScenePhase('running')
     setLoopEpoch((e) => e + 1)
   }, [character, activeBiomeId])
+
+  const returnRiteCharId = character ? (character.id ?? character.seed) : ''
+
+  useEffect(() => {
+    if (!returnRiteCharId) {
+      setReturnRites({ offers: [], selectedId: null })
+      setReturnRiteBuffs(getReturnRiteBuffs(''))
+      return
+    }
+    setReturnRites({ offers: [], selectedId: null })
+    setReturnRiteBuffs(getReturnRiteBuffs(returnRiteCharId))
+  }, [returnRiteCharId])
+
+  useEffect(() => {
+    if (!offlineGains || !returnRiteCharId) return
+    const currentChar = charRef.current
+    if (!currentChar) return
+    const state = ensureReturnRiteOffers(returnRiteCharId, {
+      day: new Date().toISOString().slice(0, 10),
+      streak: streakRef.current,
+      biomeId: getBiomeForCharacter(currentChar).id,
+    })
+    setReturnRites({
+      offers: state.offers.map(getReturnRiteDefinition),
+      selectedId: state.chosen,
+    })
+  }, [offlineGains, returnRiteCharId])
+
+  const selectReturnRite = useCallback((id: ReturnRiteId) => {
+    const currentChar = charRef.current
+    if (!currentChar) return
+    const charId = currentChar.id ?? currentChar.seed
+    const result = chooseReturnRite(charId, id, Date.now())
+    if (!result) return
+    if (result.freeRerollsGranted > 0) {
+      grantFreeReroll(charId, undefined, result.freeRerollsGranted)
+    }
+    if (result.essenceGranted > 0) {
+      const updated = { ...currentChar, essence: (currentChar.essence ?? 0) + result.essenceGranted }
+      onCharacterUpdate(updated)
+      onSyncCharacter?.(updated)
+    }
+    setReturnRites({
+      offers: result.state.offers.map(getReturnRiteDefinition),
+      selectedId: result.state.chosen,
+    })
+    setReturnRiteBuffs(getReturnRiteBuffs(charId))
+  }, [onCharacterUpdate, onSyncCharacter])
+
+  const hasIdleSpeedBuff = returnRiteBuffs.idleSpeedRemainingMs > 0
+  useEffect(() => {
+    if (!hasIdleSpeedBuff || !returnRiteCharId) return
+    const timer = setInterval(() => {
+      setReturnRiteBuffs(getReturnRiteBuffs(returnRiteCharId))
+    }, 30_000)
+    return () => clearInterval(timer)
+  }, [hasIdleSpeedBuff, returnRiteCharId])
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isPausedRef = useRef(isPaused)
@@ -653,7 +730,12 @@ export function useIdleCombat({
       after(IDLE_CONFIG.MONSTER_APPEAR_DURATION, () => {
         setScenePhase('combat')
 
-        const result = simulateCombat({ ...running }, member.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
+        const riteCharId = running.id ?? running.seed
+        const riteBuffs = getReturnRiteBuffs(riteCharId)
+        const result = simulateCombat({ ...running }, member.character, {
+          attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY,
+          attackerDamageMultiplier: riteBuffs.damageMultiplier,
+        })
         const won = result.winner === 'attacker'
 
         // Calculate XP with bonuses
@@ -664,8 +746,15 @@ export function useIdleCombat({
           IDLE_CONFIG.EFFICIENCY.STREAK_BONUS_CAP,
         )
         const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
-        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
+        const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current * riteBuffs.xpMultiplier)
         const awardedXp = awardPassiveGain(finalXp, currentChar.id ?? currentChar.seed).xpGained
+
+        if (riteBuffs.damageMultiplier > 1 || riteBuffs.xpMultiplier > 1) {
+          let nextBuffs = riteBuffs
+          if (riteBuffs.damageMultiplier > 1) nextBuffs = consumeReturnRiteFight(riteCharId, 'damage')
+          if (riteBuffs.xpMultiplier > 1) nextBuffs = consumeReturnRiteFight(riteCharId, 'xp')
+          setReturnRiteBuffs(nextBuffs)
+        }
 
         setLastCombatResult(won ? 'win' : 'lose')
         setLastCombatXp(awardedXp)
@@ -810,7 +899,11 @@ export function useIdleCombat({
       // Schedule next tick with latest effective interval — but never cut a
       // running pack visit short: wait until its last result phase ends.
       if (!isPausedRef.current) {
-        const delay = Math.max(effIntervalRef.current, packUntilRef.current - Date.now() + 250)
+        const speedChar = charRef.current
+        const speedMultiplier = speedChar
+          ? getReturnRiteBuffs(speedChar.id ?? speedChar.seed).idleSpeedMultiplier
+          : 1
+        const delay = Math.max(effIntervalRef.current / speedMultiplier, packUntilRef.current - Date.now() + 250)
         timerRef.current = setTimeout(tickLoop, delay)
       }
     }
@@ -1050,5 +1143,9 @@ export function useIdleCombat({
     unlockedBiomeIds,
     biomeRewardMultiplier,
     selectBiome,
+    returnRiteOffers: returnRites.offers,
+    selectedReturnRiteId: returnRites.selectedId,
+    selectReturnRite,
+    returnRiteBuffs,
   }
 }
