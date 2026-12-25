@@ -672,8 +672,10 @@ Source de vérité : `qa/analysis-latest.json` (`shop.real` = achats OBSERVÉS, 
 | Cohorte | Niveaux | Budget par offre |
 |---|---|---|
 | `QA-FRESH` | 1-5 | 50 💎 |
-| `QA-MID` | 6-21 | 40 💎 |
-| `QA-END` | 22+ | 60 💎 |
+| `QA-MID` | 15-25 | 40 💎 |
+| `QA-END` | 30+ | 60 💎 |
+
+Les bandes de niveau sont celles de la flotte QA (`fleet` dans `qa/qa-bot.config.js`), source de vérité de `resolveShopCohort`. Les budgets ne sont pas croissants : ils sont choisis pour croiser des paliers de prix différents (30 / 50 / 58 / 88 💎) par cohorte.
 
 Ces budgets représentent l'essence qu'un joueur de ce stade peut consacrer à **une** offre, pas la thésaurisation du bot. Un budget doit rester **inférieur** au prix de l'offre la plus chère (88 💎), sinon le plafond ne mord jamais et le taux d'achat ne mesure plus le prix (#1308/#1310).
 

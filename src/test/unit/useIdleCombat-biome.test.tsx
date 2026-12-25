@@ -126,7 +126,25 @@ describe('useIdleCombat — biome propagation', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'volcanic', 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT);
+    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'volcanic', 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, undefined);
+  });
+
+  it('forwards the rush spawn context during the Biome Rush window', () => {
+    vi.setSystemTime(new Date('2026-12-12T12:00:00Z'));
+    const character = makeCharacter({ bossProgress: makeBossProgress(1) });
+    mountHook(character);
+
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(
+      5,
+      'volcanic',
+      0,
+      IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT,
+      { biomeId: getRushBiomeId(new Date()), unlockedBiomeIds: ['plains', 'volcanic'] },
+    );
   });
 
   it('runs the combat tick in the plains biome before the first boss kill', () => {
@@ -137,7 +155,7 @@ describe('useIdleCombat — biome propagation', () => {
       vi.advanceTimersByTime(1500);
     });
 
-    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'plains', 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT);
+    expect(generateMonsterForPlayerMock).toHaveBeenCalledWith(5, 'plains', 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, undefined);
   });
 
   it('uses the current character biome during background catch-up fights', () => {
@@ -256,8 +274,15 @@ describe('useIdleCombat — bonus Biome Rush sur les gains idle', () => {
     );
   });
 
-  it('rebascule sur plains quand le biome planifié est verrouillé pour le joueur', () => {
+  it('pas de bonus sur un biome actif différent du biome rushé effectif', () => {
+    // Le biome planifié est verrouillé → biome effectif = plains (fallback).
+    // Le joueur chasse en volcanic : base volcanic, sans le +0,5 (sémantique
+    // alignée sur le miroir serveur #1874).
     expect(getIdleRushRewardMultiplier('volcanic', ['plains', 'volcanic'], lockedRushSunday)).toBe(
+      getBiomeRewardMultiplier('volcanic'),
+    );
+    // Et en plains (biome effectif), le bonus s'applique sur la base plains.
+    expect(getIdleRushRewardMultiplier('plains', ['plains', 'volcanic'], lockedRushSunday)).toBe(
       getBiomeRewardMultiplier('plains') + BIOME_RUSH_BONUS,
     );
   });

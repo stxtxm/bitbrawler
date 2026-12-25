@@ -1,153 +1,42 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-11T09:49:53Z",
-  "recent_failures": [],
-  "active_campaign": {
-    "parent_issue": 1866,
-    "title": "Biome Rush \u2014 \u00e9v\u00e9nement week-end 48h par biome",
-    "sub_issues": [
-      1870,
-      1871,
-      1872,
-      1873,
-      1874,
-      1875
-    ],
-    "level_0_dispatched": true,
-    "level_0_sub_issues": [
-      1870
-    ],
-    "level_1_sub_issues": [
-      1871
-    ],
-    "level_2_sub_issues": [
-      1872,
-      1873,
-      1874,
-      1875
-    ],
-    "dispatch_run": 48757486597,
-    "created": "2026-12-11T09:45:00Z",
-    "note": "Campagne neuve (campaign-1866 avait 0 sous-issue). Rotation ISO 5 biomes, fen\u00eatre sam\u2192dim Europe/Paris, +0,5 idle, fallback plains, z\u00e9ro DB. R\u00e9utiliser biomeSurge/liveOps (surge existant, rotation diff\u00e9rente) et timezoneUtils. #1871 d\u00e9pend #1870 ; #1872-1875 d\u00e9pendent #1870+#1871 et sont parall\u00e8les. updateNotes = supervisor en cl\u00f4ture, pas de sous-issue."
-  },
-  "known_limitations": [
-    "Ne jamais cr\u00e9er de sub-issue qui modifie .github/workflows/",
-    "Chaque sub-issue doit \u00eatre 1-2 fichiers max",
-    "Le body de chaque sub-issue DOIT contenir /oc pour \u00eatre dispatch\u00e9",
-    "Le body de chaque sub-issue DOIT mentionner depends-on: #N quand pertinent",
-    "Ne pas cr\u00e9er de sub-issue si le parent peut \u00eatre fait en 1 shot",
-    "Toujours ajouter --label campaign-PARENT_NUMBER et --label sub-issue"
+  "last_session": "2026-12-24T00:00:00Z",
+  "parent_issue": 2047,
+  "campaign_label": "campaign-2047",
+  "anti_duplication_check": "gh issue list --label campaign-2047 --state all → [] (0 existante) → nouvelle campagne créée",
+  "sub_issues_created": [
+    2061,
+    2062
   ],
-  "dag_patterns": {
-    "linear_chain": "Sub-issue 1 (no deps) \u2192 Sub-issue 2 (depends-on #1) \u2192 Sub-issue 3 (depends-on #2)",
-    "parallel_fork": "Sub-issue A (no deps), Sub-issue B (no deps) \u2192 Sub-issue C (depends-on #A, #B)"
+  "dag": {
+    "level_0": [
+      2061
+    ],
+    "level_1": [
+      2062
+    ],
+    "edges": {
+      "2062": [
+        "#2047",
+        "#2061"
+      ]
+    }
   },
-  "session_notes": [
+  "dispatched": [
     {
-      "session": "2026-12-11T09:45:00Z",
-      "parent_issue": 1866,
-      "title": "Proposition: Biome Rush \u2014 \u00e9v\u00e9nement week-end 48h par biome",
-      "sub_issues_created": [
-        1870,
-        1871,
-        1872,
-        1873,
-        1874,
-        1875
-      ],
-      "sub_issues_dispatched": [
-        1870
-      ],
-      "lessons_learned": [
-        "Anti-duplication campaign-1866 -> 0 sub-issue; cr\u00e9ation OK",
-        "gh issue create de cette version ne supporte PAS --json : capturer l'URL stdout et parser ${url##*/} pour le num\u00e9ro",
-        "gh issue create --parent 1866 fonctionne et \u00e9vite de perdre le lien de parent\u00e9",
-        "R\u00e9utiliser l'existant plutot que dupliquer : biomeSurge.ts + liveOps.ts (surge), timezoneUtils.ts (Europe/Paris), ArenaHeader.surgeBiome (banni\u00e8re)",
-        "Arena.tsx = 563 lignes : placer la banni\u00e8re dans SceneBox.tsx (re\u00e7oit character) pour ne pas ajouter de prop et rester 1-2 fichiers",
-        "api/idle-processor.ts n'applique AUCUN multiplicateur de biome : le miroir Rush est indispensable (pattern IDLE_CONFIG.ESSENCE)"
-      ],
-      "issues_encountered": [
-        "Premier create rejet\u00e9 pour --json non support\u00e9 (aucune issue cr\u00e9\u00e9e) \u2014 relanc\u00e9 avec parsing d'URL"
-      ],
-      "lesson": "Pour une feature idle client/serveur, toujours pr\u00e9voir une sous-issue de miroir serveur : le client et le cron calculent des gains s\u00e9par\u00e9ment."
-    },
-    {
-      "session": "2026-12-06T03:40:00Z",
-      "parent_issue": 1338,
-      "title": "Proposition: Backlog Decision Session \u2014 human arbitration, no code",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "Anti-duplication campaign-1338 -> 0 sub-issues; do NOT create /oc sub-issues for a ticket marked validation humaine / Effort 1 / aucun code",
-        "Premise stale: 26 open proposals (28/10) -> 4 (06/12); the 3 recommended winners #1326/#1318/#1278 all closed 04/12",
-        "This was the 5th orchestrator re-dispatch of #1338 in ~30h (labels dispatched, dev-retry-1): recommended closing the meta-issue to stop the loop"
-      ],
-      "issues_encountered": [
-        "Repeated automatic re-dispatch of a human-decision issue; no code deliverable to plan"
-      ],
-      "lesson": "An orchestrator cannot decide on behalf of a human: for validation-humaine proposals, post a status report and abstain from creating /oc sub-issues."
-    },
-    {
-      "session": "2026-08-03T20:40:00Z",
-      "parent_issue": 605,
-      "title": "QA bot PvE timeout fix \u2014 detectPveResult helper",
-      "sub_issues_created": [],
-      "sub_issues_dispatched": [],
-      "lessons_learned": [
-        "AVANT de cr\u00e9er des sub-issues, toujours v\u00e9rifier si #N est d\u00e9j\u00e0 marqu\u00e9 sub-issue + campaign-X (labels) \u2014 ne PAS re-d\u00e9composer une feuille",
-        "Un parent peut avoir DEUX plans comment\u00e9s sur la m\u00eame campagne (#608/#609 EN et #610/#611 FR) \u2192 d\u00e9tecter les doublons et traiter le chemin non-encore-fait",
-        "Si un sous-issue Level 0 a d\u00e9j\u00e0 sa branche feat/auto-N en vol, ne pas re-dispatching ni re-cr\u00e9er de campagne-nich\u00e9e",
-        "Garde-fou : ne pas embarquer un leaf 1-shot dans une campagne-nich\u00e9e campaign-N \u2192 violation \u22642 fichiers"
-      ],
-      "issues_encountered": [
-        "Issue #608 d\u00e9j\u00e0 label sub-issue + campagne-605 : inutile de cr\u00e9er campaign-608",
-        "#610/#611 (plan FR) cl\u00f4tur\u00e9s parce que redondants de #608/#609 (plan EN)"
-      ],
-      "lesson": ""
-    },
-    {
-      "session": "2026-07-09T18:30:00Z",
-      "parent_issue": 476,
-      "title": "Essence Economy & Shop Balance",
-      "sub_issues_created": [
-        478,
-        479,
-        480,
-        481,
-        482,
-        483
-      ],
-      "sub_issues_dispatched": [
-        478,
-        479,
-        480,
-        481,
-        482
-      ],
-      "lessons_learned": [
-        "Ne pas utiliser 'agent' comme param\u00e8tre \u2014 le workflow opencode.yml utilise 'mode'",
-        "V\u00e9rifier les labels existants avant cr\u00e9ation car des conflits peuvent arriver",
-        "Issue #472 couvre Phase 1 partiellement \u2014 cr\u00e9er nos propres sub-issues QA est plus fiable",
-        "L'Option C (Prestige) d\u00e9pend de #321 et #309 \u2014 cross-campaign blocker",
-        "La Phase 2 (#483) n\u00e9cessite 7 jours de donn\u00e9es apr\u00e8s merge de #478+#479"
-      ],
-      "issues_encountered": [
-        "gh label create campaign-476 a d\u00fb utiliser --force car label d\u00e9j\u00e0 existant dans l'API",
-        "gh workflow run a rejet\u00e9 'agent' comme input \u2014 a d\u00fb utiliser uniquement issue_number"
-      ],
-      "lesson": ""
+      "issue": 2061,
+      "run": 51472154772,
+      "claim": "dispatched"
     }
   ],
-  "sub_issues_created": [
-    1870,
-    1871,
-    1872,
-    1873,
-    1874,
-    1875
+  "plan_comment": "https://github.com/stxtxm/bitbrawler/issues/2047#issuecomment-8014352965",
+  "technical_finding": "getBossTier() (src/utils/bossUtils.ts:26) résout BOSS_TIERS[bosId] ?? GAME_RULES.BOSS : le void_titan vit utilise BOSS_TIERS.void_titan.HP_MULTIPLIER (ligne 68), tandis que les tests unitaires assertent GAME_RULES.BOSS.HP_MULTIPLIER (ligne 44). Les deux valent 2.1 et doivent passer à 1.8 ensemble.",
+  "conditional_follow_up": "BOSS_STAT_MULTIPLIER 1.1 → 1.05 uniquement après re-mesure QA si HP seul n atteint pas 35-45% (pas de sous-issue /oc auto)",
+  "lessons_learned": [
+    "Anti-duplication vérifiée avant création ; campaign-2047 n existait pas.",
+    "Pour un ajustement de constantes, vérifier les alias/fallbacks dans gameRules.ts (BOSS vs BOSS_TIERS) : un changement d une seule copie casse les tests ou le runtime.",
+    "Ne pas créer de sous-issue /oc pour un correctif conditionnel (« si la mesure QA ne suffit pas ») : le commentaire de plan suffit."
   ],
-  "sub_issues_dispatched": [
-    1870
-  ]
+  "issues_encountered": []
 }

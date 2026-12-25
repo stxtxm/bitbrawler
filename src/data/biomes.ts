@@ -1,9 +1,10 @@
 import { Character } from '../types/Character';
 import { MONSTER_ASSETS, MonsterId } from './monsterAssets';
+import { getRushBiomeId, isRushActive } from '../utils/biomeRushUtils';
 
 export type BiomeId = 'plains' | 'volcanic' | 'mountain' | 'abyssal' | 'eclipse';
 
-const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook', 'earth_elemental', 'sand_wyrm', 'glacier_wisp'];
+const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook', 'earth_elemental', 'sand_wyrm', 'glacier_wisp', 'glacier_sentinel', 'rune_titan', 'basalt_warden', 'glacier_hydra', 'permafrost_golem', 'tempest_shade', 'frost_sentinel'];
 
 export type BiomeDef = {
   id: BiomeId;
@@ -15,9 +16,9 @@ export type BiomeDef = {
   rewardMultiplier: number;
 };
 
-const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus'];
-const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'frost_wyrm', 'frost_wyrm_adolescent', 'frost_bite_wolf'];
-const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'void_reaper'];
+const VOLCANIC_MONSTER_POOL: MonsterId[] = ['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing', 'cinder_wyrm', 'cinder_knight', 'magma_drake'];
+const ABYSSAL_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'frost_wyrm', 'frost_wyrm_adolescent', 'frost_bite_wolf', 'glacier_sentinel', 'rune_titan', 'duskmoth', 'rimefang', 'frostmaw', 'glacier_hydra', 'permafrost_golem', 'umbral_gryphon', 'frost_lich', 'frost_sentinel', 'void_reaver'];
+const ECLIPSE_MONSTER_POOL: MonsterId[] = ['chimera', 'dragon_spawn', 'wraith', 'magma_golem', 'void_mantis', 'eclipse_herald', 'abyss_leviathan', 'void_reaper', 'duskmoth', 'aurora_moth', 'starforge_seraph', 'emberwing', 'umbral_gryphon', 'chrono_drake'];
 const PLAINS_MONSTER_POOL: MonsterId[] = MONSTER_ASSETS
   .filter((monster) => !VOLCANIC_MONSTER_POOL.includes(monster.id))
   .map((monster) => monster.id);
@@ -137,6 +138,13 @@ export function getBiomeForCharacter(character: Character): BiomeDef {
 
 export function getBiomeRewardMultiplier(biomeId: BiomeId): number {
   return BIOMES.find((b) => b.id === biomeId)?.rewardMultiplier ?? 1;
+}
+
+export const BIOME_RUSH_BONUS = 0.5;
+
+export function getBiomeRushRewardMultiplier(biomeId: BiomeId, now: Date = new Date()): number {
+  const base = getBiomeRewardMultiplier(biomeId);
+  return isRushActive(now) && getRushBiomeId(now) === biomeId ? base + BIOME_RUSH_BONUS : base;
 }
 
 export function getBiomeMonsterPool(biomeId: BiomeId): MonsterId[] {

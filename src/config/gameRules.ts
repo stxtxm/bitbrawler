@@ -41,7 +41,7 @@ export const GAME_RULES = {
         MAX_DAILY_ATTACKS: 5, // Daily attacks against the raid boss (independent from PvP/PvE gauge)
         LEVEL_BOOST: 2, // Boss fights at playerLevel + this offset
         STAT_MULTIPLIER: 1.1, // Boss raw stats scale off the player's raw stats
-        HP_MULTIPLIER: 2.1, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
+        HP_MULTIPLIER: 1.8, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
         XP_MODIFIER: 4.0, // Boss kill XP payout multiplier (vs a regular fight win)
         ESSENCE_REWARD: 60, // Essence rewarded on boss kill (Phase 3 baseline)
         PITY_STEP_DEFEATS: 3, // Every N defeats increases pity reduction
@@ -65,7 +65,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 2,
             STAT_MULTIPLIER: 1.1,
-            HP_MULTIPLIER: 2.1,
+            HP_MULTIPLIER: 1.8,
             XP_MODIFIER: 4.0,
             ESSENCE_REWARD: 60,
             REQUIRES_KILLS: 0,
@@ -148,8 +148,8 @@ export const GAME_RULES = {
         DEPTH_IDLE_RATIO_SAMPLE: true,
     },
     ECONOMY: {
-        DAILY_LOGIN_ESSENCE: 5,
-        WELCOME_ESSENCE: 20,
+        DAILY_LOGIN_ESSENCE: 10,
+        WELCOME_ESSENCE: 40,
     },
     FIRST_SESSION_GUARANTEE: {
         ENABLED: true,
@@ -157,6 +157,8 @@ export const GAME_RULES = {
     ESSENCE_FAUCET: {
         ACTIVE: {
             BASE: 1,
+            EARLY_GAME_BASE: 1.5,
+            EARLY_GAME_MAX_LEVEL: 5,
             PER_LEVEL: 0.35,
             CAP: 20,
         },
@@ -203,8 +205,10 @@ export type CombatSpeed = (typeof GAME_RULES)['COMBAT']['SPEED_OPTIONS'][number]
 
 export function getActiveWinEssence(won: boolean, playerLevel: number): number {
     if (!won) return 0;
-    const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.ACTIVE;
-    return Math.min(CAP, Math.round(BASE + playerLevel * PER_LEVEL));
+    const { BASE, EARLY_GAME_BASE, EARLY_GAME_MAX_LEVEL, PER_LEVEL, CAP } =
+        GAME_RULES.ESSENCE_FAUCET.ACTIVE;
+    const base = playerLevel <= EARLY_GAME_MAX_LEVEL ? EARLY_GAME_BASE : BASE;
+    return Math.min(CAP, Math.round(base + playerLevel * PER_LEVEL));
 }
 
 export function getIdleWinEssence(won: boolean, playerLevel: number): number {

@@ -17,12 +17,14 @@ const renderSettings = (overrides: Partial<Parameters<typeof SettingsPanel>[0]> 
     combatSpeed: 1,
     juiceIntensity: 'default' as const,
     telemetryEnabled: false,
+    combatCoachEnabled: true,
     onSelectCombatSpeed: vi.fn(),
     onSelectJuiceIntensity: vi.fn(),
     onClose: vi.fn(),
     onToggleAutoMode: vi.fn(),
     onToggleSound: vi.fn(),
     onToggleTelemetry: vi.fn(),
+    onToggleCombatCoach: vi.fn(),
     onDeleteCharacter: vi.fn(),
     onOpenLogs: vi.fn(),
     onOpenMedals: vi.fn(),
@@ -148,6 +150,29 @@ describe('SettingsPanel — Pixel Rebirth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ANNULER' }));
 
     expect(props.onCancelRebirth).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SettingsPanel — guide de combat', () => {
+  it('affiche le switch activé par défaut et déclenche la bascule', () => {
+    const props = renderSettings({ combatCoachEnabled: true });
+
+    const toggle = screen.getByRole('switch', { name: 'Guide de combat' });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('GUIDE DE COMBAT')).toBeInTheDocument();
+    expect(screen.getByText('1 conseil après une défaite')).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(props.onToggleCombatCoach).toHaveBeenCalledTimes(1);
+  });
+
+  it('reflète la valeur désactivée', () => {
+    renderSettings({ combatCoachEnabled: false });
+
+    expect(screen.getByRole('switch', { name: 'Guide de combat' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
   });
 });
 

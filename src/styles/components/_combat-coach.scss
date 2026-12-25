@@ -1,0 +1,136 @@
+@use '../variables' as *;
+
+.combat-coach-card {
+    --combat-coach-accent: #{$accent-info};
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    border: 2px solid var(--combat-coach-accent);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 45%),
+        $surface-2;
+    box-shadow: $shadow-sm;
+    color: #e8e8e8;
+    font-family: $font-pixel;
+}
+
+.combat-coach-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.combat-coach-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: 1px solid var(--combat-coach-accent);
+    background: rgba(0, 0, 0, 0.4);
+    line-height: 0;
+}
+
+.combat-coach-title {
+    flex: 1;
+    min-width: 0;
+    color: var(--combat-coach-accent);
+    font-size: 0.48rem;
+    letter-spacing: 1px;
+    line-height: 1.4;
+}
+
+.combat-coach-optional {
+    color: #8fb7c2;
+    font-size: 0.4rem;
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+}
+
+.combat-coach-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.combat-coach-kind {
+    align-self: flex-start;
+    padding: 2px 4px;
+    border: 1px solid var(--combat-coach-accent);
+    background: var(--combat-coach-accent);
+    color: #000;
+    font-size: 0.4rem;
+    letter-spacing: 0.5px;
+    line-height: 1.2;
+}
+
+.combat-coach-advice-title {
+    margin: 0;
+    color: #fff;
+    font-size: 0.5rem;
+    line-height: 1.5;
+}
+
+.combat-coach-detail {
+    margin: 0;
+    color: #b9c6cc;
+    font-size: 0.42rem;
+    line-height: 1.5;
+}
+
+.combat-coach-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.combat-coach-apply {
+    flex: 1 1 120px;
+    padding: 6px 8px;
+    border: 2px solid var(--combat-coach-accent);
+    background: transparent;
+    box-shadow: $shadow-sm;
+    color: var(--combat-coach-accent);
+    font-family: $font-pixel;
+    font-size: 0.46rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+
+    &:active {
+        transform: translate(1px, 1px);
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: $focus-ring;
+    }
+}
+
+@include hoverable {
+    .combat-coach-apply:hover {
+        background: var(--combat-coach-accent);
+        color: #000;
+    }
+}
+
+.combat-coach-no-penalty {
+    color: #8fb7c2;
+    font-size: 0.38rem;
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+}
+
+@include desktop {
+    .combat-coach-card {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .combat-coach-title {
+        font-size: 0.54rem;
+    }
+}

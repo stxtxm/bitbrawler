@@ -1,6 +1,7 @@
 import type { BiomeId } from '../data/biomes';
 import { getBiomeRewardMultiplier } from '../data/biomes';
 import { getZonedMidnightUtc, getZonedParts } from './timezoneUtils';
+import type { RushSpawnContext } from './monsterUtils';
 
 export const BIOME_RUSH_BONUS = 0.5;
 export const BIOME_RUSH_TIME_ZONE = 'Europe/Paris';
@@ -43,4 +44,12 @@ export function getRushRewardMultiplier(biomeId: BiomeId, now: Date = new Date()
 export function getEffectiveRushBiome(unlockedBiomeIds: BiomeId[], now: Date = new Date()): BiomeId {
   const scheduled = getRushBiomeId(now);
   return unlockedBiomeIds.includes(scheduled) ? scheduled : 'plains';
+}
+
+export function getRushSpawnContext(
+  unlockedBiomeIds: BiomeId[],
+  now: Date = new Date(),
+): RushSpawnContext | undefined {
+  if (!isRushActive(now)) return undefined;
+  return { biomeId: getRushBiomeId(now), unlockedBiomeIds };
 }

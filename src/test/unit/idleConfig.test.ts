@@ -10,8 +10,8 @@ describe('idleConfig — essence economy tuning #930', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
-  it('ESSENCE.BASE_RATE is 0.18 (+20% vs 0.15)', () => {
-    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(0.18)
+  it('ESSENCE.BASE_RATE is 0.36 (doubled to fix negative net essence, #1867)', () => {
+    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(0.36)
   })
 
   it('ESSENCE.LOSS_RATIO remains 0.3', () => {
@@ -22,9 +22,9 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.03)
   })
 
-  it('calculateIdleEssence win at level 10 uses 0.18 base', () => {
+  it('calculateIdleEssence win at level 10 uses 0.36 base', () => {
     const essence = calculateIdleEssence(true, 10, 10, 10)
-    expect(essence).toBeCloseTo(0.18 * (1 + 9 * 0.03), 5)
+    expect(essence).toBeCloseTo(0.36 * (1 + 9 * 0.03), 5)
   })
 
   it('calculateIdleEssence loss at level 10 is 30% of win', () => {
@@ -33,10 +33,19 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(loss).toBeCloseTo(win * 0.3, 5)
   })
 
-  it('5 wins at level 10 total ~1.14', () => {
+  it('5 wins at level 10 total ~2.29', () => {
     let total = 0
     for (let i = 0; i < 5; i++) total += calculateIdleEssence(true, 10, 10, 10)
-    expect(total).toBeCloseTo(1.14, 1)
+    expect(total).toBeCloseTo(2.29, 1)
+  })
+
+  it('yields more than 1 essence per idle run at the 65% target win rate (#1867)', () => {
+    const winRate = IDLE_CONFIG.COMBAT.TARGET_WIN_RATE
+    const fightsPerRun = 3
+    const win = calculateIdleEssence(true, 10, 10, 10)
+    const loss = calculateIdleEssence(false, 10, 10, 10)
+    const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
+    expect(perRun).toBeGreaterThan(1)
   })
 
   it('doubles idle essence for levels 1-5 (QA-FRESH early game, #1388)', () => {
@@ -45,7 +54,7 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(mult).toBe(2)
     for (let level = 1; level <= maxLevel; level++) {
       const boosted = calculateIdleEssence(true, level, 10, 10)
-      const expected = 0.18 * (1 + (level - 1) * 0.03) * mult
+      const expected = 0.36 * (1 + (level - 1) * 0.03) * mult
       expect(boosted).toBeCloseTo(expected, 5)
     }
   })
@@ -53,7 +62,7 @@ describe('idleConfig — essence economy tuning #930', () => {
   it('keeps the early-game boost out of level 6 and above (non-regression)', () => {
     const level = IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL + 1
     const essence = calculateIdleEssence(true, level, 10, 10)
-    expect(essence).toBeCloseTo(0.18 * (1 + (level - 1) * 0.03), 5)
+    expect(essence).toBeCloseTo(0.36 * (1 + (level - 1) * 0.03), 5)
   })
 })
 

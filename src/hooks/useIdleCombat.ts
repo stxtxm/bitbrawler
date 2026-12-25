@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react'
 import { saveIdleSnapshot, loadIdleSnapshot, clearIdleSnapshot } from '../utils/idleSnapshotUtils'
 import { Character } from '../types/Character'
 import { IdleCombatEntry, ScenePhase, IdleEfficiencyData, IdlePackInfo } from '../types/IdleCombat'
@@ -24,7 +24,7 @@ import {
 import { MonsterId } from '../data/monsterAssets'
 import { getBiomeForCharacter, getBiomeRewardMultiplier, getSelectedBiomeId, getUnlockedBiomes, setSelectedBiomeId, type BiomeId } from '../data/biomes'
 import { getSurgeEssenceMultiplier, incrementBountyProgress } from '../utils/biomeSurge'
-import { BIOME_RUSH_BONUS, getEffectiveRushBiome, isRushActive } from '../utils/biomeRushUtils'
+import { BIOME_RUSH_BONUS, getEffectiveRushBiome, getRushSpawnContext, isRushActive } from '../utils/biomeRushUtils'
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils'
 import { toFiniteTimestamp } from '../utils/timestampUtils'
 import { applyCompanionIdleXp, mergeCompanionState } from '../utils/companionUtils'
@@ -36,6 +36,7 @@ import {
 } from '../utils/rewardedIdleUtils'
 import { getSeasonId } from '../utils/passMissionEvents'
 import { recordMissionProgress } from '../utils/passMissionRewards'
+import { awardPassiveGain, getDualXpStoreSnapshot, subscribeDualXp } from '../dualXP/store'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -100,8 +101,11 @@ export function getIdleRushRewardMultiplier(
 ): number {
   const permanentMultiplier = getBiomeRewardMultiplier(activeBiomeId)
   if (!isRushActive(now)) return permanentMultiplier
+  // Bonus sur la base du biome ACTIF si le biome rushé effectif y correspond
+  // (fallback plains intégré par getEffectiveRushBiome) — même sémantique que
+  // le miroir serveur (#1874), contrairement à une base prise sur le biome rushé.
   const rushBiomeId = getEffectiveRushBiome([...unlockedBiomeIds], now)
-  return getBiomeRewardMultiplier(rushBiomeId) + BIOME_RUSH_BONUS
+  return rushBiomeId === activeBiomeId ? permanentMultiplier + BIOME_RUSH_BONUS : permanentMultiplier
 }
 
 export function useIdleCombat({
@@ -131,6 +135,8 @@ export function useIdleCombat({
   const [eliteElement, setEliteElement] = useState<Element | null>(null)
   const [selectedBiomeId, setSelectedBiomeIdState] = useState<BiomeId | null>(null)
   const biomeRewardRef = useRef<number>(1)
+
+  const dualXp = useSyncExternalStore(subscribeDualXp, getDualXpStoreSnapshot, getDualXpStoreSnapshot)
 
   useEffect(() => {
     if (!character) { setSelectedBiomeIdState(null); return }
@@ -234,10 +240,11 @@ export function useIdleCombat({
     let totalXpGained = 0
 
     const biomeId = getBiomeForCharacter(currentChar).id
+    const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
 
     for (let i = 0; i < numFights; i++) {
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, rush)
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
@@ -249,20 +256,21 @@ export function useIdleCombat({
         )
         const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
         const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
+        const awardedXp = awardPassiveGain(finalXp, currentChar.id ?? currentChar.seed).xpGained
 
         const essenceGain = idleEssenceForFight(won, char.level, char.intelligence, char.focus) * xpBonusRef.current * getSurgeEssenceMultiplier(monster.def.id) * biomeRewardRef.current
         totalEssenceGain += essenceGain
         if (won && monster.def.id) incrementBountyProgress(monster.def.id)
 
         if (won) { streak++; kills++ } else { streak = 0 }
-        totalXpGained += finalXp
-        idleXpTotal += finalXp
+        totalXpGained += awardedXp
+        idleXpTotal += awardedXp
 
-        const xpResult = gainXp(char, finalXp)
+        const xpResult = gainXp(char, awardedXp)
         const pointsGained = xpResult.levelsGained * GAME_RULES.STATS.POINTS_PER_LEVEL
         char = {
           ...xpResult.updatedCharacter,
-          companion: applyCompanionIdleXp(char.companion, finalXp),
+          companion: applyCompanionIdleXp(char.companion, awardedXp),
           statPoints: (xpResult.updatedCharacter.statPoints || 0) + pointsGained,
           monsterEncounters: incrementMonsterCounter(char.monsterEncounters, monster.def.id),
           monsterKills: won
@@ -461,7 +469,9 @@ export function useIdleCombat({
     const speedEfficiency = calculateSpeedEfficiency(playerStats, monsterStats)
     const statEssenceMultiplier = calculateStatEssenceMultiplier(effectiveChar.intelligence ?? 10, effectiveChar.focus ?? 10)
     const display = computeDisplayData(eff.effectiveInterval, avgXp, streakRef.current, killsRef.current)
-    const xpMinWithBonus = Math.round(display.xpPerMinute * eff.xpBonusMultiplier)
+    const xpMinWithBonus = Math.round(
+      display.xpPerMinute * eff.xpBonusMultiplier * dualXp.passiveMultiplier,
+    )
     xpPerMinuteRef.current = xpMinWithBonus
     xpRatePerSecRef.current = xpMinWithBonus / 60
     const nextLevelTime = character.level >= 99 ? null : (() => {
@@ -485,7 +495,7 @@ export function useIdleCombat({
       speedEfficiency,
       statEssenceMultiplier,
     })
-  }, [effDepKey, activeBiomeId, biomeRewardMultiplier])
+  }, [effDepKey, activeBiomeId, biomeRewardMultiplier, dualXp.passiveMultiplier])
 
   // Recompute remainingSeconds when XP or level changes.
   // No real-time tick — the value only updates on XP/rate events.
@@ -556,6 +566,7 @@ export function useIdleCombat({
       return
     }
     visitsRef.current += 1
+    const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
     const packSize = rollPackSize(level, visitsRef.current)
     // Enraged elite leading the visit: same species, boosted levels, bonus
     // essence. Rare but punctual: every 20th visit (every 10th in burst).
@@ -565,7 +576,7 @@ export function useIdleCombat({
     const members: Array<{ character: Character; def: { id: MonsterId; name: string }; elite: boolean }> = []
     try {
       for (let i = 0; i < packSize; i++) {
-        const rolled = generateMonsterForPlayer(level, biomeId, currentChar.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const rolled = generateMonsterForPlayer(level, biomeId, currentChar.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, rush)
         members.push({ ...rolled, elite: false })
       }
       if (eliteVisit && members.length > 0) {
@@ -654,10 +665,11 @@ export function useIdleCombat({
         )
         const boostedBaseXp = applyIdleBoost(baseXp, currentChar, Date.now())
         const finalXp = Math.floor(boostedBaseXp * (1 + xpBonus) * (1 + streakBonus) * biomeRewardRef.current)
+        const awardedXp = awardPassiveGain(finalXp, currentChar.id ?? currentChar.seed).xpGained
 
         setLastCombatResult(won ? 'win' : 'lose')
-        setLastCombatXp(finalXp)
-        setIdleXpGained(prev => prev + finalXp)
+        setLastCombatXp(awardedXp)
+        setIdleXpGained(prev => prev + awardedXp)
 
         // Update streak and kill counters
         if (won) {
@@ -666,7 +678,7 @@ export function useIdleCombat({
         } else {
           streak = 0
         }
-        idleXp += finalXp
+        idleXp += awardedXp
 
         // Accumulate essence per kill (scales with power ratio + stats, like XP).
         // Enraged elites pay double essence (live-only spectacle bonus).
@@ -674,7 +686,7 @@ export function useIdleCombat({
         if (won) incrementBountyProgress(member.def.id)
 
         // Apply XP with updated idle stats and watermarks
-        const xpResult = gainXp(running, finalXp)
+        const xpResult = gainXp(running, awardedXp)
         const now = Date.now()
         // Re-read the freshest character: a discrete user action (lootbox roll,
         // salvage, equip) may have run during this multi-second tick. Preserving
@@ -690,7 +702,7 @@ export function useIdleCombat({
           equippedItems: latest.equippedItems,
           itemUpgrades: latest.itemUpgrades,
           essence: updatedEssence,
-          companion: applyCompanionIdleXp(mergeCompanionState(latest.companion, running.companion), finalXp),
+          companion: applyCompanionIdleXp(mergeCompanionState(latest.companion, running.companion), awardedXp),
           idleStreak: streak,
           idleMaxStreak: Math.max(streak, (currentChar.idleMaxStreak ?? 0)),
           idleTotalKills: kills,
@@ -740,7 +752,7 @@ export function useIdleCombat({
           monsterId: member.def.id,
           monsterName: member.def.name,
           won,
-          xpGained: finalXp,
+          xpGained: awardedXp,
           damageTaken: 0,
         }
 
@@ -853,6 +865,7 @@ export function useIdleCombat({
     let totalXpGained = 0
 
     const biomeId = getBiomeForCharacter(currentChar).id
+    const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
 
     for (let i = 0; i < numFights; i++) {
       // Check total catch-up wall-clock time — stop if exceeding hard timeout
@@ -861,7 +874,7 @@ export function useIdleCombat({
         break
       }
       try {
-        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT)
+        const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, rush)
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
         const won = result.winner === 'attacker'
 
