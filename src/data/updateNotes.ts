@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.69.0',
+    date: '2026-12-25',
+    title: 'feat(active-xp): persistance active_xp + comptabilisation des gains actifs (PR #2084)',
+    changes: [
+      '✅ feat(active-xp): persistance active_xp + comptabilisation des gains actifs — livré automatiquement apres le merge de la PR #2084.',
+    ],
+  },
+  {
     version: '5.68.0',
     date: '2026-12-25',
     title: 'feat: Active XP System - Implement synergy bonus system (PR #2064)',
