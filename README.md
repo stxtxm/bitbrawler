@@ -58,6 +58,7 @@ See [AGENTS.md](AGENTS.md) for autonomous agent workflows and responsibilities.
 - **Breathing Wall (PvP pacing)** — difficulty comes in waves: three normal levels, then one gentler "breather" level that picks a deterministically seeded weaker opponent, then a higher push; XP, essence, loot and combat stats are unchanged, with no extra taps
 - **Tactical Intel (PvP)** — before a PvP fight, see your opponent’s archetype (Brute/Fast/Crit/Tank) and a one-tap suggested counter from your own inventory; fights stay auto, no balance changes
 - **Defeat Debrief** — after a loss (PvP/PvE/boss), one line explains the dominant cause (missed attacks, damage outpacing defense, boss HP remaining) with one actionable tip (DEX/FOCUS, VIT/armor, level or equipment); read-only, no extra tap, no balance change
+- **Combat Coach** — after a loss, a compact card ranks up to 3 actionable build tips (stat spread gap, empty equipment slot, elemental disadvantage) with a one-tap “Apply” that opens stat allocation or the inventory; toggleable in Settings, read-only, no balance change
 - **Daily lootbox + inventory** — 140+ items across 3 slots (weapon/armor/accessory), 5 rarities (common→legendary), stat bonuses including HP
 - **Equipment loadouts** — manual equip/unequip with 6 weapon elements (fire/water/wind/earth/light/dark), affinity system (+15% damage vs bot archetypes)
 - **6 bot archetypes** (bruiser/tank/rogue/mage/lucky/zen) with elemental weakness mapping
