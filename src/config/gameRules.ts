@@ -1,18 +1,8 @@
+import { ACTIVE_XP_MILESTONES, type ActiveXpMilestone } from '../data/activeXpMilestones';
+
 export type ActiveXpMilestoneRewardType = 'title' | 'frame' | 'particles' | 'emote';
-
-export interface ActiveXpMilestone {
-    readonly threshold: number;
-    readonly type: ActiveXpMilestoneRewardType;
-    readonly id: string;
-    readonly label: string;
-}
-
-export const ACTIVE_XP_MILESTONES: readonly ActiveXpMilestone[] = [
-    { threshold: 10_000, type: 'title', id: 'active_xp_title_fighter', label: 'Fighter' },
-    { threshold: 50_000, type: 'frame', id: 'active_xp_frame_veteran', label: 'Veteran Frame' },
-    { threshold: 100_000, type: 'particles', id: 'active_xp_particles_champion', label: 'Champion Victory Sparks' },
-    { threshold: 250_000, type: 'emote', id: 'active_xp_emote_legend', label: 'Legend Salute' },
-] as const;
+export type { ActiveXpMilestone };
+export { ACTIVE_XP_MILESTONES };
 
 export const GAME_RULES = {
     /** Documentés mais non implémentés ([1387]) — paliers de terrain pour les

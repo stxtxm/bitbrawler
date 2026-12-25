@@ -151,27 +151,27 @@ describe('Active XP milestones', () => {
   });
 
   it('associates each threshold with its reward type, id and label', () => {
-    expect(ACTIVE_XP_MILESTONES.map((m) => m.type)).toEqual(['title', 'frame', 'particles', 'emote']);
+    expect(ACTIVE_XP_MILESTONES.map((m) => m.rewardType)).toEqual(['title', 'frame', 'particles', 'emote']);
     expect(new Set(ACTIVE_XP_MILESTONES.map((m) => m.id)).size).toBe(ACTIVE_XP_MILESTONES.length);
     for (const milestone of ACTIVE_XP_MILESTONES) {
       expect(milestone.id.length).toBeGreaterThan(0);
-      expect(milestone.label.length).toBeGreaterThan(0);
+      expect(milestone.title.length).toBeGreaterThan(0);
     }
   });
 
   it('getUnlockedActiveXpMilestones returns unlocked rewards only', () => {
     expect(getUnlockedActiveXpMilestones(0)).toEqual([]);
     expect(getUnlockedActiveXpMilestones(9_999)).toEqual([]);
-    expect(getUnlockedActiveXpMilestones(10_000).map((m) => m.type)).toEqual(['title']);
-    expect(getUnlockedActiveXpMilestones(50_000).map((m) => m.type)).toEqual(['title', 'frame']);
-    expect(getUnlockedActiveXpMilestones(100_000).map((m) => m.type)).toEqual(['title', 'frame', 'particles']);
-    expect(getUnlockedActiveXpMilestones(250_000).map((m) => m.type)).toEqual(['title', 'frame', 'particles', 'emote']);
+    expect(getUnlockedActiveXpMilestones(10_000).map((m) => m.rewardType)).toEqual(['title']);
+    expect(getUnlockedActiveXpMilestones(50_000).map((m) => m.rewardType)).toEqual(['title', 'frame']);
+    expect(getUnlockedActiveXpMilestones(100_000).map((m) => m.rewardType)).toEqual(['title', 'frame', 'particles']);
+    expect(getUnlockedActiveXpMilestones(250_000).map((m) => m.rewardType)).toEqual(['title', 'frame', 'particles', 'emote']);
   });
 
   it('getUnlockedActiveXpMilestones sanitizes invalid XP values', () => {
     expect(getUnlockedActiveXpMilestones(Number.NaN)).toEqual([]);
     expect(getUnlockedActiveXpMilestones(-10_000)).toEqual([]);
-    expect(getUnlockedActiveXpMilestones(50_000.9).map((m) => m.type)).toEqual(['title', 'frame']);
+    expect(getUnlockedActiveXpMilestones(50_000.9).map((m) => m.rewardType)).toEqual(['title', 'frame']);
   });
 
   it('getNextActiveXpMilestone returns the next threshold or null', () => {
@@ -183,8 +183,8 @@ describe('Active XP milestones', () => {
   });
 
   it('getNewlyUnlockedActiveXpMilestones detects crossings and ignores regressions', () => {
-    expect(getNewlyUnlockedActiveXpMilestones(9_999, 10_000).map((m) => m.type)).toEqual(['title']);
-    expect(getNewlyUnlockedActiveXpMilestones(10_000, 250_000).map((m) => m.type)).toEqual(['frame', 'particles', 'emote']);
+    expect(getNewlyUnlockedActiveXpMilestones(9_999, 10_000).map((m) => m.rewardType)).toEqual(['title']);
+    expect(getNewlyUnlockedActiveXpMilestones(10_000, 250_000).map((m) => m.rewardType)).toEqual(['frame', 'particles', 'emote']);
     expect(getNewlyUnlockedActiveXpMilestones(10_000, 10_000)).toEqual([]);
     expect(getNewlyUnlockedActiveXpMilestones(250_000, 0)).toEqual([]);
   });
