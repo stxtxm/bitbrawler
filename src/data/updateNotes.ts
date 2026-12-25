@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.67.0',
+    date: '2026-12-25',
+    title: 'feat: Active XP System - Configure milestone thresholds and rewards (PR #2074)',
+    changes: [
+      '✅ feat: Active XP System - Configure milestone thresholds and rewards — livré automatiquement apres le merge de la PR #2074.',
+    ],
+  },
+  {
     version: '5.66.0',
     date: '2026-12-25',
     title: 'feat: Dual XP System - Character data model updates (PR #2010)',
