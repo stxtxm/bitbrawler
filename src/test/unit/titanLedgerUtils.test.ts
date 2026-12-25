@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getAttunementMultiplier, getAttunementTier } from '../../utils/titanLedgerUtils';
+import { getAttunementMultiplier, getAttunementTier } from '../../utils/combatBalance';
 
 describe('titanLedgerUtils', () => {
   describe('getAttunementTier', () => {
