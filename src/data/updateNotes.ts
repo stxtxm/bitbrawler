@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.62.0',
+    date: '2026-12-25',
+    title: 'feat: Titan Ledger — jauge ATTUNEMENT dans BossScreen (props-only) (PR #1905)',
+    changes: [
+      '✅ feat: Titan Ledger — jauge ATTUNEMENT dans BossScreen (props-only) — livré automatiquement apres le merge de la PR #1905.',
+    ],
+  },
+  {
     version: '5.61.0',
     date: '2026-12-25',
     title: 'feat: Titan Ledger — utilitaire pur des paliers d\'attunement (+ tests de bornes) (PR #1903)',
