@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-24T23:47:55Z",
+  "last_session": "2026-12-25T20:01:27Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Dual XP existe en double (#1920/#1921) : avant d’implémenter une proposition, vérifier les campagnes campaign-N ouvertes et les modules src/dualXP + src/config/dualXPConfig.ts. Si le périmètre est déjà livré (#1984/#1985/#1986) et que les PRs des sous-issues ont été fermées comme remplacées, fermer les sous-issues orphelines et le parent doublon au lieu de créer un second système.",
-      "issue": "#1921",
-      "date": "2026-12-16"
-    },
     {
       "lesson": "Issue #1926 (Dual XP idle): le scope était déjà absorbé par #1984/#1985 (PR #1946 fermée sans merge) — avant de recoder, vérifier master. Restait un vrai trou: useIdleCombat affichait l'XP/min brute alors que awardPassiveGain ne crédite que la part passive (×0.3 + synergie, plafond 2x). Fix: souscrire au store Dual XP via useSyncExternalStore et inclure dualXp.passiveMultiplier dans l'estimation ET dans les deps de l'effet d'efficience (sinon l'estimation ne se rafraîchit pas après un combat actif). Test harness: renderHook + isPaused true, pas besoin de mocker monster/combat pour l'effet d'efficience; mocker Math.random et isBurstActive.",
       "issue": "#1926",
@@ -170,6 +165,11 @@
       "lesson": "Issue #2080 tier 80-85: le type Element du projet ne contient que 6 elements (fire/water/wind/earth/light/dark) — les themes \"time\" (Chrono Drake, Chrono Shard, Temporal Cloak, Chrono Hammer) doivent mapper vers element: light, comme le precedent timekeepers_orb (lvl 80). Ajouter un 7e element casserait ELEMENTS, affinite, dualXP, codexRewards et les Record<Element>. Penser aussi a mettre a jour MONSTER_VISUAL_SCALE et les counts exacts (monsters, items, codex) lors de tout ajout de contenu.",
       "issue": "#2080",
       "date": "2026-12-24"
+    },
+    {
+      "lesson": "Issue #1928 (Dual XP UI) etait deja largement livree via #1984 + #2001 (useDualXpSession, DualXpIndicator, ExperienceBar, styles .dual-xp-*) ; seul manquait le readout dans InventoryPanel. Sur un dev-retry, comparer l etat actuel avec le scope avant de reimplementer, puis ajouter uniquement le manquant (variante compact + testids dedies pour eviter les doublons avec CharacterDisplay).",
+      "issue": "#1928",
+      "date": "2026-12-25"
     }
   ]
 }
