@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.62.1',
+    date: '2026-12-25',
+    title: 'Proposition: Titan Ledger — progression permanente par boss qui capitalise les défaites (PR #1900)',
+    changes: [
+      '✅ Proposition: Titan Ledger — progression permanente par boss qui capitalise les défaites — livré automatiquement apres le merge de la PR #1900.',
+    ],
+  },
+  {
     version: '5.62.0',
     date: '2026-12-25',
     title: 'feat: Titan Ledger — jauge ATTUNEMENT dans BossScreen (props-only) (PR #1905)',
