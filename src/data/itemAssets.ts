@@ -1382,6 +1382,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 21, items: [
+    { id: 'runic_hatchet', name: 'Runic Hatchet', slot: 'weapon', rarity: 'uncommon', stats: { strength: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,2,2,2,0,0],[0,0,2,2,6,2,0,0],[0,0,2,6,2,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'void_sigil', name: 'Void Sigil', slot: 'accessory', rarity: 'rare', stats: { focus: 2, intelligence: 1 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,8,4,8,0,0,0],[0,8,8,8,8,8,0,0],
+      [0,0,8,4,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 }, element: 'light', pixels: [
+      [0,0,4,0,4,0,0,0],[0,4,4,4,4,4,0,0],[0,4,7,7,7,4,0,0],[0,4,7,4,7,4,0,0],
+      [0,0,4,4,4,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', stats: { vitality: 2, hp: 4 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,2,7,7,2,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'cinder_blade', name: 'Cinder Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 3, dexterity: 1 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,4,5,0,0],[0,0,0,5,5,4,0,0],[0,0,5,5,4,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
   { level: 22, items: [
     { id: 'gale_spear', name: 'Gale Spear', slot: 'weapon', rarity: 'rare', stats: { strength: 3, dexterity: 2 }, element: 'wind', pixels: [
       [0,0,0,0,2,0,0,0],[0,0,0,2,2,2,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,2,0,0,0],
@@ -1402,6 +1424,30 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'zephyr_band', name: 'Zephyr Band', slot: 'accessory', rarity: 'uncommon', stats: { dexterity: 2, focus: 1 }, element: 'wind', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,7,7,7,7,0,0],[0,7,7,7,7,7,7,0],[0,7,7,2,2,7,7,0],
       [0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 23, items: [
+    { id: 'emberlash', name: 'Emberlash', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 2, hp: 4 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,5,4,5,0,0,0],[0,0,0,4,5,0,0,0],
+      [0,1,1,1,1,1,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'ashen_mantle', name: 'Ashen Mantle', slot: 'armor', rarity: 'uncommon', stats: { vitality: 2, hp: 7 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,9,9,0,0,9,9,0],[9,9,5,9,9,5,9,9],[9,9,9,9,9,9,9,9],
+      [9,9,9,5,5,9,9,9],[0,9,9,9,9,9,9,0],[0,0,9,9,9,9,0,0],[0,0,0,9,9,0,0,0],
+    ]},
+    { id: 'zephyr_charm', name: 'Zephyr Charm', slot: 'accessory', rarity: 'rare', stats: { dexterity: 2, luck: 2, focus: 1 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,7,0,0,0,0],[0,0,7,7,7,0,0,0],[0,7,7,4,7,7,0,0],
+      [0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+  ]},
+  { level: 24, items: [
+    { id: 'solar_buckler', name: 'Solar Buckler', slot: 'armor', rarity: 'epic', stats: { vitality: 4, hp: 12, focus: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,7,7,4,4,0],[0,4,7,4,4,7,4,0],
+      [0,4,4,4,4,4,4,0],[0,0,4,7,7,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+    { id: 'ashen_fang', name: 'Ashen Fang', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 3, luck: 1 }, element: 'fire', pixels: [
+      [0,0,0,5,0,0,0,0],[0,0,5,2,0,0,0,0],[0,0,5,2,5,0,0,0],[0,0,0,2,5,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
   { level: 25, items: [
@@ -1438,6 +1484,26 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'tempest_voile', name: 'Tempest Voile', slot: 'accessory', rarity: 'uncommon', stats: { dexterity: 1, focus: 1 }, element: 'wind', pixels: [
       [0,0,0,0,0,0,0,0],[0,7,7,7,7,7,0,0],[7,7,6,7,6,7,7,0],[0,7,7,7,7,7,0,0],
       [0,7,6,7,6,7,0,0],[0,0,7,7,7,0,0,0],[0,0,0,7,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'mist_pauldrons', name: 'Mist-Clad Pauldrons', slot: 'armor', rarity: 'uncommon', stats: { vitality: 2, hp: 8 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,2,2,7,7,2,2,7],
+      [0,7,7,7,7,7,7,0],[0,0,7,2,2,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'leviathans_tooth', name: 'Leviathan\'s Tooth', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 1 }, element: 'water', pixels: [
+      [0,0,0,2,0,0,0,0],[0,0,2,2,2,0,0,0],[0,2,2,7,2,0,0,0],[0,2,7,7,2,2,0,0],
+      [0,0,2,7,7,2,0,0],[0,0,0,2,7,2,0,0],[0,0,0,0,2,2,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'runed_circlet', name: 'Runed Circlet', slot: 'accessory', rarity: 'epic', stats: { intelligence: 2, focus: 1, luck: 1 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,0,4,0,4,0,0],[0,8,8,8,8,8,0,0],[8,8,4,8,4,8,8,0],
+      [8,8,8,8,8,8,8,0],[0,8,8,4,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'soul_gaze_dagger', name: 'Soul-Gaze Dagger', slot: 'weapon', rarity: 'uncommon', stats: { strength: 2, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,5,2,5,0,0,0],[0,0,0,2,2,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,2,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'eclipse_signet', name: 'Eclipse Signet', slot: 'accessory', rarity: 'legendary', stats: { strength: 1, dexterity: 1, focus: 1, luck: 1 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,7,7,4,4,0],[4,4,7,4,4,7,4,0],
+      [4,4,7,4,4,7,4,0],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
   ]},
   { level: 27, items: [
@@ -1604,6 +1670,32 @@ const ITEM_TIERS: ItemTier[] = [
       ],
     },
   ]},
+  { level: 32, items: [
+    { id: 'tideglass_trident', name: 'Tideglass Trident', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, intelligence: 1 }, element: 'water', pixels: [
+      [0,0,7,0,7,0,7,0],[0,0,7,0,7,0,7,0],[0,0,7,7,7,7,7,0],[0,0,0,0,4,0,0,0],
+      [0,0,0,0,5,0,0,0],[0,0,0,0,5,0,0,0],[0,0,0,0,5,0,0,0],[0,0,0,0,4,0,0,0],
+    ]},
+    { id: 'stormweave_hood', name: 'Stormweave Hood', slot: 'armor', rarity: 'rare', stats: { dexterity: 2, focus: 2 }, element: 'wind', pixels: [
+      [0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,7,7,8,8,0],[0,8,7,0,0,7,8,0],
+      [0,8,8,0,0,8,8,0],[0,0,8,8,8,8,0,0],[0,0,8,7,7,8,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 33, items: [
+    { id: 'obsidian_fang', name: 'Obsidian Fang', slot: 'weapon', rarity: 'epic', stats: { strength: 4, luck: 1 }, element: 'dark', pixels: [
+      [0,0,0,0,8,0,0,0],[0,0,0,8,8,0,0,0],[0,0,0,8,8,0,0,0],[0,0,0,8,8,0,0,0],
+      [0,0,2,5,2,2,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'verdant_heart', name: 'Verdant Heart', slot: 'accessory', rarity: 'epic', stats: { vitality: 3, hp: 8 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,6,6,0,0,6,6,0],[6,6,6,6,6,6,6,6],[6,6,4,6,6,4,6,6],
+      [6,6,6,6,6,6,6,6],[0,6,6,6,6,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],
+    ]},
+  ]},
+  { level: 34, items: [
+    { id: 'prism_scepter', name: 'Prism Scepter', slot: 'weapon', rarity: 'legendary', stats: { intelligence: 4, focus: 2, luck: 1 }, element: 'light', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,7,8,4,0,0],[0,0,4,5,6,4,0,0],[0,0,0,4,4,0,0,0],
+      [0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,4,0,0,0,0],
+    ]},
+  ]},
   { level: 35, items: [
     { id: 'trident_depths', name: 'Trident of the Depths', slot: 'weapon', rarity: 'rare', stats: { strength: 2 }, element: 'water', pixels: [
       [0,0,7,0,0,7,0,0],[0,0,7,0,0,7,0,0],[0,0,7,7,7,7,0,0],[0,0,0,2,2,0,0,0],
@@ -1620,6 +1712,34 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'stoneheart_amulet', name: 'Stoneheart Amulet', slot: 'accessory', rarity: 'common', stats: { strength: 1 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,3,3,0,0,0],[0,0,3,2,2,3,0,0],[0,3,2,2,2,2,3,0],
       [0,3,2,2,2,2,3,0],[0,0,3,2,2,3,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 36, items: [
+    { id: 'cinderbrand_edge', name: 'Cinderbrand Edge', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,5],[0,0,0,0,0,0,5,5],[0,0,0,0,0,5,5,4],[0,0,0,0,5,5,4,0],
+      [0,0,0,5,5,4,0,0],[0,0,3,1,4,0,0,0],[0,3,3,1,0,0,0,0],[0,0,1,0,0,0,0,0],
+    ]},
+    { id: 'emberplate_vest', name: 'Emberplate Vest', slot: 'armor', rarity: 'uncommon', stats: { vitality: 4, hp: 12 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,5,2,2,5,2,2],[2,5,5,5,5,5,5,2],
+      [2,5,3,5,5,3,5,2],[0,2,5,5,5,5,2,0],[0,0,2,2,2,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+  ]},
+  { level: 37, items: [
+    { id: 'duskwing_charm', name: 'Duskwing Charm', slot: 'accessory', rarity: 'rare', stats: { luck: 4, focus: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,7,7,7,0,0,0],[0,7,7,8,8,7,0,0],[7,7,8,8,8,8,7,0],
+      [0,7,8,8,8,8,4,0],[0,0,7,8,4,4,0,0],[0,0,0,7,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 38, items: [
+    { id: 'basalt_fists', name: 'Basalt Fists', slot: 'weapon', rarity: 'epic', stats: { strength: 5, vitality: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,3,2,0,0,2,3,2],[2,3,3,2,2,3,3,2],
+      [2,3,5,3,3,5,3,2],[0,2,3,3,3,3,2,0],[0,0,2,3,3,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+  ]},
+  { level: 39, items: [
+    { id: 'veiled_crown', name: 'Veiled Crown', slot: 'armor', rarity: 'legendary', stats: { intelligence: 4, focus: 3, luck: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,0,4,4,0,4,0],[0,4,7,4,4,7,4,0],[0,4,7,7,7,7,4,0],
+      [0,4,8,7,7,8,4,0],[0,4,8,8,8,8,4,0],[0,0,4,7,7,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
   ]},
   { level: 40, items: [
@@ -1640,6 +1760,16 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
+  { level: 41, items: [
+    { id: 'granite_edge', name: 'Granite Edge', slot: 'weapon', rarity: 'rare', stats: { strength: 4, vitality: 2 }, element: 'earth', pixels: [
+      [0,0,0,2,2,2,0,0],[0,0,2,2,2,5,2,0],[0,0,2,2,5,2,2,0],[0,0,0,3,2,2,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,3,3,0,0,0,0],[0,0,3,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'mossguard_cloak', name: 'Mossguard Cloak', slot: 'armor', rarity: 'uncommon', stats: { vitality: 3, hp: 10, focus: 2 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,3,0,0,3,2,0],[2,6,6,6,6,6,6,2],[2,6,3,6,6,3,6,2],
+      [0,6,6,6,6,6,6,0],[0,6,6,3,3,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],
+    ]},
+  ]},
   { level: 42, items: [
     { id: 'gale_javelin', name: 'Gale Javelin', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, strength: 1 }, element: 'wind', pixels: [
       [0,0,0,0,2,0,0,0],[0,0,0,2,7,0,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,3,0,0,0],
@@ -1648,6 +1778,16 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'emberfang_sabre', name: 'Emberfang Sabre', slot: 'weapon', rarity: 'rare', stats: { strength: 5, dexterity: 2 }, element: 'fire', pixels: [
       [0,0,0,0,0,0,5,0],[0,0,0,0,0,2,5,4],[0,0,0,0,2,2,4,4],[0,0,0,2,2,5,4,0],
       [0,0,2,2,5,4,0,0],[0,2,1,1,2,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 43, items: [
+    { id: 'stormglass_orb', name: 'Stormglass Orb', slot: 'accessory', rarity: 'rare', stats: { intelligence: 4, focus: 2 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,4,7,7,0,0],[0,0,7,4,7,7,0,0],[0,7,7,4,4,7,7,0],
+      [0,7,7,7,4,7,7,0],[0,0,7,7,4,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+    { id: 'cairn_ring', name: 'Cairn Ring', slot: 'accessory', rarity: 'epic', stats: { vitality: 4, luck: 2 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,8,8,8,0,0,0],[0,2,2,2,2,2,0,0],[2,3,3,3,3,3,2,0],
+      [2,3,8,8,8,3,2,0],[0,2,3,3,3,2,0,0],[0,0,2,2,2,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 44, items: [
@@ -1666,6 +1806,12 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'cyclone_crest', name: 'Cyclone Crest', slot: 'accessory', rarity: 'epic', stats: { dexterity: 5, luck: 3 }, element: 'wind', pixels: [
       [0,0,6,0,6,0,6,0],[0,6,7,6,7,6,7,6],[0,6,6,6,6,6,6,0],[6,6,7,6,6,7,6,6],
       [6,6,6,1,1,6,6,6],[2,2,2,6,6,2,2,2],[0,2,2,2,2,2,2,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 47, items: [
+    { id: 'frostroot_staff', name: 'Frostroot Staff', slot: 'weapon', rarity: 'rare', stats: { intelligence: 4, focus: 3 }, element: 'water', pixels: [
+      [0,0,0,2,0,0,0,0],[0,0,2,7,7,0,0,0],[0,0,7,7,7,7,0,0],[0,0,0,7,3,0,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,3,0,3,0,3,0,0],[0,0,3,3,3,0,0,0],
     ]},
   ]},
   { level: 48, items: [
@@ -1706,10 +1852,22 @@ const ITEM_TIERS: ItemTier[] = [
       [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
   ]},
+  { level: 51, items: [
+    { id: 'cinderfang_blade', name: 'Cinderfang Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 7, dexterity: 4, hp: 6 }, element: 'fire', pixels: [
+      [0,0,0,5,0,0,0,0],[0,0,5,5,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,0,2,5,0,0,0],
+      [0,0,4,4,4,4,0,0],[0,0,0,2,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
   { level: 52, items: [
     { id: 'quarry_maul', name: 'Quarry Maul', slot: 'weapon', rarity: 'uncommon', stats: { strength: 3, vitality: 1 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,2,2,2,2,0,0],[0,2,2,3,3,2,2,0],[0,2,3,3,3,3,2,0],
       [0,0,2,2,2,2,0,0],[0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
+  { level: 53, items: [
+    { id: 'ashscale_vest', name: 'Ashscale Vest', slot: 'armor', rarity: 'rare', stats: { vitality: 5, hp: 16, focus: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,5,5,0,0,5,5,0],[5,5,3,5,5,3,5,5],[5,3,5,5,5,5,3,5],
+      [5,5,4,5,5,4,5,5],[0,5,5,3,3,5,5,0],[0,0,5,5,5,5,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 54, items: [
@@ -1734,10 +1892,50 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,2,2,2,0,0,0],[0,0,0,3,0,0,0,0],[0,0,9,3,3,0,0,0],[0,0,0,3,0,0,0,0],
     ]},
   ]},
+  { level: 55, items: [
+    { id: 'pyreheart_charm', name: 'Pyreheart Charm', slot: 'accessory', rarity: 'epic', stats: { intelligence: 5, focus: 4, luck: 3 }, element: 'fire', pixels: [
+      [0,0,2,0,0,2,0,0],[0,2,2,0,0,2,2,0],[0,0,2,2,2,2,0,0],[0,5,5,0,5,5,0,0],
+      [5,5,4,5,5,4,5,0],[5,5,5,5,5,5,5,0],[0,5,5,5,5,5,0,0],[0,0,5,5,5,0,0,0],
+    ]},
+  ]},
   { level: 56, items: [
     { id: 'aeon_charm', name: 'Aeon Charm', slot: 'accessory', rarity: 'epic', stats: { focus: 2, intelligence: 2, hp: 4 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,7,7,7,4,4,0],[0,4,4,7,4,4,4,0],
       [0,4,4,4,7,4,4,0],[0,4,7,7,7,7,4,0],[0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
+  { level: 57, items: [
+    { id: 'molten_edge', name: 'Molten Edge', slot: 'weapon', rarity: 'legendary', stats: { strength: 8, dexterity: 5, hp: 8 }, element: 'fire', pixels: [
+      [0,0,0,5,0,0,0,0],[0,0,5,5,5,0,0,0],[0,0,5,8,5,0,0,0],[0,0,5,5,5,0,0,0],
+      [0,4,4,5,4,4,0,0],[0,0,8,4,8,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 58, items: [
+    { id: 'frostfang_spear', name: 'Frostfang Spear', slot: 'weapon', rarity: 'rare', stats: { dexterity: 5, strength: 3 }, element: 'water', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,7,7,0,0],[0,0,0,0,7,0,0,0],[0,0,0,0,7,0,0,0],
+      [0,0,0,1,1,1,0,0],[0,0,0,0,7,0,0,0],[0,0,0,0,7,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
+    { id: 'glacial_bulwark', name: 'Glacial Bulwark', slot: 'armor', rarity: 'epic', stats: { vitality: 7, hp: 20 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,2,7,7,2,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'runehammer', name: 'Runehammer', slot: 'weapon', rarity: 'epic', stats: { strength: 8, vitality: 3 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,3,3,3,3,0,0],[0,3,3,4,4,3,3,0],[0,3,3,3,3,3,3,0],
+      [0,0,3,3,3,3,0,0],[0,0,0,9,9,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'aurora_locket', name: 'Aurora Locket', slot: 'accessory', rarity: 'rare', stats: { luck: 4, focus: 4 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,6,7,7,6,4,0],[0,4,7,6,6,7,4,0],
+      [0,4,6,7,7,6,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'permafrost_crown', name: 'Permafrost Crown', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, focus: 5, hp: 12 }, element: 'water', pixels: [
+      [0,7,0,7,0,7,0,0],[0,7,7,7,7,7,0,0],[7,7,2,7,2,7,7,0],[7,7,7,7,7,7,7,0],
+      [0,7,2,7,7,2,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 59, items: [
+    { id: 'inferno_aegis', name: 'Inferno Aegis', slot: 'armor', rarity: 'legendary', stats: { vitality: 9, hp: 26, intelligence: 4 }, element: 'fire', pixels: [
+      [0,5,0,0,0,0,5,0],[5,5,2,0,0,2,5,5],[5,2,2,2,2,2,2,5],[2,2,4,2,2,4,2,2],
+      [2,2,2,2,2,2,2,2],[0,2,2,4,4,2,2,0],[0,0,2,2,2,2,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 60, items: [
@@ -1778,10 +1976,42 @@ const ITEM_TIERS: ItemTier[] = [
       [0,1,2,3,2,1,0,0],[0,0,1,2,1,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
+  { level: 61, items: [
+    { id: 'emberforged_ring', name: 'Emberforged Ring', slot: 'accessory', rarity: 'epic', stats: { strength: 6, luck: 3, hp: 8 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,5,5,4,4,0],[0,4,5,0,0,5,4,0],
+      [0,4,5,0,0,5,4,0],[0,4,4,5,5,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
   { level: 62, items: [
     { id: 'glacier_fang', name: 'Glacier Fang', slot: 'weapon', rarity: 'rare', stats: { dexterity: 5, strength: 2 }, element: 'water', pixels: [
       [0,0,0,0,0,0,7,0],[0,0,0,0,0,7,7,0],[0,0,0,0,7,7,0,0],[0,0,0,7,7,0,0,0],
       [0,0,2,2,2,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 63, items: [
+    { id: 'emberfang_axe', name: 'Emberfang Axe', slot: 'weapon', rarity: 'rare', stats: { strength: 6, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,5,5,0,0,0],[0,0,5,4,5,0,0,0],[0,0,5,4,4,5,0,0],[0,0,0,4,4,5,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'basalt_carapace', name: 'Basalt Carapace', slot: 'armor', rarity: 'rare', stats: { vitality: 6, hp: 18 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,3,3,0,0,3,3,0],[3,3,2,3,3,2,3,3],[3,3,3,3,3,3,3,3],
+      [3,2,3,3,3,3,2,3],[0,3,3,2,2,3,3,0],[0,0,3,3,3,3,0,0],[0,0,0,3,3,0,0,0],
+    ]},
+  ]},
+  { level: 64, items: [
+    { id: 'gale_signet', name: 'Gale Signet', slot: 'accessory', rarity: 'rare', stats: { dexterity: 4, luck: 3 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,4,4,4,4,0],[0,4,4,6,6,4,4,0],
+      [0,4,4,6,6,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'tideglass_mantle', name: 'Tideglass Mantle', slot: 'armor', rarity: 'epic', stats: { intelligence: 6, focus: 4, hp: 12 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 65, items: [
+    { id: 'dawnprism_amulet', name: 'Dawnprism Amulet', slot: 'accessory', rarity: 'epic', stats: { luck: 4, focus: 4, intelligence: 2 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,6,6,4,0,0],[0,4,6,7,7,6,4,0],[4,6,7,4,4,7,6,4],
+      [0,4,6,7,7,6,4,0],[0,0,4,6,6,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 66, items: [
@@ -1790,10 +2020,58 @@ const ITEM_TIERS: ItemTier[] = [
       [7,7,7,2,2,7,7,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
     ]},
   ]},
+  { level: 67, items: [
+    { id: 'glacier_warden_plate', name: 'Glacier Warden Plate', slot: 'armor', rarity: 'epic', stats: { vitality: 7, hp: 24, focus: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,7,7,2,2,7,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 68, items: [
+    { id: 'stormcaller_staff', name: 'Stormcaller Staff', slot: 'weapon', rarity: 'epic', stats: { intelligence: 7, focus: 5 }, element: 'wind', pixels: [
+      [0,0,0,6,6,0,0,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],[0,0,0,3,3,0,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 69, items: [
+    { id: 'obsidian_greaves', name: 'Obsidian Greaves', slot: 'armor', rarity: 'rare', stats: { vitality: 6, strength: 4, hp: 18 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,8,8,0,0,8,8,0],[0,8,8,0,0,8,8,0],[0,8,8,0,0,8,8,0],
+      [0,8,8,0,0,8,8,0],[0,8,8,8,8,8,8,0],[0,8,8,8,8,8,8,0],[0,1,1,0,0,1,1,0],
+    ]},
+  ]},
   { level: 72, items: [
     { id: 'ember_sigil', name: 'Ember Sigil', slot: 'accessory', rarity: 'epic', stats: { intelligence: 5, focus: 4, luck: 2 }, element: 'fire', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,5,5,4,4,0],[0,4,5,5,5,5,4,0],
       [0,4,5,5,5,5,4,0],[0,4,4,5,5,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 73, items: [
+    { id: 'quarry_heart_plate', name: 'Quarry Heart Plate', slot: 'armor', rarity: 'rare', stats: { vitality: 7, hp: 22 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,3,2,2,3,2,2],[2,3,3,3,3,3,3,2],
+      [2,3,3,6,6,3,3,2],[0,2,3,6,6,3,2,0],[0,0,2,3,3,2,0,0],[0,0,0,2,2,0,0,0],
+    ]},
+  ]},
+  { level: 74, items: [
+    { id: 'cinderfang_glaive', name: 'Cinderfang Glaive', slot: 'weapon', rarity: 'epic', stats: { strength: 9, dexterity: 4 }, element: 'fire', pixels: [
+      [0,0,0,0,0,5,5,0],[0,0,0,0,5,4,5,0],[0,0,0,5,4,5,0,0],[0,0,5,4,5,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 75, items: [
+    { id: 'tideglass_band', name: 'Tideglass Band', slot: 'accessory', rarity: 'rare', stats: { intelligence: 5, focus: 4, hp: 8 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,7,7,7,7,0,0],[0,7,7,2,2,7,7,0],[0,7,2,2,2,2,7,0],
+      [0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 76, items: [
+    { id: 'sunforge_aegis', name: 'Sunforge Aegis', slot: 'armor', rarity: 'epic', stats: { vitality: 8, focus: 5, hp: 24 }, element: 'light', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,2,2,4,4,0],[4,4,2,4,4,2,4,4],
+      [4,4,4,4,4,4,4,4],[0,4,4,2,2,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+  ]},
+  { level: 77, items: [
+    { id: 'umbral_signet', name: 'Umbral Signet', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, luck: 5, hp: 10 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,2,2,8,8,0],[0,8,2,8,8,2,8,0],
+      [0,8,8,2,2,8,8,0],[0,0,8,8,8,8,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 78, items: [
@@ -1802,10 +2080,20 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,3,0,0,0],[0,0,1,1,1,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
     ]},
   ]},
+  { level: 79, items: [
+    { id: 'hoarfrost_hammer', name: 'Hoarfrost Hammer', slot: 'weapon', rarity: 'rare', stats: { strength: 9, vitality: 4 }, element: 'water', pixels: [
+      [0,0,7,7,7,7,0,0],[0,7,7,3,3,7,7,0],[0,7,3,3,3,3,7,0],[0,0,7,7,7,7,0,0],
+      [0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,3,3,0,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
   { level: 85, items: [
     { id: 'void_crown', name: 'Void Crown', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 7, focus: 6, luck: 4, hp: 10 }, element: 'dark', pixels: [
       [0,8,0,8,0,8,0,0],[0,8,8,8,8,8,0,0],[8,8,5,8,5,8,8,0],[8,8,8,5,8,8,8,0],
       [0,8,8,8,8,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'chrono_hammer', name: 'Chrono Hammer', slot: 'weapon', rarity: 'legendary', stats: { strength: 12, vitality: 8, hp: 30 }, element: 'light', pixels: [
+      [0,1,1,1,1,1,1,0],[1,4,4,7,7,4,4,1],[1,4,7,4,4,7,4,1],[1,7,4,4,4,4,7,1],
+      [1,4,7,4,4,7,4,1],[1,4,4,7,7,4,4,1],[0,1,1,3,3,1,1,0],[0,0,0,3,3,0,0,0],
     ]},
   ]},
   { level: 70, items: [
@@ -1825,6 +2113,28 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,0,0,0,8,8,0,0],[0,0,0,8,8,4,0,0],[0,0,8,8,4,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
+    { id: 'frostplate_armor', name: 'Frostplate Armor', slot: 'armor', rarity: 'epic', stats: { vitality: 7, hp: 22, focus: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'ember_ring', name: 'Ember Ring', slot: 'accessory', rarity: 'rare', stats: { intelligence: 4, focus: 3, luck: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,5,5,0,0,0],[0,0,4,5,5,4,0,0],[0,4,4,5,5,4,4,0],
+      [0,4,4,5,5,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'glacier_signet', name: 'Glacier Signet', slot: 'accessory', rarity: 'epic', stats: { vitality: 5, focus: 4, intelligence: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,7,7,0,0,0],[0,0,7,2,2,7,0,0],[0,7,7,2,2,7,7,0],
+      [0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,2,2,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'volatile_wand', name: 'Volatile Wand', slot: 'weapon', rarity: 'rare', stats: { intelligence: 6, focus: 5 }, element: 'fire', pixels: [
+      [0,0,0,5,4,0,0,0],[0,0,5,4,5,0,0,0],[0,0,4,5,4,0,0,0],[0,0,0,3,0,0,0,0],
+      [0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 71, items: [
+    { id: 'phoenix_heart', name: 'Phoenix Heart', slot: 'accessory', rarity: 'legendary', stats: { vitality: 6, luck: 5, intelligence: 3, hp: 20 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,5,5,0,0,5,5,0],[5,5,4,5,5,4,5,5],[5,4,4,4,4,4,4,5],
+      [5,5,4,4,4,4,5,5],[0,5,5,4,4,5,5,0],[0,0,5,5,5,5,0,0],[0,0,0,5,5,0,0,0],
+    ]},
   ]},
   { level: 80, items: [
     { id: 'leviathan_scale', name: 'Leviathan Scale', slot: 'armor', rarity: 'rare', stats: { vitality: 8, hp: 25 }, element: 'water', pixels: [
@@ -1843,6 +2153,70 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,7,4,4,7,4,4],[4,4,4,4,4,4,4,4],
       [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
     ]},
+    { id: 'voidforged_blade', name: 'Voidforged Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 10, dexterity: 6, hp: 20 }, element: 'dark', pixels: [
+      [0,0,0,0,0,8,0,0],[0,0,0,0,8,1,8,0],[0,0,0,8,1,1,8,0],[0,0,8,1,1,8,0,0],
+      [0,1,8,8,8,0,0,0],[0,0,1,8,1,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 81, items: [
+    { id: 'tidewrought_blade', name: 'Tidewrought Blade', slot: 'weapon', rarity: 'rare', stats: { dexterity: 6, strength: 3 }, element: 'water', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,7,7,0,0],[0,0,7,2,7,0,0,0],[0,0,0,7,7,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 82, items: [
+    { id: 'thunderheart_charm', name: 'Thunderheart Charm', slot: 'accessory', rarity: 'rare', stats: { dexterity: 6, luck: 5 }, element: 'wind', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,4,0,0,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,4,4,0,0],
+      [0,0,5,5,4,0,0,0],[0,5,5,5,5,0,0,0],[0,0,5,5,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'chrono_shard', name: 'Chrono Shard', slot: 'accessory', rarity: 'rare', stats: { dexterity: 8, luck: 6, focus: 5 }, element: 'light', pixels: [
+      [0,0,0,7,7,0,0,0],[0,0,7,4,4,7,0,0],[0,7,4,7,7,4,7,0],[0,7,4,7,4,4,7,0],
+      [0,7,4,7,7,4,7,0],[0,0,7,4,4,7,0,0],[0,0,0,7,7,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 83, items: [
+    { id: 'galebound_mantle', name: 'Galebound Mantle', slot: 'armor', rarity: 'epic', stats: { dexterity: 7, intelligence: 5, hp: 14 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
+      [7,2,7,7,7,7,2,7],[0,7,7,2,2,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+    { id: 'abyssal_mail', name: 'Abyssal Mail', slot: 'armor', rarity: 'epic', stats: { vitality: 9, intelligence: 7, hp: 25 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[1,8,2,1,1,2,8,1],[1,8,8,2,2,8,8,1],
+      [1,8,2,8,8,2,8,1],[0,1,2,8,8,2,1,0],[0,0,1,2,2,1,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+  ]},
+  { level: 84, items: [
+    { id: 'obsidian_gauntlets', name: 'Obsidian Gauntlets', slot: 'armor', rarity: 'epic', stats: { strength: 6, vitality: 6, hp: 18 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[1,2,1,0,0,1,2,1],[1,8,2,1,1,2,8,1],
+      [0,1,2,2,2,2,1,0],[0,1,8,2,2,8,1,0],[0,1,2,2,2,2,1,0],[0,0,1,1,1,1,0,0],
+    ]},
+    { id: 'temporal_cloak', name: 'Temporal Cloak', slot: 'armor', rarity: 'rare', stats: { dexterity: 7, luck: 8, focus: 6 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,4,7,7,7,7,4,7],[7,7,7,4,4,7,7,7],
+      [7,7,4,7,7,4,7,7],[0,7,7,7,7,7,7,0],[0,0,7,4,4,7,0,0],[0,0,0,7,7,0,0,0],
+    ]},
+  ]},
+  { level: 86, items: [
+    { id: 'obsidian_locket', name: 'Obsidian Locket', slot: 'accessory', rarity: 'rare', stats: { luck: 6, focus: 5 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],[0,0,1,1,1,1,0,0],[0,1,1,8,8,1,1,0],
+      [0,0,1,8,8,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 87, items: [
+    { id: 'sunfire_scepter', name: 'Sunfire Scepter', slot: 'weapon', rarity: 'epic', stats: { intelligence: 9, focus: 6, hp: 8 }, element: 'light', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,5,5,4,0,0],[0,4,5,4,4,5,4,0],[0,0,4,5,5,4,0,0],
+      [0,0,0,4,4,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 88, items: [
+    { id: 'eclipse_fang', name: 'Eclipse Fang', slot: 'weapon', rarity: 'epic', stats: { strength: 12, dexterity: 6, hp: 10 }, element: 'dark', pixels: [
+      [0,0,0,0,8,0,0,0],[0,0,0,8,1,0,0,0],[0,0,8,1,1,0,0,0],[0,0,8,1,1,0,0,0],
+      [0,0,0,1,1,8,0,0],[0,0,0,1,1,0,0,0],[0,0,1,1,0,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 89, items: [
+    { id: 'aegis_of_dawn', name: 'Aegis of Dawn', slot: 'armor', rarity: 'legendary', stats: { vitality: 13, focus: 7, hp: 32 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,2,4,4,2,4,4],[4,4,4,4,4,4,4,4],
+      [4,4,4,7,7,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
   ]},
   { level: 90, items: [
     { id: 'void_stone', name: 'Void Stone', slot: 'accessory', rarity: 'rare', stats: { luck: 8, focus: 7 }, element: 'dark', pixels: [
@@ -1860,6 +2234,42 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'ultima_blade', name: 'Ultima Blade', slot: 'weapon', rarity: 'legendary', stats: { strength: 15, dexterity: 10, intelligence: 5 }, element: 'light', pixels: [
       [0,0,0,0,4,7,0,0],[0,0,0,4,7,0,0,0],[0,0,4,7,4,0,0,0],[0,0,0,4,7,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 91, items: [
+    { id: 'astral_edge', name: 'Astral Edge', slot: 'weapon', rarity: 'rare', stats: { strength: 9, dexterity: 5 }, element: 'light', pixels: [
+      [0,0,0,0,7,0,0,0],[0,0,0,7,4,0,0,0],[0,0,7,4,7,0,0,0],[0,0,7,4,0,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+  ]},
+  { level: 92, items: [
+    { id: 'starlit_aegis', name: 'Starlit Aegis', slot: 'armor', rarity: 'rare', stats: { vitality: 8, hp: 24 }, element: 'light', pixels: [
+      [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,7,4,4,7,4,4],[4,4,4,4,4,4,4,4],
+      [0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 93, items: [
+    { id: 'comet_signet', name: 'Comet Signet', slot: 'accessory', rarity: 'epic', stats: { dexterity: 7, luck: 5 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,6,6,6,6,0,0],[0,6,6,4,4,6,6,0],[0,6,4,6,6,4,6,0],
+      [0,6,6,4,4,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,4,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 94, items: [
+    { id: 'nebula_veil', name: 'Nebula Veil', slot: 'armor', rarity: 'epic', stats: { intelligence: 8, focus: 6, hp: 16 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,8,8,0,0,8,8,0],[8,8,7,8,8,7,8,8],[8,8,8,8,8,8,8,8],
+      [8,8,8,8,8,8,8,8],[0,8,8,7,7,8,8,0],[0,0,8,8,8,8,0,0],[0,0,0,8,8,0,0,0],
+    ]},
+  ]},
+  { level: 95, items: [
+    { id: 'singularity_core', name: 'Singularity Core', slot: 'accessory', rarity: 'epic', stats: { intelligence: 7, focus: 7, luck: 4 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,5,5,8,8,0],
+      [0,8,8,5,5,8,8,0],[0,0,8,8,8,8,0,0],[0,0,0,8,8,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+  ]},
+  { level: 96, items: [
+    { id: 'eclipse_diadem', name: 'Eclipse Diadem', slot: 'accessory', rarity: 'legendary', stats: { intelligence: 9, focus: 8, luck: 5 }, element: 'dark', pixels: [
+      [0,8,0,8,0,8,0,0],[0,8,8,8,8,8,0,0],[8,8,4,8,4,8,8,0],[8,4,1,4,1,4,8,0],
+      [0,8,4,8,4,8,0,0],[0,0,8,8,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 99, items: [

@@ -13,6 +13,7 @@ import { rollSimpleLootbox } from './lootboxUtils';
 import {
   consumeFreeReroll,
   getFreeRerolls,
+  getLockedOffer,
   isOfferPurchased,
   isRerollUsed,
   loadShopPurchases,
@@ -142,6 +143,16 @@ export function getShopOffers(
   dateStr?: string,
   rng?: () => number,
 ): ShopOffer[] {
+  const daily = buildDailyOffers(character, items, dateStr, rng);
+  return mergeLockedOffer(daily, getLockedOffer(character.id ?? character.seed));
+}
+
+function buildDailyOffers(
+  character: Character,
+  items: PixelItemAsset[],
+  dateStr?: string,
+  rng?: () => number,
+): ShopOffer[] {
   const today = dateStr ?? new Date().toISOString().slice(0, 10);
   const seed = getDailySeed(character.id ?? character.seed, today);
   const rand = rng ?? seededRandom(seed);
@@ -173,6 +184,14 @@ export function getShopOffers(
   // No epic found — replace the second offer (Pièce rare, index 1) with Objet épique (index 3)
   const epicOffer = buildOffer(3, character, items, rand);
   return [standardOffers[0], epicOffer, standardOffers[2]];
+}
+
+export function mergeLockedOffer(offers: ShopOffer[], locked: ShopOffer | null): ShopOffer[] {
+  if (!locked) return offers;
+  const slot = offers.findIndex((offer) => offer.index === locked.index);
+  const withoutLocked = offers.filter((offer) => offer.index !== locked.index);
+  if (slot === -1) return [...withoutLocked, locked];
+  return [...withoutLocked.slice(0, slot), locked, ...withoutLocked.slice(slot)];
 }
 
 /**
@@ -301,7 +320,7 @@ export function rerollShopOffers(
   const rerollSeed = getDailySeed(charId, `${today}-reroll`);
   const rand = seededRandom(rerollSeed);
 
-  const offers: ShopOffer[] = [0, 1, 2, 3].map((index) =>
+  const rerolled: ShopOffer[] = [0, 1, 2, 3].map((index) =>
     buildOffer(index, character, items, rand),
   );
 
@@ -312,7 +331,7 @@ export function rerollShopOffers(
       ...character,
       essence: newEssence,
     } as Character,
-    offers,
+    offers: mergeLockedOffer(rerolled, getLockedOffer(charId)),
     usedFreeReroll: hasFreeReroll,
   };
 }

@@ -13,6 +13,7 @@ import {
   PERSISTENT_RESET_LEVEL_HEADROOM,
   parseLevelFromText,
   persistentNameForGeneration,
+  resolveShopCohort,
   shouldForcePersistentReset,
 } from '../../utils/qa-bot-helpers'
 import { PROGRESSION_GATES } from '../../config/progressionConfig'
@@ -346,29 +347,38 @@ describe('QA Bot Fight Type Decision', () => {
     const budgetFor = (name: string): number | undefined =>
       qaBotConfig.cohorts.find(c => c.name === name)?.essenceBudget
 
-    it('sets QA-FRESH budget to 30 to cross the cheapest offer price point', () => {
-      expect(budgetFor('QA-FRESH')).toBe(30)
+    it('sets QA-FRESH budget to 50', () => {
+      expect(budgetFor('QA-FRESH')).toBe(50)
     })
 
-    it('sets QA-MID budget to 58 to cross 30, 50 and 58 offer price points', () => {
-      expect(budgetFor('QA-MID')).toBe(58)
+    it('sets QA-MID budget to 40', () => {
+      expect(budgetFor('QA-MID')).toBe(40)
     })
 
-    it('sets QA-END budget to 90 to enable all offers including 88', () => {
-      expect(budgetFor('QA-END')).toBe(90)
+    it('sets QA-END budget to 60', () => {
+      expect(budgetFor('QA-END')).toBe(60)
     })
 
-    it('creates a budget ladder that crosses SHOP_OFFERS price points', () => {
+    it('keeps every cohort budget below the priciest offer so the cap can bite', () => {
+      const maxOfferPrice = Math.max(...SHOP_OFFERS.map(offer => offer.price))
+      for (const cohort of qaBotConfig.cohorts) {
+        expect(cohort.essenceBudget).toBeLessThan(maxOfferPrice)
+      }
+    })
+
+    it('spreads budgets across SHOP_OFFERS price points so each cohort caps a different offer', () => {
       const offerPrices = SHOP_OFFERS.map(offer => offer.price).sort((a, b) => a - b)
-      const fresh = budgetFor('QA-FRESH') as number
-      const mid = budgetFor('QA-MID') as number
-      const end = budgetFor('QA-END') as number
+      const budgets = qaBotConfig.cohorts.map(cohort => cohort.essenceBudget)
+      const minBudget = Math.min(...budgets)
+      const maxBudget = Math.max(...budgets)
+      const crossedPrices = offerPrices.filter(price => price > minBudget && price <= maxBudget)
 
-      expect(fresh).toBeGreaterThanOrEqual(offerPrices[0])
-      expect(mid).toBeGreaterThanOrEqual(58)
-      expect(end).toBeGreaterThanOrEqual(Math.max(...offerPrices))
-      expect(fresh).toBeLessThan(mid)
-      expect(mid).toBeLessThan(end)
+      expect(new Set(budgets).size).toBe(qaBotConfig.cohorts.length)
+      expect(crossedPrices.length).toBeGreaterThan(0)
+      for (const price of crossedPrices) {
+        expect(budgets.some(budget => budget >= price)).toBe(true)
+        expect(budgets.some(budget => budget < price)).toBe(true)
+      }
     })
 
     it('defines one budget per cohort with no missing value', () => {
@@ -510,5 +520,19 @@ describe('qa-bot.config fleet (QA Combat Fleet, Phase 1 of #1387)', () => {
     expect(qaBotConfig.fleet[1].maxLevel).toBe(25)
     expect(qaBotConfig.fleet[2].minLevel).toBe(30)
     expect(qaBotConfig.fleet[2].maxLevel).toBe(99)
+  })
+})
+
+describe('qa-bot.config cohort resolution across fleet bands', () => {
+  it('keeps an out-of-band fleet member unsegmented', () => {
+    expect(resolveShopCohort(qaBotConfig.cohorts, 40, null, 'QA-FRESH')).toBeNull()
+    expect(resolveShopCohort(qaBotConfig.cohorts, 10, null, 'QA-MID')).toBeNull()
+    expect(resolveShopCohort(qaBotConfig.cohorts, 20, null, 'QA-END')).toBeNull()
+  })
+
+  it('resolves a fleet member inside its band', () => {
+    expect(resolveShopCohort(qaBotConfig.cohorts, 3, null, 'QA-FRESH')?.name).toBe('QA-FRESH')
+    expect(resolveShopCohort(qaBotConfig.cohorts, 20, null, 'QA-MID')?.name).toBe('QA-MID')
+    expect(resolveShopCohort(qaBotConfig.cohorts, 35, null, 'QA-END')?.name).toBe('QA-END')
   })
 })

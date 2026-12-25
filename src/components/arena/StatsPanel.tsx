@@ -1,7 +1,9 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { BIOMES, type BiomeId } from '../../data/biomes';
 import { Character } from '../../types/Character';
 import { STAT_TOOLTIPS } from '../../utils/statUtils';
+import { ACTIVE_XP_MILESTONES, getActiveXpMilestoneProgress } from '../../utils/activeXpMilestoneUtils';
+import { getXpAccounting } from '../../utils/xpUtils';
 import { PixelIcon } from '../PixelIcon';
 import type { ArenaIdleViewModel, ArenaStatOption } from './arenaTypes';
 
@@ -36,6 +38,12 @@ export const StatsPanel = memo(function StatsPanel({
     ? (effectiveCharacter.hp / effectiveCharacter.maxHp) * 100
     : 0;
 
+  const accounting = useMemo(() => getXpAccounting(effectiveCharacter), [effectiveCharacter]);
+  const milestone = useMemo(
+    () => getActiveXpMilestoneProgress(accounting.activeXp),
+    [accounting.activeXp],
+  );
+
   return (
     <div className={`stats-panel ${pveMode ? 'stats-panel-pve' : 'stats-panel-pvp'}`}>
       <div className="stats-grid-compact">
@@ -57,6 +65,46 @@ export const StatsPanel = memo(function StatsPanel({
             <div className="bar hp-bar" style={{ width: `${hpPercentage}%` }} />
           </div>
           <span className="stat-val">{effectiveCharacter.maxHp}</span>
+        </div>
+        <div className="stat-row active-xp-share-row" title="Share of lifetime XP earned in active combat">
+          <span>ACTIVE XP</span>
+          <div className="bar-container">
+            <div className="bar active-xp-share-bar" style={{ width: `${accounting.activeShare * 100}%` }} />
+          </div>
+          <span className="stat-val">{Math.round(accounting.activeShare * 100)}%</span>
+        </div>
+      </div>
+
+      <div className="active-xp-milestones" data-testid="active-xp-milestones">
+        <div className="active-xp-milestone-head">
+          <span className="active-xp-milestone-label">ACTIVE MILESTONE</span>
+          <span className="active-xp-milestone-value">
+            {milestone.next === null
+              ? `${milestone.activeXp.toLocaleString()} XP · ALL MILESTONES`
+              : `${milestone.activeXp.toLocaleString()} / ${milestone.next.toLocaleString()} XP`}
+          </span>
+        </div>
+        <div
+          className="active-xp-milestone-bar"
+          role="progressbar"
+          aria-label="Active XP milestone progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(milestone.percentage)}
+        >
+          <div className="active-xp-milestone-fill" style={{ width: `${milestone.percentage}%` }} />
+        </div>
+        <div className="active-xp-milestone-foot">
+          <span>
+            🎯 <span className="active-xp-milestone-count">{milestone.reachedCount}/{ACTIVE_XP_MILESTONES.length}</span>
+          </span>
+          {milestone.next !== null ? (
+            <span>{milestone.remaining.toLocaleString()} XP to next</span>
+          ) : (
+            <span className="active-xp-milestone-synergy">
+              +{Math.round(accounting.synergyBonus * 100)}% IDLE SYNERGY
+            </span>
+          )}
         </div>
       </div>
 
@@ -92,6 +140,9 @@ export const StatsPanel = memo(function StatsPanel({
             </div>
           </div>
           )}
+          {/* En PvE ces débits vivent dans le header (bandeau idle toujours
+              visible) : pas de doublon ici. En PvP le panneau les garde. */}
+          {!pveMode && (
           <div className="efficiency-primary">
             <span className="eff-rate eff-essence">
               <small>Essence/min</small>
@@ -108,6 +159,7 @@ export const StatsPanel = memo(function StatsPanel({
               </span>
             )}
           </div>
+          )}
           <div className="efficiency-breakdown">
             <span className="eff-stat eff-power" title="Power ratio (STR/DEX vs monster)">
               <small>Power</small>
@@ -126,6 +178,7 @@ export const StatsPanel = memo(function StatsPanel({
               <strong>◈ {(idle.efficiencyData.effectiveInterval / 1000).toFixed(1)}s</strong>
             </span>
           </div>
+          {!pveMode && (
           <div className="efficiency-footer">
             {idle.currentStreak > 0 && (
               <span className="eff-streak">🔥 {idle.currentStreak}-win streak (+{(idle.efficiencyData.streakBonus * 100).toFixed(0)}%)</span>
@@ -134,6 +187,7 @@ export const StatsPanel = memo(function StatsPanel({
               <span className="eff-milestone">🎯 {idle.efficiencyData.streakMilestone} milestone!</span>
             )}
           </div>
+          )}
         </div>
       )}
 

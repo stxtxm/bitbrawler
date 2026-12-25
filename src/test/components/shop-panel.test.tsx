@@ -6,12 +6,14 @@ import { useNotification } from '../../hooks/useNotification';
 import type { Character } from '../../types/Character';
 import { SHOP_OFFERS, getShopPrice } from '../../data/shopConstants';
 import { clearCacheForTesting, setCacheForTesting } from '../../config/remoteConfig';
-import { getShopOffers } from '../../utils/shopUtils';
+import { getShopOffers, type ShopOffer } from '../../utils/shopUtils';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import {
+  clearShopLock,
   clearShopPurchases,
   getFreeRerolls,
   grantFreeReroll,
+  lockShopSlot,
   markOfferPurchased,
   markRerollUsed,
 } from '../../utils/shopStorage';
@@ -57,6 +59,8 @@ const makeCharacter = (overrides?: Partial<Character>): Character => ({
 const defaultNotify = vi.fn();
 const defaultBuyShopOffer = vi.fn();
 const defaultRerollShopOffers = vi.fn();
+const defaultLockShopOffer = vi.fn();
+const defaultUnlockShopOffer = vi.fn();
 
 function setupGame(overrides: Record<string, unknown> = {}) {
   const defaults = {
@@ -66,6 +70,9 @@ function setupGame(overrides: Record<string, unknown> = {}) {
     essence: 500,
     buyShopOffer: defaultBuyShopOffer,
     rerollShopOffers: defaultRerollShopOffers,
+    lockShopOffer: defaultLockShopOffer,
+    unlockShopOffer: defaultUnlockShopOffer,
+    lockedShopOffer: null,
     ...overrides,
   };
   mockUseGame.mockReturnValue(defaults);
@@ -81,6 +88,7 @@ describe('ShopPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearShopPurchases();
+    clearShopLock();
     clearExpiredAdState('test-char', Date.now() + 86_400_000);
     setupNotify();
   });
@@ -665,6 +673,106 @@ describe('ShopPanel', () => {
       expected.forEach((offer) => {
         expect(screen.getByText(`${offer.price} 💎`)).toBeTruthy();
       });
+    });
+  });
+
+  describe('lock & save', () => {
+    it('renders one lock button per offer card', () => {
+      setupGame();
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(screen.getAllByRole('button', { name: /lock offer/i })).toHaveLength(3);
+    });
+
+    it('locks the clicked offer through the game context', () => {
+      const char = makeCharacter({ level: 14, essence: 500 });
+      const offers = getShopOffers(char, ITEM_ASSETS);
+      const lockShopOffer = vi.fn();
+      setupGame({ activeCharacter: char, essence: 500, lockShopOffer, lockedShopOffer: null });
+      render(<ShopPanel onClose={vi.fn()} />);
+      fireEvent.click(screen.getAllByRole('button', { name: /lock offer/i })[0]);
+      expect(lockShopOffer).toHaveBeenCalledWith(expect.objectContaining({ index: offers[0].index }));
+    });
+
+    it('shows the locked badge on the locked offer', () => {
+      const char = makeCharacter({ level: 14, essence: 500 });
+      const offers = getShopOffers(char, ITEM_ASSETS);
+      lockShopSlot('test-char', offers[2]);
+      setupGame({ activeCharacter: char, essence: 500, lockedShopOffer: offers[2] });
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(document.querySelectorAll('.shop-lock-badge')).toHaveLength(1);
+      expect(screen.getByRole('button', { name: /unlock offer/i })).toBeTruthy();
+    });
+
+    it('unlocks the offer when the locked card button is pressed', () => {
+      const char = makeCharacter({ level: 14, essence: 500 });
+      const offers = getShopOffers(char, ITEM_ASSETS);
+      lockShopSlot('test-char', offers[2]);
+      const unlockShopOffer = vi.fn();
+      setupGame({ activeCharacter: char, essence: 500, lockedShopOffer: offers[2], unlockShopOffer });
+      render(<ShopPanel onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /unlock offer/i }));
+      expect(unlockShopOffer).toHaveBeenCalled();
+    });
+
+    it('shows the locked offer when the lock changes without remounting', () => {
+      const char = makeCharacter({ level: 14, essence: 500 });
+      const daily = getShopOffers(char, ITEM_ASSETS);
+      const missingIndex = [0, 1, 2, 3].find(
+        (index) => !daily.some((offer) => offer.index === index),
+      );
+      if (missingIndex === undefined) {
+        throw new Error('expected an offer index missing from the daily shop');
+      }
+      expect(daily.some((offer) => offer.index === missingIndex)).toBe(false);
+      const locked: ShopOffer = {
+        index: missingIndex,
+        type: 'item',
+        price: getShopPrice(missingIndex),
+        label: SHOP_OFFERS[missingIndex].label,
+        item: { id: 'wooden_talisman', name: 'Wooden Talisman', rarity: 'rare' },
+      };
+
+      setupGame({ activeCharacter: char, essence: 500 });
+      const { rerender } = render(<ShopPanel onClose={vi.fn()} />);
+      expect(document.querySelector(`[data-offer-index="${missingIndex}"]`)).toBeNull();
+
+      lockShopSlot('test-char', locked);
+      setupGame({ activeCharacter: char, essence: 500, lockedShopOffer: locked });
+      rerender(<ShopPanel onClose={vi.fn()} />);
+
+      expect(document.querySelector(`[data-offer-index="${missingIndex}"]`)).not.toBeNull();
+      expect(document.querySelectorAll('.shop-lock-badge')).toHaveLength(1);
+    });
+
+    it('keeps the locked offer visible after a reroll', async () => {
+      const char = makeCharacter({ level: 14, essence: 500 });
+      const locked: ShopOffer = {
+        index: 1,
+        type: 'item',
+        price: getShopPrice(1),
+        label: SHOP_OFFERS[1].label,
+        item: { id: 'wooden_talisman', name: 'Wooden Talisman', rarity: 'rare' },
+      };
+      lockShopSlot('test-char', locked);
+      const rerolled: ShopOffer[] = [
+        { index: 0, type: 'item', price: getShopPrice(0), label: SHOP_OFFERS[0].label, item: { id: 'rusty_sword', name: 'Rusty Sword', rarity: 'common' } },
+        { index: 3, type: 'item', price: getShopPrice(3), label: SHOP_OFFERS[3].label, item: { id: 'flame_dagger', name: 'Flame Dagger', rarity: 'epic' } },
+        { index: 2, type: 'lootbox', price: getShopPrice(2), label: SHOP_OFFERS[2].label, item: null },
+      ];
+      setupGame({
+        activeCharacter: char,
+        essence: 500,
+        lockedShopOffer: locked,
+        rerollShopOffers: vi.fn().mockResolvedValue(rerolled),
+      });
+      render(<ShopPanel onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /reroll shop offers/i }));
+      fireEvent.click(screen.getByRole('button', { name: /confirm reroll/i }));
+
+      await waitFor(() => {
+        expect(document.querySelector('[data-offer-index="1"]')).not.toBeNull();
+      });
+      expect(document.querySelectorAll('.shop-lock-badge')).toHaveLength(1);
     });
   });
 });

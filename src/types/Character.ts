@@ -133,6 +133,7 @@ export interface Character {
   gender: 'male' | 'female';
   level: number;
   experience: number;
+  activeXp?: number;
 
   // Simplified RPG Stats (4 Stats System)
   strength: number;  // Force

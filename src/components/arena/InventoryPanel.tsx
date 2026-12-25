@@ -174,6 +174,17 @@ export const InventoryPanel = memo(function InventoryPanel({
     setSalvagedGone(false);
   }, [previewItem?.id]);
 
+  // Mobile (<980px) : le détail est sous la grille dans le scroll unique de
+  // la feuille — le ramener en vue dès qu'un objet est sélectionné, sinon
+  // EQUIP/SALVAGE/VERROUILLER restent sous le pli.
+  const detailsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!previewItemId) return;
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 979px)').matches) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    detailsRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+  }, [previewItemId]);
+
   useEffect(() => {
     return () => {
       if (essencePopupTimerRef.current) clearTimeout(essencePopupTimerRef.current);
@@ -592,7 +603,7 @@ export const InventoryPanel = memo(function InventoryPanel({
                 )}
               </div>
 
-              <div key={previewItem?.id ?? 'empty'} className={`inventory-details ${previewItem ? '' : 'empty'}`}>
+              <div key={previewItem?.id ?? 'empty'} ref={detailsRef} className={`inventory-details ${previewItem ? '' : 'empty'}`}>
                 {previewItem ? (
                   <>
                     <div className={`inventory-item-head ${getRarityFrameClass(previewItem.rarity)}`} data-rarity={previewItem.rarity}>

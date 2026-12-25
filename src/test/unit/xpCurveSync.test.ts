@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getXpRequiredForNextLevel, getTotalXpForLevel } from '../../utils/xpUtils';
-import { calculateIdleEssence as clientIdleEssence, calculateOfflineIdleXp as clientOfflineXp } from '../../utils/idleXpUtils';
+import {
+  calculateIdleEssence as clientIdleEssence,
+  calculateOfflineIdleXp as clientOfflineXp,
+  calculateDualOfflineIdleXp as clientDualOfflineXp,
+  getIdleActiveContext as clientIdleActiveContext,
+} from '../../utils/idleXpUtils';
 import {
   EARLY_SHIFT,
   IDLE_MODIFIER,
@@ -9,12 +14,20 @@ import {
   ESSENCE_EARLY_GAME_MULT,
   OFFLINE_ESSENCE_MODIFIER,
   IDLE_MONSTER_POWER_MULT,
+  DUAL_PASSIVE_XP_MULTIPLIER,
+  DUAL_SYNERGY_PER_ACTIVE_FIGHT,
+  DUAL_SYNERGY_BONUS,
+  DUAL_SYNERGY_FIGHTS_CAP,
+  DUAL_MAX_PASSIVE_RATIO,
   xpForNextLevel,
   totalXpForLevel,
   calculateIdleEssence as serverIdleEssence,
   calculateOfflineIdleXp as serverOfflineXp,
+  calculateDualOfflineIdleXp as serverDualOfflineXp,
+  getDualActiveContext as serverDualActiveContext,
 } from '../../../api/idle-processor';
 import { IDLE_CONFIG } from '../../config/idleConfig';
+import { DUAL_XP_CONFIG } from '../../config/dualXPConfig';
 
 describe('XP curve sync between client and server API', () => {
   beforeEach(() => {
@@ -79,6 +92,42 @@ describe('XP curve sync between client and server API', () => {
       const client = clientIdleEssence(true, level, 10, 10);
       const server = serverIdleEssence(true, level, 10, 10);
       expect(server).toBeCloseTo(client * OFFLINE_ESSENCE_MODIFIER, 10);
+    }
+  });
+
+  it('should keep the dual XP constants in sync', () => {
+    expect(DUAL_PASSIVE_XP_MULTIPLIER).toBe(DUAL_XP_CONFIG.PASSIVE_XP_MULTIPLIER);
+    expect(DUAL_SYNERGY_PER_ACTIVE_FIGHT).toBe(DUAL_XP_CONFIG.SYNERGY_PER_ACTIVE_FIGHT);
+    expect(DUAL_SYNERGY_BONUS).toBe(DUAL_XP_CONFIG.SYNERGY_BONUS);
+    expect(DUAL_SYNERGY_FIGHTS_CAP).toBe(DUAL_XP_CONFIG.SYNERGY_FIGHTS_CAP);
+    expect(DUAL_MAX_PASSIVE_RATIO).toBe(DUAL_XP_CONFIG.MAX_PASSIVE_RATIO);
+  });
+
+  it('should extract the same active combat context on both sides', () => {
+    const history = [
+      { date: new Date('2026-09-14T09:00:00Z').getTime(), won: true, xpGained: 90 },
+      { date: new Date('2026-09-14T08:00:00Z').getTime(), won: true, xpGained: 90 },
+      { date: new Date('2026-09-14T07:00:00Z').getTime(), won: false, xpGained: 30 },
+      { date: new Date('2026-09-13T19:00:00Z').getTime(), won: true, xpGained: 500 },
+    ];
+    const client = clientIdleActiveContext({ fightHistory: history } as Parameters<typeof clientIdleActiveContext>[0]);
+    const server = serverDualActiveContext(history);
+    expect(server).toEqual(client);
+  });
+
+  it('should award identical dual passive XP offline (fixed variance)', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    for (let level = 1; level <= 30; level++) {
+      for (const activeFights of [0, 1, 4, 10]) {
+        const context = {
+          recentActiveFights: activeFights,
+          activeWinStreak: activeFights,
+          activeXpReference: activeFights * 100,
+        };
+        const client = clientDualOfflineXp(true, level, context);
+        const server = serverDualOfflineXp(true, level, context);
+        expect(server).toBe(client);
+      }
     }
   });
 });

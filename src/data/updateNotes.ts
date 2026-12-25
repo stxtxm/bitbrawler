@@ -8,6 +8,182 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.59.2',
+    date: '2026-12-25',
+    title: 'fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% (PR #2071)',
+    changes: [
+      '✅ fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% — livré automatiquement apres le merge de la PR #2071.',
+    ],
+  },
+  {
+    version: '5.59.1',
+    date: '2026-12-25',
+    title: 'fix: Reduce boss HP multiplier 2.1 → 1.8 (boost boss win rate) (PR #2069)',
+    changes: [
+      '✅ fix: Reduce boss HP multiplier 2.1 → 1.8 (boost boss win rate) — livré automatiquement apres le merge de la PR #2069.',
+    ],
+  },
+  {
+    version: '5.59.0',
+    date: '2026-12-24',
+    title: 'feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP (PR #2077)',
+    changes: [
+      '✅ feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP — livré automatiquement apres le merge de la PR #2077.',
+    ],
+  },
+  {
+    version: '5.58.5',
+    date: '2026-12-24',
+    title: 'fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) (PR #2076)',
+    changes: [
+      '✅ fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) — livré automatiquement apres le merge de la PR #2076.',
+    ],
+  },
+  {
+    version: '5.58.4',
+    date: '2026-12-17',
+    title: 'fix(inventory): layout mobile réparé (scroll unique, boutons d\'action atteignables) (PR #2013)',
+    changes: [
+      '✅ fix(inventory): layout mobile réparé (scroll unique, boutons d\'action atteignables) — livré automatiquement apres le merge de la PR #2013.',
+    ],
+  },
+  {
+    version: '5.58.3',
+    date: '2026-12-17',
+    title: 'docs(db): migration des colonnes manquantes de characters (ascension_level, monster_kills, monster_encounters, abyssal_boss_progress) (PR #2012)',
+    changes: [
+      '✅ docs(db): migration des colonnes manquantes de characters (ascension_level, monster_kills, monster_encounters, abyssal_boss_progress) — livré automatiquement apres le merge de la PR #2012.',
+    ],
+  },
+  {
+    version: '5.58.2',
+    date: '2026-12-17',
+    title: 'fix: écritures characters résilientes à une colonne optionnelle absente (PGRST204 ascension_level) (PR #1967)',
+    changes: [
+      '✅ fix: écritures characters résilientes à une colonne optionnelle absente (PGRST204 ascension_level) — livré automatiquement apres le merge de la PR #1967.',
+    ],
+  },
+  {
+    version: '5.58.1',
+    date: '2026-12-17',
+    title: 'fix(idle): le sweep cron traite les last_idle_check les plus anciens en premier (faim des lignes profondes) (PR #2011)',
+    changes: [
+      '✅ fix(idle): le sweep cron traite les last_idle_check les plus anciens en premier (faim des lignes profondes) — livré automatiquement apres le merge de la PR #2011.',
+    ],
+  },
+  {
+    version: '5.58.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - UI integration displaying active/passive XP (PR #2001)',
+    changes: [
+      '✅ feat: Dual XP System - UI integration displaying active/passive XP — livré automatiquement apres le merge de la PR #2001.',
+    ],
+  },
+  {
+    version: '5.57.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Combat system integration (PR #2000)',
+    changes: [
+      '✅ feat: Dual XP System - Combat system integration — livré automatiquement apres le merge de la PR #2000.',
+    ],
+  },
+  {
+    version: '5.56.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - useDualXP hook for UI integration (PR #1999)',
+    changes: [
+      '✅ feat: Dual XP System - useDualXP hook for UI integration — livré automatiquement apres le merge de la PR #1999.',
+    ],
+  },
+  {
+    version: '5.55.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Synergies calculation (combo, streak, elemental) (PR #1996)',
+    changes: [
+      '✅ feat: Dual XP System - Synergies calculation (combo, streak, elemental) — livré automatiquement apres le merge de la PR #1996.',
+    ],
+  },
+  {
+    version: '5.54.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Passive (idle/offline) XP calculation engine (PR #1997)',
+    changes: [
+      '✅ feat: Dual XP System - Passive (idle/offline) XP calculation engine — livré automatiquement apres le merge de la PR #1997.',
+    ],
+  },
+  {
+    version: '5.53.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Active XP calculation engine (PR #1998)',
+    changes: [
+      '✅ feat: Dual XP System - Active XP calculation engine — livré automatiquement apres le merge de la PR #1998.',
+    ],
+  },
+  {
+    version: '5.52.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Core system types and interfaces (PR #2003)',
+    changes: [
+      '✅ feat: Dual XP System - Core system types and interfaces — livré automatiquement apres le merge de la PR #2003.',
+    ],
+  },
+  {
+    version: '5.51.0',
+    date: '2026-12-17',
+    title: 'feat: Dual XP System - Configuration constants (PR #2002)',
+    changes: [
+      '✅ feat: Dual XP System - Configuration constants — livré automatiquement apres le merge de la PR #2002.',
+    ],
+  },
+  {
+    version: '5.50.0',
+    date: '2026-12-16',
+    title: 'feat: intégration unique du Dual XP (sessions actif/passif, UI, miroir offline) (PR #1984)',
+    changes: [
+      '✅ feat: intégration unique du Dual XP (sessions actif/passif, UI, miroir offline) — livré automatiquement apres le merge de la PR #1984.',
+    ],
+  },
+  {
+    version: '5.49.0',
+    date: '2026-12-16',
+    title: 'feat: Guide de Combat — carte props-only CombatCoachCard + SCSS (PR #1961)',
+    changes: [
+      '✅ feat: Guide de Combat — carte props-only CombatCoachCard + SCSS — livré automatiquement apres le merge de la PR #1961.',
+    ],
+  },
+  {
+    version: '5.48.2',
+    date: '2026-12-16',
+    title: 'fix: High-level player progression wall - 0% win rates at levels 43, 59, 62, 67, 74, 79, 91 (PR #1936)',
+    changes: [
+      '✅ fix: High-level player progression wall - 0% win rates at levels 43, 59, 62, 67, 74, 79, 91 — livré automatiquement apres le merge de la PR #1936.',
+    ],
+  },
+  {
+    version: '5.48.1',
+    date: '2026-12-16',
+    title: 'chore: Boost essence BASE_RATE to fix negative net essence per run (PR #1886)',
+    changes: [
+      '✅ chore: Boost essence BASE_RATE to fix negative net essence per run — livré automatiquement apres le merge de la PR #1886.',
+    ],
+  },
+  {
+    version: '5.48.0',
+    date: '2026-12-16',
+    title: 'feat(content): 5 items niveau 73-77 (tier vide de 5 niveaux) à synergie élémentaire (PR #1975)',
+    changes: [
+      '✅ feat(content): 5 items niveau 73-77 (tier vide de 5 niveaux) à synergie élémentaire — livré automatiquement apres le merge de la PR #1975.',
+    ],
+  },
+  {
+    version: '5.47.0',
+    date: '2026-12-16',
+    title: 'feat(content): 5 items niveau 21-24 à synergie élémentaire (PR #1877)',
+    changes: [
+      '✅ feat(content): 5 items niveau 21-24 à synergie élémentaire — livré automatiquement apres le merge de la PR #1877.',
+    ],
+  },
+  {
     version: '5.46.1',
     date: '2026-12-09',
     title: 'Proposition: Shop Demand Curve — rendre le signal prix mesurable avant le 6e cycle de hausse à l\'aveugle (QA harness, zéro changement joueur) (PR #1849)',

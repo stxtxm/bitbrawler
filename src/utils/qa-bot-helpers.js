@@ -242,6 +242,33 @@ export function persistentNameForGeneration(baseName, generation) {
   return `${base}${suffix}`
 }
 
+// Miroir de GAME_RULES.COMBAT.MAX_DAILY_FIGHTS (src/config/gameRules.ts) : le
+// quota de combats quotidiens par personnage que le bot peut consommer.
+export const MAX_DAILY_FIGHTS = 5
+
+export function resolveFightBudget(fightsPerRun, underBand, maxDailyFights = MAX_DAILY_FIGHTS) {
+  const base = typeof fightsPerRun === 'number' && Number.isFinite(fightsPerRun) && fightsPerRun > 0
+    ? Math.floor(fightsPerRun)
+    : 1
+  if (underBand !== true) return base
+  const quota = typeof maxDailyFights === 'number' && Number.isFinite(maxDailyFights) && maxDailyFights > 0
+    ? Math.floor(maxDailyFights)
+    : base
+  return Math.max(base, quota)
+}
+
+function resolveBootstrapLevel(minLevel, maxLevel, level, reset) {
+  if (typeof minLevel !== 'number' || !Number.isFinite(minLevel)) return null
+  const floor = Math.floor(minLevel)
+  if (floor <= 1) return null
+  const ceiling = typeof maxLevel === 'number' && Number.isFinite(maxLevel)
+    ? Math.max(floor, Math.floor(maxLevel))
+    : floor
+  const target = Math.min(floor, ceiling)
+  const isNewGeneration = reset === true || typeof level !== 'number' || !Number.isFinite(level)
+  return isNewGeneration ? target : null
+}
+
 export function resolvePersistentCharacter(state, now, baseName = config.persistentCharacterName, minLevel = null, maxLevel = null) {
   const generation = state?.persistent_generation ?? state?.generation ?? 0
   const createdAtRaw = state?.persistent_created_at ?? state?.created_at ?? null
@@ -255,9 +282,8 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
   const belowBand = typeof minLevel === 'number' && level !== null && level < minLevel
   const aboveBand = typeof maxLevel === 'number' && level !== null && level > maxLevel
   const graceElapsed = ageMs === null || !Number.isFinite(ageMs) || ageMs > QA_FLEET_RESEED_GRACE_MS
-  const bandReset = typeof maxLevel === 'number' && (belowBand || aboveBand) && graceElapsed
-  const bootstrapAbandon = state?.needs_reseed === true && !state?.character
-  const shouldReset = bootstrapAbandon
+  const bandReset = aboveBand && graceElapsed
+  const shouldReset = state?.needs_reseed === true
     || bandReset
     || (!belowBand && (state?.persistent_reset_ready === true || ageExceeded))
   if (!shouldReset) {
@@ -266,6 +292,7 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
       generation,
       createdAt: createdAtRaw,
       reset: false,
+      bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, false),
     }
   }
   const nextGeneration = generation + 1
@@ -274,6 +301,7 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
     generation: nextGeneration,
     createdAt: null,
     reset: true,
+    bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, true),
   }
 }
 
@@ -344,6 +372,14 @@ export function parseResultXpPopup(text) {
   if (!match) return null
   const xp = parseInt(match[1], 10)
   return Number.isFinite(xp) ? xp : null
+}
+
+export const TRAINING_OPPONENT_NAME = 'TRAINING BOT'
+
+export function isTrainingOpponentName(name) {
+  if (typeof name !== 'string') return false
+  const normalized = name.trim().replace(/\s+/g, ' ').toUpperCase()
+  return normalized === TRAINING_OPPONENT_NAME
 }
 
 export const COMBAT_SPEED_STORAGE_KEY = 'bitbrawler_combat_speed'
@@ -648,4 +684,44 @@ export function resolveBlockedAtPrice(offers, budget) {
       && offer.price > budget)
     .map(offer => offer.price)
   return prices.length > 0 ? Math.min(...prices) : null
+}
+
+/**
+ * Sélectionne l'index d'offre à tenter dans le shop QA avec une rotation
+ * déterministe qui garantit que chaque price point abordable-dans-le-budget
+ * est tenté au moins une fois par cycle.
+ * 
+ * @param {Array} offers - Tableau d'offres avec propriété `affordable`
+ * @param {number} budget - Budget de la cohorte
+ * @param {number} day - Numéro du jour (0-based)
+ * @param {number} cohortIndex - Index de la cohorte
+ * @returns {number|null} Index de l'offre à tenter, ou null si aucune offre éligible
+ */
+export function pickShopAttemptIndex(offers, budget, day, cohortIndex) {
+  if (!Array.isArray(offers) || offers.length === 0) return null
+  if (typeof day !== 'number' || !Number.isFinite(day) || day < 0) return null
+  if (typeof cohortIndex !== 'number' || !Number.isFinite(cohortIndex) || cohortIndex < 0) return null
+  
+  // Filtrer les offres abordables dans le budget
+  const eligibleOffers = offers.filter(offer => 
+    offer && 
+    offer.affordable === true && 
+    isPurchaseWithinBudget(offer.price, budget)
+  )
+  
+  // Si aucune offre n'est éligible, retourner null
+  if (eligibleOffers.length === 0) return null
+  
+  // Si une seule offre est éligible, la choisir directement
+  if (eligibleOffers.length === 1) {
+    return offers.indexOf(eligibleOffers[0])
+  }
+  
+  // Rotation déterministe : (jour + index de cohorte) modulo nombre d'offres éligibles
+  // Le double modulo (+ eligibleOffers.length) garantit un index positif
+  const rotationIndex = ((day + cohortIndex) % eligibleOffers.length + eligibleOffers.length) % eligibleOffers.length
+  const selectedOffer = eligibleOffers[rotationIndex]
+  
+  // Retourner l'index original dans le tableau d'offres complet
+  return offers.indexOf(selectedOffer)
 }
