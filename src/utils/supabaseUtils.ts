@@ -55,6 +55,7 @@ export const OPTIONAL_CHARACTER_COLUMNS: ReadonlySet<string> = new Set([
   'rebirth_count',
   'soul_embers',
   'dual_xp',
+  'active_xp',
 ]);
 
 export function isMissingMonsterCounterColumn(
@@ -321,6 +322,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     idleMaxStreak: row.idle_max_streak ?? 0,
     idleTotalKills: row.idle_total_kills ?? 0,
     idleTotalXp: row.idle_total_xp ?? 0,
+    activeXp: row.active_xp ?? 0,
     essence: row.essence ?? 0,
     itemUpgrades: row.item_upgrades ?? undefined,
     buildPresets: sanitizeBuildPresets(row.build_presets ?? []),
@@ -391,6 +393,7 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     idle_max_streak: character.idleMaxStreak ?? 0,
     idle_total_kills: character.idleTotalKills ?? 0,
     idle_total_xp: character.idleTotalXp ?? 0,
+    active_xp: character.activeXp ?? 0,
     ...(character.monsterKills !== undefined ? { monster_kills: character.monsterKills } : {}),
     ...(character.monsterEncounters !== undefined ? { monster_encounters: character.monsterEncounters } : {}),
     ...(character.essence !== undefined ? { essence: character.essence } : {}),

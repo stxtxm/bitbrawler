@@ -60,6 +60,7 @@ export const normalizeCharacter = (character: Character): Character => {
     idleMaxStreak: character.idleMaxStreak ?? 0,
     idleTotalKills: character.idleTotalKills ?? 0,
     idleTotalXp: character.idleTotalXp ?? 0,
+    activeXp: character.activeXp ?? 0,
     lastIdleCheck: character.lastIdleCheck ?? 0,
     lastActive: character.lastActive ?? 0,
     essence: character.essence ?? 0,
@@ -255,7 +256,7 @@ export type SyncResult =
 export function coerceMonotonicProgress<T extends {
   id?: string;
   experience?: number; level?: number; hp?: number; maxHp?: number;
-  idleTotalXp?: number; idleTotalKills?: number;
+  idleTotalXp?: number; idleTotalKills?: number; activeXp?: number;
   monsterKills?: Record<string, number>;
   monsterEncounters?: Record<string, number>;
   rebirthCount?: number;
@@ -272,8 +273,9 @@ export function coerceMonotonicProgress<T extends {
 
   const incExp = incoming.experience ?? 0;
   const curExp = current.experience;
+  const activeXp = Math.max(incoming.activeXp ?? 0, current.activeXp ?? 0);
   if (incExp >= curExp) {
-    return { ...incoming, monsterKills, monsterEncounters } as T;
+    return { ...incoming, activeXp, monsterKills, monsterEncounters } as T;
   }
 
   // Current owns more XP -> adopt its whole progression block
@@ -284,6 +286,7 @@ export function coerceMonotonicProgress<T extends {
     hp: Math.max(incoming.hp ?? 0, current.hp ?? 0),
     maxHp: Math.max(incoming.maxHp ?? 0, current.maxHp ?? 0),
     idleTotalXp: Math.max(incoming.idleTotalXp ?? 0, current.idleTotalXp ?? 0),
+    activeXp,
     idleTotalKills: Math.max(incoming.idleTotalKills ?? 0, current.idleTotalKills ?? 0),
     monsterKills,
     monsterEncounters,

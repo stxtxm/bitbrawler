@@ -1,7 +1,7 @@
 import { createContext, useState, useContext, ReactNode, useEffect, useCallback, useRef } from 'react';
 import { supabase, type CharacterRow } from '../config/supabase';
 import { Character, IncomingFightHistory, PendingFight } from '../types/Character';
-import { gainXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
+import { gainActiveXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
 import { getCompanionXpMultiplier, mergeCompanionState } from '../utils/companionUtils';
 import { applyStatPoint, autoAllocateStatPoints, getHpForVitality, HP_PER_LEVEL, repairLuckOverflow, StatKey } from '../utils/statUtils';
@@ -421,6 +421,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       idleMaxStreak: Math.max(local.idleMaxStreak ?? 0, freshRow?.idle_max_streak ?? 0),
       idleTotalKills: Math.max(local.idleTotalKills ?? 0, freshRow?.idle_total_kills ?? 0),
       idleTotalXp: Math.max(local.idleTotalXp ?? 0, freshRow?.idle_total_xp ?? 0),
+      activeXp: Math.max(local.activeXp ?? 0, freshRow?.active_xp ?? 0),
       essence: Math.max(local.essence ?? 0, freshRow?.essence ?? 0),
       lastDailyEssenceClaim:
         freshRow?.last_daily_essence_claim ?? local.lastDailyEssenceClaim,
@@ -922,8 +923,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const baseCharacter = options?.characterOverride ?? charRef.current ?? activeCharacter;
     if (!baseCharacter?.id) return null;
 
-    // Process XP gain and level up
-    const xpResult = gainXp(baseCharacter, xpGained);
+    // Process XP gain and level up (active XP lifetime tracké pour la
+    // contribution actif/idle et la synergie idle, cf. xpUtils.gainActiveXp)
+    const xpResult = gainActiveXp(baseCharacter, xpGained);
 
     // Prepare history entry
     const historyEntry = {
@@ -1018,6 +1020,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           fights_left: updatedChar.fightsLeft,
           level: updatedChar.level,
           experience: updatedChar.experience,
+          active_xp: updatedChar.activeXp,
           wins: updatedChar.wins,
           losses: updatedChar.losses,
           fight_history: updatedChar.fightHistory,
@@ -1179,7 +1182,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           ? { xpGained: getBossKillXp(baseCharacter, bossId), essenceGained: 0 }
           : consolationRewards
       : getBossRewards(baseCharacter, won, baseProgress, now);
-    const xpResult = gainXp(baseCharacter, rewards.xpGained);
+    const xpResult = gainActiveXp(baseCharacter, rewards.xpGained, 'boss');
 
     const historyEntry = {
       date: now,
