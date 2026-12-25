@@ -311113,5 +311113,306 @@
       "browser_error",
       "timeout"
     ]
+  },
+  {
+    "date": "2026-12-25T17:01:58.702Z",
+    "run": "2026-12-25",
+    "character": "QA-END-4",
+    "character_action": "reused",
+    "replaced_character": null,
+    "character_type": "persistent",
+    "fleet_member": "QA-END",
+    "fleet_band_violation": {
+      "member": "QA-END",
+      "level": 7,
+      "minLevel": 30,
+      "maxLevel": 99
+    },
+    "fights": [
+      {
+        "result": "victory",
+        "xp": null,
+        "fight_duration_ms": 1092,
+        "max_hp": 256,
+        "fight_type": "pvp",
+        "monster_name": null,
+        "level_before_fight": 7,
+        "essence_after": 164.4,
+        "essence_before": 164.4,
+        "essence_gained": 0
+      },
+      {
+        "result": "victory",
+        "xp": null,
+        "fight_duration_ms": 4317,
+        "max_hp": 265,
+        "fight_type": "pvp",
+        "monster_name": null,
+        "level_before_fight": 7,
+        "training": true,
+        "essence_after": 167.4,
+        "essence_before": 164.4,
+        "essence_gained": 3
+      }
+    ],
+    "lootbox": null,
+    "auto_mode_enabled": false,
+    "auto_mode_sync_ok": false,
+    "arena_status": {
+      "fightButtonLabel": "FIGHT!",
+      "fightButtonVisible": true,
+      "fightButtonEnabled": true,
+      "fightsAvailable": null,
+      "isResting": false,
+      "hasFightCta": true,
+      "isSearching": false,
+      "isPveLocked": false,
+      "bossLockedLevel": null
+    },
+    "initial_stats": {
+      "str": 7,
+      "vit": 9,
+      "dex": 28,
+      "luk": 11,
+      "int": 9,
+      "foc": 13,
+      "fights": 0
+    },
+    "initial_level": 7,
+    "ascension_level": 0,
+    "initial_xp": {
+      "current": 1652,
+      "max": 2975
+    },
+    "final_xp": null,
+    "progression_curve": {
+      "level": 7,
+      "total_xp": 8078,
+      "xp_for_next": 2975,
+      "percent": 55.5
+    },
+    "initial_max_hp": 244,
+    "initial_equipment": [
+      {
+        "slot": "⚔️",
+        "name": "Chipped Wand",
+        "rarity": "UNCOMMON"
+      }
+    ],
+    "initial_streak": 1,
+    "final_stats": null,
+    "final_character_stats": null,
+    "final_max_hp": null,
+    "final_equipment": null,
+    "final_streak": null,
+    "lootbox_equipment": null,
+    "lootbox_streak": null,
+    "return_rites": {
+      "offered": [
+        "momentum",
+        "fervor",
+        "riposte"
+      ],
+      "chosen": "momentum"
+    },
+    "pve_data": {
+      "fights": 0,
+      "wins": 0,
+      "xp_total": 0,
+      "monsters_faced": [],
+      "pve_shifted": false
+    },
+    "level_up_events": [],
+    "idle_runner": {
+      "observation_duration_ms": 33678,
+      "cycles_observed": 2,
+      "monsters_faced": [
+        "slime",
+        "wraith",
+        "mire_lurker"
+      ],
+      "victories": 3,
+      "defeats": 0,
+      "xp_total": 52,
+      "xp_events": [
+        {
+          "time_ms": 3082,
+          "xp": 21,
+          "monster": "slime",
+          "result": "VICTORY"
+        },
+        {
+          "time_ms": 10714,
+          "xp": 24,
+          "monster": "wraith",
+          "result": "VICTORY"
+        },
+        {
+          "time_ms": 33678,
+          "xp": 7,
+          "monster": "mire_lurker",
+          "result": "VICTORY"
+        }
+      ],
+      "streak_banner_shown": false,
+      "level_up_fx_detected": false,
+      "level_up_events": [],
+      "phase_transition_times_ms": [
+        509,
+        1541,
+        3082,
+        7639,
+        9182,
+        10714,
+        15261,
+        16791,
+        33678
+      ]
+    },
+    "idle_fights": [
+      {
+        "result": "victory",
+        "xp": 21,
+        "essence": 1.16,
+        "monster": "slime"
+      },
+      {
+        "result": "victory",
+        "xp": 24,
+        "essence": 1.16,
+        "monster": "wraith"
+      },
+      {
+        "result": "victory",
+        "xp": 7,
+        "essence": 1.15,
+        "monster": "mire_lurker"
+      }
+    ],
+    "efficiency_panel": {
+      "visible": true,
+      "essence_per_min": 6.55,
+      "next_level_eta": "⬆ 8m 43s",
+      "power_ratio": "⚔ 0.51x",
+      "speed_ratio": "⚡ 0.50x",
+      "magic_mult": "🧠 1.02x",
+      "interval": "9.4s",
+      "streak_bonus": "🔥 1-win streak (+25%)"
+    },
+    "initial_essence": null,
+    "final_essence": null,
+    "essence": {
+      "before_idle": 158.49,
+      "after_idle": 161.96,
+      "per_fight": [
+        164.4,
+        167.4
+      ],
+      "forge_before": null,
+      "forge_after_salvage": null,
+      "forge_after_fusion": null,
+      "forge_after_upgrade": null,
+      "forge_after": null,
+      "shop_before": null,
+      "shop_after": null,
+      "final": null,
+      "flow": {
+        "idle_gained": 3.47,
+        "fights_change": null,
+        "salvage_gained": null,
+        "fusion_cost": null,
+        "upgrade_cost": null,
+        "forge_net": null,
+        "shop_cost": null,
+        "net_change": null
+      }
+    },
+    "level_up_fx": {
+      "detected": false,
+      "glow_class_applied": false,
+      "float_text_shown": false,
+      "level": null
+    },
+    "offline_gains": null,
+    "no_legacy_overlay": {
+      "level_up_pop_overlay": false,
+      "stat_points_badge": false,
+      "all_clear": true
+    },
+    "forge": null,
+    "shop": null,
+    "cohort": null,
+    "combat_speed": 2,
+    "pvp_since_last_pve": 0,
+    "skipped_inventory": null,
+    "skipped_fights": [],
+    "ui_feature_checks": {
+      "arena_tabs": {
+        "pve": true,
+        "pvp": true,
+        "boss": true
+      },
+      "boss_ui": {
+        "visible": false,
+        "cta": "LOCKED LVL 20"
+      },
+      "biome_ui": {
+        "visible": true,
+        "bonus": "GAINS x1.00",
+        "options": [
+          {
+            "name": "Plains",
+            "mult": "x1.00",
+            "locked": false,
+            "selected": true
+          },
+          {
+            "name": "Volcanic",
+            "mult": "x1.20",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Mountain",
+            "mult": "x1.35",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Frostpeak",
+            "mult": "x1.50",
+            "locked": true,
+            "selected": false
+          },
+          {
+            "name": "Eclipse",
+            "mult": "x1.70",
+            "locked": true,
+            "selected": false
+          }
+        ],
+        "interaction": null
+      },
+      "idle_rates": null
+    },
+    "comeback": {
+      "second_wind_essence": null,
+      "recovery_quest_active": null,
+      "recovery_claimed": null
+    },
+    "errors": [
+      "locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.arena-bottom-tabs [role=\"tab\"]').filter({ hasText: 'PVE' }).first()\n    - locator resolved to <button role=\"tab\" type=\"button\" tabindex=\"-1\" data-tab=\"pve\" aria-selected=\"false\" id=\"arena-mode-tab-pve\" class=\"arena-bottom-tab \" aria-controls=\"arena-mode-panel-pve\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"combat-overlay\">…</div> intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"combat-overlay\">…</div> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    9 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"combat-overlay\">…</div> intercepts pointer events\n    - retrying click action\n      - waiting 500ms\n"
+    ],
+    "load_times_ms": {
+      "home": 1885,
+      "arena": 600
+    },
+    "aborted": false,
+    "abort_reason": null,
+    "retry_after_failure": true,
+    "error_patterns": [
+      "browser_error",
+      "timeout"
+    ]
   }
 ]
