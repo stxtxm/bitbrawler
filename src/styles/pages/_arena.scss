@@ -1657,6 +1657,24 @@
     &[data-element='dark'] { color: #b48aff; }
 }
 
+.dual-xp-compact {
+    margin: 0 0 6px;
+    padding: 4px 6px;
+    font-size: 0.55rem;
+    border: 1px solid #3a2748;
+    background: rgba(12, 7, 16, 0.75);
+
+    .dual-xp-legend {
+        gap: 6px;
+    }
+
+    @include mobile {
+        margin-bottom: 3px;
+        padding: 3px 4px;
+        font-size: 0.48rem;
+    }
+}
+
 .active-xp-contribution {
     display: flex;
     flex-direction: column;
