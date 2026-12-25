@@ -48,11 +48,13 @@ import {
   isMissingDailyEssenceClaimColumn,
   isMissingCompanionColumn,
   isMissingLootboxColumn,
+  isMissingDualXpColumn,
   omitColumn,
   omitAscensionColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
   omitCompanion,
+  omitDualXp,
   SERVER_MERGE_SELECT_COLUMNS,
   SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX,
   LEGACY_SERVER_MERGE_SELECT_COLUMNS,
@@ -106,7 +108,8 @@ import { applyAchievementReward } from '../utils/achievementUtils';
 import { planAutoSalvage } from '../utils/inventoryFilter';
 import { loadAutoSalvageState } from '../utils/inventoryAutopilotStorage';
 import { buildFightOutcome, getCombatPerformance } from '../dualXP/combat';
-import { awardActiveFight } from '../dualXP/store';
+import { mergeCharacterDualXp } from '../dualXP/characterState';
+import { awardActiveFight, getDualXpCharacterState } from '../dualXP/store';
 
 interface GameContextType {
   activeCharacter: Character | null;
@@ -476,6 +479,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       if (isMissingMonsterCounterColumn(result.error)) next = omitMonsterCounters(next)
       if (isMissingDailyEssenceClaimColumn(result.error)) next = omitDailyEssenceClaim(next)
       if (isMissingCompanionColumn(result.error)) next = omitCompanion(next)
+      if (isMissingDualXpColumn(result.error)) next = omitDualXp(next)
       if (isMissingAscensionColumn(result.error)) next = omitAscensionColumn(next)
       const optionalColumn = getMissingOptionalColumn(result.error)
       if (optionalColumn) next = omitColumn(next, optionalColumn)
@@ -499,7 +503,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         // flush DOWNGRADE progress fields — take the max per field before writing.
         const fresh = await fetchServerProgress(characterId)
         const merged = fresh ? mergeWithServerProgress(toSync, fresh) : toSync
-        const { error } = await writeServerProgress(characterId, convertToSupabase(merged))
+        const dualXp = getDualXpCharacterState(characterId)
+        const { error } = await writeServerProgress(
+          characterId,
+          convertToSupabase(dualXp ? { ...merged, dualXp } : merged),
+        )
         if (error) throw error
       } catch (error: any) {
         // Wake-up grace: timers resumed right after unlock can fire while the
@@ -623,6 +631,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           abyssalBossProgress: mergedAbyss ?? anyBest.abyssalBossProgress ?? anyLocal.abyssalBossProgress ?? undefined,
           monsterKills: mergeMonsterCounters(anyLocal.monsterKills, anyServer.monsterKills),
           monsterEncounters: mergeMonsterCounters(anyLocal.monsterEncounters, anyServer.monsterEncounters),
+          dualXp: mergeCharacterDualXp(anyLocal.dualXp, anyServer.dualXp),
         } as any;
         const normalized = normalizeCharacter(mergedChar);
         const withDailyBonus = applyDailyLoginBonus(normalized);
@@ -718,7 +727,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         // server-side idle/cron gains with a stale snapshot at logout.
         const fresh = await fetchServerProgress(toFlush.id);
         const merged = fresh ? mergeWithServerProgress(toFlush, fresh) : toFlush;
-        const { error } = await writeServerProgress(toFlush.id, convertToSupabase(merged));
+        const dualXp = getDualXpCharacterState(toFlush.id);
+        const { error } = await writeServerProgress(
+          toFlush.id,
+          convertToSupabase(dualXp ? { ...merged, dualXp } : merged),
+        );
         if (error) handleDbError(error, 'logout-flush');
       } catch (e) {
         handleDbError(e, 'logout-flush');
