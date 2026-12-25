@@ -202,6 +202,16 @@ export const UPDATE_NOTES: UpdateNote[] = [
   {
     version: '5.50.0',
     date: '2026-12-16',
+    title: 'Combat Coach — post-defeat build diagnosis and recommendations (campagne #1916)',
+    changes: [
+      'After a loss, a compact Combat Coach card ranks up to 3 tips explaining what held you back: a weak stat spread, an empty equipment slot, or an elemental disadvantage.',
+      'Each tip has an Apply button that jumps straight to stat allocation or your inventory, so you can fix the build in one tap.',
+      'The coach can be turned on or off in Settings, and it never changes combat results, rewards or matchmaking.',
+    ],
+  },
+  {
+    version: '5.50.0',
+    date: '2026-12-16',
     title: 'feat: intégration unique du Dual XP (sessions actif/passif, UI, miroir offline) (PR #1984)',
     changes: [
       '✅ feat: intégration unique du Dual XP (sessions actif/passif, UI, miroir offline) — livré automatiquement apres le merge de la PR #1984.',
