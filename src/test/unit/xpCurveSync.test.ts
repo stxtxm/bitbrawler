@@ -10,6 +10,8 @@ import {
   EARLY_SHIFT,
   IDLE_MODIFIER,
   OFFLINE_XP_MODIFIER,
+  ESSENCE_BASE_RATE,
+  ESSENCE_LEVEL_SCALE,
   ESSENCE_EARLY_GAME_MAX_LEVEL,
   ESSENCE_EARLY_GAME_MULT,
   OFFLINE_ESSENCE_MODIFIER,
@@ -81,6 +83,11 @@ describe('XP curve sync between client and server API', () => {
   it('should keep the early-game essence constants in sync', () => {
     expect(ESSENCE_EARLY_GAME_MAX_LEVEL).toBe(IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL);
     expect(ESSENCE_EARLY_GAME_MULT).toBe(IDLE_CONFIG.ESSENCE.EARLY_GAME_MULT);
+  });
+
+  it('should keep the idle essence base rate and level scale in sync', () => {
+    expect(ESSENCE_BASE_RATE).toBe(IDLE_CONFIG.ESSENCE.BASE_RATE);
+    expect(ESSENCE_LEVEL_SCALE).toBe(IDLE_CONFIG.ESSENCE.LEVEL_SCALE);
   });
 
   it('should keep the idle monster difficulty in sync', () => {

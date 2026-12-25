@@ -163,9 +163,9 @@ export const GAME_RULES = {
             CAP: 20,
         },
         IDLE: {
-            BASE: 0.5,
-            PER_LEVEL: 0.02,
-            CAP: 1.5,
+            BASE: 2.2,
+            PER_LEVEL: 0.06,
+            CAP: 5,
         },
     },
     COMEBACK: {
