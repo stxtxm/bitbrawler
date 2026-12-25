@@ -157,6 +157,10 @@ export const GAME_RULES = {
         DAILY_LOGIN_ESSENCE: 10,
         WELCOME_ESSENCE: 40,
     },
+    ACTIVE_XP_SYNERGY: {
+        XP_PER_1_PERCENT: 2000,
+        MAX_BONUS: 0.5,
+    },
     FIRST_SESSION_GUARANTEE: {
         ENABLED: true,
     },

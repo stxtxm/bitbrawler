@@ -324,3 +324,17 @@ export function getXpAccounting(
         efficiencyMultiplier: 1 + synergyBonus,
     };
 }
+
+// Alias de compatibilité (synergie Active XP, PR #2064) : délèguent à la
+// source unique ci-dessus (diviseur 200_000 = 2_000 XP par point de %).
+export function calculateActiveXpSynergyBonus(activeXp: number): number {
+    return getActiveXpSynergyBonus(activeXp);
+}
+
+export function getActiveXpSynergyMultiplier(activeXp: number): number {
+    return getActiveXpEfficiencyMultiplier(activeXp);
+}
+
+export function applyActiveXpSynergyToIdleXp(idleXp: number, activeXp: number): number {
+    return Math.floor(sanitizeXpValue(idleXp) * getActiveXpSynergyMultiplier(activeXp));
+}
