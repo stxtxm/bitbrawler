@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.68.0',
+    date: '2026-12-25',
+    title: 'feat: Active XP System - Implement synergy bonus system (PR #2064)',
+    changes: [
+      '✅ feat: Active XP System - Implement synergy bonus system — livré automatiquement apres le merge de la PR #2064.',
+    ],
+  },
+  {
     version: '5.67.0',
     date: '2026-12-25',
     title: 'feat: Active XP System - Configure milestone thresholds and rewards (PR #2074)',
