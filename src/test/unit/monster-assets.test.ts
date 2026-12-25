@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 55 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(55);
+  it('defines exactly 57 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(57);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -794,5 +794,42 @@ describe('Monster assets', () => {
     expect(MONSTER_VISUAL_SCALE.chrono_drake).toBe(1.5);
     expect(getBiomeMonsterPool('abyssal')).toContain('void_reaver');
     expect(getBiomeMonsterPool('eclipse')).toContain('chrono_drake');
+  });
+
+  it('includes the tier 30-45 cinder wisp and shade stalker', () => {
+    const wisp = MONSTER_ASSETS.find((m) => m.id === 'cinder_wisp');
+    const stalker = MONSTER_ASSETS.find((m) => m.id === 'shade_stalker');
+    expect(wisp).toBeDefined();
+    expect(stalker).toBeDefined();
+    expect(wisp).toMatchObject({
+      id: 'cinder_wisp',
+      name: 'Cinder Wisp',
+      element: 'fire',
+      specialty: 'Ember Dash',
+      minLevel: 30,
+      maxLevel: 45,
+    });
+    expect(stalker).toMatchObject({
+      id: 'shade_stalker',
+      name: 'Shade Stalker',
+      element: 'dark',
+      specialty: 'Phantom Strike',
+      minLevel: 32,
+      maxLevel: 48,
+    });
+    expect(wisp!.baseStats).toEqual({
+      strength: 6, vitality: 5, dexterity: 10, luck: 4, intelligence: 3, focus: 7, hp: 85,
+    });
+    expect(wisp!.growthRates).toEqual({
+      strength: 0.8, vitality: 0.6, dexterity: 1.5, luck: 0.8, intelligence: 0.5, focus: 1.2,
+    });
+    expect(stalker!.baseStats).toEqual({
+      strength: 5, vitality: 6, dexterity: 9, luck: 5, intelligence: 7, focus: 8, hp: 80,
+    });
+    expect(stalker!.growthRates).toEqual({
+      strength: 0.6, vitality: 0.7, dexterity: 1.2, luck: 0.9, intelligence: 1.0, focus: 1.5,
+    });
+    expect(MONSTER_PALETTES.cinder_wisp).toBe(wisp!.palette);
+    expect(MONSTER_PALETTES.shade_stalker).toBe(stalker!.palette);
   });
 });
