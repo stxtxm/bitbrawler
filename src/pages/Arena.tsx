@@ -547,6 +547,7 @@ const Arena = () => {
           onApplyAutopilot={handleApplyAutopilot}
           characterLevel={activeCharacter.level}
           inventoryFilterElement={inventory.inventoryFilterElement}
+          dualXp={dualXpIndicator}
         />
       )}
 

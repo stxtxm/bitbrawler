@@ -18,6 +18,7 @@ import { AffinityBadge } from '../AffinityBadge';
 import { PixelIcon } from '../PixelIcon';
 import { PixelItemIcon } from '../PixelItemIcon';
 import StreakIndicator from '../StreakIndicator';
+import { DualXpIndicator, type DualXpIndicatorProps } from './DualXpIndicator';
 import { DailyContractsPanel } from './DailyContractsPanel';
 import { ShopPanel } from '../forge/ShopPanel';
 import { CosmeticShopPanel } from '../forge/CosmeticShopPanel';
@@ -72,6 +73,7 @@ interface InventoryPanelProps {
   autopilot?: InventoryAutopilotApi;
   onApplyAutopilot?: (ids: string[]) => Promise<Character | null>;
   characterLevel?: number;
+  dualXp?: DualXpIndicatorProps;
 }
 
 const SLOT_LABELS: Record<ItemSlot, string> = {
@@ -132,6 +134,7 @@ export const InventoryPanel = memo(function InventoryPanel({
   inventoryFilterElement = null,
   characterId,
   closing = false,
+  dualXp,
 }: InventoryPanelProps) {
   const {
     activeTab,
@@ -491,6 +494,9 @@ export const InventoryPanel = memo(function InventoryPanel({
             )}
             <div className="inv-loadout">
               <div className="inv-loadout-label">EQUIPPED</div>
+              {dualXp && (dualXp.activeXp > 0 || dualXp.passiveXp > 0) && (
+                <DualXpIndicator {...dualXp} compact />
+              )}
               {activeSetBonus.activeSet && (
                 <div className={`inv-set-banner ${activeSetBonus.activeTier > 0 ? 'active' : 'partial'}`} data-testid="active-set-banner">
                   <span className="inv-set-banner-icon">{activeSetBonus.activeSet.icon}</span>

@@ -12,6 +12,7 @@ export interface DualXpIndicatorProps {
   harmonyElement: Element | null
   passiveShare?: number
   streakMultiplier?: number
+  compact?: boolean
 }
 
 function clampShare(value: number | undefined): number | null {
@@ -30,7 +31,9 @@ export const DualXpIndicator = memo(function DualXpIndicator({
   harmonyElement,
   passiveShare,
   streakMultiplier,
+  compact = false,
 }: DualXpIndicatorProps) {
+  const tid = (name: string) => (compact ? undefined : name)
   const totalXp = activeXp + passiveXp
   const providedShare = clampShare(passiveShare)
   const computedShare = totalXp > 0 ? passiveXp / totalXp : 0
@@ -44,59 +47,62 @@ export const DualXpIndicator = memo(function DualXpIndicator({
 
   return (
     <div
-      className="dual-xp"
-      data-testid="dual-xp-indicator"
+      className={`dual-xp${compact ? ' dual-xp-compact' : ''}`}
+      data-testid={compact ? 'inventory-dual-xp' : 'dual-xp-indicator'}
+      data-compact={compact ? 'true' : undefined}
       data-capped={passiveCapped ? 'true' : undefined}
     >
-      <div
-        className="dual-xp-bar"
-        data-testid="dual-xp-bar"
-        role="img"
-        aria-label={`XP duale : ${activePercent}% active, ${passivePercent}% passive`}
-      >
-        <span
-          className="dual-xp-bar-fill dual-xp-bar-active"
-          data-testid="dual-xp-bar-active"
-          style={{ width: `${activePercent}%` }}
-        />
-        <span
-          className="dual-xp-bar-fill dual-xp-bar-passive"
-          data-testid="dual-xp-bar-passive"
-          data-capped={passiveCapped ? 'true' : undefined}
-          style={{ width: `${passivePercent}%` }}
-        />
-      </div>
+      {!compact && (
+        <div
+          className="dual-xp-bar"
+          data-testid="dual-xp-bar"
+          role="img"
+          aria-label={`XP duale : ${activePercent}% active, ${passivePercent}% passive`}
+        >
+          <span
+            className="dual-xp-bar-fill dual-xp-bar-active"
+            data-testid="dual-xp-bar-active"
+            style={{ width: `${activePercent}%` }}
+          />
+          <span
+            className="dual-xp-bar-fill dual-xp-bar-passive"
+            data-testid="dual-xp-bar-passive"
+            data-capped={passiveCapped ? 'true' : undefined}
+            style={{ width: `${passivePercent}%` }}
+          />
+        </div>
+      )}
       <div className="dual-xp-legend">
         <span
           className="dual-xp-chip dual-xp-active"
-          data-testid="dual-xp-active"
+          data-testid={tid('dual-xp-active')}
           title="XP gagnée en combat actif"
         >
           ACTIF {activeXp}
         </span>
         <span
           className="dual-xp-chip dual-xp-passive"
-          data-testid="dual-xp-passive"
+          data-testid={tid('dual-xp-passive')}
           title="XP gagnée en idle"
         >
           PASSIF {passiveXp}
         </span>
         <span
           className="dual-xp-ratio"
-          data-testid="dual-xp-ratio"
+          data-testid={tid('dual-xp-ratio')}
           title="Ratio XP passive / XP active (plafond ×2)"
         >
           {ratioLabel}
         </span>
         {winStreak > 0 && (
-          <span className="dual-xp-streak" data-testid="dual-xp-streak">
+          <span className="dual-xp-streak" data-testid={tid('dual-xp-streak')}>
             {streakLabel}
           </span>
         )}
         {(comboStacks > 0 || synergyMultiplier > 1) && (
           <span
             className="dual-xp-synergy"
-            data-testid="dual-xp-synergy"
+            data-testid={tid('dual-xp-synergy')}
             title={`Synergie: ${comboStacks} combo(s) actif(s)`}
           >
             SYN ×{synergyMultiplier.toFixed(2)}
@@ -105,7 +111,7 @@ export const DualXpIndicator = memo(function DualXpIndicator({
         {harmonyElement && (
           <span
             className={`dual-xp-harmony element-${harmonyElement}`}
-            data-testid="dual-xp-harmony"
+            data-testid={tid('dual-xp-harmony')}
             data-element={harmonyElement}
           >
             {ELEMENT_LABELS[harmonyElement]}
