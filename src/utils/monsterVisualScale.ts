@@ -53,8 +53,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   magma_drake: 1.4,
   frost_sentinel: 1.35,
   void_reaver: 1.4,
-  chrono_drake: 1.5,
-}
+  chrono_drake: 1.5,  lava_colossus_alternate: 1.45,
+  frost_crystal_entity: 1.15,}
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {
   return Math.round((charScale + 2) * MONSTER_VISUAL_SCALE[monsterId])
