@@ -132,6 +132,12 @@
 
 .rival-card-cta {
     flex-shrink: 0;
+    // .button passe en width:100% sur mobile (_buttons.scss) : sans ce
+    // reset, le CTA tente de faire toute la largeur de la carte et écrase
+    // avatar + infos du rival.
+    width: auto;
+    min-width: 0;
+    margin: 0;
     font-size: 0.5rem !important;
     padding: 8px 12px !important;
 

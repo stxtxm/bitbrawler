@@ -7,10 +7,13 @@ import { useStreakLadderSubmission } from './hooks/useStreakLadderSubmission'
 import { initClickSound } from './hooks/useSound'
 import { HomePage, CharacterCreation, Rankings, Login, Arena, NotFound, Achievements, scheduleIdlePrefetch } from './routes/lazyPages'
 import LoadingScreen from './components/LoadingScreen'
+import { ActiveXpMilestoneToast } from './components/ActiveXpMilestoneToast'
 import { MedalUnlockToast } from './components/MedalUnlockToast'
 import { PushOptInBanner } from './components/PushOptInBanner'
 import { PushNotificationManager } from './components/push/PushNotificationManager'
+import { useActiveXpMilestones } from './hooks/useActiveXpMilestones'
 import { buildPushSubscriptionUpdate } from './hooks/usePushReminders'
+import { getActiveXp } from './utils/xpUtils'
 import type { SerializedPushSubscription } from './utils/pushNotifications'
 import { isPushSupported } from './utils/pushNotifications'
 import { readPushInvitationDismissed, resolvePushInvitation } from './utils/pushOptIn'
@@ -21,6 +24,11 @@ function App() {
   // Publie --app-h (visualViewport) : coque stable malgré barre d'URL / clavier.
   useAppHeight()
   const { activeCharacter, loading, dbAvailable, lastUnlockedMedal, clearMedalNotification, updatePushSubscription } = useGame()
+  const characterKey = activeCharacter?.id ?? activeCharacter?.seed
+  const { lastUnlockedMilestone, dismiss: dismissMilestone } = useActiveXpMilestones(
+    characterKey,
+    activeCharacter ? getActiveXp(activeCharacter) : 0,
+  )
   useStreakLadderSubmission()
   const isOnline = useOnlineStatus()
   const { pathname } = useLocation()
@@ -119,6 +127,13 @@ function App() {
         <MedalUnlockToast
           medal={lastUnlockedMedal}
           onDismiss={clearMedalNotification}
+        />
+      )}
+
+      {lastUnlockedMilestone && (
+        <ActiveXpMilestoneToast
+          milestone={lastUnlockedMilestone}
+          onDismiss={dismissMilestone}
         />
       )}
     </div>

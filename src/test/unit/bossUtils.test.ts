@@ -58,6 +58,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('boss HP multiplier config alignment', () => {
+  it('keeps the fallback BOSS.HP_MULTIPLIER aligned with the authoritative void_titan tier', () => {
+    expect(GAME_RULES.BOSS.HP_MULTIPLIER).toBe(GAME_RULES.BOSS_TIERS.void_titan.HP_MULTIPLIER);
+  });
+});
+
 describe('isBossUnlocked', () => {
   it('locks below the unlock level', () => {
     expect(isBossUnlocked(GAME_RULES.BOSS.UNLOCK_LEVEL - 1)).toBe(false);
