@@ -1,5 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  defaultTransport,
+  TELEMETRY_REQUEST_TIMEOUT_MS,
   initTelemetry,
   trackEvent,
   trackFightOutcome,
@@ -238,5 +240,33 @@ describe('telemetry client (#1230 part 2)', () => {
 
     trackEvent('level_up', { from: 2, to: 3 });
     expect(sent).toHaveLength(2);
+  });
+
+  it('bounds the default transport with an abortable timeout', async () => {
+    vi.useFakeTimers();
+    let capturedSignal: AbortSignal | undefined;
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      capturedSignal = init?.signal ?? undefined;
+      return new Promise<Response>((_resolve, reject) => {
+        capturedSignal?.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      expect(TELEMETRY_REQUEST_TIMEOUT_MS).toBeGreaterThan(0);
+      expect(TELEMETRY_REQUEST_TIMEOUT_MS).toBeLessThanOrEqual(5000);
+      defaultTransport('/api/telemetry', '{}', false);
+      expect(capturedSignal?.aborted).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(TELEMETRY_REQUEST_TIMEOUT_MS);
+      expect(capturedSignal?.aborted).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });
