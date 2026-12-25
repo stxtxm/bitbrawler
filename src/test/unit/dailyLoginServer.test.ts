@@ -31,6 +31,7 @@ const baseCharacter = {
 
 describe('server daily login essence', () => {
   it('mirrors the client economy amount', () => {
+    expect(DAILY_LOGIN_ESSENCE).toBe(10);
     expect(DAILY_LOGIN_ESSENCE).toBe(GAME_RULES.ECONOMY.DAILY_LOGIN_ESSENCE);
   });
 

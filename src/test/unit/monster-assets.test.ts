@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { MONSTER_ASSETS, MONSTER_PALETTES } from '../../data/monsterAssets';
 import { getBiomeMonsterPool } from '../../data/biomes';
+import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 33 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(33);
+  it('defines exactly 53 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(53);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -378,6 +379,283 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('abyssal')).toContain('frost_bite_wolf');
   });
 
+  it('includes the tier 51-70 Frostpeak sentinel and rune titan', () => {
+    const sentinel = MONSTER_ASSETS.find((m) => m.id === 'glacier_sentinel');
+    const titan = MONSTER_ASSETS.find((m) => m.id === 'rune_titan');
+    expect(sentinel).toBeDefined();
+    expect(titan).toBeDefined();
+    expect(sentinel).toMatchObject({
+      name: 'Glacier Sentinel',
+      element: 'water',
+      specialty: 'Frozen Aegis',
+      minLevel: 52,
+      maxLevel: 68,
+    });
+    expect(titan).toMatchObject({
+      name: 'Rune Titan',
+      element: 'earth',
+      specialty: 'Runic Quake',
+      minLevel: 56,
+      maxLevel: 70,
+    });
+    expect(sentinel!.baseStats).toEqual({
+      strength: 8, vitality: 13, dexterity: 7, luck: 5, intelligence: 10, focus: 9, hp: 105,
+    });
+    expect(sentinel!.growthRates).toEqual({
+      strength: 0.7, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 1.3, focus: 1.1,
+    });
+    expect(titan!.baseStats).toEqual({
+      strength: 15, vitality: 16, dexterity: 4, luck: 3, intelligence: 6, focus: 7, hp: 165,
+    });
+    expect(titan!.growthRates).toEqual({
+      strength: 2.1, vitality: 2.6, dexterity: 0.4, luck: 0.3, intelligence: 0.7, focus: 0.8,
+    });
+    expect(MONSTER_PALETTES.glacier_sentinel).toBe(sentinel!.palette);
+    expect(MONSTER_PALETTES.rune_titan).toBe(titan!.palette);
+    expect(getBiomeMonsterPool('mountain')).toContain('glacier_sentinel');
+    expect(getBiomeMonsterPool('mountain')).toContain('rune_titan');
+    expect(getBiomeMonsterPool('abyssal')).toContain('glacier_sentinel');
+    expect(getBiomeMonsterPool('abyssal')).toContain('rune_titan');
+  });
+
+  it('includes the tier 36-52 basalt warden and duskmoth', () => {
+    const warden = MONSTER_ASSETS.find((m) => m.id === 'basalt_warden');
+    const moth = MONSTER_ASSETS.find((m) => m.id === 'duskmoth');
+    expect(warden).toBeDefined();
+    expect(moth).toBeDefined();
+    expect(warden).toMatchObject({
+      name: 'Basalt Warden',
+      element: 'earth',
+      specialty: 'Molten Bulwark',
+      minLevel: 36,
+      maxLevel: 50,
+    });
+    expect(moth).toMatchObject({
+      name: 'Duskmoth',
+      element: 'light',
+      specialty: 'Glimmer Veil',
+      minLevel: 37,
+      maxLevel: 52,
+    });
+    expect(warden!.baseStats).toEqual({
+      strength: 13, vitality: 16, dexterity: 3, luck: 4, intelligence: 3, focus: 5, hp: 165,
+    });
+    expect(warden!.growthRates).toEqual({
+      strength: 2.1, vitality: 2.7, dexterity: 0.3, luck: 0.4, intelligence: 0.3, focus: 0.6,
+    });
+    expect(moth!.baseStats).toEqual({
+      strength: 4, vitality: 7, dexterity: 9, luck: 8, intelligence: 14, focus: 11, hp: 80,
+    });
+    expect(moth!.growthRates).toEqual({
+      strength: 0.3, vitality: 0.7, dexterity: 1.1, luck: 0.9, intelligence: 2.0, focus: 1.7,
+    });
+    expect(MONSTER_PALETTES.basalt_warden).toBe(warden!.palette);
+    expect(MONSTER_PALETTES.duskmoth).toBe(moth!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('basalt_warden');
+    expect(getBiomeMonsterPool('mountain')).toContain('basalt_warden');
+    expect(getBiomeMonsterPool('abyssal')).toContain('duskmoth');
+    expect(getBiomeMonsterPool('eclipse')).toContain('duskmoth');
+  });
+
+  it('includes the tier 63-75 aurora moth and rimefang', () => {
+    const moth = MONSTER_ASSETS.find((m) => m.id === 'aurora_moth');
+    const rimefang = MONSTER_ASSETS.find((m) => m.id === 'rimefang');
+    expect(moth).toBeDefined();
+    expect(rimefang).toBeDefined();
+    expect(moth).toMatchObject({
+      name: 'Aurora Moth',
+      element: 'light',
+      specialty: 'Prism Dust',
+      minLevel: 63,
+      maxLevel: 74,
+    });
+    expect(rimefang).toMatchObject({
+      name: 'Rimefang',
+      element: 'water',
+      specialty: 'Permafrost Bite',
+      minLevel: 64,
+      maxLevel: 75,
+    });
+    expect(moth!.minLevel!).toBeLessThanOrEqual(moth!.maxLevel!);
+    expect(rimefang!.minLevel!).toBeLessThanOrEqual(rimefang!.maxLevel!);
+    expect(moth!.baseStats).toEqual({
+      strength: 7, vitality: 8, dexterity: 13, luck: 10, intelligence: 15, focus: 14, hp: 115,
+    });
+    expect(moth!.growthRates).toEqual({
+      strength: 0.6, vitality: 0.9, dexterity: 1.6, luck: 1.2, intelligence: 1.9, focus: 1.7,
+    });
+    expect(rimefang!.baseStats).toEqual({
+      strength: 13, vitality: 13, dexterity: 10, luck: 5, intelligence: 7, focus: 9, hp: 145,
+    });
+    expect(rimefang!.growthRates).toEqual({
+      strength: 1.5, vitality: 2.0, dexterity: 1.2, luck: 0.5, intelligence: 0.7, focus: 1.0,
+    });
+    expect(MONSTER_PALETTES.aurora_moth).toBe(moth!.palette);
+    expect(MONSTER_PALETTES.rimefang).toBe(rimefang!.palette);
+    expect(getBiomeMonsterPool('eclipse')).toContain('aurora_moth');
+    expect(getBiomeMonsterPool('abyssal')).toContain('rimefang');
+  });
+
+  it('includes the tier 91-95 starforge seraph and frostmaw', () => {
+    const seraph = MONSTER_ASSETS.find((m) => m.id === 'starforge_seraph');
+    const frostmaw = MONSTER_ASSETS.find((m) => m.id === 'frostmaw');
+    expect(seraph).toBeDefined();
+    expect(frostmaw).toBeDefined();
+    expect(seraph).toMatchObject({
+      name: 'Starforge Seraph',
+      element: 'light',
+      specialty: 'Solar Verdict',
+      minLevel: 90,
+      maxLevel: 99,
+    });
+    expect(frostmaw).toMatchObject({
+      name: 'Frostmaw',
+      element: 'water',
+      specialty: 'Glacial Jaws',
+      minLevel: 91,
+      maxLevel: 99,
+    });
+    expect(seraph!.minLevel!).toBeLessThanOrEqual(seraph!.maxLevel!);
+    expect(frostmaw!.minLevel!).toBeLessThanOrEqual(frostmaw!.maxLevel!);
+    expect(seraph!.baseStats).toEqual({
+      strength: 9, vitality: 10, dexterity: 13, luck: 10, intelligence: 16, focus: 15, hp: 120,
+    });
+    expect(seraph!.growthRates).toEqual({
+      strength: 0.8, vitality: 1.2, dexterity: 1.7, luck: 1.1, intelligence: 2.0, focus: 1.8,
+    });
+    expect(frostmaw!.baseStats).toEqual({
+      strength: 16, vitality: 15, dexterity: 9, luck: 5, intelligence: 8, focus: 10, hp: 155,
+    });
+    expect(frostmaw!.growthRates).toEqual({
+      strength: 2.0, vitality: 2.1, dexterity: 1.0, luck: 0.6, intelligence: 0.9, focus: 1.1,
+    });
+    expect(MONSTER_PALETTES.starforge_seraph).toBe(seraph!.palette);
+    expect(MONSTER_PALETTES.frostmaw).toBe(frostmaw!.palette);
+    expect(getBiomeMonsterPool('eclipse')).toContain('starforge_seraph');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frostmaw');
+  });
+
+  it('includes the 76-80 permafrost golem and umbral gryphon', () => {
+    const golem = MONSTER_ASSETS.find((m) => m.id === 'permafrost_golem');
+    const gryphon = MONSTER_ASSETS.find((m) => m.id === 'umbral_gryphon');
+    expect(golem).toBeDefined();
+    expect(gryphon).toBeDefined();
+    expect(golem).toMatchObject({
+      name: 'Permafrost Golem',
+      element: 'water',
+      specialty: 'Glacial Crush',
+      minLevel: 76,
+      maxLevel: 80,
+    });
+    expect(gryphon).toMatchObject({
+      name: 'Umbral Gryphon',
+      element: 'dark',
+      specialty: 'Nightfall Talons',
+      minLevel: 76,
+      maxLevel: 80,
+    });
+    expect(golem!.minLevel!).toBeLessThanOrEqual(golem!.maxLevel!);
+    expect(gryphon!.minLevel!).toBeLessThanOrEqual(gryphon!.maxLevel!);
+    expect(golem!.baseStats).toEqual({
+      strength: 12, vitality: 16, dexterity: 6, luck: 4, intelligence: 8, focus: 10, hp: 160,
+    });
+    expect(golem!.growthRates).toEqual({
+      strength: 1.2, vitality: 2.4, dexterity: 0.6, luck: 0.4, intelligence: 0.8, focus: 1.1,
+    });
+    expect(gryphon!.baseStats).toEqual({
+      strength: 13, vitality: 9, dexterity: 15, luck: 8, intelligence: 9, focus: 10, hp: 105,
+    });
+    expect(gryphon!.growthRates).toEqual({
+      strength: 1.4, vitality: 0.9, dexterity: 2.2, luck: 1.0, intelligence: 0.9, focus: 1.2,
+    });
+    expect(MONSTER_PALETTES.permafrost_golem).toBe(golem!.palette);
+    expect(MONSTER_PALETTES.umbral_gryphon).toBe(gryphon!.palette);
+    expect(getBiomeMonsterPool('abyssal')).toContain('permafrost_golem');
+    expect(getBiomeMonsterPool('mountain')).toContain('permafrost_golem');
+    expect(getBiomeMonsterPool('eclipse')).toContain('umbral_gryphon');
+    expect(getBiomeMonsterPool('abyssal')).toContain('umbral_gryphon');
+  });
+
+  it('includes the 81-89 glacier hydra and emberwing', () => {
+    const hydra = MONSTER_ASSETS.find((m) => m.id === 'glacier_hydra');
+    const emberwing = MONSTER_ASSETS.find((m) => m.id === 'emberwing');
+    expect(hydra).toBeDefined();
+    expect(emberwing).toBeDefined();
+    expect(hydra).toMatchObject({
+      name: 'Glacier Hydra',
+      element: 'water',
+      specialty: 'Frost Nova',
+      minLevel: 81,
+      maxLevel: 89,
+    });
+    expect(emberwing).toMatchObject({
+      name: 'Emberwing',
+      element: 'fire',
+      specialty: 'Cinder Dive',
+      minLevel: 82,
+      maxLevel: 89,
+    });
+    expect(hydra!.minLevel!).toBeLessThanOrEqual(hydra!.maxLevel!);
+    expect(emberwing!.minLevel!).toBeLessThanOrEqual(emberwing!.maxLevel!);
+    expect(hydra!.baseStats).toEqual({
+      strength: 12, vitality: 16, dexterity: 8, luck: 5, intelligence: 10, focus: 12, hp: 160,
+    });
+    expect(hydra!.growthRates).toEqual({
+      strength: 1.4, vitality: 2.2, dexterity: 0.8, luck: 0.5, intelligence: 1.1, focus: 1.4,
+    });
+    expect(emberwing!.baseStats).toEqual({
+      strength: 13, vitality: 7, dexterity: 15, luck: 9, intelligence: 10, focus: 7, hp: 85,
+    });
+    expect(emberwing!.growthRates).toEqual({
+      strength: 1.5, vitality: 0.6, dexterity: 2.2, luck: 1.1, intelligence: 1.0, focus: 0.7,
+    });
+    expect(MONSTER_PALETTES.glacier_hydra).toBe(hydra!.palette);
+    expect(MONSTER_PALETTES.emberwing).toBe(emberwing!.palette);
+    expect(getBiomeMonsterPool('abyssal')).toContain('glacier_hydra');
+    expect(getBiomeMonsterPool('mountain')).toContain('glacier_hydra');
+    expect(getBiomeMonsterPool('volcanic')).toContain('emberwing');
+    expect(getBiomeMonsterPool('eclipse')).toContain('emberwing');
+  });
+
+  it('includes the 62-78 cinder wyrm and frost lich', () => {
+    const wyrm = MONSTER_ASSETS.find((m) => m.id === 'cinder_wyrm');
+    const lich = MONSTER_ASSETS.find((m) => m.id === 'frost_lich');
+    expect(wyrm).toBeDefined();
+    expect(lich).toBeDefined();
+    expect(wyrm).toMatchObject({
+      name: 'Cinder Wyrm',
+      element: 'fire',
+      specialty: 'Molten Breath',
+      minLevel: 62,
+      maxLevel: 74,
+    });
+    expect(lich).toMatchObject({
+      name: 'Frost Lich',
+      element: 'water',
+      specialty: 'Grave Chill',
+      minLevel: 66,
+      maxLevel: 78,
+    });
+    expect(wyrm!.minLevel!).toBeLessThanOrEqual(wyrm!.maxLevel!);
+    expect(lich!.minLevel!).toBeLessThanOrEqual(lich!.maxLevel!);
+    expect(wyrm!.baseStats).toEqual({
+      strength: 11, vitality: 10, dexterity: 7, luck: 5, intelligence: 12, focus: 9, hp: 135,
+    });
+    expect(wyrm!.growthRates).toEqual({
+      strength: 1.1, vitality: 1.0, dexterity: 0.7, luck: 0.5, intelligence: 1.4, focus: 1.0,
+    });
+    expect(lich!.baseStats).toEqual({
+      strength: 8, vitality: 9, dexterity: 6, luck: 4, intelligence: 14, focus: 12, hp: 120,
+    });
+    expect(lich!.growthRates).toEqual({
+      strength: 0.8, vitality: 0.9, dexterity: 0.6, luck: 0.4, intelligence: 1.6, focus: 1.3,
+    });
+    expect(MONSTER_PALETTES.cinder_wyrm).toBe(wyrm!.palette);
+    expect(MONSTER_PALETTES.frost_lich).toBe(lich!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('cinder_wyrm');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_lich');
+  });
+
   it('gale harpy and runic golem match their archetypes', () => {
     const gale = MONSTER_ASSETS.find(m => m.id === 'gale_harpy')!;
     const golem = MONSTER_ASSETS.find(m => m.id === 'runic_golem')!;
@@ -392,5 +670,129 @@ describe('Monster assets', () => {
     expect(golem.baseStats.vitality).toBeGreaterThan(golem.baseStats.dexterity);
     expect(golem.baseStats.hp).toBeGreaterThan(gale.baseStats.hp);
     expect(golem.growthRates.vitality).toBeGreaterThan(golem.growthRates.dexterity);
+  });
+
+  it('includes the level 42/47 cinder knight and tempest shade', () => {
+    const knight = MONSTER_ASSETS.find((m) => m.id === 'cinder_knight');
+    const shade = MONSTER_ASSETS.find((m) => m.id === 'tempest_shade');
+    expect(knight).toBeDefined();
+    expect(shade).toBeDefined();
+    expect(knight).toMatchObject({
+      name: 'Cinder Knight',
+      element: 'fire',
+      specialty: 'Ember Parry',
+      minLevel: 42,
+      maxLevel: 54,
+    });
+    expect(shade).toMatchObject({
+      name: 'Tempest Shade',
+      element: 'wind',
+      specialty: 'Whirl Veil',
+      minLevel: 47,
+      maxLevel: 59,
+    });
+    expect(knight!.baseStats).toEqual({
+      strength: 10, vitality: 11, dexterity: 5, luck: 4, intelligence: 4, focus: 7, hp: 95,
+    });
+    expect(knight!.growthRates).toEqual({
+      strength: 1.4, vitality: 1.6, dexterity: 0.5, luck: 0.4, intelligence: 0.4, focus: 0.9,
+    });
+    expect(shade!.baseStats).toEqual({
+      strength: 5, vitality: 6, dexterity: 13, luck: 9, intelligence: 10, focus: 11, hp: 70,
+    });
+    expect(shade!.growthRates).toEqual({
+      strength: 0.5, vitality: 0.6, dexterity: 2.0, luck: 1.2, intelligence: 1.4, focus: 1.5,
+    });
+    expect(MONSTER_PALETTES.cinder_knight).toBe(knight!.palette);
+    expect(MONSTER_PALETTES.tempest_shade).toBe(shade!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('cinder_knight');
+    expect(getBiomeMonsterPool('mountain')).toContain('tempest_shade');
+    expect(MONSTER_VISUAL_SCALE.cinder_knight).toBe(1.35);
+    expect(MONSTER_VISUAL_SCALE.tempest_shade).toBe(1.1);
+  });
+
+  it('includes the tier 70 magma drake and frost sentinel', () => {
+    const drake = MONSTER_ASSETS.find((m) => m.id === 'magma_drake');
+    const sentinel = MONSTER_ASSETS.find((m) => m.id === 'frost_sentinel');
+    expect(drake).toBeDefined();
+    expect(sentinel).toBeDefined();
+    expect(drake).toMatchObject({
+      name: 'Magma Drake',
+      element: 'fire',
+      specialty: 'Lava Breath',
+      minLevel: 68,
+      maxLevel: 72,
+    });
+    expect(sentinel).toMatchObject({
+      name: 'Frost Sentinel',
+      element: 'water',
+      specialty: 'Ice Shard',
+      minLevel: 70,
+      maxLevel: 74,
+    });
+    expect(drake!.baseStats).toEqual({
+      strength: 14, vitality: 12, dexterity: 6, luck: 4, intelligence: 8, focus: 7, hp: 145,
+    });
+    expect(drake!.growthRates).toEqual({
+      strength: 1.8, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 0.9, focus: 0.8,
+    });
+    expect(sentinel!.baseStats).toEqual({
+      strength: 9, vitality: 15, dexterity: 5, luck: 3, intelligence: 10, focus: 11, hp: 155,
+    });
+    expect(sentinel!.growthRates).toEqual({
+      strength: 1.1, vitality: 2.2, dexterity: 0.5, luck: 0.3, intelligence: 1.3, focus: 1.5,
+    });
+    expect(MONSTER_PALETTES.magma_drake).toBe(drake!.palette);
+    expect(MONSTER_PALETTES.frost_sentinel).toBe(sentinel!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('magma_drake');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_sentinel');
+    expect(getBiomeMonsterPool('mountain')).toContain('frost_sentinel');
+    expect(MONSTER_VISUAL_SCALE.magma_drake).toBe(1.4);
+    expect(MONSTER_VISUAL_SCALE.frost_sentinel).toBe(1.35);
+  });
+
+  it('includes the tier 80-87 void reaver and chrono drake', () => {
+    const reaver = MONSTER_ASSETS.find((m) => m.id === 'void_reaver');
+    const drake = MONSTER_ASSETS.find((m) => m.id === 'chrono_drake');
+    expect(reaver).toBeDefined();
+    expect(drake).toBeDefined();
+    expect(reaver).toMatchObject({
+      name: 'Void Reaver',
+      element: 'dark',
+      specialty: 'Soul Steal',
+      minLevel: 80,
+      maxLevel: 85,
+    });
+    expect(drake).toMatchObject({
+      name: 'Chrono Drake',
+      element: 'light',
+      specialty: 'Temporal Rift',
+      minLevel: 82,
+      maxLevel: 87,
+    });
+    expect(reaver!.baseStats).toEqual({
+      strength: 12, vitality: 11, dexterity: 8, luck: 6, intelligence: 10, focus: 9, hp: 180,
+    });
+    expect(reaver!.growthRates).toEqual({
+      strength: 1.2, vitality: 1.1, dexterity: 0.8, luck: 0.6, intelligence: 1.0, focus: 0.9,
+    });
+    expect(drake!.baseStats).toEqual({
+      strength: 11, vitality: 12, dexterity: 10, luck: 7, intelligence: 9, focus: 8, hp: 175,
+    });
+    expect(drake!.growthRates).toEqual({
+      strength: 1.0, vitality: 1.3, dexterity: 1.2, luck: 0.7, intelligence: 0.9, focus: 1.0,
+    });
+    expect(MONSTER_PALETTES.void_reaver).toBe(reaver!.palette);
+    expect(MONSTER_PALETTES.chrono_drake).toBe(drake!.palette);
+    expect(Object.values(MONSTER_PALETTES.void_reaver)).toEqual(
+      expect.arrayContaining(['#000000', '#4a0e4e', '#8b2f8b', '#c472d6', '#ffffff']),
+    );
+    expect(Object.values(MONSTER_PALETTES.chrono_drake)).toEqual(
+      expect.arrayContaining(['#1e3a8a', '#3b82f6', '#fbbf24', '#f59e0b', '#ffffff']),
+    );
+    expect(MONSTER_VISUAL_SCALE.void_reaver).toBe(1.4);
+    expect(MONSTER_VISUAL_SCALE.chrono_drake).toBe(1.5);
+    expect(getBiomeMonsterPool('abyssal')).toContain('void_reaver');
+    expect(getBiomeMonsterPool('eclipse')).toContain('chrono_drake');
   });
 });

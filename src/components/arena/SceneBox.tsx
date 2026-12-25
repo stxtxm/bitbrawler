@@ -1,11 +1,13 @@
 import { memo, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Character } from '../../types/Character';
 import type { CharacterAppearance } from '../../types/Character';
 import { IdleRunnerScene } from '../IdleRunnerScene';
 import { SpriteCanvas } from '../sprite/SpriteCanvas';
 import { ProceduralTerrain } from '../procedural/ProceduralTerrain';
 import { BiomeTerrain } from '../procedural/BiomeTerrain';
-import { getBiomeForCharacter } from '../../data/biomes';
+import { BIOMES, getBiomeForCharacter, isBiomeUnlocked } from '../../data/biomes';
+import { getEffectiveRushBiome, isRushActive } from '../../utils/biomeRushUtils';
 import { useLowPerformanceMode } from '../../hooks/useLowPerformanceMode';
 import { useViewportSize } from '../../hooks/useViewportSize';
 import { getEquippedCosmetic } from '../../utils/cosmeticStorage';
@@ -55,7 +57,18 @@ export const SceneBox = memo(function SceneBox({
   // de biome soit immédiat, même avant refresh du personnage.
   const biome = getBiomeForCharacter(character);
   const activeBiomeId = idle.activeBiomeId ?? biome.id;
-  const lighting = getBiomeLighting(activeBiomeId);
+  const now = new Date();
+  const rushBiomeId = isRushActive(now)
+    ? getEffectiveRushBiome(
+        BIOMES.filter((candidate) => isBiomeUnlocked(character, candidate.id)).map(
+          (candidate) => candidate.id,
+        ),
+        now,
+      )
+    : null;
+  const lightingBiomeId = rushBiomeId ?? activeBiomeId;
+  const lighting = getBiomeLighting(lightingBiomeId);
+  const rushBiome = rushBiomeId ? BIOMES.find((candidate) => candidate.id === rushBiomeId) : null;
 
   const characterId = character.id ?? character.seed;
   const avatarCosmetic = getEquippedCosmetic(characterId, 'avatar');
@@ -76,6 +89,27 @@ export const SceneBox = memo(function SceneBox({
       data-low-perf={lowPerf ? 'true' : 'false'}
       style={sceneLightingStyle(lighting, lowPerf)}
     >
+      {rushBiome && (
+        <div
+          className="biome-rush-banner surge-badge"
+          data-biome={rushBiomeId}
+          role="status"
+          aria-label={`Biome Rush: ${rushBiome.label}`}
+          style={
+            {
+              '--rush-tint': lighting.tint,
+              backgroundColor: lighting.tint,
+              position: 'absolute',
+              top: 4,
+              left: 6,
+              zIndex: 6,
+              pointerEvents: 'none',
+            } as CSSProperties
+          }
+        >
+          <span className="biome-rush-banner-label surge-badge-label">{rushBiome.label}</span>
+        </div>
+      )}
       <div className="scene-biome-swap" key={activeBiomeId}>
         {activeBiomeId === 'plains' ? (
           <ProceduralTerrain
@@ -92,7 +126,7 @@ export const SceneBox = memo(function SceneBox({
       </div>
       <div
         className="scene-lighting"
-        data-biome={activeBiomeId}
+        data-biome={lightingBiomeId}
         data-low-perf={lowPerf ? 'true' : 'false'}
         aria-hidden="true"
       />

@@ -16,6 +16,8 @@ import { useGame } from '../context/GameContext';
 import { useArenaCombat } from '../hooks/useArenaCombat';
 import { useArenaLevelUp } from '../hooks/useArenaLevelUp';
 import { useConnectionGate } from '../hooks/useConnectionGate';
+import { useDualXpSession } from '../hooks/useDualXpSession';
+import type { CombatPerformance } from '../dualXP/combat';
 import { useIdleCombat } from '../hooks/useIdleCombat';
 import { useInventory } from '../hooks/useInventory';
 import { useInventoryAutopilot } from '../hooks/useInventoryAutopilot';
@@ -40,6 +42,7 @@ import {
 import { buildSessionWrapSummary } from '../utils/sessionWrapUtils';
 import { getRebirthPreview } from '../utils/rebirthUtils';
 import type { ArenaIdleViewModel, ArenaStatOption } from '../components/arena/arenaTypes';
+import type { DualXpIndicatorProps } from '../components/arena/DualXpIndicator';
 
 const connectionMessage = 'Connect to battle and sync your progress.';
 
@@ -115,6 +118,31 @@ const Arena = () => {
     onSyncCharacter: syncCharacterToBackend,
     onLevelUp: levelUp.queueLevelUp,
   });
+
+  const dualXp = useDualXpSession(activeCharacter?.id ?? activeCharacter?.seed);
+  const dualXpIndicator = useMemo<DualXpIndicatorProps>(() => ({
+    activeXp: dualXp.activeXp,
+    passiveXp: dualXp.passiveXp,
+    passiveRatio: dualXp.passiveRatio,
+    passiveCapped: dualXp.passiveCapped,
+    winStreak: dualXp.synergy.winStreak,
+    comboStacks: dualXp.synergy.comboStacks,
+    synergyMultiplier: dualXp.synergy.total,
+    harmonyElement: dualXp.synergy.harmonyElement,
+    passiveShare: dualXp.passiveShare,
+    streakMultiplier: dualXp.synergy.streak,
+  }), [
+    dualXp.activeXp,
+    dualXp.passiveXp,
+    dualXp.passiveRatio,
+    dualXp.passiveCapped,
+    dualXp.passiveShare,
+    dualXp.synergy.comboStacks,
+    dualXp.synergy.harmonyElement,
+    dualXp.synergy.streak,
+    dualXp.synergy.total,
+    dualXp.synergy.winStreak,
+  ]);
 
   const handleDeleted = useCallback(() => {
     setTimeout(() => navigate('/'), 0);
@@ -228,8 +256,9 @@ const Arena = () => {
     won: boolean,
     xpGained: number,
     bossHpLeft?: number,
+    performance?: CombatPerformance,
   ) => {
-    await combat.onCombatComplete(won, xpGained, bossHpLeft);
+    await combat.onCombatComplete(won, xpGained, bossHpLeft, performance);
     openSessionWrap();
   }, [combat.onCombatComplete, openSessionWrap]);
 
@@ -422,6 +451,12 @@ const Arena = () => {
         soulEmbers={activeCharacter.soulEmbers ?? 0}
         rebirthCount={activeCharacter.rebirthCount ?? 0}
         xpMultiplier={rebirthPreview?.multiplierBefore}
+        idleStrip={combat.pveMode && idleView.efficiencyData ? {
+          essencePerMinute: idleView.efficiencyData.essencePerMinute,
+          xpPerMinute: idleView.efficiencyData.xpPerMinute ?? 0,
+          nextLevelInSeconds: idleView.remainingSeconds,
+          streak: idleView.currentStreak,
+        } : null}
         onOpenCrew={crew ? openCrew : undefined}
         onOpenSettings={settings.openSettings}
         onOpenInventory={inventory.openInventory}
@@ -454,6 +489,7 @@ const Arena = () => {
               lastXpGain={lastXpGain}
               statOptions={statOptions}
               idle={idleView}
+              dualXp={dualXpIndicator}
             />
             <ComebackPanel
               secondWindEssence={secondWindEssence}
@@ -465,7 +501,6 @@ const Arena = () => {
             />
             <ActionPanel
               {...combat.actionPanelProps}
-              onOpenInventory={inventory.openInventoryFiltered}
               rivalHeadline={combat.rivalHeadline}
               onFightRival={combat.onFightRival}
               pvpHistory={settings.combinedHistory}

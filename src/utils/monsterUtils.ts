@@ -8,11 +8,33 @@ import { getAscensionPveMultiplier } from './ascensionUtils';
 
 const MONSTER_IDS: MonsterId[] = MONSTER_ASSETS.map(m => m.id);
 
+export type RushSpawnContext = {
+  biomeId: BiomeId;
+  unlockedBiomeIds?: BiomeId[];
+};
+
 export function getMonsterDef(id: MonsterId): MonsterDef | undefined {
   return MONSTER_ASSETS.find(m => m.id === id);
 }
 
-export function getRandomMonsterId(playerLevel: number, biomeId?: BiomeId, exclude?: MonsterId): MonsterId {
+function resolveRushBiomeId(rush: RushSpawnContext): BiomeId {
+  if (!rush.unlockedBiomeIds || rush.unlockedBiomeIds.includes(rush.biomeId)) return rush.biomeId;
+  return 'plains';
+}
+
+function applyRushWeight(pool: MonsterId[], rushBiomeId: BiomeId | null): MonsterId[] {
+  if (!rushBiomeId) return pool;
+  const rushPool = getBiomeMonsterPool(rushBiomeId);
+  return pool.flatMap(id => (rushPool.includes(id) ? [id, id] : [id]));
+}
+
+export function getRandomMonsterId(
+  playerLevel: number,
+  biomeId?: BiomeId,
+  exclude?: MonsterId,
+  rush?: RushSpawnContext,
+): MonsterId {
+  const rushBiomeId = rush ? resolveRushBiomeId(rush) : null;
   const biomePool = biomeId ? getBiomeMonsterPool(biomeId) : null;
   const pool = MONSTER_IDS.filter(id => {
     if (id === exclude) return false;
@@ -23,11 +45,13 @@ export function getRandomMonsterId(playerLevel: number, biomeId?: BiomeId, exclu
     if (def.maxLevel !== undefined && playerLevel > def.maxLevel) return false;
     return true;
   });
-  if (pool.length === 0) {
+  const weightedPool = applyRushWeight(pool, rushBiomeId);
+  if (weightedPool.length === 0) {
     const fallback = exclude ? MONSTER_IDS.filter(id => id !== exclude) : MONSTER_IDS;
-    return fallback[Math.floor(Math.random() * fallback.length)];
+    const weightedFallback = applyRushWeight(fallback, rushBiomeId);
+    return weightedFallback[Math.floor(Math.random() * weightedFallback.length)];
   }
-  return pool[Math.floor(Math.random() * pool.length)];
+  return weightedPool[Math.floor(Math.random() * weightedPool.length)];
 }
 
 export function generateMonster(monsterId: MonsterId, playerLevel: number, ascensionLevel = 0, powerMultiplier = 1): Character {
@@ -65,8 +89,14 @@ export function generateMonster(monsterId: MonsterId, playerLevel: number, ascen
   };
 }
 
-export function generateMonsterForPlayer(playerLevel: number, biomeId?: BiomeId, ascensionLevel = 0, powerMultiplier = 1): { character: Character; def: MonsterDef } {
-  const id = getRandomMonsterId(playerLevel, biomeId);
+export function generateMonsterForPlayer(
+  playerLevel: number,
+  biomeId?: BiomeId,
+  ascensionLevel = 0,
+  powerMultiplier = 1,
+  rush?: RushSpawnContext,
+): { character: Character; def: MonsterDef } {
+  const id = getRandomMonsterId(playerLevel, biomeId, undefined, rush);
   const def = getMonsterDef(id)!;
   return { character: generateMonster(id, playerLevel, ascensionLevel, powerMultiplier), def };
 }

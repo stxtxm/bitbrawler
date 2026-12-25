@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Arena from '../../pages/Arena';
 import { ArenaHeader } from '../../components/arena/ArenaHeader';
 import { CharacterDisplay } from '../../components/arena/CharacterDisplay';
@@ -12,6 +12,9 @@ import { StatsPanel } from '../../components/arena/StatsPanel';
 import { ArenaIdleViewModel, ArenaStatOption } from '../../components/arena/arenaTypes';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import { getSurgeBiome } from '../../data/liveOps';
+import { BIOMES } from '../../data/biomes';
+import { BIOME_LIGHTING } from '../../components/arena/sceneLighting';
+import { getRushBiomeId } from '../../utils/biomeRushUtils';
 import { GAME_RULES } from '../../config/gameRules';
 import { Character } from '../../types/Character';
 import { PixelItemAsset } from '../../types/Item';
@@ -158,8 +161,10 @@ describe('arena extracted components', () => {
     expect(screen.getByText('STR')).toBeInTheDocument();
     expect(screen.getByText('HP')).toBeInTheDocument();
     expect(screen.getByText('goblin')).toBeInTheDocument();
-    expect(screen.getByText(/~0/)).toBeInTheDocument();
-    expect(screen.getByText(/2m 5s/)).toBeInTheDocument();
+    // Les débits idle (essence/min, XP/min, prochain niveau) vivent dans le
+    // header en PvE — plus de doublon dans le panneau de stats.
+    expect(screen.queryByText('XP/min')).not.toBeInTheDocument();
+    expect(screen.queryByText(/2m 5s/)).not.toBeInTheDocument();
     expect(screen.getByText('💀 9 slain')).toBeInTheDocument();
   });
 
@@ -187,9 +192,9 @@ describe('arena extracted components', () => {
     );
 
     expect(screen.getByRole('radiogroup', { name: 'Idle biome' })).toBeInTheDocument();
-    expect(screen.getByText('XP/min')).toBeInTheDocument();
-    expect(screen.getByText(/~120/)).toBeInTheDocument();
-    expect(screen.getByText(/~2.50/)).toBeInTheDocument();
+    // Débits affichés dans le bandeau idle du header (PvE), pas dans ce panneau.
+    expect(screen.queryByText('XP/min')).not.toBeInTheDocument();
+    expect(screen.queryByText(/~120/)).not.toBeInTheDocument();
     const volcanic = screen.getByRole('radio', { name: /Volcanic/i });
     expect(volcanic).not.toBeDisabled();
     fireEvent.click(volcanic);
@@ -652,6 +657,42 @@ describe('arena extracted components', () => {
     expect(screen.getByText(surge.label)).toBeInTheDocument();
     expect(screen.getByText('+25%')).toBeInTheDocument();
     expect(screen.queryByText(/Biome Surge:/)).toBeNull();
+  });
+
+  it('ArenaHeader affiche la bande idle PvE (débits, prochain niveau, série)', () => {
+    render(
+      <ArenaHeader
+        characterName="Idle Hero"
+        level={7}
+        essence={99}
+        idleStrip={{ essencePerMinute: 5.256, xpPerMinute: 1234.6, nextLevelInSeconds: 754, streak: 4 }}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const strip = screen.getByTestId('header-idle-strip');
+    expect(strip).toHaveTextContent('💎 ~5.26/min');
+    expect(strip).toHaveTextContent(/⚡ ~1[,\s\u202f]235\/min/);
+    expect(strip).toHaveTextContent('⬆ 12m 34s');
+    expect(strip).toHaveTextContent('🔥 4');
+  });
+
+  it('ArenaHeader masque la bande idle sans données (PvP/Boss)', () => {
+    render(
+      <ArenaHeader
+        characterName="No Strip Hero"
+        level={7}
+        essence={99}
+        idleStrip={null}
+        onOpenSettings={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('header-idle-strip')).not.toBeInTheDocument();
   });
 
   it('ArenaHeader hides the rebirth badge when soul embers are absent', () => {
@@ -1485,5 +1526,102 @@ describe('Arena — bandeau Eclipse débloqué', () => {
     });
     view.rerender(<MemoryRouter><Arena /></MemoryRouter>);
     expect(notifySpy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('SceneBox — bannière Biome Rush', () => {
+  const saturdayRush = new Date('2026-12-12T12:00:00Z');
+  const mondayOutsideRush = new Date('2026-12-14T12:00:00Z');
+  const unlockedCharacter = {
+    ...character,
+    bossProgresses: {
+      void_titan: { totalKills: 1 },
+      stone_colossus: { totalKills: 1 },
+      abyssal_monarch: { totalKills: 1 },
+      eclipse_warden: { totalKills: 1 },
+    },
+  } as Character;
+
+  const lockedBiomeSaturday = [
+    new Date('2026-12-12T12:00:00Z'),
+    new Date('2026-12-19T12:00:00Z'),
+    new Date('2026-12-26T12:00:00Z'),
+    new Date('2027-01-02T12:00:00Z'),
+    new Date('2027-01-09T12:00:00Z'),
+  ].find((date) => getRushBiomeId(date) !== 'plains')!;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('affiche une bannière discrète avec le label et la couleur du biome en Rush', () => {
+    vi.setSystemTime(saturdayRush);
+    const rushBiomeId = getRushBiomeId(saturdayRush);
+    const label = BIOMES.find((biome) => biome.id === rushBiomeId)!.label;
+
+    const { container } = render(
+      <SceneBox
+        character={unlockedCharacter}
+        effectiveCharacter={unlockedCharacter}
+        pveMode
+        idle={idle}
+      />,
+    );
+
+    const banner = screen.getByLabelText(`Biome Rush: ${label}`);
+    expect(banner).toHaveClass('biome-rush-banner');
+    expect(banner).toHaveAttribute('data-biome', rushBiomeId);
+    expect(banner.style.getPropertyValue('--rush-tint')).toBe(BIOME_LIGHTING[rushBiomeId].tint);
+    expect(container.querySelector('.scene-box')!.getAttribute('style')).toContain(BIOME_LIGHTING[rushBiomeId].tint);
+  });
+
+  it('n’affiche pas la bannière hors de la fenêtre Rush', () => {
+    vi.setSystemTime(mondayOutsideRush);
+
+    render(
+      <SceneBox
+        character={unlockedCharacter}
+        effectiveCharacter={unlockedCharacter}
+        pveMode
+        idle={idle}
+      />,
+    );
+
+    expect(screen.queryByLabelText(/Biome Rush/)).toBeNull();
+    expect(document.querySelector('.biome-rush-banner')).toBeNull();
+  });
+
+  it('affiche Plains quand le biome planifié est verrouillé pour le personnage', () => {
+    vi.setSystemTime(lockedBiomeSaturday);
+    expect(getRushBiomeId(lockedBiomeSaturday)).not.toBe('plains');
+
+    render(<SceneBox character={character} effectiveCharacter={character} pveMode idle={idle} />);
+
+    const banner = screen.getByLabelText('Biome Rush: Plains');
+    expect(banner).toHaveAttribute('data-biome', 'plains');
+    expect(banner).toHaveTextContent('Plains');
+    expect(banner.style.getPropertyValue('--rush-tint')).toBe(BIOME_LIGHTING.plains.tint);
+  });
+
+  it('ne rend ni modale ni popup bloquante pendant le Rush', () => {
+    vi.setSystemTime(saturdayRush);
+
+    const { container } = render(
+      <SceneBox
+        character={unlockedCharacter}
+        effectiveCharacter={unlockedCharacter}
+        pveMode
+        idle={idle}
+      />,
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.querySelectorAll('.scene-box')).toHaveLength(1);
   });
 });

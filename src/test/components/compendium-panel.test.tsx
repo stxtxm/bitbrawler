@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompendiumPanel } from '../../components/compendium/CompendiumPanel';
 import { useGame } from '../../context/GameContext';
 import { useNotification } from '../../hooks/useNotification';
 import { CODEX_ENTRIES } from '../../data/codex';
 import { MONSTER_ASSETS } from '../../data/monsterAssets';
+import { clearCodexRewardClaims } from '../../utils/codexRewardStorage';
 import type { Character } from '../../types/Character';
 
 vi.mock('../../context/GameContext', () => ({
@@ -46,13 +47,17 @@ const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
   ...overrides,
 });
 
+const addEssence = vi.fn();
+
 const setupCharacter = (character: Character | null) => {
-  mockUseGame.mockReturnValue({ activeCharacter: character });
+  mockUseGame.mockReturnValue({ activeCharacter: character, addEssence });
 };
 
 describe('CompendiumPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearCodexRewardClaims();
+    addEssence.mockResolvedValue(null);
     mockUseNotification.mockReturnValue({ notify });
   });
 
@@ -199,5 +204,32 @@ describe('CompendiumPanel', () => {
     render(<CompendiumPanel />);
 
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('shows an empty armory milestone hint when nothing is claimable', () => {
+    setupCharacter(makeCharacter());
+    render(<CompendiumPanel />);
+
+    fireEvent.click(screen.getByRole('tab', { name: /armory/i }));
+
+    expect(screen.getByTestId('codex-rewards-progress')).toHaveTextContent('0%');
+    expect(screen.getByText('Aucun jalon à réclamer')).toBeInTheDocument();
+  });
+
+  it('shows armory milestones and grants essence on claim', async () => {
+    const ids = CODEX_ENTRIES.slice(0, Math.ceil(CODEX_ENTRIES.length * 0.1)).map((e) => e.id);
+    setupCharacter(makeCharacter({ codex: ids }));
+    render(<CompendiumPanel />);
+
+    fireEvent.click(screen.getByRole('tab', { name: /armory/i }));
+
+    expect(screen.getByTestId('codex-rewards-progress')).toHaveTextContent('10%');
+    fireEvent.click(screen.getByRole('button', { name: /Codex 10%/ }));
+
+    await waitFor(() => expect(addEssence).toHaveBeenCalledWith(25));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('+25 essence', 'success', 2500));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Codex 10%/ })).not.toBeInTheDocument(),
+    );
   });
 });

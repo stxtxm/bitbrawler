@@ -10,6 +10,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { findOpponent, MatchmakingResult } from '../utils/matchmakingUtils';
 import { ITEM_ASSETS } from '../data/itemAssets';
 import { canRollLootbox, computeNextStreak, getNewlyReachedMilestones, loadClaimedStreakMilestones, loadEpicPityState, rollLootbox, saveClaimedStreakMilestones, saveEpicPityState } from '../utils/lootboxUtils';
+import { isFirstLootEligible, markFirstLootGranted } from '../utils/firstSessionGuarantee';
 import {
   consumeAllChallengesBonus,
   getContractEssenceReward,
@@ -41,10 +42,14 @@ import { toFiniteTimestamp } from '../utils/timestampUtils';
 import {
   convertFromSupabase,
   convertToSupabase,
+  getMissingOptionalColumn,
+  isMissingAscensionColumn,
   isMissingMonsterCounterColumn,
   isMissingDailyEssenceClaimColumn,
   isMissingCompanionColumn,
   isMissingLootboxColumn,
+  omitColumn,
+  omitAscensionColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
   omitCompanion,
@@ -78,7 +83,7 @@ import { completeRecoveryQuest, getConsecutiveLosses, getSecondWindEssence, reco
 import { claimDailyLoginEssence } from '../utils/dailyEssenceUtils';
 import { clampAscensionLevel, getAscensionEssenceMultiplier, isAscensionUnlocked } from '../utils/ascensionUtils';
 import { getDailyResetKey } from '../utils/dailyReset';
-import { markOfferPurchased, markRerollUsed } from '../utils/shopStorage';
+import { markOfferPurchased, markRerollUsed, getLockedOffer, lockShopSlot, unlockShopSlot } from '../utils/shopStorage';
 import {
   checkMedals,
   applyMedalReward,
@@ -100,6 +105,8 @@ import { calculateCrewRewards, type CrewMember, type CrewReward } from '../utils
 import { applyAchievementReward } from '../utils/achievementUtils';
 import { planAutoSalvage } from '../utils/inventoryFilter';
 import { loadAutoSalvageState } from '../utils/inventoryAutopilotStorage';
+import { buildFightOutcome, getCombatPerformance } from '../dualXP/combat';
+import { awardActiveFight } from '../dualXP/store';
 
 interface GameContextType {
   activeCharacter: Character | null;
@@ -146,6 +153,9 @@ interface GameContextType {
   upgradeItem: (itemId: string) => Promise<Character | null>;
   buyShopOffer: (index: number) => Promise<ShopPurchase | null>;
   rerollShopOffers: () => Promise<ShopOffer[] | null>;
+  lockShopOffer: (offer: ShopOffer) => void;
+  unlockShopOffer: () => void;
+  lockedShopOffer: ShopOffer | null;
   purchaseIdleBoost: (boostId: IdleBoostId) => Promise<Character | null>;
   lastUnlockedMedal: MedalDef | null;
   clearMedalNotification: () => void;
@@ -208,6 +218,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [lootboxEpicPityCount, setLootboxEpicPityCount] = useState(0);
   const [lootboxCommonStreak, setLootboxCommonStreak] = useState(0);
   const [lastPityTriggered, setLastPityTriggered] = useState(false);
+  const [lockedShopOffer, setLockedShopOffer] = useState<ShopOffer | null>(null);
   const isOnline = useOnlineStatus();
   const notificationContext = useContext(NotificationContext);
   usePushReminders(activeCharacter, getWeekendSurgeActiveEvents());
@@ -252,6 +263,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const stored = activeCharacter?.id ? loadEpicPityState(activeCharacter.id) : null;
     setLootboxEpicPityCount(activeCharacter?.lootboxEpicPityCount ?? stored?.epicPityCount ?? 0);
     setLootboxCommonStreak(activeCharacter?.lootboxCommonStreak ?? stored?.commonStreak ?? 0);
+  }, [activeCharacter]);
+
+  useEffect(() => {
+    const charId = activeCharacter?.id ?? activeCharacter?.seed;
+    setLockedShopOffer(charId ? getLockedOffer(charId) : null);
   }, [activeCharacter]);
 
   // DB error handler
@@ -460,6 +476,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       if (isMissingMonsterCounterColumn(result.error)) next = omitMonsterCounters(next)
       if (isMissingDailyEssenceClaimColumn(result.error)) next = omitDailyEssenceClaim(next)
       if (isMissingCompanionColumn(result.error)) next = omitCompanion(next)
+      if (isMissingAscensionColumn(result.error)) next = omitAscensionColumn(next)
+      const optionalColumn = getMissingOptionalColumn(result.error)
+      if (optionalColumn) next = omitColumn(next, optionalColumn)
       if (next === body) return result
       body = next
     }
@@ -1594,8 +1613,18 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const won = combatResult.winner === 'attacker';
         const activeXpMultiplier = getActiveWinXpMultiplier(matchedChar, won);
         const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(matchedChar.companion);
-        const xpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
-        await useFight(won, xpGained, opponent.name, opponent.id || '', {
+        const baseXpGained = Math.floor(calculateFightXp(won, matchedChar.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
+        const dualGain = awardActiveFight(
+          baseXpGained,
+          buildFightOutcome({
+            won,
+            player: matchedChar,
+            opponent,
+            ...getCombatPerformance(combatResult, matchedChar.maxHp || matchedChar.hp),
+          }),
+          matchedChar.id ?? matchedChar.seed,
+        );
+        await useFight(won, dualGain.xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: matchedChar,
           opponentLevel: opponent.level,
@@ -1609,8 +1638,18 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         const won = combatResult.winner === 'attacker';
         const activeXpMultiplier = getActiveWinXpMultiplier(character, won);
         const companionXpMultiplier = activeXpMultiplier > 1 ? 1 : getCompanionXpMultiplier(character.companion);
-        const xpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
-        await useFight(won, xpGained, opponent.name, opponent.id || '', {
+        const baseXpGained = Math.floor(calculateFightXp(won, character.level, opponent.level) * activeXpMultiplier * companionXpMultiplier);
+        const dualGain = awardActiveFight(
+          baseXpGained,
+          buildFightOutcome({
+            won,
+            player: character,
+            opponent,
+            ...getCombatPerformance(combatResult, character.maxHp || character.hp),
+          }),
+          character.id ?? character.seed,
+        );
+        await useFight(won, dualGain.xpGained, opponent.name, opponent.id || '', {
           consumeEnergy: false,
           characterOverride: character,
           opponentLevel: opponent.level,
@@ -1672,6 +1711,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const claimedMilestones = loadClaimedStreakMilestones(char.id);
     const newMilestones = getNewlyReachedMilestones(newStreak, claimedMilestones);
     const milestoneMinRarity = newMilestones.includes(30) ? 'rare' as const : null;
+    const firstLootMinRarity = isFirstLootEligible(char.id) ? 'uncommon' as const : null;
+    const minRarityOverride = milestoneMinRarity ?? firstLootMinRarity;
 
     const result = rollLootbox(ITEM_ASSETS, {
       excludeIds: inventory,
@@ -1680,7 +1721,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       pityCount: lootboxPityCount,
       epicPityCount: lootboxEpicPityCount,
       commonStreak: lootboxCommonStreak,
-      minRarityOverride: milestoneMinRarity,
+      minRarityOverride,
     });
     if (!result.item) {
       throw new Error('No new loot available.');
@@ -1771,6 +1812,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       }
 
       persistCharacter(updatedChar);
+      if (firstLootMinRarity) {
+        markFirstLootGranted(char.id);
+      }
       recordMissionProgress('streak', getSeasonId(), updatedChar.id);
       trackEvent('lootbox_opened', { rarity: String(result.item.rarity ?? 'unknown') });
 
@@ -2141,6 +2185,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       // Mark sold-out ONLY after persistence succeeded — marking earlier showed
       // SOLD while a transient failure left essence/inventory untouched.
       markOfferPurchased(baseChar.id!, index, new Date().toISOString().slice(0, 10));
+      if (getLockedOffer(baseChar.id!)?.index === index) {
+        unlockShopSlot(baseChar.id!);
+        setLockedShopOffer(null);
+      }
       // Drop any stale queued snapshot (pre-purchase essence/inventory)
       pendingSyncCharRef.current = null;
       if (syncToBackendTimeoutRef.current !== null) {
@@ -2209,6 +2257,20 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       throw new Error('Connection error - reroll not saved.');
     }
   }, [activeCharacter, handleDbError, persistCharacter]);
+
+  const lockShopOfferAction = useCallback((offer: ShopOffer): void => {
+    const charId = activeCharacter?.id ?? activeCharacter?.seed;
+    if (!charId) return;
+    lockShopSlot(charId, offer);
+    setLockedShopOffer(offer);
+  }, [activeCharacter]);
+
+  const unlockShopOfferAction = useCallback((): void => {
+    const charId = activeCharacter?.id ?? activeCharacter?.seed;
+    if (!charId) return;
+    unlockShopSlot(charId);
+    setLockedShopOffer(null);
+  }, [activeCharacter]);
 
   const purchaseIdleBoostAction = useCallback(async (boostId: IdleBoostId): Promise<Character | null> => {
     if (!activeCharacter?.id) return null;
@@ -2320,6 +2382,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     upgradeItem,
     buyShopOffer: buyShopOfferAction,
     rerollShopOffers: rerollShopOffersAction,
+    lockShopOffer: lockShopOfferAction,
+    unlockShopOffer: unlockShopOfferAction,
+    lockedShopOffer,
     purchaseIdleBoost: purchaseIdleBoostAction,
     lastUnlockedMedal,
     clearMedalNotification,

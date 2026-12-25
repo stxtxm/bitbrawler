@@ -35,6 +35,9 @@ export declare interface QaStateLike {
   created_at?: string | null
   persistent_reset_ready?: boolean | null
   level?: number | null
+  needs_reseed?: boolean | null
+  band_violation?: QaFleetBandViolation | null
+  last_abort_reason?: string | null
 }
 
 export declare function resolveReusableDailyCharacter(
@@ -56,6 +59,10 @@ export declare interface QaFleetStateMember {
   last_run?: string | null
   created_at?: string | null
   level?: number | null
+  needs_reseed?: boolean | null
+  band_violation?: QaFleetBandViolation | null
+  last_abort_reason?: string | null
+  persistent_reset_ready?: boolean | null
 }
 
 export declare interface QaFleetState {
@@ -133,6 +140,9 @@ export declare function classifyQaRunErrors(runRecord: QaRunRecordShape | null |
 /** QA Data Quality Phase 2.3 (#1387) : validate run completeness (fights + character + initial_level + final_stats.level). */
 export declare function isRunDataComplete(runRecord: QaRunRecordShape | null | undefined): boolean
 
+export declare const QA_FLEET_RESEED_GRACE_HOURS: number
+export declare const QA_FLEET_RESEED_GRACE_MS: number
+
 export declare function persistentNameForGeneration(baseName: string, generation: number): string
 
 export declare interface PersistentCharacterResolution {
@@ -140,6 +150,7 @@ export declare interface PersistentCharacterResolution {
   generation: number
   createdAt: string | null
   reset: boolean
+  bootstrapLevel: number | null
 }
 
 export declare function resolvePersistentCharacter(
@@ -147,6 +158,7 @@ export declare function resolvePersistentCharacter(
   now: Date,
   baseName?: string,
   minLevel?: number | null,
+  maxLevel?: number | null,
 ): PersistentCharacterResolution
 
 export declare function shouldForcePersistentReset(
@@ -154,6 +166,16 @@ export declare function shouldForcePersistentReset(
   maxLevel?: number,
   headroom?: number,
 ): boolean
+
+/** Miroir de GAME_RULES.COMBAT.MAX_DAILY_FIGHTS (#2044). */
+export declare const MAX_DAILY_FIGHTS: number
+
+/** Budget de combats d'un run : quota quotidien complet quand le membre est sous sa bande (#2044). */
+export declare function resolveFightBudget(
+  fightsPerRun: number | null | undefined,
+  underBand: boolean,
+  maxDailyFights?: number,
+): number
 
 export declare function parseLevelFromText(text: string): number | null
 
@@ -176,6 +198,10 @@ export declare function parseProgressionCurve(
   xpText: string | null | undefined,
   level: number | null | undefined,
 ): ProgressionCurve | null
+
+export declare const TRAINING_OPPONENT_NAME: string
+
+export declare function isTrainingOpponentName(name: unknown): boolean
 
 export declare const BOSS_REMAINS_LABEL: string
 
@@ -358,4 +384,22 @@ export declare function resolveRetroModalDismissAction(input?: {
 export declare function resolveBlockedAtPrice(
   offers: Array<{ price: number | null | undefined; affordable?: boolean | null }> | null | undefined,
   budget: number | null | undefined,
+): number | null
+
+/**
+ * Sélectionne l'index d'offre à tenter dans le shop QA avec une rotation
+ * déterministe qui garantit que chaque price point abordable-dans-le-budget
+ * est tenté au moins une fois par cycle.
+ * 
+ * @param offers - Tableau d'offres avec propriété `affordable`
+ * @param budget - Budget de la cohorte
+ * @param day - Numéro du jour (0-based)
+ * @param cohortIndex - Index de la cohorte
+ * @returns Index de l'offre à tenter, ou null si aucune offre éligible
+ */
+export declare function pickShopAttemptIndex(
+  offers: Array<{ affordable: boolean; price: number } | null | undefined>,
+  budget: number,
+  day: number,
+  cohortIndex: number,
 ): number | null

@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import {
   getXpRequiredForNextLevel as getGameXpRequiredForNextLevel,
   getTotalXpForLevel as getGameTotalXpForLevel,
 } from '../../utils/xpUtils'
+import { GAME_RULES } from '../../config/gameRules'
 import {
   COMBAT_SPEED_STORAGE_KEY,
   COMBAT_SPEED_OPTIONS,
@@ -37,6 +40,7 @@ import {
   selectFleetMember,
   FLEET_REHAB_STALE_MS,
   resolvePersistentCharacter,
+  QA_FLEET_RESEED_GRACE_HOURS,
   shouldForcePersistentReset,
   resolveShopCohort,
   isPurchaseWithinBudget,
@@ -56,6 +60,11 @@ import {
   RETRO_MODAL_DISMISS_BACKDROP,
   resolveOverlayDismissTarget,
   resolveRetroModalDismissAction,
+  TRAINING_OPPONENT_NAME,
+  isTrainingOpponentName,
+  pickShopAttemptIndex,
+  MAX_DAILY_FIGHTS,
+  resolveFightBudget,
 } from '../../utils/qa-bot-helpers'
 
 describe('qa-bot-helpers combat speed', () => {
@@ -423,6 +432,26 @@ describe('qa-bot-helpers result XP popup (#1312, #1716)', () => {
   })
 })
 
+describe('qa-bot-helpers training opponent (#2028)', () => {
+  it('reconnaît le nom du training bot, casse et espaces tolérés', () => {
+    expect(TRAINING_OPPONENT_NAME).toBe('TRAINING BOT')
+    expect(isTrainingOpponentName('TRAINING BOT')).toBe(true)
+    expect(isTrainingOpponentName('  training   bot ')).toBe(true)
+  })
+
+  it('ne confond pas un joueur dont le nom contient training', () => {
+    expect(isTrainingOpponentName('TrainingBot99')).toBe(false)
+    expect(isTrainingOpponentName('TRAINING BOT X')).toBe(false)
+    expect(isTrainingOpponentName('TRAINING')).toBe(false)
+  })
+
+  it('refuse les valeurs absentes ou vides', () => {
+    expect(isTrainingOpponentName(null)).toBe(false)
+    expect(isTrainingOpponentName(undefined)).toBe(false)
+    expect(isTrainingOpponentName('')).toBe(false)
+  })
+})
+
 describe('qa-bot-helpers isRunDataComplete (#1387 Phase 2.3)', () => {
   const complete = {
     character: 'QA-FRESH',
@@ -525,6 +554,7 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
       generation: 2,
       createdAt: '2026-11-01T00:00:00.000Z',
       reset: false,
+      bootstrapLevel: null,
     })
   })
 
@@ -542,6 +572,7 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
       generation: 1,
       createdAt: '2026-11-10T00:00:00.000Z',
       reset: false,
+      bootstrapLevel: null,
     })
   })
 
@@ -609,6 +640,318 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
     )
     expect(result.reset).toBe(true)
     expect(result.generation).toBe(1)
+  })
+
+  it('amorce une génération neuve au plancher de sa bande (#2044)', () => {
+    const result = resolvePersistentCharacter({}, now, 'QA-MID', 15, 25)
+    expect(result.bootstrapLevel).toBeGreaterThanOrEqual(15)
+    expect(result.bootstrapLevel).toBeLessThanOrEqual(25)
+  })
+
+  it('ne touche pas au bootstrap d un membre déjà dans sa bande (#2044)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-11-10T00:00:00.000Z',
+        level: 20,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.bootstrapLevel).toBeNull()
+  })
+
+  it('garde le reset au-dessus de maxLevel et amorce la nouvelle génération (#2044)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 2,
+        created_at: '2026-11-20T12:00:00.000Z',
+        level: 20,
+      },
+      now,
+      'QA-FRESH',
+      1,
+      5,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.name).toBe('QA-FRESH-4')
+    expect(result.bootstrapLevel).toBeNull()
+  })
+
+  it('garde le reset needs_reseed et amorce la nouvelle génération (#2044)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+        needs_reseed: true,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.bootstrapLevel).toBe(15)
+  })
+})
+
+describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z')
+
+  it('expose une grâce de 6h avant de reseeder un membre au-dessus de sa bande', () => {
+    expect(QA_FLEET_RESEED_GRACE_HOURS).toBe(6)
+  })
+
+  it('ne reset plus un membre sous sa bande depuis plus de 6h (QA-END 18/30) (#2036)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 1,
+        created_at: '2026-11-23T12:00:00.000Z',
+        level: 18,
+      },
+      now,
+      'QA-END',
+      30,
+      99,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.generation).toBe(1)
+    expect(result.name).toBe('QA-END-2')
+  })
+
+  it('ne reset plus un membre retombé sous sa bande (QA-MID 1/15) (#2036)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-01T12:00:00.000Z',
+        level: 1,
+        band_violation: { member: 'QA-MID', level: 1, minLevel: 15, maxLevel: 25 },
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.generation).toBe(0)
+    expect(result.name).toBe('QA-MID')
+  })
+
+  it('reset un membre au-dessus de maxLevel (QA-FRESH 20/5)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 2,
+        created_at: '2026-11-23T12:00:00.000Z',
+        level: 20,
+      },
+      now,
+      'QA-FRESH',
+      1,
+      5,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.name).toBe('QA-FRESH-4')
+  })
+
+  it('ne reset pas un membre créé il y a moins de 6h sous minLevel', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.generation).toBe(0)
+  })
+
+  it('reset dès que needs_reseed est posé, même sans bande ni ancienneté', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+        needs_reseed: true,
+      },
+      now,
+      'QA-FRESH',
+      1,
+      5,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.createdAt).toBeNull()
+  })
+
+  it('garde le comportement #1323 du persistant legacy sans maxLevel, même juste avant le boss lvl 30', () => {
+    const result = resolvePersistentCharacter(
+      {
+        persistent_generation: 2,
+        persistent_created_at: '2026-11-01T00:00:00.000Z',
+        persistent_reset_ready: true,
+        level: 29,
+      },
+      now,
+      'QA-PERSIST',
+      30,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.name).toBe('QA-PERSI-3')
+    expect(shouldForcePersistentReset(29, 36, 2)).toBe(false)
+    expect(shouldForcePersistentReset(34, 36, 2)).toBe(true)
+  })
+})
+
+describe('qa-bot-helpers needs_reseed (#1881, #2036)', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z')
+
+  it('reseed quand needs_reseed est posé, même avec un personnage existant (#2036)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-12-11T09:00:00.000Z',
+        level: 3,
+        character: 'QA-MID',
+        needs_reseed: true,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.name).toBe('QA-MID-2')
+    expect(result.createdAt).toBeNull()
+  })
+
+  it('reseed immédiatement un abandon de bootstrap sans personnage', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: null,
+        level: 3,
+        character: null,
+        needs_reseed: true,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(true)
+    expect(result.generation).toBe(1)
+    expect(result.name).toBe('QA-MID-2')
+  })
+})
+
+describe('qa-bot-helpers flotte sous bande (#2036)', () => {
+  const dayMs = 24 * 60 * 60 * 1000
+  const start = new Date('2026-12-01T00:00:00.000Z')
+
+  it('simule 7 jours de runs sous bande : au plus un incrément de génération, pas un par run', () => {
+    interface FleetSimState {
+      generation: number
+      created_at: string
+      level: number
+      character: string
+      needs_reseed: boolean
+      band_violation: { member: string; level: number; minLevel: number; maxLevel: number } | null
+    }
+    let state: FleetSimState = {
+      generation: 0,
+      created_at: start.toISOString(),
+      level: 1,
+      character: 'QA-END',
+      needs_reseed: false,
+      band_violation: null,
+    }
+    for (let run = 0; run < 14; run += 1) {
+      const runNow = new Date(start.getTime() + (run / 2) * dayMs)
+      const result = resolvePersistentCharacter(state, runNow, 'QA-END', 30, 99)
+      if (result.reset) {
+        state = {
+          ...state,
+          generation: result.generation,
+          created_at: runNow.toISOString(),
+          level: 1,
+          character: result.name,
+        }
+      } else {
+        const nextLevel = state.level + 0.79
+        state = {
+          ...state,
+          level: nextLevel,
+          band_violation: { member: 'QA-END', level: nextLevel, minLevel: 30, maxLevel: 99 },
+        }
+      }
+    }
+    expect(state.generation).toBeLessThanOrEqual(1)
+    expect(state.character).toBe('QA-END')
+  })
+})
+
+describe('qa-bot-helpers quota de combat sous bande (#2044)', () => {
+  it('mirroir du quota quotidien de combat du jeu', () => {
+    expect(MAX_DAILY_FIGHTS).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS)
+  })
+
+  it('garde le budget normal quand le membre est dans sa bande', () => {
+    expect(resolveFightBudget(1, false)).toBe(1)
+    expect(resolveFightBudget(2, false)).toBe(2)
+  })
+
+  it('consomme le quota quotidien complet quand le membre est sous sa bande', () => {
+    expect(resolveFightBudget(1, true)).toBe(GAME_RULES.COMBAT.MAX_DAILY_FIGHTS)
+    expect(resolveFightBudget(1, true, 3)).toBe(3)
+  })
+
+  it('ne réduit jamais un budget déjà supérieur au quota', () => {
+    expect(resolveFightBudget(8, true)).toBe(8)
+  })
+
+  it('retombe sur 1 pour un budget invalide', () => {
+    expect(resolveFightBudget(0, false)).toBe(1)
+    expect(resolveFightBudget(null, false)).toBe(1)
+    expect(resolveFightBudget(undefined, false)).toBe(1)
+  })
+})
+
+describe('qa-bot.mjs reseed de la flotte (#1864)', () => {
+  const source = readFileSync(join(process.cwd(), 'qa', 'qa-bot.mjs'), 'utf-8')
+
+  it('passe maxLevel au résolveur de personnage de flotte', () => {
+    const call = source.match(/resolvePersistentCharacter\(state\?\.fleet[^\n]*\)/)?.[0] ?? ''
+    expect(call).toContain('fleetMember.name')
+    expect(call).toContain('fleetMember.minLevel')
+    expect(call).toContain('fleetMember.maxLevel')
+  })
+
+  it('amorce le niveau de bootstrap et étend le budget de combat sous bande (#2044)', () => {
+    expect(source).toContain('bootstrapLevel')
+    expect(source).toContain('resolveFightBudget(config.fightsPerRun')
+  })
+
+  it('abandonne le run quand le bootstrap du nouveau personnage de flotte échoue', () => {
+    expect(source).toContain('allowFreshFallback = true')
+    expect(source).toContain('createCharacterWithName(page, persistentInfo.name, { allowFreshFallback: !useFleet })')
+    const strictCalls = source.match(/allowFreshFallback: !useFleet/g) ?? []
+    expect(strictCalls).toHaveLength(2)
+  })
+
+  it('ne dérive plus needs_reseed d’une violation de bande et garde le bootstrap (#1881)', () => {
+    expect(source).not.toContain('needs_reseed: bandViolation !== null')
+    expect(source).toContain('needs_reseed: false')
+    expect(source).toContain('needs_reseed: true')
   })
 })
 
@@ -1076,5 +1419,140 @@ describe('qa-bot-helpers overlay dismiss priority (#1852)', () => {
     })).toBe(RETRO_MODAL_DISMISS_NONE)
     expect(resolveRetroModalDismissAction({})).toBe(RETRO_MODAL_DISMISS_NONE)
     expect(resolveRetroModalDismissAction(null)).toBe(RETRO_MODAL_DISMISS_NONE)
+  })
+})
+
+describe('qa-bot-helpers pickShopAttemptIndex (#2032)', () => {
+  it('rotates between two affordable offers over 2 days', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+    ]
+    const budget = 60
+    
+    // Day 0: should pick offer 0 (30💎)
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    
+    // Day 1: should pick offer 1 (50💎) 
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(1)
+    
+    // Day 2: cycle back to offer 0
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0)
+    
+    // Day 3: offer 1 again
+    expect(pickShopAttemptIndex(offers, budget, 3, 0)).toBe(1)
+  })
+
+  it('always picks the cheapest offer when budget is too low for expensive one', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+    ]
+    const budget = 40
+    
+    // Even with multiple days, only 30💎 is affordable
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0)
+  })
+
+  it('picks the only affordable offer when there is just one', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: false },
+      { price: 88, affordable: false },
+    ]
+    const budget = 60
+    
+    // Always picks the only affordable offer
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(0)
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0)
+  })
+
+  it('returns null when no offers are affordable', () => {
+    const offers = [
+      { price: 30, affordable: false },
+      { price: 50, affordable: false },
+      { price: 88, affordable: false },
+    ]
+    const budget = 20
+    
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBeNull()
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBeNull()
+  })
+
+  it('uses cohortIndex to break ties between affordable offers', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+      { price: 88, affordable: true },
+    ]
+    const budget = 100
+    
+    // Day 0, cohort 0: offer 0
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    
+    // Day 0, cohort 1: offer 1  
+    expect(pickShopAttemptIndex(offers, budget, 0, 1)).toBe(1)
+    
+    // Day 0, cohort 2: offer 2
+    expect(pickShopAttemptIndex(offers, budget, 0, 2)).toBe(2)
+    
+    // Day 1, cohort 0: offer 1 (cycle + cohort offset)
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(1)
+  })
+
+  it('cycles through all three affordable offers over 3 days', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+      { price: 88, affordable: true },
+    ]
+    const budget = 100
+    
+    // Day 0: offer 0
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0)
+    
+    // Day 1: offer 1
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(1)
+    
+    // Day 2: offer 2
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(2)
+    
+    // Day 3: cycle back to offer 0
+    expect(pickShopAttemptIndex(offers, budget, 3, 0)).toBe(0)
+  })
+
+  it('handles mixed affordable/non-affordable offers correctly', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: false },
+      { price: 58, affordable: true },
+      { price: 88, affordable: false },
+    ]
+    const budget = 60
+    
+    // Should rotate between the two affordable offers (30 and 58)
+    expect(pickShopAttemptIndex(offers, budget, 0, 0)).toBe(0) // 30
+    expect(pickShopAttemptIndex(offers, budget, 1, 0)).toBe(2) // 58
+    expect(pickShopAttemptIndex(offers, budget, 2, 0)).toBe(0) // 30
+  })
+
+  it('wraps around correctly when day + cohortIndex exceeds offer count', () => {
+    const offers = [
+      { price: 30, affordable: true },
+      { price: 50, affordable: true },
+    ]
+    const budget = 100
+    
+    // Day 3, cohort 1: (3 + 1) % 2 = 0
+    expect(pickShopAttemptIndex(offers, budget, 3, 1)).toBe(0)
+    
+    // Day 4, cohort 2: (4 + 2) % 2 = 0
+    expect(pickShopAttemptIndex(offers, budget, 4, 2)).toBe(0)
+    
+    // Day 5, cohort 1: (5 + 1) % 2 = 0
+    expect(pickShopAttemptIndex(offers, budget, 5, 1)).toBe(0)
   })
 })

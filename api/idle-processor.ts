@@ -41,6 +41,7 @@ interface Character {
   lastDailyEssenceClaim?: string | null
   idleBoostUntil?: string | null
   idleBoostMult?: number
+  fightHistory?: Array<{ date: number; won: boolean; xpGained?: number }>
   companion?: CompanionState
 }
 
@@ -60,17 +61,29 @@ const MAX_POWER_RATIO = 2.5
 const XP_BONUS_RATIO = 0.2
 const STREAK_BONUS_PER_STEP = 0.01
 const STREAK_BONUS_CAP = 0.25
-const ESSENCE_BASE_RATE = 0.18
+const ESSENCE_BASE_RATE = 0.36
 const ESSENCE_LOSS_RATIO = 0.3
 const ESSENCE_LEVEL_SCALE = 0.03
 export const IDLE_MONSTER_POWER_MULT = 1.1
 export const ESSENCE_EARLY_GAME_MAX_LEVEL = 5
 export const ESSENCE_EARLY_GAME_MULT = 2
-export const DAILY_LOGIN_ESSENCE = 5
+export const DAILY_LOGIN_ESSENCE = 10
 const DAILY_RESET_TIMEZONE = 'Europe/Paris'
 // Offline (cron-processed) essence earns a fraction of the watching rate —
 // watching the Idle Runner stays the best income, AFK nights stay modest.
 export const OFFLINE_ESSENCE_MODIFIER = 0.15
+
+export const DUAL_PASSIVE_XP_MULTIPLIER = 0.3
+export const DUAL_SYNERGY_PER_ACTIVE_FIGHT = 0.05
+export const DUAL_SYNERGY_BONUS = 0.2
+export const DUAL_SYNERGY_FIGHTS_CAP = 4
+export const DUAL_MAX_PASSIVE_RATIO = 2
+
+export interface DualActiveContext {
+  recentActiveFights: number
+  activeWinStreak: number
+  activeXpReference: number
+}
 
 // Aligned with src/config idleConfig.ts (XP_MODIFIER) and src/utils/xpUtils.ts (EARLY_SHIFT)
 // NOTE: these MUST stay in sync with the client — when the client curve changes,
@@ -266,6 +279,25 @@ export function calculateOfflineIdleXp(
   return Math.floor(calculateIdleXp(won, level, boostMult, boostUntil) * OFFLINE_XP_MODIFIER)
 }
 
+export function calculateDualOfflineIdleXp(
+  won: boolean,
+  level: number,
+  context: DualActiveContext,
+  boostMult?: number,
+  boostUntil?: string | null,
+): number {
+  const fights = Math.min(
+    Math.max(0, context.recentActiveFights + context.activeWinStreak),
+    DUAL_SYNERGY_FIGHTS_CAP,
+  )
+  const synergy = Math.min(fights * DUAL_SYNERGY_PER_ACTIVE_FIGHT, DUAL_SYNERGY_BONUS)
+  const raw = calculateOfflineIdleXp(won, level, boostMult, boostUntil)
+    * DUAL_PASSIVE_XP_MULTIPLIER * (1 + synergy)
+  const active = Math.max(0, context.activeXpReference)
+  if (!Number.isFinite(active) || active <= 0) return Math.floor(raw)
+  return Math.floor(Math.min(raw, active * DUAL_MAX_PASSIVE_RATIO))
+}
+
 export function getServerDailyResetKey(
   timestamp: number,
   timeZone: string = DAILY_RESET_TIMEZONE,
@@ -294,8 +326,37 @@ export function isBiomeRushActive(timestamp: number = Date.now()): boolean {
   return weekday === 0 || weekday === 6
 }
 
+// Miroir serveur approché du Rush (#1874) : le payload characters ne porte pas
+// le biome actif du joueur, donc multiplicateur plat le week-end (parité
+// exacte impossible sans schéma). Le client applique la règle précise
+// (base du biome actif + 0,5 si rushé effectif, cf. useIdleCombat).
 export function getBiomeRushMultiplier(timestamp: number = Date.now()): number {
   return isBiomeRushActive(timestamp) ? 1 + BIOME_RUSH_BONUS : 1
+}
+
+export function getDualActiveContext(
+  fightHistory: Array<{ date: number; won: boolean; xpGained?: number }> | null | undefined,
+  now: number = Date.now(),
+): DualActiveContext {
+  const dayKey = getServerDailyResetKey(now)
+  const today = (fightHistory ?? [])
+    .filter((fight) => Number.isFinite(fight.date) && getServerDailyResetKey(fight.date) === dayKey)
+    .sort((left, right) => right.date - left.date)
+
+  let activeWinStreak = 0
+  for (const fight of today) {
+    if (!fight.won) break
+    activeWinStreak++
+  }
+
+  return {
+    recentActiveFights: today.length,
+    activeWinStreak,
+    activeXpReference: today.reduce((total, fight) => {
+      const xp = fight.xpGained
+      return total + (typeof xp === 'number' && Number.isFinite(xp) ? Math.max(0, xp) : 0)
+    }, 0),
+  }
 }
 
 export function calculateDailyLoginEssence(
@@ -348,7 +409,7 @@ const SELECT_COLUMNS = [
   'auto_mode', 'is_bot', 'equipped_items',
   'idle_streak', 'idle_max_streak', 'idle_total_kills', 'idle_total_xp',
   'essence', 'last_active',
-  'idle_boost_until', 'idle_boost_mult',
+  'idle_boost_until', 'idle_boost_mult', 'fight_history',
 ].join(',')
 
 const SELECT_COLUMNS_WITH_DAILY = `${SELECT_COLUMNS},last_daily_essence_claim`
@@ -462,6 +523,7 @@ function simulateIdleGains(
   let idleTotal = current.idleTotalXp ?? 0
   let essenceAccum = 0
   const rushMultiplier = getBiomeRushMultiplier(now)
+  const dualContext = getDualActiveContext(char.fightHistory)
 
   for (let f = 0; f < totalFights; f++) {
     const monsterId = getRandomMonsterId()
@@ -469,9 +531,10 @@ function simulateIdleGains(
     const combat = simulateCombat(current, monster)
     const won = combat.winner === 'attacker'
 
-    const baseXp = calculateOfflineIdleXp(
+    const baseXp = calculateDualOfflineIdleXp(
       won,
       current.level,
+      dualContext,
       current.idleBoostMult,
       current.idleBoostUntil,
     )
@@ -705,6 +768,9 @@ function buildCandidate(
       lastDailyEssenceClaim: dailyTrackingAvailable ? (row.last_daily_essence_claim ?? null) : undefined,
       idleBoostUntil: row.idle_boost_until ?? null,
       idleBoostMult: typeof row.idle_boost_mult === 'number' ? row.idle_boost_mult : 1,
+      fightHistory: Array.isArray(row.fight_history)
+        ? row.fight_history as Character['fightHistory']
+        : undefined,
       ...(companionTrackingAvailable && row.companion != null ? { companion: row.companion as CompanionState } : {}),
     } as Character,
     lastCheck,
@@ -905,11 +971,15 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const cronLimit = 25
   const cronBatchSize = 5
   const cutoff = new Date(Date.now() - IDLE_WINDOW_MS).toISOString()
+  // Oldest sweep first: without ORDER BY, Postgres returns the first physical
+  // rows, which requalify 12 min after being processed and monopolise every
+  // sweep — deeper rows then never receive offline gains (starvation).
   const queryIdle = (columns: string) => supabase
     .from('characters')
     .select(columns)
     .or(`last_idle_check.is.null,last_idle_check.lt.${cutoff}`)
     .is('pending_fight', null)
+    .order('last_idle_check', { ascending: true, nullsFirst: true })
     .limit(cronLimit)
 
   let dailyTrackingAvailable = true
