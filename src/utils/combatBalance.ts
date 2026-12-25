@@ -1,4 +1,4 @@
-const ATTUNEMENT_THRESHOLDS = [5_000, 15_000, 30_000, 60_000] as const;
+export const ATTUNEMENT_THRESHOLDS = [5_000, 15_000, 30_000, 60_000] as const;
 
 const ATTUNEMENT_MULTIPLIERS = [1, 1.3, 1.32, 1.34, 1.36] as const;
 

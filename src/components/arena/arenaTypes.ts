@@ -4,6 +4,7 @@ import type { IdleEfficiencyData, ScenePhase, IdlePackInfo } from '../../types/I
 import type { ItemStats, Element } from '../../types/Item';
 import type { StatKey } from '../../utils/statUtils';
 import type { OfflineDoubleResult } from '../../utils/rewardedIdleUtils';
+import type { ReturnRiteBuffs, ReturnRiteDefinition, ReturnRiteId } from '../../utils/returnRites';
 
 export type StatIconType = StatKey;
 
@@ -46,6 +47,10 @@ export interface ArenaIdleViewModel {
   unlockedBiomeIds?: BiomeId[];
   biomeRewardMultiplier?: number;
   onSelectBiome?: (id: BiomeId) => void;
+  returnRiteOffers?: ReturnRiteDefinition[];
+  selectedReturnRiteId?: ReturnRiteId | null;
+  onSelectReturnRite?: (id: ReturnRiteId) => void;
+  returnRiteBuffs?: ReturnRiteBuffs | null;
 }
 
 export type InventoryStatKey = keyof ItemStats;

@@ -2,6 +2,13 @@ import { memo } from 'react';
 import { PixelIcon } from '../PixelIcon';
 import type { BiomeDef } from '../../data/biomes';
 
+export interface ArenaIdleStripData {
+  essencePerMinute: number;
+  xpPerMinute: number;
+  nextLevelInSeconds: number | null;
+  streak: number;
+}
+
 interface ArenaHeaderProps {
   characterName: string;
   level: number;
@@ -10,11 +17,21 @@ interface ArenaHeaderProps {
   soulEmbers?: number;
   rebirthCount?: number;
   xpMultiplier?: number;
+  /** Bandeau idle (PvE uniquement) : débits + prochain niveau, toujours visible. */
+  idleStrip?: ArenaIdleStripData | null;
   onOpenCrew?: () => void;
   onOpenSettings: () => void;
   onOpenInventory: () => void;
   onLogout: () => void;
 }
+
+const formatNextLevel = (seconds: number): string => {
+  if (seconds <= 0) return 'now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes >= 60) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+  return `${seconds}s`;
+};
 
 const SURGE_EMOJI: Record<string, string> = {
   plains: '🌿',
@@ -42,6 +59,7 @@ export const ArenaHeader = memo(function ArenaHeader({
   soulEmbers,
   rebirthCount,
   xpMultiplier,
+  idleStrip,
   onOpenCrew,
   onOpenSettings,
   onOpenInventory,
@@ -132,6 +150,26 @@ export const ArenaHeader = memo(function ArenaHeader({
           <PixelIcon type="power" size={28} />
         </button>
       </div>
+      {idleStrip && (
+        <div className="arena-header-idle-strip" data-testid="header-idle-strip" aria-label="Idle gains per minute">
+          <span className="idle-strip-item idle-strip-essence" title="Essence par minute en idle">
+            💎 ~{idleStrip.essencePerMinute.toFixed(2)}/min
+          </span>
+          <span className="idle-strip-item idle-strip-xp" title="XP par minute en idle">
+            ⚡ ~{Math.round(idleStrip.xpPerMinute).toLocaleString()}/min
+          </span>
+          {idleStrip.nextLevelInSeconds !== null && (
+            <span className="idle-strip-item idle-strip-next" title="Temps estimé avant le prochain niveau">
+              ⬆ {formatNextLevel(idleStrip.nextLevelInSeconds)}
+            </span>
+          )}
+          {idleStrip.streak > 0 && (
+            <span className="idle-strip-item idle-strip-streak" title="Série de victoires idle en cours">
+              🔥 {idleStrip.streak}
+            </span>
+          )}
+        </div>
+      )}
     </header>
   );
 });

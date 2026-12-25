@@ -1324,3 +1324,41 @@ describe('Workflow contracts: résilience du tech-lead', () => {
     expect(watchdog).toMatch(/MAX_ISSUE_DISPATCH=([4-9]|[1-9][0-9])/)
   })
 })
+
+describe('Migration: active_xp column (#2055)', () => {
+  const migrationsDir = resolve(process.cwd(), 'supabase', 'migrations')
+  const migrationFile = readdirSync(migrationsDir).find(f => f.endsWith('_add_active_xp_column.md'))
+  const migrationDoc = migrationFile ? readFileSync(join(migrationsDir, migrationFile), 'utf8') : ''
+
+  it('documente la colonne active_xp avec un défaut NOT NULL ré-exécutable', () => {
+    expect(migrationFile).toBeDefined()
+    expect(migrationDoc).toContain('```sql')
+    expect(migrationDoc).toMatch(
+      /ALTER TABLE characters ADD COLUMN IF NOT EXISTS active_xp INTEGER NOT NULL DEFAULT 0;/,
+    )
+    expect(migrationDoc).toContain('Supabase Dashboard')
+  })
+
+  it('ne dépose aucun fichier .sql exécutable automatiquement pour active_xp', () => {
+    expect(readdirSync(migrationsDir).filter(f => f.includes('active_xp') && f.endsWith('.sql'))).toEqual([])
+  })
+
+  it('le détecteur DDL du reviewer ignore le fichier .md de migration', () => {
+    const addedLines = migrationDoc
+      .split('\n')
+      .filter(line => /^\s*ALTER TABLE/i.test(line))
+      .map(line => `+${line}`)
+      .join('\n')
+    expect(addedLines).toContain('+ALTER TABLE characters ADD COLUMN IF NOT EXISTS active_xp')
+    const diff = [
+      `diff --git a/supabase/migrations/${migrationFile} b/supabase/migrations/${migrationFile}`,
+      '--- /dev/null',
+      `+++ b/supabase/migrations/${migrationFile}`,
+      '@@ -0,0 +1,1 @@',
+      addedLines,
+    ].join('\n')
+    const filterCmd =
+      "awk '/^diff --git/{f=0} /^diff --git.*\\.(ts|tsx|sql)$/{f=1} /^diff --git.*(\\/test\\/|\\.test\\.|\\.spec\\.)/{f=0} f && /^\\+[^+]/' | grep -qiE '(ALTER TABLE|CREATE TABLE|DROP TABLE|CREATE INDEX|ALTER COLUMN)'"
+    expect(spawnSync('bash', ['-c', filterCmd], { input: diff }).status).toBe(1)
+  })
+})

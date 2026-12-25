@@ -1,3 +1,9 @@
+import { ACTIVE_XP_MILESTONES, type ActiveXpMilestone } from '../data/activeXpMilestones';
+
+export type ActiveXpMilestoneRewardType = 'title' | 'frame' | 'particles' | 'emote';
+export type { ActiveXpMilestone };
+export { ACTIVE_XP_MILESTONES };
+
 export const GAME_RULES = {
     /** Documentés mais non implémentés ([1387]) — paliers de terrain pour les
      *  nouveaux biomes régionaux. Implémentation à faire plus tard. */
@@ -41,7 +47,7 @@ export const GAME_RULES = {
         MAX_DAILY_ATTACKS: 5, // Daily attacks against the raid boss (independent from PvP/PvE gauge)
         LEVEL_BOOST: 2, // Boss fights at playerLevel + this offset
         STAT_MULTIPLIER: 1.1, // Boss raw stats scale off the player's raw stats
-        HP_MULTIPLIER: 2.1, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
+        HP_MULTIPLIER: 1.8, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
         XP_MODIFIER: 4.0, // Boss kill XP payout multiplier (vs a regular fight win)
         ESSENCE_REWARD: 60, // Essence rewarded on boss kill (Phase 3 baseline)
         PITY_STEP_DEFEATS: 3, // Every N defeats increases pity reduction
@@ -65,7 +71,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 2,
             STAT_MULTIPLIER: 1.1,
-            HP_MULTIPLIER: 2.1,
+            HP_MULTIPLIER: 1.8,
             XP_MODIFIER: 4.0,
             ESSENCE_REWARD: 60,
             REQUIRES_KILLS: 0,
@@ -148,8 +154,8 @@ export const GAME_RULES = {
         DEPTH_IDLE_RATIO_SAMPLE: true,
     },
     ECONOMY: {
-        DAILY_LOGIN_ESSENCE: 5,
-        WELCOME_ESSENCE: 20,
+        DAILY_LOGIN_ESSENCE: 10,
+        WELCOME_ESSENCE: 40,
     },
     ACTIVE_XP_SYNERGY: {
         XP_PER_1_PERCENT: 2000,
@@ -161,6 +167,8 @@ export const GAME_RULES = {
     ESSENCE_FAUCET: {
         ACTIVE: {
             BASE: 1,
+            EARLY_GAME_BASE: 1.5,
+            EARLY_GAME_MAX_LEVEL: 5,
             PER_LEVEL: 0.35,
             CAP: 20,
         },
@@ -201,14 +209,19 @@ export const GAME_RULES = {
         MAX_WIN_XP: 120,
         MAX_WIN_ESSENCE: 25,
     },
+    ACTIVE_XP: {
+        MILESTONES: ACTIVE_XP_MILESTONES,
+    },
 } as const;
 
 export type CombatSpeed = (typeof GAME_RULES)['COMBAT']['SPEED_OPTIONS'][number];
 
 export function getActiveWinEssence(won: boolean, playerLevel: number): number {
     if (!won) return 0;
-    const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.ACTIVE;
-    return Math.min(CAP, Math.round(BASE + playerLevel * PER_LEVEL));
+    const { BASE, EARLY_GAME_BASE, EARLY_GAME_MAX_LEVEL, PER_LEVEL, CAP } =
+        GAME_RULES.ESSENCE_FAUCET.ACTIVE;
+    const base = playerLevel <= EARLY_GAME_MAX_LEVEL ? EARLY_GAME_BASE : BASE;
+    return Math.min(CAP, Math.round(base + playerLevel * PER_LEVEL));
 }
 
 export function getIdleWinEssence(won: boolean, playerLevel: number): number {
@@ -216,4 +229,29 @@ export function getIdleWinEssence(won: boolean, playerLevel: number): number {
     const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.IDLE;
     const raw = BASE + playerLevel * PER_LEVEL;
     return Math.min(CAP, Math.round(raw * 100) / 100);
+}
+
+function sanitizeActiveXp(value: number): number {
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+export function getUnlockedActiveXpMilestones(activeXp: number): readonly ActiveXpMilestone[] {
+    const xp = sanitizeActiveXp(activeXp);
+    return ACTIVE_XP_MILESTONES.filter((milestone) => xp >= milestone.threshold);
+}
+
+export function getNextActiveXpMilestone(activeXp: number): ActiveXpMilestone | null {
+    const xp = sanitizeActiveXp(activeXp);
+    return ACTIVE_XP_MILESTONES.find((milestone) => xp < milestone.threshold) ?? null;
+}
+
+export function getNewlyUnlockedActiveXpMilestones(
+    previousXp: number,
+    nextXp: number,
+): readonly ActiveXpMilestone[] {
+    const previous = sanitizeActiveXp(previousXp);
+    const next = sanitizeActiveXp(nextXp);
+    return ACTIVE_XP_MILESTONES.filter(
+        (milestone) => milestone.threshold > previous && milestone.threshold <= next,
+    );
 }

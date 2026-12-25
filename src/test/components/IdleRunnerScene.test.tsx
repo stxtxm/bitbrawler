@@ -505,9 +505,70 @@ describe('IdleRunnerScene', () => {
       <IdleRunnerScene {...defaultProps} offlineGains={ritualGains(9 * 3_600_000)} />,
     )
 
-    expect(screen.getByText('Tu étais absent 8 h')).toBeInTheDocument()
-    expect(screen.getByText('8h max prises en compte')).toBeInTheDocument()
+    expect(screen.getByText('Tu étais absent 8 h')).toBeInTheDocument();
+    expect(screen.getByText('8h max prises en compte')).toBeInTheDocument();
   })
+
+  it('propose les rites de retour dans la modale et remonte le choix', () => {
+    const onSelect = vi.fn();
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        offlineGains={ritualGains(2 * 3_600_000)}
+        returnRiteOffers={[
+          { id: 'fervor', name: 'Ferveur', icon: '✦', description: '+50 % XP', rarity: 'rare', effect: 'xp_boost' },
+          { id: 'spoils', name: 'Butin', icon: '💎', description: '+10 essence', rarity: 'epic', effect: 'bonus_loot' },
+          { id: 'momentum', name: 'Élan', icon: '⚡', description: '+25 % vitesse', rarity: 'uncommon', effect: 'idle_speed' },
+        ]}
+        selectedReturnRiteId={null}
+        onSelectReturnRite={onSelect}
+      />,
+    )
+
+    fireEvent.click(screen.getByTestId('return-rite-spoils'));
+
+    expect(onSelect).toHaveBeenCalledWith('spoils');
+  })
+
+  it('affiche les buffs de retour actifs hors rituel', () => {
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        returnRiteBuffs={{
+          xpMultiplier: 1.5,
+          xpFightsRemaining: 2,
+          damageMultiplier: 1.1,
+          damageFightsRemaining: 1,
+          idleSpeedMultiplier: 1.25,
+          idleSpeedRemainingMs: 90_000,
+        }}
+      />,
+    )
+
+    const chip = screen.getByTestId('idle-rite-buffs');
+    expect(chip).toHaveTextContent('✦ 2');
+    expect(chip).toHaveTextContent('⚔ 1');
+    expect(chip).toHaveTextContent('⚡ 2m');
+  })
+
+  it('masque la pastille de buffs quand aucun effet ne reste', () => {
+    render(
+      <IdleRunnerScene
+        {...defaultProps}
+        returnRiteBuffs={{
+          xpMultiplier: 1,
+          xpFightsRemaining: 0,
+          damageMultiplier: 1,
+          damageFightsRemaining: 0,
+          idleSpeedMultiplier: 1,
+          idleSpeedRemainingMs: 0,
+        }}
+      />,
+    )
+
+    expect(screen.queryByTestId('idle-rite-buffs')).not.toBeInTheDocument();
+  })
+
 
   it('exposes level-up FX via data-testid level-up-overlay', () => {    const ui = render(<IdleRunnerScene {...defaultProps} />)
     renderLevelUpTo(ui, 6)

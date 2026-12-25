@@ -1,49 +1,42 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-14T16:00:00Z",
-  "parent_issue": 1916,
-  "campaign_label": "campaign-1916",
-  "sub_issues_status": {
-    "existing_sub_issues": [
-      1952,
-      1953,
-      1954
+  "last_session": "2026-12-24T00:00:00Z",
+  "parent_issue": 2047,
+  "campaign_label": "campaign-2047",
+  "anti_duplication_check": "gh issue list --label campaign-2047 --state all → [] (0 existante) → nouvelle campagne créée",
+  "sub_issues_created": [
+    2061,
+    2062
+  ],
+  "dag": {
+    "level_0": [
+      2061
     ],
-    "total_existing": 3,
-    "anti_duplication_triggered": true,
-    "new_sub_issues_created": false,
-    "progress_report_posted": true,
-    "sub_issues_details": {
-      "1952": {
-        "title": "feat: Guide de Combat — utilitaire pur de diagnostic (diagnoseFight)",
-        "status": "OPEN",
-        "scope": "src/utils/combatCoach.ts - fonction diagnoseFight déterministe",
-        "depends_on_parent": "#1916"
-      },
-      "1953": {
-        "title": "feat: Guide de Combat — toggle SETTINGS combatCoachEnabled",
-        "status": "OPEN",
-        "scope": "useSettings.ts + SettingsPanel - toggle désactivable",
-        "depends_on_parent": "#1916"
-      },
-      "1954": {
-        "title": "feat: Guide de Combat — carte props-only CombatCoachCard + SCSS",
-        "status": "OPEN",
-        "scope": "CombatCoachCard.tsx + _combat-coach.scss - carte après combat",
-        "depends_on_parent": "#1916",
-        "implied_dependency": "1952 (utilitaire requis pour CoachAdvice props)"
-      }
+    "level_1": [
+      2062
+    ],
+    "edges": {
+      "2062": [
+        "#2047",
+        "#2061"
+      ]
     }
   },
-  "dag_pattern": "parallel with implied chain: 1952 (base) → 1954 (carte, dépend 1952), 1953 (toggle, indépendante)",
-  "lessons_learned": [
-    "Anti-duplication campaign-1916 : 3 sous-issues existent déjà créées le même jour que le parent (/proposal). Ne jamais recréer de sub-issues si campaign-N en a déjà (ouvertes ou fermées) sauf label force-replan.",
-    "Poster un rapport de progression sur le parent est la bonne action quand des sub-issues existent déjà.",
-    "Le body de chaque sub-issue contient /oc et depends-on: #1916 comme requis pour le dispatch."
+  "dispatched": [
+    {
+      "issue": 2061,
+      "run": 51472154772,
+      "claim": "dispatched"
+    }
   ],
-  "issues_encountered": [
-    "Vérification anti-doublon nécessaire : gh issue list --label campaign-1916 --state all avant création",
-    "3 sub-issues trouvées existantes (#1952, #1953, #1954) → aucun nouveau créé"
-  ]
+  "plan_comment": "https://github.com/stxtxm/bitbrawler/issues/2047#issuecomment-8014352965",
+  "technical_finding": "getBossTier() (src/utils/bossUtils.ts:26) résout BOSS_TIERS[bosId] ?? GAME_RULES.BOSS : le void_titan vit utilise BOSS_TIERS.void_titan.HP_MULTIPLIER (ligne 68), tandis que les tests unitaires assertent GAME_RULES.BOSS.HP_MULTIPLIER (ligne 44). Les deux valent 2.1 et doivent passer à 1.8 ensemble.",
+  "conditional_follow_up": "BOSS_STAT_MULTIPLIER 1.1 → 1.05 uniquement après re-mesure QA si HP seul n atteint pas 35-45% (pas de sous-issue /oc auto)",
+  "lessons_learned": [
+    "Anti-duplication vérifiée avant création ; campaign-2047 n existait pas.",
+    "Pour un ajustement de constantes, vérifier les alias/fallbacks dans gameRules.ts (BOSS vs BOSS_TIERS) : un changement d une seule copie casse les tests ou le runtime.",
+    "Ne pas créer de sous-issue /oc pour un correctif conditionnel (« si la mesure QA ne suffit pas ») : le commentaire de plan suffit."
+  ],
+  "issues_encountered": []
 }

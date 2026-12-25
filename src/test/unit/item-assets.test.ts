@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 275 items', () => {
-    expect(ITEM_ASSETS.length).toBe(275);
+  it('defines 289 items', () => {
+    expect(ITEM_ASSETS.length).toBe(289);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -228,7 +228,7 @@ describe('Item assets', () => {
       { id: 'soul_gaze_dagger', name: 'Soul-Gaze Dagger', slot: 'weapon', rarity: 'uncommon', element: 'fire', stats: { strength: 2, dexterity: 2 } },
       { id: 'eclipse_signet', name: 'Eclipse Signet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 1, dexterity: 1, focus: 1, luck: 1 } },
     ];
-    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(6);
+    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(7);
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
       expect(matches).toHaveLength(1);
@@ -584,6 +584,50 @@ describe('Item assets', () => {
       { id: 'zephyr_charm', name: 'Zephyr Charm', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 23, stats: { dexterity: 2, luck: 2, focus: 1 } },
       { id: 'solar_buckler', name: 'Solar Buckler', slot: 'armor', rarity: 'epic', element: 'light', requiredLevel: 24, stats: { vitality: 4, hp: 12, focus: 2 } },
       { id: 'ashen_fang', name: 'Ashen Fang', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 24, stats: { strength: 4, dexterity: 3, luck: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 70 fire and water equipment expansion', () => {
+    const expected = [
+      { id: 'hellfire_claymore', name: 'Hellfire Claymore', slot: 'weapon', rarity: 'rare', element: 'fire', stats: { strength: 8, dexterity: 4 } },
+      { id: 'frostplate_armor', name: 'Frostplate Armor', slot: 'armor', rarity: 'epic', element: 'water', stats: { vitality: 7, hp: 22, focus: 3 } },
+      { id: 'ember_ring', name: 'Ember Ring', slot: 'accessory', rarity: 'rare', element: 'fire', stats: { intelligence: 4, focus: 3, luck: 2 } },
+      { id: 'glacier_signet', name: 'Glacier Signet', slot: 'accessory', rarity: 'epic', element: 'water', stats: { vitality: 5, focus: 4, intelligence: 3 } },
+      { id: 'volatile_wand', name: 'Volatile Wand', slot: 'weapon', rarity: 'rare', element: 'fire', stats: { intelligence: 6, focus: 5 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 70,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 80-85 voidforged and chrono equipment', () => {
+    const expected = [
+      { id: 'voidforged_blade', name: 'Voidforged Blade', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 80, stats: { strength: 10, dexterity: 6, hp: 20 } },
+      { id: 'chrono_shard', name: 'Chrono Shard', slot: 'accessory', rarity: 'rare', element: 'light', requiredLevel: 82, stats: { dexterity: 8, luck: 6, focus: 5 } },
+      { id: 'abyssal_mail', name: 'Abyssal Mail', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 83, stats: { vitality: 9, intelligence: 7, hp: 25 } },
+      { id: 'temporal_cloak', name: 'Temporal Cloak', slot: 'armor', rarity: 'rare', element: 'light', requiredLevel: 84, stats: { dexterity: 7, luck: 8, focus: 6 } },
+      { id: 'chrono_hammer', name: 'Chrono Hammer', slot: 'weapon', rarity: 'legendary', element: 'light', requiredLevel: 85, stats: { strength: 12, vitality: 8, hp: 30 } },
     ];
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);

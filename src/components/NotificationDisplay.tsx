@@ -21,6 +21,7 @@ export function NotificationDisplay() {
               {notif.type === 'info' && 'ℹ'}
               {notif.type === 'xp' && '✨'}
               {notif.type === 'level-up' && '⬆'}
+              {notif.type === 'milestone' && '🏆'}
             </div>
             <div className="notification__message">{notif.message}</div>
           </div>

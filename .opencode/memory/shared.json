@@ -1,7 +1,18 @@
 {
   "version": 1,
-  "last_updated": "2026-12-09",
+  "last_updated": "2026-12-12",
   "active_campaigns": [
+    {
+      "parent_issue": 1893,
+      "title": "Titan Ledger — progression permanente par boss qui capitalise les défaites",
+      "sub_issues": [1895, 1896, 1897, 1898],
+      "level_0_dispatched": true,
+      "level_0_sub_issues": [1895],
+      "level_1_sub_issues": [1896, 1897],
+      "level_2_sub_issues": [1898],
+      "dispatch_run": 48963509154,
+      "created": "2026-12-12T10:31:00Z"
+    },
     {
       "parent_issue": 1320,
       "title": "Combat Juice Pass — hit-stop 30/50ms, shake KO seul, haptiques courtes, audio ladder",
@@ -168,7 +179,9 @@
     "Idle/sync: après syncIdleBeforeAction() relire charRef.current ?? activeCharacter ; flushes max par champ vs serveur (jamais régresser le cron) ; boss_progress omis si undefined (jamais null)",
     "QA : au plus UNE issue vivante par angle inspecté ; angle déjà absorbé (#1322 shop, #1323 cap boss) = le référencer, jamais le rouvrir",
     "Combat Juice: ne JAMAIS créer src/utils/audio.ts — le moteur WebAudio existe déjà dans src/hooks/useSound.ts (hit/crit/victory/levelup, pitchVar); l étendre, pas le dupliquer",
-    "Combat Juice: le shake reste KO uniquement (décroissance <150ms) — supprimer les shakes par coup de _combat-fight.scss; respecter reduced-motion et lowPerf"
+    "Combat Juice: le shake reste KO uniquement (décroissance <150ms) — supprimer les shakes par coup de _combat-fight.scss; respecter reduced-motion et lowPerf",
+    "Orchestrator: ne jamais passer --assignee github-actions à gh issue create (token GitHub App → replaceActorsForAssignable) ; si la commande échoue, l'issue existe déjà et le --parent est perdu → re-lier via POST /repos/stxtxm/bitbrawler/issues/PARENT/sub_issues -F sub_issue_id=<id> (typed -F, pas -f)",
+    "Titan Ledger: écran boss = src/components/arena/BossScreen.tsx (props-only, reçoit bossProgress), PAS ActionPanel.tsx (PvE idle/PvP) ; capture QA = captureBossStatus(page) dans qa/qa-bot.mjs ; pas d'objet boss_analysis dans analyze-qa-stats.ts (champs plats PveAnalysis.boss_*)"
   ],
   "patterns": {
     "error_recovery": "Quand un workflow échoue, vérifier d'abord shared.json pour les problèmes connus",

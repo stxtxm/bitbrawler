@@ -8,6 +8,118 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.66.0',
+    date: '2026-12-25',
+    title: 'feat: Dual XP System - Character data model updates (PR #2010)',
+    changes: [
+      '✅ feat: Dual XP System - Character data model updates — livré automatiquement apres le merge de la PR #2010.',
+    ],
+  },
+  {
+    version: '5.65.1',
+    date: '2026-12-25',
+    title: 'docs(patch-notes): entrée Combat Coach v5.50.0 (supersède #1983) (PR #2083)',
+    changes: [
+      '✅ docs(patch-notes): entrée Combat Coach v5.50.0 (supersède #1983) — livré automatiquement apres le merge de la PR #2083.',
+    ],
+  },
+  {
+    version: '5.65.0',
+    date: '2026-12-25',
+    title: 'feat: Add 2 monsters + 5 items for tier 25-30 (underrepresented level range) (PR #2070)',
+    changes: [
+      '✅ feat: Add 2 monsters + 5 items for tier 25-30 (underrepresented level range) — livré automatiquement apres le merge de la PR #2070.',
+    ],
+  },
+  {
+    version: '5.64.1',
+    date: '2026-12-25',
+    title: 'Proposition: Return Rites — transformer le rituel de retour offline en choix (1 rite parmi 3) (PR #2029)',
+    changes: [
+      '✅ Proposition: Return Rites — transformer le rituel de retour offline en choix (1 rite parmi 3) — livré automatiquement apres le merge de la PR #2029.',
+    ],
+  },
+  {
+    version: '5.64.0',
+    date: '2026-12-25',
+    title: 'feat: Biome Rush — miroir serveur dans idle-processor (PR #1882)',
+    changes: [
+      '✅ feat: Biome Rush — miroir serveur dans idle-processor — livré automatiquement apres le merge de la PR #1882.',
+    ],
+  },
+  {
+    version: '5.63.0',
+    date: '2026-12-25',
+    title: 'feat: Biome Rush — appliquer le bonus aux gains idle côté client (PR #1890)',
+    changes: [
+      '✅ feat: Biome Rush — appliquer le bonus aux gains idle côté client — livré automatiquement apres le merge de la PR #1890.',
+    ],
+  },
+  {
+    version: '5.62.1',
+    date: '2026-12-25',
+    title: 'Proposition: Titan Ledger — progression permanente par boss qui capitalise les défaites (PR #1900)',
+    changes: [
+      '✅ Proposition: Titan Ledger — progression permanente par boss qui capitalise les défaites — livré automatiquement apres le merge de la PR #1900.',
+    ],
+  },
+  {
+    version: '5.62.0',
+    date: '2026-12-25',
+    title: 'feat: Titan Ledger — jauge ATTUNEMENT dans BossScreen (props-only) (PR #1905)',
+    changes: [
+      '✅ feat: Titan Ledger — jauge ATTUNEMENT dans BossScreen (props-only) — livré automatiquement apres le merge de la PR #1905.',
+    ],
+  },
+  {
+    version: '5.61.0',
+    date: '2026-12-25',
+    title: 'feat: Titan Ledger — utilitaire pur des paliers d\'attunement (+ tests de bornes) (PR #1903)',
+    changes: [
+      '✅ feat: Titan Ledger — utilitaire pur des paliers d\'attunement (+ tests de bornes) — livré automatiquement apres le merge de la PR #1903.',
+    ],
+  },
+  {
+    version: '5.60.0',
+    date: '2026-12-25',
+    title: 'feat: Active XP System - Create SQL migration for active_xp column (PR #2066)',
+    changes: [
+      '✅ feat: Active XP System - Create SQL migration for active_xp column — livré automatiquement apres le merge de la PR #2066.',
+    ],
+  },
+  {
+    version: '5.59.2',
+    date: '2026-12-25',
+    title: 'fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% (PR #2071)',
+    changes: [
+      '✅ fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% — livré automatiquement apres le merge de la PR #2071.',
+    ],
+  },
+  {
+    version: '5.59.1',
+    date: '2026-12-25',
+    title: 'fix: Reduce boss HP multiplier 2.1 → 1.8 (boost boss win rate) (PR #2069)',
+    changes: [
+      '✅ fix: Reduce boss HP multiplier 2.1 → 1.8 (boost boss win rate) — livré automatiquement apres le merge de la PR #2069.',
+    ],
+  },
+  {
+    version: '5.59.0',
+    date: '2026-12-24',
+    title: 'feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP (PR #2077)',
+    changes: [
+      '✅ feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP — livré automatiquement apres le merge de la PR #2077.',
+    ],
+  },
+  {
+    version: '5.58.5',
+    date: '2026-12-24',
+    title: 'fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) (PR #2076)',
+    changes: [
+      '✅ fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) — livré automatiquement apres le merge de la PR #2076.',
+    ],
+  },
+  {
     version: '5.58.4',
     date: '2026-12-17',
     title: 'fix(inventory): layout mobile réparé (scroll unique, boutons d\'action atteignables) (PR #2013)',
@@ -101,6 +213,16 @@ export const UPDATE_NOTES: UpdateNote[] = [
     title: 'feat: Dual XP System - Configuration constants (PR #2002)',
     changes: [
       '✅ feat: Dual XP System - Configuration constants — livré automatiquement apres le merge de la PR #2002.',
+    ],
+  },
+  {
+    version: '5.50.0',
+    date: '2026-12-16',
+    title: 'Combat Coach — post-defeat build diagnosis and recommendations (campagne #1916)',
+    changes: [
+      'After a loss, a compact Combat Coach card ranks up to 3 tips explaining what held you back: a weak stat spread, an empty equipment slot, or an elemental disadvantage.',
+      'Each tip has an Apply button that jumps straight to stat allocation or your inventory, so you can fix the build in one tap.',
+      'The coach can be turned on or off in Settings, and it never changes combat results, rewards or matchmaking.',
     ],
   },
   {
