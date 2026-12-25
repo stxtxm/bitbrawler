@@ -7,9 +7,6 @@ import { Character } from '../types/Character';
 import { MatchmakingResult } from '../utils/matchmakingUtils';
 import { generateMonster, getRandomMonsterId } from '../utils/monsterUtils';
 import { getRushSpawnContext } from '../utils/biomeRushUtils';
-import { getTacticalHint } from '../utils/tacticalLens';
-import { getIntelAdvice, getIntelArchetype, suggestCounterItem } from '../utils/tacticalIntel';
-import type { IntelCounterSuggestion } from '../utils/tacticalIntel';
 import { getEquippedItems, getInventoryItems } from '../utils/equipmentUtils';
 import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft, getMiddayRefillRemaining, getMiddayRefillBonus, markMiddayRefillUsed } from '../data/liveOps';
 import { getDailyResetKey } from '../utils/dailyReset';
@@ -44,6 +41,14 @@ import {
 } from '../utils/rivalUtils';
 import { getSeasonId } from '../utils/passMissionEvents';
 import { recordMissionProgress } from '../utils/passMissionRewards';
+import { getHpForVitality } from '../utils/statUtils';
+import {
+  isTrainingEligible,
+  markTrainingCompleted,
+  recordFirstSessionFight,
+} from '../utils/firstSessionGuarantee';
+import { buildFightOutcome, type CombatPerformance } from '../dualXP/combat';
+import { commitActiveFight } from '../dualXP/store';
 
 interface FightResult {
   xpGained: number;
@@ -56,6 +61,43 @@ export type PveSubMode = 'field_ops' | 'raid_boss';
 
 const FIELD_OPS_MIN_LEVEL = 5;
 const FIELD_OPS_MAX_LEVEL = 29;
+
+const TRAINING_OPPONENT_NAME = 'TRAINING BOT';
+const TRAINING_POWER_RATIO = 0.6;
+const TRAINING_DAMAGE_RATIO = 0.25;
+const TRAINING_HP_RATIO = 0.1;
+const TRAINING_MIN_HP = 10;
+
+const buildTrainingOpponent = (player: Character): Character => {
+  const scalePower = (value: number): number => Math.max(1, Math.round(value * TRAINING_POWER_RATIO));
+  const scaleDamage = (value: number): number =>
+    Math.max(1, Math.round(value * TRAINING_POWER_RATIO * TRAINING_DAMAGE_RATIO));
+  const vitality = scalePower(player.vitality);
+  const baseHp = player.maxHp || getHpForVitality(vitality, player.level);
+  const hp = Math.max(TRAINING_MIN_HP, Math.round(baseHp * TRAINING_HP_RATIO));
+  return {
+    id: `training-${player.id ?? player.seed}`,
+    seed: `training-${player.seed}`,
+    name: TRAINING_OPPONENT_NAME,
+    gender: player.gender,
+    level: player.level,
+    experience: 0,
+    strength: scaleDamage(player.strength),
+    vitality,
+    dexterity: scalePower(player.dexterity),
+    luck: scaleDamage(player.luck),
+    intelligence: scaleDamage(player.intelligence),
+    focus: scalePower(player.focus),
+    hp,
+    maxHp: hp,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 0,
+    lastFightReset: Date.now(),
+    isBot: true,
+    equippedItems: { weapon: null, armor: null, accessory: null },
+  };
+};
 
 type RewardedFightStatus = 'none' | 'available' | 'spent';
 
@@ -154,10 +196,9 @@ export const useArenaCombat = ({
   const [bossPhaseChanges, setBossPhaseChanges] = useState<BossPhaseChange[]>([]);
   const [lastBossPhaseChange, setLastBossPhaseChange] = useState<BossPhaseChange | null>(null);
   const bossPhaseHpRef = useRef<number | null>(null);
+  const trainingFightRef = useRef(false);
 
   const previewOpponent = previewMatch?.opponent ?? null;
-  const [suggestedCounter, setSuggestedCounter] = useState<IntelCounterSuggestion | null>(null);
-  const lastIntelOpponentRef = useRef<string | null>(null);
 
   const playerLevel = character?.level ?? 1;
   const playerSeed = character?.seed ?? '';
@@ -371,6 +412,14 @@ export const useArenaCombat = ({
       return;
     }
 
+    if (mode === 'pvp' && isTrainingEligible(character.id ?? '')) {
+      trainingFightRef.current = true;
+      setCombatData({ opponent: buildTrainingOpponent(character), matchType: 'balanced', candidates: [] });
+      setPreviewMatch(null);
+      setPreviewLoading(false);
+      return;
+    }
+
     if (previewMatch) {
       setCombatData(previewMatch);
       consumeRewardedFight();
@@ -507,11 +556,15 @@ export const useArenaCombat = ({
     won: boolean,
     xpGained: number,
     bossHpLeft?: number,
+    performance?: CombatPerformance,
   ) => {
     try {
+      const isTrainingFight = trainingFightRef.current;
+      const resolvedWon = isTrainingFight ? true : won;
       const isPveFight = combatData?.matchType === 'pve';
-      const wasBurstBonusFight = !isPveFight && burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
-      const wasMiddayBonusFight = !wasBurstBonusFight
+      const wasBurstBonusFight = !isTrainingFight && !isPveFight && burstActive && baseFightsLeft === 0 && !isBurstBonusUsed();
+      const wasMiddayBonusFight = !isTrainingFight
+        && !wasBurstBonusFight
         && !isPveFight
         && combatData?.matchType !== 'boss'
         && baseFightsLeft === 0
@@ -523,23 +576,35 @@ export const useArenaCombat = ({
       if (combatData?.matchType === 'boss' && typeof resolvedBossHpLeft === 'number') {
         syncBossPhaseFromHp(resolvedBossHpLeft, combatData.opponent.maxHp);
       }
-      if (won) {
+      if (resolvedWon) {
         recordMissionProgress('fight', getSeasonId(), missionCharacterId);
       }
       /* eslint-disable react-hooks/rules-of-hooks -- callbacks, not hooks */
       const result = combatData?.matchType === 'boss'
-        ? await useBossFight(won, xpGained, opponentName, {
+        ? await useBossFight(resolvedWon, xpGained, opponentName, {
             bossHpLeft: resolvedBossHpLeft ?? combatData.opponent.hp,
             bossId: bossIdForFight,
           })
-        : await useFight(won, xpGained, opponentName, combatData?.opponent.id ?? '', isPveFight
+        : await useFight(resolvedWon, xpGained, opponentName, combatData?.opponent.id ?? '', isPveFight
             ? { consumeEnergy: false, pveMonsterId: pveMonster?.monsterId }
             : { opponentLevel: combatData?.opponent.level });
       /* eslint-enable react-hooks/rules-of-hooks */
+      if (result) {
+        commitActiveFight(
+          result.xpGained,
+          buildFightOutcome({
+            won,
+            player: character,
+            opponent: combatData?.opponent,
+            ...performance,
+          }),
+          character?.id ?? character?.seed,
+        );
+      }
       const currentRival = getRival();
       const isPvpFight = !isPveFight && combatData?.matchType !== 'boss';
       if (isPvpFight && currentRival && matchesRival(combatData?.opponent, currentRival)) {
-        setRival(recordRivalFight(currentRival, won));
+        setRival(recordRivalFight(currentRival, resolvedWon));
       }
       if (wasBurstBonusFight) markBurstBonusUsed();
       if (wasMiddayBonusFight) markMiddayRefillUsed();
@@ -551,50 +616,33 @@ export const useArenaCombat = ({
       if (result?.leveledUp) {
         onLevelUp(result.levelsGained, result.newLevel);
       }
+      if (isTrainingFight) {
+        trainingFightRef.current = false;
+        const trainingCharacterId = character?.id;
+        if (trainingCharacterId) {
+          markTrainingCompleted(trainingCharacterId);
+          recordFirstSessionFight(trainingCharacterId);
+        }
+      }
     } catch (error: unknown) {
       console.error('Fight result save failed:', error);
       openModal(getErrorMessage(error, connectionMessage));
     }
-  }, [burstActive, baseFightsLeft, character?.pendingFight?.bonusFight, combatData, connectionMessage, missionCharacterId, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
+  }, [burstActive, baseFightsLeft, character?.id, character?.pendingFight?.bonusFight, combatData, connectionMessage, missionCharacterId, onLevelUp, openModal, useBossFight, useFight, pveMonster, effectiveBossId, mode, bossMode, onModeChange, syncBossPhaseFromHp]);
 
   const onCloseCombat = useCallback(() => {
+    trainingFightRef.current = false;
     setCombatData(null);
     setPveMonster(null);
     setPreviewMatch(null);
     setPreviewLoading(false);
   }, []);
 
-  const tacticalHint = useMemo(() => {
-    if (!character || !previewOpponent) return null;
-    return getTacticalHint(character, previewOpponent);
-  }, [character, previewOpponent]);
-
-  const tacticalIntel = useMemo(() => {
-    if (!character || !previewOpponent) return null;
-    const archetype = getIntelArchetype(previewOpponent);
-    const advice = getIntelAdvice(archetype);
-    return { archetype: advice.label, advice: advice.tip };
-  }, [character, previewOpponent]);
-
-  useEffect(() => {
-    const opponentKey = previewOpponent
-      ? `${previewOpponent.id ?? ''}:${previewOpponent.name ?? ''}:${previewOpponent.level ?? ''}`
-      : null;
-    if (lastIntelOpponentRef.current === opponentKey) return;
-    lastIntelOpponentRef.current = opponentKey;
-    setSuggestedCounter(null);
-  }, [previewOpponent]);
-
-  const onSuggestCounter = useCallback(() => {
-    if (!character || !previewOpponent) return;
-    const suggestion = suggestCounterItem(character, previewOpponent);
-    setSuggestedCounter(suggestion);
-  }, [character, previewOpponent]);
-
   const previewInFlightRef = useRef(false);
   useEffect(() => {
     if (mode !== 'pvp' || isOfflineMode || !character || hasPendingFight || autoMode || combatData || previewMatch) return;
     if (fightsLeft <= 0) return;
+    if (isTrainingEligible(character.id ?? '')) return;
     if (typeof findPreviewOpponent !== 'function') return;
     if (previewInFlightRef.current) return;
     previewInFlightRef.current = true;
@@ -662,11 +710,6 @@ export const useArenaCombat = ({
     onClaimRewardedFight: claimRewardedFight,
     onFight,
     onModeChange,
-    tacticalOpponent: previewOpponent,
-    tacticalHint,
-    tacticalIntel,
-    suggestedCounter,
-    onSuggestCounter,
   }), [
     autoMode,
     canClaimRewardedFight,
@@ -683,12 +726,7 @@ export const useArenaCombat = ({
     onFight,
     onModeChange,
     onPveSubModeChange,
-    onSuggestCounter,
-    previewOpponent,
     pveSubMode,
-    suggestedCounter,
-    tacticalHint,
-    tacticalIntel,
   ]);
 
   const bossScreenProps = useMemo(() => ({
@@ -768,10 +806,6 @@ export const useArenaCombat = ({
     bossPityStacks: effectivePityStacks,
     bossPityReduction: effectivePityReduction,
     previewOpponent,
-    tacticalHint,
-    tacticalIntel,
-    suggestedCounter,
-    onSuggestCounter,
     previewLoading,
     rival,
     rivalHeadline,

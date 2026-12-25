@@ -167,6 +167,67 @@ describe('useSettings combatSpeed', () => {
   });
 });
 
+const COMBAT_COACH_STORAGE_KEY = 'bitbrawler_combat_coach';
+
+describe('useSettings combatCoach', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('defaults to true when nothing is stored', () => {
+    const { result } = renderSettings();
+    expect(result.current.combatCoachEnabled).toBe(true);
+  });
+
+  it('toggles the flag and persists it across remounts', () => {
+    const first = renderSettings();
+
+    act(() => {
+      first.result.current.onToggleCombatCoach();
+    });
+    expect(first.result.current.combatCoachEnabled).toBe(false);
+    expect(JSON.parse(localStorage.getItem(COMBAT_COACH_STORAGE_KEY) ?? '')).toBe(false);
+
+    first.unmount();
+
+    const second = renderSettings();
+    expect(second.result.current.combatCoachEnabled).toBe(false);
+
+    act(() => {
+      second.result.current.onToggleCombatCoach();
+    });
+    expect(second.result.current.combatCoachEnabled).toBe(true);
+    expect(JSON.parse(localStorage.getItem(COMBAT_COACH_STORAGE_KEY) ?? '')).toBe(true);
+  });
+
+  it('starts from a persisted disabled value', () => {
+    localStorage.setItem(COMBAT_COACH_STORAGE_KEY, JSON.stringify(false));
+    const { result } = renderSettings();
+    expect(result.current.combatCoachEnabled).toBe(false);
+  });
+
+  it('ignores corrupted stored values and falls back to true', () => {
+    localStorage.setItem(COMBAT_COACH_STORAGE_KEY, 'not-json');
+    const { result } = renderSettings();
+    expect(result.current.combatCoachEnabled).toBe(true);
+  });
+
+  it('exposes the toggle under both aliases', () => {
+    const { result } = renderSettings();
+    expect(result.current.onToggleCombatCoach).toBe(result.current.handleToggleCombatCoach);
+  });
+
+  it('does not touch the combat speed preference', () => {
+    const { result } = renderSettings();
+    act(() => {
+      result.current.onToggleCombatCoach();
+    });
+    expect(result.current.combatSpeed).toBe(1);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+});
+
 describe('useSettings juiceIntensity', () => {
   beforeEach(() => {
     vi.clearAllMocks();

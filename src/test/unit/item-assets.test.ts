@@ -2,13 +2,18 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 205 items', () => {
-    expect(ITEM_ASSETS.length).toBe(205);
+  it('defines 284 items', () => {
+    expect(ITEM_ASSETS.length).toBe(284);
   });
 
   it('includes the 61-99 endgame content items', () => {
     const expected = [
       { id: 'glacier_fang', name: 'Glacier Fang', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 62, stats: { dexterity: 5, strength: 2 } },
+      { id: 'emberfang_axe', name: 'Emberfang Axe', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 63, stats: { strength: 6, dexterity: 2 } },
+      { id: 'basalt_carapace', name: 'Basalt Carapace', slot: 'armor', rarity: 'rare', element: 'earth', requiredLevel: 63, stats: { vitality: 6, hp: 18 } },
+      { id: 'gale_signet', name: 'Gale Signet', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 64, stats: { dexterity: 4, luck: 3 } },
+      { id: 'tideglass_mantle', name: 'Tideglass Mantle', slot: 'armor', rarity: 'epic', element: 'water', requiredLevel: 64, stats: { intelligence: 6, focus: 4, hp: 12 } },
+      { id: 'dawnprism_amulet', name: 'Dawnprism Amulet', slot: 'accessory', rarity: 'epic', element: 'light', requiredLevel: 65, stats: { luck: 4, focus: 4, intelligence: 2 } },
       { id: 'frostbound_plate', name: 'Frostbound Plate', slot: 'armor', rarity: 'epic', element: 'water', requiredLevel: 66, stats: { vitality: 6, hp: 22, focus: 2 } },
       { id: 'ember_sigil', name: 'Ember Sigil', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 72, stats: { intelligence: 5, focus: 4, luck: 2 } },
       { id: 'stormpiercer', name: 'Stormpiercer', slot: 'weapon', rarity: 'epic', element: 'wind', requiredLevel: 78, stats: { dexterity: 7, strength: 3, luck: 2 } },
@@ -215,6 +220,51 @@ describe('Item assets', () => {
     });
   });
 
+  it('includes the tier 26 elemental synergy items', () => {
+    const expected = [
+      { id: 'mist_pauldrons', name: 'Mist-Clad Pauldrons', slot: 'armor', rarity: 'uncommon', element: 'wind', stats: { vitality: 2, hp: 8 } },
+      { id: 'leviathans_tooth', name: "Leviathan's Tooth", slot: 'weapon', rarity: 'rare', element: 'water', stats: { strength: 4, dexterity: 1 } },
+      { id: 'runed_circlet', name: 'Runed Circlet', slot: 'accessory', rarity: 'epic', element: 'dark', stats: { intelligence: 2, focus: 1, luck: 1 } },
+      { id: 'soul_gaze_dagger', name: 'Soul-Gaze Dagger', slot: 'weapon', rarity: 'uncommon', element: 'fire', stats: { strength: 2, dexterity: 2 } },
+      { id: 'eclipse_signet', name: 'Eclipse Signet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 1, dexterity: 1, focus: 1, luck: 1 } },
+    ];
+    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(6);
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 26,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 41-47 mountain biome items', () => {
+    const expected = [
+      { id: 'granite_edge', name: 'Granite Edge', slot: 'weapon', rarity: 'rare', element: 'earth', requiredLevel: 41, stats: { strength: 4, vitality: 2 } },
+      { id: 'mossguard_cloak', name: 'Mossguard Cloak', slot: 'armor', rarity: 'uncommon', element: 'earth', requiredLevel: 41, stats: { vitality: 3, hp: 10, focus: 2 } },
+      { id: 'stormglass_orb', name: 'Stormglass Orb', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 43, stats: { intelligence: 4, focus: 2 } },
+      { id: 'cairn_ring', name: 'Cairn Ring', slot: 'accessory', rarity: 'epic', element: 'dark', requiredLevel: 43, stats: { vitality: 4, luck: 2 } },
+      { id: 'frostroot_staff', name: 'Frostroot Staff', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 47, stats: { intelligence: 4, focus: 3 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
   it('includes the tier 29 elemental identity items', () => {
     const expected = [
       { id: 'tidecaller_trident', name: 'Tidecaller Trident', slot: 'weapon', rarity: 'rare', element: 'water', stats: { strength: 5, dexterity: 2 } },
@@ -259,6 +309,72 @@ describe('Item assets', () => {
     });
   });
 
+  it('includes the tier 21 elemental synergy expansion', () => {
+    const expected = [
+      { id: 'runic_hatchet', name: 'Runic Hatchet', slot: 'weapon', rarity: 'uncommon', element: 'earth', stats: { strength: 2 } },
+      { id: 'void_sigil', name: 'Void Sigil', slot: 'accessory', rarity: 'rare', element: 'dark', stats: { focus: 2, intelligence: 1 } },
+      { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 } },
+      { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', element: 'water', stats: { vitality: 2, hp: 4 } },
+      { id: 'cinder_blade', name: 'Cinder Blade', slot: 'weapon', rarity: 'epic', element: 'fire', stats: { strength: 3, dexterity: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const item = ITEM_ASSETS.find((candidate) => candidate.id === entry.id);
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 21,
+      });
+      expect(item?.stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 32-34 gap-filling items', () => {
+    const expected = [
+      { id: 'tideglass_trident', name: 'Tideglass Trident', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 32, stats: { dexterity: 3, intelligence: 1 } },
+      { id: 'stormweave_hood', name: 'Stormweave Hood', slot: 'armor', rarity: 'rare', element: 'wind', requiredLevel: 32, stats: { dexterity: 2, focus: 2 } },
+      { id: 'obsidian_fang', name: 'Obsidian Fang', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 33, stats: { strength: 4, luck: 1 } },
+      { id: 'verdant_heart', name: 'Verdant Heart', slot: 'accessory', rarity: 'epic', element: 'earth', requiredLevel: 33, stats: { vitality: 3, hp: 8 } },
+      { id: 'prism_scepter', name: 'Prism Scepter', slot: 'weapon', rarity: 'legendary', element: 'light', requiredLevel: 34, stats: { intelligence: 4, focus: 2, luck: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 36-39 gap-filling items', () => {
+    const expected = [
+      { id: 'cinderbrand_edge', name: 'Cinderbrand Edge', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 36, stats: { strength: 4, dexterity: 2 } },
+      { id: 'emberplate_vest', name: 'Emberplate Vest', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 36, stats: { vitality: 4, hp: 12 } },
+      { id: 'duskwing_charm', name: 'Duskwing Charm', slot: 'accessory', rarity: 'rare', element: 'light', requiredLevel: 37, stats: { luck: 4, focus: 2 } },
+      { id: 'basalt_fists', name: 'Basalt Fists', slot: 'weapon', rarity: 'epic', element: 'earth', requiredLevel: 38, stats: { strength: 5, vitality: 2 } },
+      { id: 'veiled_crown', name: 'Veiled Crown', slot: 'armor', rarity: 'legendary', element: 'light', requiredLevel: 39, stats: { intelligence: 4, focus: 3, luck: 2 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
   it('includes the 42-49 elemental synergy items', () => {
     const expected = [
       { id: 'emberfang_sabre', name: 'Emberfang Sabre', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 42, stats: { strength: 5, dexterity: 2 } },
@@ -282,6 +398,167 @@ describe('Item assets', () => {
     expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
   });
 
+  it('includes the tier 58 Frostpeak elemental synergy items', () => {
+    const expected = [
+      { id: 'frostfang_spear', name: 'Frostfang Spear', slot: 'weapon', rarity: 'rare', element: 'water', stats: { dexterity: 5, strength: 3 } },
+      { id: 'glacial_bulwark', name: 'Glacial Bulwark', slot: 'armor', rarity: 'epic', element: 'water', stats: { vitality: 7, hp: 20 } },
+      { id: 'runehammer', name: 'Runehammer', slot: 'weapon', rarity: 'epic', element: 'earth', stats: { strength: 8, vitality: 3 } },
+      { id: 'aurora_locket', name: 'Aurora Locket', slot: 'accessory', rarity: 'rare', element: 'wind', stats: { luck: 4, focus: 4 } },
+      { id: 'permafrost_crown', name: 'Permafrost Crown', slot: 'accessory', rarity: 'legendary', element: 'water', stats: { intelligence: 7, focus: 5, hp: 12 } },
+    ];
+    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 58)).toHaveLength(expected.length);
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 58,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 51-59 fire items', () => {
+    const expected = [
+      { id: 'cinderfang_blade', name: 'Cinderfang Blade', slot: 'weapon', rarity: 'epic', element: 'fire', requiredLevel: 51, stats: { strength: 7, dexterity: 4, hp: 6 } },
+      { id: 'ashscale_vest', name: 'Ashscale Vest', slot: 'armor', rarity: 'rare', element: 'fire', requiredLevel: 53, stats: { vitality: 5, hp: 16, focus: 2 } },
+      { id: 'pyreheart_charm', name: 'Pyreheart Charm', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 55, stats: { intelligence: 5, focus: 4, luck: 3 } },
+      { id: 'molten_edge', name: 'Molten Edge', slot: 'weapon', rarity: 'legendary', element: 'fire', requiredLevel: 57, stats: { strength: 8, dexterity: 5, hp: 8 } },
+      { id: 'inferno_aegis', name: 'Inferno Aegis', slot: 'armor', rarity: 'legendary', element: 'fire', requiredLevel: 59, stats: { vitality: 9, hp: 26, intelligence: 4 } },
+    ];
+    [51, 53, 55, 57, 59].forEach((level) => {
+      expect(ITEM_ASSETS.some((item) => item.requiredLevel === level)).toBe(true);
+    });
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 73-77 gap-filling items', () => {
+    const expected = [
+      { id: 'quarry_heart_plate', name: 'Quarry Heart Plate', slot: 'armor', rarity: 'rare', element: 'earth', requiredLevel: 73, stats: { vitality: 7, hp: 22 } },
+      { id: 'cinderfang_glaive', name: 'Cinderfang Glaive', slot: 'weapon', rarity: 'epic', element: 'fire', requiredLevel: 74, stats: { strength: 9, dexterity: 4 } },
+      { id: 'tideglass_band', name: 'Tideglass Band', slot: 'accessory', rarity: 'rare', element: 'water', requiredLevel: 75, stats: { intelligence: 5, focus: 4, hp: 8 } },
+      { id: 'sunforge_aegis', name: 'Sunforge Aegis', slot: 'armor', rarity: 'epic', element: 'light', requiredLevel: 76, stats: { vitality: 8, focus: 5, hp: 24 } },
+      { id: 'umbral_signet', name: 'Umbral Signet', slot: 'accessory', rarity: 'legendary', element: 'dark', requiredLevel: 77, stats: { intelligence: 7, luck: 5, hp: 10 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 91-95 endgame gap-filling items', () => {
+    const expected = [
+      { id: 'astral_edge', name: 'Astral Edge', slot: 'weapon', rarity: 'rare', element: 'light', requiredLevel: 91, stats: { strength: 9, dexterity: 5 } },
+      { id: 'starlit_aegis', name: 'Starlit Aegis', slot: 'armor', rarity: 'rare', element: 'light', requiredLevel: 92, stats: { vitality: 8, hp: 24 } },
+      { id: 'comet_signet', name: 'Comet Signet', slot: 'accessory', rarity: 'epic', element: 'wind', requiredLevel: 93, stats: { dexterity: 7, luck: 5 } },
+      { id: 'nebula_veil', name: 'Nebula Veil', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 94, stats: { intelligence: 8, focus: 6, hp: 16 } },
+      { id: 'singularity_core', name: 'Singularity Core', slot: 'accessory', rarity: 'epic', element: 'dark', requiredLevel: 95, stats: { intelligence: 7, focus: 7, luck: 4 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 81-89 gap-filling items', () => {
+    const expected = [
+      { id: 'tidewrought_blade', name: 'Tidewrought Blade', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 81, stats: { dexterity: 6, strength: 3 } },
+      { id: 'galebound_mantle', name: 'Galebound Mantle', slot: 'armor', rarity: 'epic', element: 'wind', requiredLevel: 83, stats: { dexterity: 7, intelligence: 5, hp: 14 } },
+      { id: 'obsidian_locket', name: 'Obsidian Locket', slot: 'accessory', rarity: 'rare', element: 'dark', requiredLevel: 86, stats: { luck: 6, focus: 5 } },
+      { id: 'eclipse_fang', name: 'Eclipse Fang', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 88, stats: { strength: 12, dexterity: 6, hp: 10 } },
+      { id: 'aegis_of_dawn', name: 'Aegis of Dawn', slot: 'armor', rarity: 'legendary', element: 'light', requiredLevel: 89, stats: { vitality: 13, focus: 7, hp: 32 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the 79-96 gap-filling items', () => {
+    const expected = [
+      { id: 'hoarfrost_hammer', name: 'Hoarfrost Hammer', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 79, stats: { strength: 9, vitality: 4 } },
+      { id: 'thunderheart_charm', name: 'Thunderheart Charm', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 82, stats: { dexterity: 6, luck: 5 } },
+      { id: 'obsidian_gauntlets', name: 'Obsidian Gauntlets', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 84, stats: { strength: 6, vitality: 6, hp: 18 } },
+      { id: 'sunfire_scepter', name: 'Sunfire Scepter', slot: 'weapon', rarity: 'epic', element: 'light', requiredLevel: 87, stats: { intelligence: 9, focus: 6, hp: 8 } },
+      { id: 'eclipse_diadem', name: 'Eclipse Diadem', slot: 'accessory', rarity: 'legendary', element: 'dark', requiredLevel: 96, stats: { intelligence: 9, focus: 8, luck: 5 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('covers the 61-71 item gaps', () => {
+    const expected = [
+      { id: 'emberforged_ring', name: 'Emberforged Ring', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 61, stats: { strength: 6, luck: 3, hp: 8 } },
+      { id: 'glacier_warden_plate', name: 'Glacier Warden Plate', slot: 'armor', rarity: 'epic', element: 'water', requiredLevel: 67, stats: { vitality: 7, hp: 24, focus: 3 } },
+      { id: 'stormcaller_staff', name: 'Stormcaller Staff', slot: 'weapon', rarity: 'epic', element: 'wind', requiredLevel: 68, stats: { intelligence: 7, focus: 5 } },
+      { id: 'obsidian_greaves', name: 'Obsidian Greaves', slot: 'armor', rarity: 'rare', element: 'dark', requiredLevel: 69, stats: { vitality: 6, strength: 4, hp: 18 } },
+      { id: 'phoenix_heart', name: 'Phoenix Heart', slot: 'accessory', rarity: 'legendary', element: 'fire', requiredLevel: 71, stats: { vitality: 6, luck: 5, intelligence: 3, hp: 20 } },
+    ];
+    [61, 67, 68, 69, 71].forEach((level) => {
+      expect(ITEM_ASSETS.some((item) => item.requiredLevel === level)).toBe(true);
+    });
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
   it('includes the mid-late 44-60 content items', () => {
     const galeJavelin = ITEM_ASSETS.find((entry) => entry.id === 'gale_javelin');
     const harpyRing = ITEM_ASSETS.find((entry) => entry.id === 'harpy_talon_ring');
@@ -298,5 +575,71 @@ describe('Item assets', () => {
     expect(quarryMaul?.stats).toEqual({ strength: 3, vitality: 1 });
     expect(aeonCharm).toMatchObject({ slot: 'accessory', rarity: 'epic', requiredLevel: 56, element: 'light' });
     expect(aeonCharm?.stats).toEqual({ focus: 2, intelligence: 2, hp: 4 });
+  });
+
+  it('includes the tier 23-24 gap-filling items', () => {
+    const expected = [
+      { id: 'emberlash', name: 'Emberlash', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 23, stats: { strength: 4, dexterity: 2, hp: 4 } },
+      { id: 'ashen_mantle', name: 'Ashen Mantle', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 23, stats: { vitality: 2, hp: 7 } },
+      { id: 'zephyr_charm', name: 'Zephyr Charm', slot: 'accessory', rarity: 'rare', element: 'wind', requiredLevel: 23, stats: { dexterity: 2, luck: 2, focus: 1 } },
+      { id: 'solar_buckler', name: 'Solar Buckler', slot: 'armor', rarity: 'epic', element: 'light', requiredLevel: 24, stats: { vitality: 4, hp: 12, focus: 2 } },
+      { id: 'ashen_fang', name: 'Ashen Fang', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 24, stats: { strength: 4, dexterity: 3, luck: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 70 fire and water equipment expansion', () => {
+    const expected = [
+      { id: 'hellfire_claymore', name: 'Hellfire Claymore', slot: 'weapon', rarity: 'rare', element: 'fire', stats: { strength: 8, dexterity: 4 } },
+      { id: 'frostplate_armor', name: 'Frostplate Armor', slot: 'armor', rarity: 'epic', element: 'water', stats: { vitality: 7, hp: 22, focus: 3 } },
+      { id: 'ember_ring', name: 'Ember Ring', slot: 'accessory', rarity: 'rare', element: 'fire', stats: { intelligence: 4, focus: 3, luck: 2 } },
+      { id: 'glacier_signet', name: 'Glacier Signet', slot: 'accessory', rarity: 'epic', element: 'water', stats: { vitality: 5, focus: 4, intelligence: 3 } },
+      { id: 'volatile_wand', name: 'Volatile Wand', slot: 'weapon', rarity: 'rare', element: 'fire', stats: { intelligence: 6, focus: 5 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 70,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 80-85 voidforged and chrono equipment', () => {
+    const expected = [
+      { id: 'voidforged_blade', name: 'Voidforged Blade', slot: 'weapon', rarity: 'epic', element: 'dark', requiredLevel: 80, stats: { strength: 10, dexterity: 6, hp: 20 } },
+      { id: 'chrono_shard', name: 'Chrono Shard', slot: 'accessory', rarity: 'rare', element: 'light', requiredLevel: 82, stats: { dexterity: 8, luck: 6, focus: 5 } },
+      { id: 'abyssal_mail', name: 'Abyssal Mail', slot: 'armor', rarity: 'epic', element: 'dark', requiredLevel: 83, stats: { vitality: 9, intelligence: 7, hp: 25 } },
+      { id: 'temporal_cloak', name: 'Temporal Cloak', slot: 'armor', rarity: 'rare', element: 'light', requiredLevel: 84, stats: { dexterity: 7, luck: 8, focus: 6 } },
+      { id: 'chrono_hammer', name: 'Chrono Hammer', slot: 'weapon', rarity: 'legendary', element: 'light', requiredLevel: 85, stats: { strength: 12, vitality: 8, hp: 30 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
   });
 });

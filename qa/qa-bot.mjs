@@ -8,6 +8,8 @@ import {
   parseAscensionLevel,
   parseProgressionCurve,
   parseResultXpPopup,
+  getTotalXpForLevel,
+  isTrainingOpponentName,
   persistentNameForGeneration,
   shouldForcePersistentReset,
   PERSISTENT_RESET_LEVEL_HEADROOM,
@@ -40,6 +42,8 @@ import {
   selectFleetMember,
   resolvePersistentCharacter,
   resolveFleetBandViolation,
+  isFleetMemberInBand,
+  resolveFightBudget,
   resolveOverlayDismissTarget,
   resolveRetroModalDismissAction,
   OVERLAY_DISMISS_RETURN_RITUAL,
@@ -47,6 +51,7 @@ import {
   OVERLAY_DISMISS_COMBAT,
   RETRO_MODAL_DISMISS_PRIMARY_BUTTON,
   RETRO_MODAL_DISMISS_BACKDROP,
+  pickShopAttemptIndex,
 } from '../src/utils/qa-bot-helpers.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -58,6 +63,7 @@ const QA_TIME_ZONE = config.timeZone || 'Europe/Paris'
 let runStartTime = Date.now()
 let suppressInventoryHandler = false
 let suppressReturnRitualHandler = false
+let suppressOfflineGainsHandler = false
 /** QA Combat Fleet (#1387 Phase 1): fleet member selected for the current run
  *  — shared with persistQaState so the per-member bookkeeping lands in state. */
 let activeFleetMember = null
@@ -575,6 +581,56 @@ async function loginOrCreatePersistentCharacter(page, runKey, charName) {
     return createResult
   }
   throw new Error(`Persistent QA fighter ${charName} could not be created or reused`)
+}
+
+/**
+ * QA fleet bootstrap (#2044): a new generation is born at level 1 and needs
+ * weeks to reach its band. The app's save merge already heals a character up
+ * to the level justified by its experience (`normalizeCharacter`), so we import
+ * a save whose experience matches the band floor and let the app persist it.
+ * The init script runs once, before the app boots, to avoid a race with the
+ * in-memory save. Returns the level read back from the arena, or null.
+ */
+async function bootstrapFleetCharacterLevel(context, page, targetLevel) {
+  if (typeof targetLevel !== 'number' || !Number.isFinite(targetLevel) || targetLevel <= 1) return null
+  const level = Math.floor(targetLevel)
+  const targetXp = getTotalXpForLevel(level)
+  const flagKey = `qa_bootstrap_level_${level}`
+  try {
+    await context.addInitScript(({ targetXp, flagKey }) => {
+      try {
+        if (localStorage.getItem(flagKey) === '1') return
+        const key = 'bitbrawler_active_char'
+        const raw = localStorage.getItem(key)
+        if (!raw) return
+        const char = JSON.parse(raw)
+        if (!char || typeof char !== 'object' || !char.id) return
+        const currentXp = typeof char.experience === 'number' && Number.isFinite(char.experience) ? char.experience : 0
+        if (currentXp < targetXp) {
+          char.experience = targetXp
+          localStorage.setItem(key, JSON.stringify(char))
+        }
+        localStorage.setItem(flagKey, '1')
+      } catch {
+        // localStorage unavailable (about:blank) or corrupted save: skip.
+      }
+    }, { targetXp, flagKey })
+    console.log(`   🚀 Fleet bootstrap: importing a save at LVL ${level} (${targetXp} XP)`)
+    await page.reload({ waitUntil: 'networkidle', timeout: 30000 }).catch(() => {})
+    await waitForArena(page, 15000)
+    let reached = null
+    const deadline = Date.now() + 8000
+    while (Date.now() < deadline) {
+      reached = parseLevelFromText(await readBodyText(page))
+      if (typeof reached === 'number' && reached >= level) break
+      await sleep(500)
+    }
+    console.log(`   🚀 Fleet bootstrap: LVL ${reached ?? '?'} (target ${level})`)
+    return reached
+  } catch (err) {
+    console.log(`   ⚠️ Fleet bootstrap failed: ${err.message}`)
+    return null
+  }
 }
 
 async function dismissReturnRitual(page) {
@@ -1444,6 +1500,7 @@ export async function checkOfflineGains(page, runKey) {
   }
 
   suppressReturnRitualHandler = true
+  suppressOfflineGainsHandler = true
   try {
     await page.reload({ waitUntil: 'networkidle', timeout: 30000 })
     await page.waitForTimeout(2000)
@@ -1539,6 +1596,7 @@ export async function checkOfflineGains(page, runKey) {
     console.log(`   ⚠️ Offline gains check failed: ${err.message}`)
   } finally {
     suppressReturnRitualHandler = false
+    suppressOfflineGainsHandler = false
   }
 
   return result
@@ -1893,7 +1951,7 @@ async function togglePveMode(page, enablePve) {
   }
 
   if (!(await readSelected())) {
-    await button.click()
+    await button.click({ timeout: 5000 })
     await page.waitForTimeout(600)
 
     if (await readSelected()) {
@@ -2417,9 +2475,25 @@ async function captureBossStatus(page) {
         bossMaxHp = parseInt(hpMatch[2], 10)
       }
     }
-    return { boss_name: bossName, boss_level: bossLevel, boss_hp: bossHp, boss_max_hp: bossMaxHp }
+    let bossAttunementPct = null
+    const attunementText = [
+      await page.locator('.boss-hp-meta').first().textContent().catch(() => ''),
+      await page.locator('.boss-hp-strip').first().textContent().catch(() => ''),
+    ].filter(Boolean).join(' ')
+    const attunementMatch = attunementText.match(/ATTUNEMENT\s*\+?\s*(\d+(?:[.,]\d+)?)\s*%/i)
+    if (attunementMatch) {
+      const parsed = parseFloat(attunementMatch[1].replace(',', '.'))
+      bossAttunementPct = Number.isFinite(parsed) ? parsed : null
+    }
+    return {
+      boss_name: bossName,
+      boss_level: bossLevel,
+      boss_hp: bossHp,
+      boss_max_hp: bossMaxHp,
+      boss_attunement_pct: bossAttunementPct,
+    }
   } catch {
-    return { boss_name: BOSS_NAME, boss_level: null, boss_hp: null, boss_max_hp: null }
+    return { boss_name: BOSS_NAME, boss_level: null, boss_hp: null, boss_max_hp: null, boss_attunement_pct: null }
   }
 }
 
@@ -2429,7 +2503,7 @@ async function captureBossStatus(page) {
  * `fight_type: 'boss'` (logged in pve_data for the boss analysis).
  * Returns null if the fight could not be started or timed out.
  */
-async function captureBossFight(page, runKey, fightNumber) {
+async function captureBossFight(page, runKey, fightNumber, levelBeforeFight = null) {
   console.log(`   ⚔️ BOSS Fight ${fightNumber} (boss unlocked — LVL ${BOSS_UNLOCK_LEVEL}+)...`)
   const fightBtn = page.locator('button.primary-btn.giant-btn').first()
   const fightStart = Date.now()
@@ -2509,6 +2583,8 @@ async function captureBossFight(page, runKey, fightNumber) {
     monster_name: bossStatus.boss_name || BOSS_NAME,
     boss_hp_left: bossStatus.boss_hp,
     boss_max_hp: bossStatus.boss_max_hp,
+    boss_attunement_pct: bossStatus.boss_attunement_pct,
+    level_before_fight: levelBeforeFight ?? null,
   }
 }
 
@@ -2665,13 +2741,13 @@ async function captureUiFeatureChecks(page, runRecord) {
   return checks
 }
 
-async function runFightSequence(page, runKey, runRecord) {
+async function runFightSequence(page, runKey, runRecord, startLevel = null, fightBudget = config.fightsPerRun) {
   let recreatedForExhaustion = false
-  let currentLevel = runRecord.initial_level
+  let currentLevel = startLevel ?? runRecord.initial_level
   let pvpSinceLastPve = runRecord.pvp_since_last_pve ?? 0
   let pveLockedRecoveries = 0
   const forcedPvpIndexes = new Set()
-  let attemptBudget = config.fightsPerRun
+  let attemptBudget = fightBudget
 
   for (let i = 0; i < attemptBudget; i++) {
     await humanDelay(page)
@@ -2723,7 +2799,7 @@ async function runFightSequence(page, runKey, runRecord) {
         runRecord.arena_status = buildArenaStatusRecord(arenaStatus)
         if (arenaStatus.fightButtonLabel.includes('ATTACK BOSS')) {
           runRecord.pve_data.pve_shifted = true
-          const bossFight = await captureBossFight(page, runKey, i + 1)
+          const bossFight = await captureBossFight(page, runKey, i + 1, levelNow)
           await togglePveMode(page, false).catch(() => {})
           if (bossFight) {
             runRecord.fights.push(bossFight)
@@ -2755,7 +2831,7 @@ async function runFightSequence(page, runKey, runRecord) {
     }
 
     if (fightsAvailable !== null) {
-      attemptBudget = Math.min(attemptBudget, i + capFightAttempts(config.fightsPerRun, fightsAvailable))
+      attemptBudget = Math.min(attemptBudget, i + capFightAttempts(fightBudget, fightsAvailable))
     }
 
     if (shouldSkipForEnergy(fightsAvailable) && !arenaStatus.isPveLocked) {
@@ -2764,7 +2840,7 @@ async function runFightSequence(page, runKey, runRecord) {
         if (isPve) await togglePveMode(page, false)
         await maybeReplaceExhaustedCharacter(page, runKey, runRecord, 'exhausted-energy')
         recreatedForExhaustion = true
-        attemptBudget = config.fightsPerRun
+        attemptBudget = fightBudget
         i = -1
         continue
       }
@@ -2792,7 +2868,7 @@ async function runFightSequence(page, runKey, runRecord) {
       }
     }
 
-    if (arenaStatus.isPveLocked && pveLockedRecoveries < config.fightsPerRun) {
+    if (arenaStatus.isPveLocked && pveLockedRecoveries < fightBudget) {
       pveLockedRecoveries++
       const bossLockedLevel = arenaStatus.bossLockedLevel ?? BOSS_UNLOCK_LEVEL
 
@@ -2812,7 +2888,7 @@ async function runFightSequence(page, runKey, runRecord) {
 
       // Option B (#705): the character reached the boss gate — launch a real boss fight.
       if (!config.pveOnly && currentLevel !== null && currentLevel >= bossLockedLevel) {
-        const bossFight = await captureBossFight(page, runKey, i + 1)
+        const bossFight = await captureBossFight(page, runKey, i + 1, currentLevel)
         await togglePveMode(page, false).catch(() => {})
         if (bossFight) {
           runRecord.fights.push(bossFight)
@@ -2854,7 +2930,7 @@ async function runFightSequence(page, runKey, runRecord) {
 
     if (isPve && arenaStatus.fightButtonLabel.includes('ATTACK BOSS')) {
       runRecord.pve_data.pve_shifted = true
-      const bossFight = await captureBossFight(page, runKey, i + 1)
+      const bossFight = await captureBossFight(page, runKey, i + 1, currentLevel)
       await togglePveMode(page, false).catch(() => {})
       if (bossFight) {
         runRecord.fights.push(bossFight)
@@ -2933,7 +3009,7 @@ async function runFightSequence(page, runKey, runRecord) {
       break
     }
 
-    console.log(`⚔️ ${isPve ? 'PvE' : 'PvP'} Fight ${i + 1}/${config.fightsPerRun}...`)
+    console.log(`⚔️ ${isPve ? 'PvE' : 'PvP'} Fight ${i + 1}/${fightBudget}...`)
 
     const fightBtn = page.locator('button.primary-btn.giant-btn').first()
     const fightStart = Date.now()
@@ -2941,11 +3017,14 @@ async function runFightSequence(page, runKey, runRecord) {
 
     // Capture monster name from the combat DOM before the result poll
     let monsterName = null
+    let opponentName = null
     if (isPve) {
       monsterName = await captureMonsterNameDuringCombat(page)
       if (monsterName) {
         console.log(`   PvE monster spotted: ${monsterName}`)
       }
+    } else {
+      opponentName = await captureMonsterNameDuringCombat(page)
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -3102,15 +3181,23 @@ async function runFightSequence(page, runKey, runRecord) {
 
     const xpGained = await readResultXpGained(page)
 
-    // Fallback: try parsing monster name from the result screen if not already captured
-    if (isPve && !monsterName) {
-      monsterName = await parseMonsterNameFromResult(page)
-      if (monsterName) {
+    // Fallback: try parsing the opponent name from the result screen if not already captured
+    const resultOpponentName = await parseMonsterNameFromResult(page)
+    if (isPve) {
+      if (!monsterName && resultOpponentName) {
+        monsterName = resultOpponentName
         console.log(`   PvE monster from result: ${monsterName}`)
       }
+    } else if (resultOpponentName) {
+      opponentName = resultOpponentName
     }
 
-    console.log(`   Result: ${isVictory ? '✅ VICTORY' : isDefeat ? '❌ DEFEAT' : '🤝 DRAW'} (${fightDuration}ms) [${isPve ? 'PVE' : 'PVP'}]${monsterName ? ` vs ${monsterName}` : ''}`)
+    const isTrainingFight = !isPve && isTrainingOpponentName(opponentName)
+    if (isTrainingFight) {
+      console.log('   🎓 Training bot fight detected (training: true)')
+    }
+
+    console.log(`   Result: ${isVictory ? '✅ VICTORY' : isDefeat ? '❌ DEFEAT' : '🤝 DRAW'} (${fightDuration}ms) [${isPve ? 'PVE' : 'PVP'}]${isPve && monsterName ? ` vs ${monsterName}` : ''}${isTrainingFight ? ' vs TRAINING BOT' : ''}`)
 
     // PvE XP modifier constant (must match GAME_RULES.PVE.XP_MODIFIER in gameRules.ts, currently 2.5)
     const PVE_XP_MODIFIER = 2.5
@@ -3124,7 +3211,9 @@ async function runFightSequence(page, runKey, runRecord) {
       max_hp: null,
       fight_type: isPve ? 'pve' : 'pvp',
       monster_name: monsterName,
+      level_before_fight: currentLevel,
       ...(isPve ? { xp_before_modifier: pveXpBeforeModifier, xp_after_modifier: pveXpAfterModifier } : {}),
+      ...(isTrainingFight ? { training: true } : {}),
     }
 
     await page.screenshot({
@@ -3429,14 +3518,19 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   const budgetBlockedPrice = blockedAtPrice
 
   if (affordableWithinBudget.length > 0) {
-    const rotationIndex = ((dayOfRun + Math.max(0, cohortIndex)) % affordableWithinBudget.length + affordableWithinBudget.length) % affordableWithinBudget.length
-    const target = affordableWithinBudget[rotationIndex]
-    attemptedIndex = target.index
-    offersArr[attemptedIndex].attempted = true
-    shopResult.shop_data.attempted_index = attemptedIndex
-    purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
-    purchasedIndex = attemptedIndex
-    console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=${affordableWithinBudget.length} -> offer #${attemptedIndex + 1}`)
+    // Utiliser le helper pur pour garantir une rotation qui couvre tous les price points
+    attemptedIndex = pickShopAttemptIndex(offersArr, essenceBudget, dayOfRun, Math.max(0, cohortIndex))
+
+    if (attemptedIndex !== null) {
+      offersArr[attemptedIndex].attempted = true
+      shopResult.shop_data.attempted_index = attemptedIndex
+      purchaseBtn = offerCards.nth(attemptedIndex).locator('.shop-buy-btn:not(.shop-sold-btn):not(:disabled)').first()
+      purchasedIndex = attemptedIndex
+
+      // Logger la liste des prix éligibles et l'index retenu
+      const eligiblePrices = affordableWithinBudget.map(item => item.price)
+      console.log(`   🎯 Rotation shop: day=${dayOfRun} cohort=${cohort?.name ?? '?'}#${cohortIndex} eligible=[${eligiblePrices.join(', ')}] -> offer #${attemptedIndex + 1} (${offersArr[attemptedIndex].price}💎)`)
+    }
   }
 
   if (purchasedIndex !== null && purchaseBtn !== null) {
@@ -3475,6 +3569,9 @@ async function testShopSystem(page, runKey, characterLevel = null, cohort = null
   } else {
     console.log('   No purchasable offers (already bought or insufficient essence)')
   }
+
+  // Persister attempted/purchased après le bloc d'achat
+  shopResult.shop_data.offers = offersArr
 
   // Capture essence after
   shopResult.essence_after = await parseEssence(page)
@@ -3831,6 +3928,16 @@ async function run() {
     { noWaitAfter: true }
   )
 
+  page.addLocatorHandler(
+    page.locator('.offline-gains-overlay'),
+    async () => {
+      if (suppressOfflineGainsHandler) return
+      await page.locator('.offline-gains-overlay').first().click({ force: true, timeout: 2000 }).catch(() => {})
+      await page.waitForSelector('.offline-gains-overlay', { state: 'hidden', timeout: 3000 }).catch(() => {})
+    },
+    { noWaitAfter: true }
+  )
+
   const runRecord = {
     date: now.toISOString(),
     run: runKey,
@@ -4001,6 +4108,13 @@ async function run() {
       })
     }
 
+    const bandFloor = useFleet && typeof fleetMember.minLevel === 'number' ? fleetMember.minLevel : null
+    const bootstrapTarget = persistentInfo?.bootstrapLevel
+      ?? (runRecord.character_action === 'reset-overlevel' ? bandFloor : null)
+    if (bootstrapTarget !== null) {
+      await bootstrapFleetCharacterLevel(context, page, bootstrapTarget)
+    }
+
     await page.screenshot({ path: join(SCREENSHOTS_DIR, `${runKey}-03-arena.png`) })
 
     // ── Capture initial stats ─────────────────────────────────────
@@ -4024,6 +4138,14 @@ async function run() {
       runRecord.fleet_band_violation = typeof runRecord.initial_level === 'number'
         ? resolveFleetBandViolation(fleetMember, runRecord.initial_level)
         : fleetBandViolation
+    }
+
+    const fleetUnderBand = useFleet && fleetMember
+      ? isFleetMemberInBand(runRecord.initial_level, fleetMember) === false
+      : false
+    const fightBudget = resolveFightBudget(config.fightsPerRun, fleetUnderBand)
+    if (fightBudget > config.fightsPerRun) {
+      console.log(`   ⚔️ ${fleetMember.name} sous sa bande (LVL ${runRecord.initial_level ?? '?'} < ${fleetMember.minLevel ?? '?'}) — quota quotidien complet: ${fightBudget} combats`)
     }
 
     // ── Cohorte QA (QA-COHORT-V2, #1230, #1450) ───────────────────
@@ -4175,7 +4297,7 @@ async function run() {
     console.log(`  ⚔️ Fight Sequence (${config.pveOnly ? 'PvE only' : config.pveRatio > 0 ? `PvP/PvE ratio: ${config.pveRatio}` : 'PvP only'})`)
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
 
-    await runFightSequence(page, runKey, runRecord)
+    await runFightSequence(page, runKey, runRecord, preFightLevel, fightBudget)
 
     await page.waitForSelector('.combat-overlay', { state: 'hidden', timeout: 5000 }).catch(() => {})
     const overlayStillPresent = await page.evaluate(() => document.querySelector('.combat-overlay') !== null).catch(() => false)

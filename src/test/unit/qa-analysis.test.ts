@@ -34,9 +34,11 @@ import {
   computeAscensionAnalysis,
   computeFleetAnalysis,
   characterBuildValid,
+  isNonRatedFight,
   type RunRecord as QARunRecord,
   computeWinRateCi95,
   selectRecentFightsByCount,
+  computeDataFreshness,
   RECENT_WINDOW_FIGHTS,
   WIN_RATE_CI_ALERT_PTS,
 } from '../../../scripts/analyze-qa-stats'
@@ -51,8 +53,12 @@ interface FightRecord {
   max_hp?: number | null
   fight_type?: 'pvp' | 'pve' | 'boss' | 'idle'
   monster_name?: string | null
+  essence_gained?: number | null
+  training?: boolean
   boss_hp_left?: number | null
   boss_max_hp?: number | null
+  boss_attunement_pct?: number | null
+  level_before_fight?: number | null
 }
 
 interface LootboxResult {
@@ -103,6 +109,8 @@ interface RunRecord {
   cohort?: { name: string; essence_budget: number | null } | null
   initial_level?: number | null
   ascension_level?: number | null
+  initial_xp?: { current: number; max: number } | null
+  final_xp?: { current: number; max: number } | null
   final_stats?: { level: number | null; xp: number | null; wins: number | null; losses: number | null } | null
   progression_curve?: { level: number; total_xp: number; xp_for_next: number; percent: number }
   pve_data?: {
@@ -902,7 +910,7 @@ function shopRealSuggestions(real: ShopRealAnalysis | null): string[] {
       const diverging = cohortsWithRates.map(e => `${e.cohort.cohort} ${(e.rate * 100).toFixed(0)}% (n=${e.cohort.runs_with_shop_data})`).join(', ')
       const hasInaccessibleCohort = cohortsWithRates.some(e => e.cohort.funnel.unaffordable_runs > 0 || e.cohort.funnel.shop_locked_runs > 0)
       if (hasInaccessibleCohort) {
-        out.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue (#1318), not a price signal.`)
+        out.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — divergence explained by accessibility (locked/unaffordable runs present), likely a faucet issue, not a price signal.`)
       } else {
         out.push(`Shop cohort divergence ${Math.round(spread * 100)} pts [${diverging}] — exceeds ${SHOP_COHORT_DIVERGENCE_PTS} pts without accessibility explanation. Investigate segmentation before acting on price.`)
       }
@@ -910,7 +918,7 @@ function shopRealSuggestions(real: ShopRealAnalysis | null): string[] {
   }
 
   if (real.budget_limited_runs > 0) {
-    out.push(`QA cohort budgets (#1230) blocked ${real.budget_limited_runs}/${real.runs_with_shop_data} shop runs — that is the price signal. Read the cohorts before acting on the raw rate.`)
+    out.push(`QA cohort budgets blocked ${real.budget_limited_runs}/${real.runs_with_shop_data} shop runs — that is the price signal. Read the cohorts before acting on the raw rate.`)
   }
   return out
 }
@@ -1320,6 +1328,53 @@ describe('QA Boss Data Freshness (#1323)', () => {
   })
 })
 
+describe('QA Boss Attunement Aggregate (#1906)', () => {
+  const makeAttunementRun = (fights: FightRecord[]): QARunRecord => ({
+    run: 'attune-run',
+    character: 'QA-ATTUNE',
+    date: '2026-12-03T00:00:00Z',
+    initial_level: 30,
+    final_stats: { level: 30, xp: 0, wins: 0, losses: 0 },
+    fights,
+    errors: [],
+  } as unknown as QARunRecord)
+
+  it('moyenne les combats boss portant une valeur', () => {
+    const report = analyze([
+      makeAttunementRun([
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 10 },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 20 },
+      ]),
+    ])
+    expect(report.pve_analysis?.boss_fights).toBe(2)
+    expect(report.pve_analysis?.boss_avg_attunement_pct).toBe(15)
+  })
+
+  it('retourne null quand aucun combat boss ne porte de valeur', () => {
+    const report = analyze([
+      makeAttunementRun([
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN' },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: null },
+      ]),
+    ])
+    expect(report.pve_analysis?.boss_fights).toBe(2)
+    expect(report.pve_analysis?.boss_avg_attunement_pct).toBeNull()
+  })
+
+  it('ignore les entrées nulles ou absentes parmi des valeurs numériques', () => {
+    const report = analyze([
+      makeAttunementRun([
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 5 },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: null },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN' },
+        { result: 'defeat', xp: 0, fight_duration_ms: 30000, fight_type: 'boss', monster_name: 'VOID TITAN', boss_attunement_pct: 15 },
+      ]),
+    ])
+    expect(report.pve_analysis?.boss_fights).toBe(4)
+    expect(report.pve_analysis?.boss_avg_attunement_pct).toBe(10)
+  })
+})
+
 describe('QA Equipment Analysis', () => {
   it('returns null when no equipment data exists', () => {
     const runs: RunRecord[] = [
@@ -1725,6 +1780,23 @@ describe('QA Bot Overlay Deadlock Contract', () => {
     expect(handlerBlock).toContain('noWaitAfter: true')
   })
 
+  it('registers a locator handler for .offline-gains-overlay guarded by suppressOfflineGainsHandler (#2039)', () => {
+    expect(qaBotSource).toContain('let suppressOfflineGainsHandler = false')
+    const overlayLocatorIdx = qaBotSource.indexOf("page.locator('.offline-gains-overlay')")
+    expect(overlayLocatorIdx).toBeGreaterThan(-1)
+    const handlerBlock = qaBotSource.slice(overlayLocatorIdx, overlayLocatorIdx + 700)
+    expect(handlerBlock).toContain('if (suppressOfflineGainsHandler) return')
+    expect(handlerBlock).toContain('force: true')
+    expect(handlerBlock).toContain("state: 'hidden'")
+    expect(handlerBlock).toContain('noWaitAfter: true')
+  })
+
+  it('checkOfflineGains suppresses the offline-gains handler while capturing and re-arms it in finally (#2039)', () => {
+    const fn = requireAsyncFunction('checkOfflineGains')
+    expect(fn).toContain('suppressOfflineGainsHandler = true')
+    expect(fn).toContain('suppressOfflineGainsHandler = false')
+  })
+
   it('handleDailyLootbox suppresses the inventory handler before opening inventory and re-arms it on every exit path (#645)', () => {
     const fn = requireAsyncFunction('handleDailyLootbox')
     const setIdx = fn.indexOf('suppressInventoryHandler = true')
@@ -1927,6 +1999,7 @@ describe('QA Bot Fight CTA Robustness Contract', () => {
     expect(fn).toContain("getAttribute('aria-selected')")
     expect(fn).toContain('readSelected')
     expect(fn).toContain('force: true')
+    expect(fn).toContain('button.click({ timeout: 5000 })')
     expect(fn).not.toContain('isOn !== enablePve')
   })
 
@@ -2678,7 +2751,7 @@ describe('QA Shop Real Purchase Analysis (#1229)', () => {
       for (let i = 0; i < 10; i++) runs.push(cellRun({ cohort: 'QA-FRESH', budget: 90, price: 88, purchased: false, essenceBefore: 20, run: `f-${i}` }))
       for (let i = 0; i < 10; i++) runs.push(cellRun({ cohort: 'QA-MID', budget: 90, price: 88, purchased: true, essenceBefore: 100, run: `m-${i}` }))
       const report = analyze(runs)
-      expect(report.suggestions.some(s => s.includes('likely a faucet issue (#1318)'))).toBe(true)
+      expect(report.suggestions.some(s => s.includes('likely a faucet issue'))).toBe(true)
       expect(report.suggestions.some(s => s.includes('without accessibility explanation'))).toBe(false)
     })
 
@@ -3324,9 +3397,10 @@ describe('QA Recent-Window Alert Analysis (#730)', () => {
       expect(source).toContain('collectIdleFights(recentIdleRuns)')
     })
 
-    it('annotates the XP win/loss ratio suggestion as a matchmaking symptom (#570/#725)', () => {
+    it('annotates the XP win/loss ratio suggestion as a matchmaking symptom without closed-issue refs', () => {
       const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
-      expect(source).toContain('#570/#725')
+      expect(source).toContain('matchmaking symptom')
+      expect(source).not.toContain('#570/#725')
     })
   })
 })
@@ -5246,13 +5320,13 @@ describe('QA Bot Energy Skip Contract (#1197)', () => {
 
     it('plafonne les tentatives a l energie disponible via capFightAttempts, budget plein en repli null', () => {
       const fn = requireAsyncFunction('runFightSequence')
-      const budgetIdx = fn.indexOf('let attemptBudget = config.fightsPerRun')
+      const budgetIdx = fn.indexOf('let attemptBudget = fightBudget')
       expect(budgetIdx).toBeGreaterThan(-1)
       const loopIdx = fn.indexOf('i < attemptBudget')
       expect(loopIdx).toBeGreaterThan(budgetIdx)
       const energyIdx = fn.indexOf('const fightsAvailable = arenaStatus.fightsAvailable', budgetIdx)
       expect(energyIdx).toBeGreaterThan(-1)
-      const capIdx = fn.indexOf('capFightAttempts(config.fightsPerRun, fightsAvailable)', energyIdx)
+      const capIdx = fn.indexOf('capFightAttempts(fightBudget, fightsAvailable)', energyIdx)
       expect(capIdx).toBeGreaterThan(energyIdx)
     })
 
@@ -5260,7 +5334,7 @@ describe('QA Bot Energy Skip Contract (#1197)', () => {
       const fn = requireAsyncFunction('runFightSequence')
       const replaceIdx = fn.indexOf("maybeReplaceExhaustedCharacter(page, runKey, runRecord, 'exhausted-energy')")
       expect(replaceIdx).toBeGreaterThan(-1)
-      const budgetResetIdx = fn.indexOf('attemptBudget = config.fightsPerRun', replaceIdx)
+      const budgetResetIdx = fn.indexOf('attemptBudget = fightBudget', replaceIdx)
       expect(budgetResetIdx).toBeGreaterThan(replaceIdx)
     })
 
@@ -5518,7 +5592,7 @@ describe('QA Cohort v2 (#1230) — le taux shop redevient sensible au prix', () 
       const suggestions = shopRealSuggestions(analysis)
 
       expect(suggestions.some(s => s.includes('consider lowering') || s.includes('Consider lowering'))).toBe(true)
-      expect(suggestions.some(s => s.includes('#1230') && s.includes('price signal'))).toBe(true)
+      expect(suggestions.some(s => s.includes('QA cohort budgets') && s.includes('price signal'))).toBe(true)
     })
   })
 })
@@ -5731,7 +5805,7 @@ describe('QA XP Win/Loss By Fight Type (#1303)', () => {
       expect(source).toContain('MIN_PVP_XP_FIGHTS')
       expect(source).toContain('recentPvpCoverage')
       expect(source).toContain('xpByFightType.pvp')
-      expect(source).toContain('#570/#725')
+      expect(source).not.toContain('#570/#725')
     })
   })
 })
@@ -6195,7 +6269,7 @@ describe('QA balance suggestions — no false positives (#1364)', () => {
       avg_idle_essence_gained: 20,
     })
     expect(suggestions.some(s => s.includes('High idle essence gain (avg 20.00/run)'))).toBe(true)
-    expect(suggestions.some(s => s.includes('0.18'))).toBe(true)
+    expect(suggestions.some(s => s.includes('0.36'))).toBe(true)
   })
 
   it('ne compare plus la moyenne des stats à un plafond inexistant', () => {
@@ -6627,7 +6701,7 @@ function xpAccountingSuggestions(accounting: XpAccounting): string[] {
   if (accounting.runs_with_data < MIN_XP_ACCOUNTING_RUNS) return []
   if (accounting.unaccounted_pct < XP_UNACCOUNTED_MIN_PCT) return []
   return [
-    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; see #1377.`,
+    `${accounting.unaccounted_pct.toFixed(1)} % of observed XP comes from idle/offline processing not captured by the harness (${accounting.xp_unaccounted} XP on ${accounting.runs_with_data} runs) — the active loop is marginal; check the idle/offline XP curve before touching combat balance.`,
   ]
 }
 
@@ -6815,7 +6889,7 @@ describe('QA XP Accounting (#1378)', () => {
     expect(suggestions).toHaveLength(1)
     expect(suggestions[0]).toContain('95.0 % of observed XP comes from idle/offline processing')
     expect(suggestions[0]).toContain('(9500 XP on 6 runs)')
-    expect(suggestions[0]).toContain('see #1377')
+    expect(suggestions[0]).not.toMatch(/#\d+/)
   })
 
   it('analyze-qa-stats.ts expose xp_accounting sans toucher aux métriques existantes', () => {
@@ -6829,6 +6903,58 @@ describe('QA XP Accounting (#1378)', () => {
     expect(source).toContain('XP hors combats')
     expect(source).toContain('idle_analysis: idleAnalysis')
     expect(source).toContain('progression_curve: progressionCurve')
+  })
+})
+
+describe('QA Dual XP cap verdict (#2005)', () => {
+  function dualRun(opts: { run: string; totalXp: number; fightXp: number | null; idleXp?: number }): QARunRecord {
+    return {
+      date: '2026-12-17T10:00:00.000Z',
+      run: opts.run,
+      character: 'QA-DUAL',
+      initial_level: 10,
+      final_stats: { level: 10, xp: 0, wins: 0, losses: 0 },
+      fights: [{ result: 'victory', xp: opts.fightXp, fight_duration_ms: 4000 }],
+      idle_fights: typeof opts.idleXp === 'number'
+        ? [{ result: 'victory', xp: opts.idleXp, essence: 0, monster: 'GOBLIN' }]
+        : [],
+      progression_curve: { level: 10, total_xp: opts.totalXp, xp_for_next: 1000, percent: 10 },
+      errors: [],
+    }
+  }
+
+  function dualSeries(count: number, fightXp: number | null, idleXp = 0): QARunRecord[] {
+    return Array.from({ length: count }, (_, index) =>
+      dualRun({ run: `dual-${index}`, totalXp: (index + 1) * 1000, fightXp, idleXp }),
+    )
+  }
+
+  it('ne déclare pas le cap franchi quand seul l’offline gonfle xp_unaccounted', () => {
+    const report = analyze(dualSeries(6, 100))
+
+    expect(report.xp_accounting.unaccounted_pct).toBeGreaterThan(60)
+    expect(report.dual_xp.active_xp).toBe(500)
+    expect(report.dual_xp.passive_xp).toBe(0)
+    expect(report.dual_xp.ratio_breached).toBe(false)
+    expect(report.dual_xp.classification).not.toBe('passive-dominant')
+    expect(report.dual_xp.lifetime_idle_share_pct).toBeGreaterThan(80)
+  })
+
+  it('déclare le cap franchi sur un vrai déséquilibre observé', () => {
+    const report = analyze(dualSeries(6, 100, 300))
+
+    expect(report.dual_xp.passive_to_active_ratio).toBe(3)
+    expect(report.dual_xp.ratio_breached).toBe(true)
+    expect(report.dual_xp.classification).toBe('passive-dominant')
+  })
+
+  it('ne cite aucune issue fermée dans les suggestions', () => {
+    const report = analyze(dualSeries(6, 100, 300))
+
+    expect(report.suggestions.length).toBeGreaterThan(0)
+    for (const suggestion of report.suggestions) {
+      expect(suggestion).not.toMatch(/#1377|#1920/)
+    }
   })
 })
 
@@ -6979,14 +7105,28 @@ describe('fleet band violations analysis (#1408)', () => {
     }
   }
 
-  it('expose une violation de bande avec la suggestion associée', () => {
+  function violatingRun(date: string, run: string): RunRecord {
+    return makeRun({
+      date,
+      run,
+      fleet_member: 'QA-END',
+      fights: [{ result: 'victory', xp: 10, fight_duration_ms: 1000 }],
+      fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
+    })
+  }
+
+  function validRun(date: string, run: string): RunRecord {
+    return makeRun({
+      date,
+      run,
+      character: 'QA-END',
+      fights: [{ result: 'victory', xp: 10, fight_duration_ms: 1000 }],
+    })
+  }
+
+  it('expose une violation de bande avec la suggestion consolidée', () => {
     const report = analyze([
-      makeRun({
-        fleet_member: 'QA-END',
-        fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
-        run: 'run-1',
-        date: '2026-11-23T10:00:00.000Z',
-      }),
+      violatingRun('2026-11-23T10:00:00.000Z', 'run-1'),
     ] as Parameters<typeof analyze>[0])
 
     expect(report.fleet.runs_with_fleet).toBe(1)
@@ -7001,8 +7141,10 @@ describe('fleet band violations analysis (#1408)', () => {
         date: '2026-11-23T10:00:00.000Z',
       },
     ])
+    expect(report.fleet.violations_window_days).toBe(7)
+    expect(report.fleet.violations_recent_count).toBe(1)
     expect(report.suggestions).toContain(
-      'QA-END ran at level 2 outside band 30-99 (1 run(s)) — fleet rotation/reset bug'
+      '⚠️ 1 violations de bande sur les 7 derniers jours (correctifs récents mergés le 11/12 — vérifier régression)'
     )
   })
 
@@ -7015,28 +7157,63 @@ describe('fleet band violations analysis (#1408)', () => {
     expect(report.fleet.runs_with_fleet).toBe(2)
     expect(report.fleet.members).toEqual({ 'QA-FRESH': 1, 'QA-MID': 1 })
     expect(report.fleet.fleet_band_violations).toEqual([])
-    expect(report.suggestions.some(s => s.includes('fleet rotation/reset bug'))).toBe(false)
+    expect(report.fleet.violations_recent_count).toBe(0)
+    expect(report.suggestions.some(s => s.includes('violations de bande'))).toBe(false)
   })
 
-  it('agrege les violations identiques dans la suggestion', () => {
+  it('consolide toutes les violations récentes en une seule suggestion', () => {
     const report = analyze([
-      makeRun({
-        run: 'r1',
-        fleet_member: 'QA-END',
-        fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
-      }),
-      makeRun({
-        run: 'r2',
-        date: '2026-11-23T11:00:00.000Z',
-        fleet_member: 'QA-END',
-        fleet_band_violation: { member: 'QA-END', level: 2, minLevel: 30, maxLevel: 99 },
-      }),
+      violatingRun('2026-11-22T09:00:00.000Z', 'r3'),
+      violatingRun('2026-11-23T10:00:00.000Z', 'r1'),
+      violatingRun('2026-11-23T11:00:00.000Z', 'r2'),
     ] as Parameters<typeof analyze>[0])
 
-    expect(report.fleet.fleet_band_violations).toHaveLength(2)
-    expect(report.suggestions).toContain(
-      'QA-END ran at level 2 outside band 30-99 (2 run(s)) — fleet rotation/reset bug'
+    expect(report.fleet.fleet_band_violations).toHaveLength(3)
+    expect(report.fleet.violations_recent_count).toBe(3)
+    const fleetSuggestions = report.suggestions.filter(s => s.includes('violations de bande'))
+    expect(fleetSuggestions).toHaveLength(1)
+    expect(fleetSuggestions[0]).toBe(
+      '⚠️ 3 violations de bande sur les 7 derniers jours (correctifs récents mergés le 11/12 — vérifier régression)'
     )
+  })
+
+  it('ignore les violations plus anciennes que la fenêtre de 7 jours', () => {
+    const report = analyze([
+      violatingRun('2026-11-24T10:00:00.000Z', 'old-1'),
+      violatingRun('2026-12-01T10:00:00.000Z', 'old-2'),
+      validRun('2026-12-10T10:00:00.000Z', 'valid'),
+    ] as Parameters<typeof analyze>[0], '2026-12-12T00:00:00.000Z')
+
+    expect(report.fleet.fleet_band_violations).toHaveLength(2)
+    expect(report.fleet.violations_window_days).toBe(7)
+    expect(report.fleet.violations_recent_count).toBe(0)
+    expect(report.suggestions.some(s => s.includes('violations de bande'))).toBe(false)
+  })
+
+  it('émet une seule suggestion consolidée pour les violations dans la fenêtre', () => {
+    const report = analyze([
+      violatingRun('2026-11-24T10:00:00.000Z', 'old-1'),
+      violatingRun('2026-12-09T10:00:00.000Z', 'recent-1'),
+      violatingRun('2026-12-10T10:00:00.000Z', 'recent-2'),
+      validRun('2026-12-10T12:00:00.000Z', 'valid'),
+    ] as Parameters<typeof analyze>[0], '2026-12-12T00:00:00.000Z')
+
+    expect(report.fleet.violations_recent_count).toBe(2)
+    const fleetSuggestions = report.suggestions.filter(s => s.includes('violations de bande'))
+    expect(fleetSuggestions).toHaveLength(1)
+    expect(fleetSuggestions[0]).toBe(
+      '⚠️ 2 violations de bande sur les 7 derniers jours (correctifs récents mergés le 11/12 — vérifier régression)'
+    )
+  })
+
+  it('ancre la fenêtre sur last_valid_run_at, jamais sur la date du rapport', () => {
+    const report = analyze([
+      violatingRun('2026-12-04T10:00:00.000Z', 'edge'),
+      validRun('2026-12-10T10:00:00.000Z', 'valid'),
+    ] as Parameters<typeof analyze>[0], '2026-12-12T00:00:00.000Z')
+
+    expect(report.data_freshness.last_valid_run_at).toBe('2026-12-10T10:00:00.000Z')
+    expect(report.fleet.violations_recent_count).toBe(1)
   })
 
   it('computeFleetAnalysis expose le comptage des membres et les violations', () => {
@@ -7485,5 +7662,393 @@ describe('QA Data Quality block (#1477)', () => {
     expect(report.data_quality.confidence.boss_win_rate.n).toBe(1)
     expect(report.data_quality.confidence.boss_win_rate.confidence).toContain('low')
     expect(report.data_quality.confidence.boss_win_rate.confidence).toMatch(/stale|wks since last fresh|n=1/)
+  })
+})
+
+describe('QA Data Freshness Age Guard (#1914)', () => {
+  const NOW = new Date('2026-12-14T08:20:57Z')
+
+  function validRunAt(hoursAgo: number, run: string): QARunRecord {
+    return {
+      date: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
+      run,
+      character: 'QA-PERSI-8',
+      initial_level: 8,
+      initial_stats: { luck: 0, str: 10, dex: 10, int: 10, vit: 10 },
+      final_stats: { level: 8, xp: 0, wins: 1, losses: 0 },
+      fights: [{ result: 'victory', xp: 100, fight_duration_ms: 5000 }],
+      errors: [],
+    } as unknown as QARunRecord
+  }
+
+  function errorRunAt(hoursAgo: number, run: string): QARunRecord {
+    return {
+      date: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
+      run,
+      character: 'QA-PERSI-8',
+      fights: [],
+      errors: ['PLAYWRIGHT_TIMEOUT: waiting for combat result'],
+    } as unknown as QARunRecord
+  }
+
+  it('run valide daté de now - 4 h : age_hours ≈ 4 et stale false', () => {
+    const freshness = computeDataFreshness([validRunAt(4, 'fresh')], NOW)
+    expect(freshness.age_hours).toBeCloseTo(4, 1)
+    expect(freshness.stale).toBe(false)
+    expect(freshness.last_valid_run_at).not.toBeNull()
+  })
+
+  it('run valide daté de now - 72 h : age_hours > 48 et stale true', () => {
+    const freshness = computeDataFreshness([validRunAt(72, 'frozen')], NOW)
+    expect(freshness.age_hours).toBeGreaterThan(48)
+    expect(freshness.stale).toBe(true)
+  })
+
+  it('aucun run valide : age_hours null et stale déterminé par les runs traînants', () => {
+    const runs = Array.from({ length: 9 }, (_, i) => errorRunAt(9 - i, `err-${i}`))
+    const freshness = computeDataFreshness(runs, NOW)
+    expect(freshness.last_valid_run_at).toBeNull()
+    expect(freshness.age_hours).toBeNull()
+    expect(freshness.trailing_error_runs).toBe(9)
+    expect(freshness.stale).toBe(false)
+  })
+
+  it('garde-fou existant conservé : 10 runs d erreur traînants → stale true', () => {
+    const runs = Array.from({ length: 10 }, (_, i) => errorRunAt(10 - i, `err-${i}`))
+    const freshness = computeDataFreshness(runs, NOW)
+    expect(freshness.trailing_error_runs).toBe(10)
+    expect(freshness.stale).toBe(true)
+  })
+
+  it('un run valide récent masque le trou : stale false même après des erreurs anciennes', () => {
+    const runs = [errorRunAt(80, 'old-err'), validRunAt(2, 'fresh')]
+    const freshness = computeDataFreshness(runs, NOW)
+    expect(freshness.trailing_error_runs).toBe(0)
+    expect(freshness.age_hours).toBeCloseTo(2, 1)
+    expect(freshness.stale).toBe(false)
+  })
+
+  it('analyze propage now à data_freshness et bascule la confiance en low sur données gelées', () => {
+    const report = analyze([validRunAt(96, 'frozen')], NOW)
+    expect(report.data_freshness.stale).toBe(true)
+    expect(report.data_freshness.age_hours).toBeGreaterThan(48)
+    expect(report.data_quality.confidence.win_rate.confidence).toContain('stale')
+  })
+
+  it('expose le seuil 48 h et l âge dans le log d alerte du script', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
+    expect(source).toContain('const FRESHNESS_STALE_HOURS = 48')
+    expect(source).toContain('age_hours')
+    expect(source).toContain('age_hours > FRESHNESS_STALE_HOURS')
+  })
+})
+
+describe('level win rate attribué au niveau du combat (#2015)', () => {
+  function levelRun(overrides: Record<string, unknown> = {}): QARunRecord {
+    return {
+      date: '2026-12-17T10:00:00.000Z',
+      run: 'r1',
+      character: 'QA-FRESH',
+      initial_level: 1,
+      final_stats: { level: 2, xp: 0, wins: 1, losses: 1 },
+      fights: [
+        { result: 'victory', xp: 10, fight_duration_ms: 1000, level_before_fight: 1 },
+        { result: 'defeat', xp: 0, fight_duration_ms: 1000, level_before_fight: 2 },
+      ],
+      errors: [],
+      ...overrides,
+    } as unknown as QARunRecord
+  }
+
+  it('range chaque combat sous son niveau au moment du combat, jamais sous le niveau final', () => {
+    const report = analyze([levelRun()])
+
+    expect(report.balance_dashboard.level_win_rate_trend).toEqual([
+      { level: 1, win_rate: 1, fights: 1, wins: 1 },
+      { level: 2, win_rate: 0, fights: 1, wins: 0 },
+    ])
+  })
+
+  it('un run historique sans level_before_fight tombe dans le bucket initial_level', () => {
+    const report = analyze([
+      levelRun({
+        fights: [
+          { result: 'victory', xp: 10, fight_duration_ms: 1000 },
+          { result: 'defeat', xp: 0, fight_duration_ms: 1000 },
+        ],
+      }),
+    ])
+
+    expect(report.balance_dashboard.level_win_rate_trend).toEqual([
+      { level: 1, win_rate: 0.5, fights: 2, wins: 1 },
+    ])
+  })
+
+  it('documente la source du niveau dans le rapport', () => {
+    const report = analyze([levelRun()])
+
+    expect(report.balance_dashboard.level_win_rate_source).toEqual({
+      field: 'level_before_fight',
+      fallback: 'initial_level',
+      excluded: 'final_stats.level',
+    })
+  })
+
+  it('aucun rebalance_signal n est dérivé de final_stats.level', () => {
+    const previousWindow = Array.from({ length: 30 }, (_, i) =>
+      levelRun({
+        run: `prev-${i}`,
+        final_stats: { level: 1, xp: 0, wins: 1, losses: 0 },
+        fights: [{ result: 'victory', xp: 10, fight_duration_ms: 1000, level_before_fight: 1 }],
+      }),
+    )
+    const recentWindow = Array.from({ length: 30 }, (_, i) =>
+      levelRun({
+        run: `recent-${i}`,
+        final_stats: { level: 9, xp: 0, wins: 0, losses: 1 },
+        fights: [{ result: 'defeat', xp: 0, fight_duration_ms: 1000, level_before_fight: 1 }],
+      }),
+    )
+
+    const report = analyze([...previousWindow, ...recentWindow])
+    const winRateSignals = report.balance_dashboard.rebalance_signals.filter(s => s.type === 'win_rate_drop')
+
+    expect(winRateSignals).toHaveLength(1)
+    expect(winRateSignals[0].detail).toContain('level 1')
+    expect(report.balance_dashboard.rebalance_signals.every(s => !s.detail.includes('level 9'))).toBe(true)
+  })
+})
+
+describe('XP réelle des combats rapides + exclusion des combats non notés (#2018)', () => {
+  function trendRun(overrides: Record<string, unknown> = {}): QARunRecord {
+    return {
+      date: '2026-12-18T10:00:00.000Z',
+      run: 'r',
+      character: 'QA-FRESH',
+      initial_level: 4,
+      final_stats: { level: 4, xp: 0, wins: null, losses: null },
+      fights: [],
+      errors: [],
+      ...overrides,
+    } as unknown as QARunRecord
+  }
+
+  const trainingFight: FightRecord = {
+    result: 'victory',
+    xp: null,
+    fight_duration_ms: 1100,
+    fight_type: 'pvp',
+    monster_name: null,
+    essence_gained: 0,
+  }
+
+  describe('isNonRatedFight', () => {
+    const nonRated = (overrides: Partial<FightRecord> = {}): boolean =>
+      isNonRatedFight({ ...trainingFight, ...overrides })
+
+    it('reconnaît la signature du training bot : PvP, victoire, xp null, 1,1 s, essence 0', () => {
+      expect(nonRated()).toBe(true)
+      expect(nonRated({ essence_gained: null })).toBe(true)
+    })
+
+    it('ne classe pas un combat rapide qui a capturé son XP', () => {
+      expect(nonRated({ xp: 120 })).toBe(false)
+    })
+
+    it('ne classe pas un combat rapide qui a rapporté de l essence', () => {
+      expect(nonRated({ essence_gained: 3 })).toBe(false)
+    })
+
+    it('ne classe pas un combat lent sans XP capturée', () => {
+      expect(nonRated({ fight_duration_ms: 5000 })).toBe(false)
+    })
+
+    it('ne classe pas une défaite rapide sans XP', () => {
+      expect(nonRated({ result: 'defeat' })).toBe(false)
+    })
+
+    it('ne classe pas un combat PvE ou boss', () => {
+      expect(nonRated({ fight_type: 'pve' })).toBe(false)
+      expect(nonRated({ fight_type: 'boss' })).toBe(false)
+    })
+  })
+
+  it('exclut le combat training des tendances et attribue le delta de barre au combat xp null', () => {
+    const report = analyze([
+      trendRun({
+        run: 'training',
+        fights: [trainingFight],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 220, wins: null, losses: null },
+      }),
+      trendRun({
+        run: 'real-defeat',
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 5000, fight_type: 'pvp', monster_name: null }],
+      }),
+      trendRun({
+        run: 'xp-null-fallback',
+        initial_xp: { current: 500, max: 700 },
+        final_stats: { level: 4, xp: 620, wins: null, losses: null },
+        fights: [
+          { result: 'victory', xp: null, fight_duration_ms: 4000, fight_type: 'pvp', monster_name: null, essence_gained: 5 },
+        ],
+      }),
+    ])
+
+    const last3 = report.trends.find(t => t.label === 'last_3')
+    expect(last3).toBeDefined()
+    expect(last3!.fights_count).toBe(3)
+    expect(last3!.non_rated_fights).toBe(1)
+    expect(last3!.win_rate).toBe(0.5)
+    expect(last3!.avg_xp_per_fight).toBe(72.5)
+    expect(last3!.xp_capture_fallback_runs).toBe(1)
+    expect(last3!.avg_duration_ms).toBe(4500)
+  })
+
+  it('ajoute la barre maximale quand le niveau a monté pendant le combat', () => {
+    const report = analyze([
+      trendRun({
+        run: 'level-up',
+        initial_level: 4,
+        initial_xp: { current: 680, max: 700 },
+        final_stats: { level: 5, xp: 20, wins: null, losses: null },
+        fights: [
+          { result: 'victory', xp: null, fight_duration_ms: 4000, fight_type: 'pvp', monster_name: null, essence_gained: 5 },
+        ],
+      }),
+    ])
+
+    const allTime = report.trends.find(t => t.label === 'all_time')
+    expect(allTime).toBeDefined()
+    expect(allTime!.xp_capture_fallback_runs).toBe(1)
+    expect(allTime!.avg_xp_per_fight).toBe(40)
+  })
+
+  it('expose les combats non notés dans le rapport agrégé (total + part)', () => {
+    const report = analyze([
+      trendRun({ run: 'training', fights: [trainingFight] }),
+      trendRun({
+        run: 'real',
+        fights: [{ result: 'victory', xp: 120, fight_duration_ms: 5000, fight_type: 'pvp', monster_name: null }],
+      }),
+      trendRun({
+        run: 'real-2',
+        fights: [{ result: 'defeat', xp: 25, fight_duration_ms: 6000, fight_type: 'pvp', monster_name: null }],
+      }),
+    ])
+
+    expect(report.non_rated_fights.total).toBe(1)
+    expect(report.non_rated_fights.share).toBe(0.333)
+  })
+})
+
+describe('tag training explicite (#2028)', () => {
+  function run(overrides: Record<string, unknown> = {}): QARunRecord {
+    return {
+      date: '2026-12-18T10:00:00.000Z',
+      run: 'r',
+      character: 'QA-FRESH',
+      initial_level: 4,
+      final_stats: { level: 4, xp: 0, wins: null, losses: null },
+      fights: [],
+      errors: [],
+      ...overrides,
+    } as unknown as QARunRecord
+  }
+
+  const trainingFight: FightRecord = {
+    result: 'victory',
+    xp: null,
+    fight_duration_ms: 1100,
+    fight_type: 'pvp',
+    monster_name: null,
+    essence_gained: 0,
+    training: true,
+  }
+
+  it('le tag training prime sur l heuristique : XP, essence, durée et défaite ne le réhabilitent pas', () => {
+    expect(isNonRatedFight(trainingFight)).toBe(true)
+    expect(isNonRatedFight({ ...trainingFight, xp: 180, essence_gained: 5, fight_duration_ms: 9000 })).toBe(true)
+    expect(isNonRatedFight({ ...trainingFight, result: 'defeat' })).toBe(true)
+  })
+
+  it('garde l heuristique pour les anciens stats sans tag', () => {
+    const legacy = { ...trainingFight, training: undefined }
+    expect(isNonRatedFight(legacy)).toBe(true)
+    expect(isNonRatedFight({ ...legacy, xp: 120 })).toBe(false)
+  })
+
+  it('attribue l XP du training au résumé dédié sans la compter dans les tendances', () => {
+    const report = analyze([
+      run({
+        run: 'training',
+        fights: [trainingFight],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 220, wins: null, losses: null },
+      }),
+    ])
+
+    expect(report.non_rated_fights.total).toBe(1)
+    expect(report.non_rated_fights.training_total).toBe(1)
+    expect(report.non_rated_fights.training_xp).toBe(120)
+    const allTime = report.trends.find(t => t.label === 'all_time')
+    expect(allTime).toBeDefined()
+    expect(allTime!.non_rated_fights).toBe(1)
+    expect(allTime!.avg_xp_per_fight).toBe(0)
+    expect(allTime!.xp_capture_fallback_runs).toBe(0)
+  })
+
+  it('utilise l XP capturée du training quand elle existe', () => {
+    const report = analyze([
+      run({ run: 'training', fights: [{ ...trainingFight, xp: 90 }] }),
+    ])
+
+    expect(report.non_rated_fights.training_xp).toBe(90)
+  })
+
+  it('retire l XP idle observée du delta de barre attribué au training', () => {
+    const report = analyze([
+      run({
+        run: 'training-idle',
+        fights: [trainingFight],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 300, wins: null, losses: null },
+        idle_fights: [{ result: 'victory', xp: 80, essence: 1, monster: 'wraith' }],
+      }),
+    ])
+
+    expect(report.non_rated_fights.training_xp).toBe(120)
+  })
+
+  it('n attribue pas de delta de barre quand le training n est pas le seul combat du run', () => {
+    const report = analyze([
+      run({
+        run: 'mixed',
+        fights: [
+          trainingFight,
+          { result: 'victory', xp: 60, fight_duration_ms: 5000, fight_type: 'pvp', monster_name: null, essence_gained: 4 },
+        ],
+        initial_xp: { current: 100, max: 700 },
+        final_stats: { level: 4, xp: 300, wins: null, losses: null },
+      }),
+    ])
+
+    expect(report.non_rated_fights.training_total).toBe(1)
+    expect(report.non_rated_fights.training_xp).toBe(0)
+  })
+})
+
+describe('QA bot training tag contract (#2028)', () => {
+  const qaBotSource = readFileSync(join(process.cwd(), 'qa', 'qa-bot.mjs'), 'utf-8')
+
+  it('importe le helper et tague le combat PvP du training bot', () => {
+    expect(qaBotSource).toContain('isTrainingOpponentName')
+    expect(qaBotSource).toMatch(/const isTrainingFight = [^\n]*isTrainingOpponentName\(/)
+    expect(qaBotSource).toContain('training: true')
+  })
+
+  it('capture le nom de l adversaire PvP pendant le combat puis sur l écran de résultat', () => {
+    expect(qaBotSource).toMatch(/opponentName = await captureMonsterNameDuringCombat\(page\)/)
+    expect(qaBotSource).toMatch(/opponentName = resultOpponentName/)
   })
 })

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const perf = { low: false };
 const idleCapture = vi.hoisted(() => ({ appearance: undefined as unknown }));
@@ -133,6 +133,8 @@ const getBox = (container: HTMLElement) => {
 
 describe('SceneBox v2 — ombre portée + éclairage biome', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
     perf.low = false;
     clearCosmetics();
     localStorage.clear();
@@ -170,28 +172,31 @@ describe('SceneBox v2 — ombre portée + éclairage biome', () => {
   });
 
   it('fait suivre l’éclairage au biome selon la progression boss', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
-    const volcanic = render(
-      <SceneBox character={bossSlayer} effectiveCharacter={bossSlayer} pveMode idle={idle} />,
-    );
-    const volcanicBox = getBox(volcanic.container);
-    expect(volcanicBox).toHaveAttribute('data-biome', 'volcanic');
-    expect(volcanicBox.style.getPropertyValue('--scene-tint')).toBe(BIOME_LIGHTING.volcanic.tint);
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+    try {
+      const volcanic = render(
+        <SceneBox character={bossSlayer} effectiveCharacter={bossSlayer} pveMode idle={idle} />,
+      );
+      const volcanicBox = getBox(volcanic.container);
+      expect(volcanicBox).toHaveAttribute('data-biome', 'volcanic');
+      expect(volcanicBox.style.getPropertyValue('--scene-tint')).toBe(BIOME_LIGHTING.volcanic.tint);
 
-    const mountain = render(
-      <SceneBox character={mountainExplorer} effectiveCharacter={mountainExplorer} pveMode idle={idle} />,
-    );
-    const mountainBox = getBox(mountain.container);
-    expect(mountainBox).toHaveAttribute('data-biome', 'mountain');
-    expect(mountainBox.style.getPropertyValue('--scene-tint')).toBe(BIOME_LIGHTING.mountain.tint);
+      const mountain = render(
+        <SceneBox character={mountainExplorer} effectiveCharacter={mountainExplorer} pveMode idle={idle} />,
+      );
+      const mountainBox = getBox(mountain.container);
+      expect(mountainBox).toHaveAttribute('data-biome', 'mountain');
+      expect(mountainBox.style.getPropertyValue('--scene-tint')).toBe(BIOME_LIGHTING.mountain.tint);
 
-    const frostpeak = render(
-      <SceneBox character={frostpeakExplorer} effectiveCharacter={frostpeakExplorer} pveMode idle={idle} />,
-    );
-    const frostpeakBox = getBox(frostpeak.container);
-    expect(frostpeakBox).toHaveAttribute('data-biome', 'abyssal');
-    expect(frostpeakBox.style.getPropertyValue('--scene-tint')).toBe(BIOME_LIGHTING.abyssal.tint);
+      const frostpeak = render(
+        <SceneBox character={frostpeakExplorer} effectiveCharacter={frostpeakExplorer} pveMode idle={idle} />,
+      );
+      const frostpeakBox = getBox(frostpeak.container);
+      expect(frostpeakBox).toHaveAttribute('data-biome', 'abyssal');
+      expect(frostpeakBox.style.getPropertyValue('--scene-tint')).toBe(BIOME_LIGHTING.abyssal.tint);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('déclare une ombre portée sous le combattant PvP, pilotée par les variables du biome', () => {

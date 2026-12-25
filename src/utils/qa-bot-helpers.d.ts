@@ -150,6 +150,7 @@ export declare interface PersistentCharacterResolution {
   generation: number
   createdAt: string | null
   reset: boolean
+  bootstrapLevel: number | null
 }
 
 export declare function resolvePersistentCharacter(
@@ -165,6 +166,16 @@ export declare function shouldForcePersistentReset(
   maxLevel?: number,
   headroom?: number,
 ): boolean
+
+/** Miroir de GAME_RULES.COMBAT.MAX_DAILY_FIGHTS (#2044). */
+export declare const MAX_DAILY_FIGHTS: number
+
+/** Budget de combats d'un run : quota quotidien complet quand le membre est sous sa bande (#2044). */
+export declare function resolveFightBudget(
+  fightsPerRun: number | null | undefined,
+  underBand: boolean,
+  maxDailyFights?: number,
+): number
 
 export declare function parseLevelFromText(text: string): number | null
 
@@ -187,6 +198,10 @@ export declare function parseProgressionCurve(
   xpText: string | null | undefined,
   level: number | null | undefined,
 ): ProgressionCurve | null
+
+export declare const TRAINING_OPPONENT_NAME: string
+
+export declare function isTrainingOpponentName(name: unknown): boolean
 
 export declare const BOSS_REMAINS_LABEL: string
 
@@ -369,4 +384,22 @@ export declare function resolveRetroModalDismissAction(input?: {
 export declare function resolveBlockedAtPrice(
   offers: Array<{ price: number | null | undefined; affordable?: boolean | null }> | null | undefined,
   budget: number | null | undefined,
+): number | null
+
+/**
+ * Sélectionne l'index d'offre à tenter dans le shop QA avec une rotation
+ * déterministe qui garantit que chaque price point abordable-dans-le-budget
+ * est tenté au moins une fois par cycle.
+ * 
+ * @param offers - Tableau d'offres avec propriété `affordable`
+ * @param budget - Budget de la cohorte
+ * @param day - Numéro du jour (0-based)
+ * @param cohortIndex - Index de la cohorte
+ * @returns Index de l'offre à tenter, ou null si aucune offre éligible
+ */
+export declare function pickShopAttemptIndex(
+  offers: Array<{ affordable: boolean; price: number } | null | undefined>,
+  budget: number,
+  day: number,
+  cohortIndex: number,
 ): number | null

@@ -240,7 +240,7 @@ describe('CombatView combat speed', () => {
     const atX1 = await runFight(1);
     const atX4 = await runFight(4);
 
-    expect(atX1).toEqual([true, 90, undefined]);
+    expect(atX1).toEqual([true, 90, undefined, { hpRemainingRatio: 1, durationMs: 3000 }]);
     expect(atX4).toEqual(atX1);
   });
 

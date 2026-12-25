@@ -3,9 +3,10 @@ import { GAME_RULES } from '../config/gameRules';
 import { getRule } from '../config/remoteConfig';
 import { ABYSSAL_BOSS_ID, BOSS_ID, BossId, getBossDef } from '../data/bossAssets';
 import { shouldResetDaily } from './dailyReset';
-import { simulateCombat } from './combatUtils';
+import { SimulateCombatOptions, simulateCombat } from './combatUtils';
 import { getAscensionEssenceMultiplier, getAscensionPveMultiplier } from './ascensionUtils';
 import { getWeekendSurgeModifiers } from '../data/events';
+import { getAttunementMultiplier } from './combatBalance';
 
 export interface BossProgress {
   bossId: string;
@@ -399,18 +400,23 @@ export function getBossProgressEstimate(
 export function simulateBossAttack(
   player: Character,
   progress: BossProgress,
+  options?: SimulateCombatOptions,
 ): { won: boolean; bossHpLeft: number; damageDealt: number } {
   const pityStacks = getBossPityStacks(progress);
   const bossId = progress.bossId as BossId;
   const boss = buildBossCharacter(player, progress.bossHp, bossId, pityStacks);
-  const result = simulateCombat(player, boss);
+  const result = simulateCombat(player, boss, options);
   const lastSnapshot = result.timeline[result.timeline.length - 1];
-  const bossHpLeft = result.winner === 'attacker'
+  const baseHpLeft = result.winner === 'attacker'
     ? 0
     : (lastSnapshot?.defenderHp ?? progress.bossHp);
+  const baseDamage = Math.max(0, progress.bossHp - baseHpLeft);
+  const multiplier = getAttunementMultiplier(progress.totalDamageDealt, player.level);
+  const damageDealt = Math.min(progress.bossHp, Math.round(baseDamage * multiplier));
+  const bossHpLeft = Math.max(0, progress.bossHp - damageDealt);
   return {
-    won: result.winner === 'attacker',
+    won: bossHpLeft <= 0,
     bossHpLeft,
-    damageDealt: Math.max(0, progress.bossHp - bossHpLeft),
+    damageDealt,
   };
 }
