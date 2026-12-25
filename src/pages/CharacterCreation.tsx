@@ -5,6 +5,7 @@ import { SPRITE_BUILDS } from '../components/sprite/spriteTypes'
 import type { CharacterBuild } from '../types/Character'
 import { Character } from '../types/Character'
 import { supabase } from '../config/supabase'
+import type { CharacterRow } from '../config/supabase'
 import { useGame } from '../context/GameContext'
 import { useConnectionGate } from '../hooks/useConnectionGate'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -16,7 +17,7 @@ import { generateInitialStats, generateCharacterName } from '../utils/characterU
 import { PixelIcon } from '../components/PixelIcon'
 import { prefetchArena } from '../routes/lazyPages'
 import { STAT_TOOLTIPS } from '../utils/statUtils'
-import { convertToSupabase } from '../utils/supabaseUtils'
+import { convertToSupabase, retryWithoutColumn } from '../utils/supabaseUtils'
 
 const CharacterCreation = () => {
   const navigate = useNavigate()
@@ -155,36 +156,29 @@ const CharacterCreation = () => {
         }
 
         const payload = convertToSupabase(finalCharacter)
+        let body: Partial<CharacterRow> = payload
         let { data: newChar, error: insertError } = await supabase
           .from('characters')
-          .insert([payload])
+          .insert([body])
           .select()
           .single();
 
-        // The cosmetic `appearance` column is optional and rolled out
-        // per-project, so a database that has not run the migration yet
-        // rejects the whole insert with PGRST204 — which silently aborted
-        // creation instead of saving the character. Retry once without the
-        // cosmetic payload so the character exists until the migration lands.
-        if (
-          insertError &&
-          insertError.code === 'PGRST204' &&
-          /appearance/.test(insertError.message) &&
-          payload.appearance !== undefined
-        ) {
+        // Optional columns may be absent on older databases — retry without them.
+        for (let attempt = 0; attempt < 3 && insertError; attempt++) {
+          const retry = retryWithoutColumn(body, insertError)
+          if (!retry) break
           console.warn(
-            '[CharacterCreation] `appearance` column missing — retrying without cosmetics:',
+            `[CharacterCreation] \`${retry.column}\` column missing — retrying without it:`,
             insertError.message,
           )
-          const { appearance: _cosmetics, ...withoutAppearance } = payload as { appearance?: unknown }
-          void _cosmetics
-          const retry = await supabase
+          body = retry.payload
+          const result = await supabase
             .from('characters')
-            .insert([withoutAppearance])
+            .insert([body])
             .select()
             .single()
-          newChar = retry.data
-          insertError = retry.error
+          newChar = result.data
+          insertError = result.error
         }
 
         if (insertError) throw insertError;

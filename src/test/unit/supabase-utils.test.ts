@@ -2,12 +2,16 @@ import { describe, it, expect } from 'vitest'
 import {
   convertFromSupabase,
   convertToSupabase,
+  getMissingOptionalColumn,
+  isMissingAscensionColumn,
   isMissingMonsterCounterColumn,
   isMissingDailyEssenceClaimColumn,
   isMissingDualXpColumn,
+  omitAscensionColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
   omitDualXp,
+  retryWithoutColumn,
   RANKINGS_SELECT_COLUMNS,
   MATCHMAKING_SELECT_COLUMNS,
   SERVER_MERGE_SELECT_COLUMNS,
@@ -719,6 +723,88 @@ describe('ascension level conversion', () => {
   it('persists ascension_level when character field is defined', () => {
     const payload = convertToSupabase({ ascensionLevel: 7 } as Character)
     expect(payload.ascension_level).toBe(7)
+  })
+})
+
+describe('optional column write resilience', () => {
+  const pgrst204 = (column: string) => ({
+    code: 'PGRST204',
+    message: `Could not find the '${column}' column of 'characters' in the schema cache`,
+  })
+
+  it('detects a missing ascension_level column from PGRST204 and 42703', () => {
+    expect(isMissingAscensionColumn(pgrst204('ascension_level'))).toBe(true)
+    expect(
+      isMissingAscensionColumn({
+        code: '42703',
+        message: 'column characters.ascension_level does not exist',
+      }),
+    ).toBe(true)
+  })
+
+  it('ignores other columns, other error codes and empty errors', () => {
+    expect(isMissingAscensionColumn(pgrst204('appearance'))).toBe(false)
+    expect(isMissingAscensionColumn({ code: 'PGRST116', message: 'ascension_level' })).toBe(false)
+    expect(isMissingAscensionColumn(null)).toBe(false)
+    expect(isMissingAscensionColumn(undefined)).toBe(false)
+  })
+
+  it('strips ascension_level without mutating the source or other fields', () => {
+    const payload = { id: 'abc-123', name: 'Hero', level: 5, ascension_level: 3 }
+    const stripped = omitAscensionColumn(payload)
+
+    expect(stripped).toEqual({ id: 'abc-123', name: 'Hero', level: 5 })
+    expect(payload).toEqual({ id: 'abc-123', name: 'Hero', level: 5, ascension_level: 3 })
+  })
+
+  it('resolves the missing optional column generically', () => {
+    expect(getMissingOptionalColumn(pgrst204('ascension_level'))).toBe('ascension_level')
+    expect(getMissingOptionalColumn(pgrst204('appearance'))).toBe('appearance')
+    expect(
+      getMissingOptionalColumn({ code: '42703', message: 'column characters.companion does not exist' }),
+    ).toBe('companion')
+  })
+
+  it('resolves double-quoted column names from PostgreSQL 42703 errors', () => {
+    expect(
+      getMissingOptionalColumn({ code: '42703', message: 'column "ascension_level" does not exist' }),
+    ).toBe('ascension_level')
+    expect(
+      getMissingOptionalColumn({ code: '42703', message: 'column characters."appearance" does not exist' }),
+    ).toBe('appearance')
+    const retry = retryWithoutColumn(
+      { id: 'abc', ascension_level: 2 },
+      { code: '42703', message: 'column "ascension_level" does not exist' },
+    )
+    expect(retry?.column).toBe('ascension_level')
+    expect(retry?.payload).toEqual({ id: 'abc' })
+  })
+
+  it('never treats a required column as optional', () => {
+    for (const column of ['name', 'seed', 'level', 'hp', 'experience', 'vitality']) {
+      expect(getMissingOptionalColumn(pgrst204(column))).toBeNull()
+      expect(retryWithoutColumn({ id: 'abc', [column]: 1 }, pgrst204(column))).toBeNull()
+    }
+  })
+
+  it('returns a payload without the missing optional column', () => {
+    const retry = retryWithoutColumn(
+      { id: 'abc-123', name: 'Hero', ascension_level: 4, companion: null },
+      pgrst204('ascension_level'),
+    )
+
+    expect(retry?.column).toBe('ascension_level')
+    expect(retry?.payload).toEqual({ id: 'abc-123', name: 'Hero', companion: null })
+  })
+
+  it('returns null when the column is already absent from the payload', () => {
+    expect(retryWithoutColumn({ id: 'abc-123', name: 'Hero' }, pgrst204('ascension_level'))).toBeNull()
+  })
+
+  it('returns null on an unrelated error', () => {
+    expect(
+      retryWithoutColumn({ id: 'abc', ascension_level: 1 }, { code: 'PGRST116', message: 'no rows' }),
+    ).toBeNull()
   })
 })
 

@@ -191,6 +191,8 @@ describe('Field Ops rewards (useFight)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
     const store = new Map<string, string>();
     Object.defineProperty(window, 'localStorage', {
       value: {

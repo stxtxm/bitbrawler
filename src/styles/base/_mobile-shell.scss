@@ -680,6 +680,41 @@ body {
         // sur le contenu de l'onglet courant.
         &.inventory-overlay > .retro-modal {
             min-height: calc(var(--app-h, 100dvh) - var(--safe-top) - 12px);
+
+            // Un seul propriétaire de scroll : .inv-body-content. La grille
+            // garde sa hauteur naturelle et le détail d'objet (stats +
+            // EQUIP/SALVAGE/VERROUILLER/UPGRADE) aussi — avant, les deux
+            // zones scroltaient en interne et le détail, comprimé par le
+            // flex, débordait hors écran (boutons inatteignables sur Pixel).
+            .inv-body-content {
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+
+            .inv-groups {
+                flex: none;
+                overflow: visible;
+            }
+
+            .inventory-details {
+                flex: none;
+                min-height: 0;
+                overflow: visible;
+            }
+
+            // Contrats quotidiens : lignes pleine largeur dans la feuille
+            // (sinon chaque ligne se cale sur son contenu, à gauche).
+            .daily-status-compact > div {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .daily-status-compact .streak-indicator.compact {
+                width: 100%;
+                box-sizing: border-box;
+            }
         }
 
         &.settings-overlay > .retro-modal {
@@ -883,6 +918,126 @@ body {
 // par la bordure + l'ombre pixel du bouton.
 .button.primary-btn.return-ritual-claim {
     text-shadow: none;
+}
+
+// ── Return Rites — choix d'un rite parmi trois au retour ────────────────────
+// Cartes empilées (jamais trois colonnes sur un écran de 360 px : la police
+// bitmap déborde), glow par rareté, focus clavier natif sur chaque bouton.
+.return-rite-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.return-rite-kicker {
+    margin: 0;
+    font-size: 0.44rem;
+    letter-spacing: 2px;
+    color: #ffcc66;
+    text-shadow: 0 0 10px rgba(255, 190, 60, 0.5);
+}
+
+.return-rite-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.return-rite-card {
+    --rite-accent: #9ad0ff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    text-align: left;
+    color: #f3e6c8;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+    border: 2px solid color-mix(in srgb, var(--rite-accent) 45%, transparent);
+    border-radius: 8px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 10px color-mix(in srgb, var(--rite-accent) 18%, transparent);
+    cursor: pointer;
+    transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+
+    &[data-rarity='uncommon'] {
+        --rite-accent: #7ce38b;
+    }
+
+    &[data-rarity='rare'] {
+        --rite-accent: #6ec6ff;
+    }
+
+    &[data-rarity='epic'] {
+        --rite-accent: #c084fc;
+    }
+
+    &[data-rarity='legendary'] {
+        --rite-accent: #ffcc40;
+    }
+
+    &.is-selected {
+        border-color: var(--rite-accent);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.12),
+            0 0 16px color-mix(in srgb, var(--rite-accent) 45%, transparent);
+        transform: translateY(-1px);
+    }
+
+    &:active {
+        transform: translateY(1px);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #ffe9a8;
+        outline-offset: 2px;
+    }
+}
+
+.return-rite-icon {
+    flex: 0 0 auto;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--rite-accent);
+    text-shadow: 0 0 10px var(--rite-accent);
+}
+
+.return-rite-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.return-rite-name {
+    font-size: 0.5rem;
+    color: var(--rite-accent);
+}
+
+.return-rite-desc {
+    font-size: 0.42rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.return-rite-check {
+    flex: 0 0 14px;
+    font-size: 0.62rem;
+    color: var(--rite-accent);
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .return-rite-card {
+        transition: none;
+
+        &.is-selected {
+            transform: none;
+        }
+    }
 }
 
 @include mobile {

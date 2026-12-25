@@ -7,9 +7,6 @@ import { Character } from '../types/Character';
 import { MatchmakingResult } from '../utils/matchmakingUtils';
 import { generateMonster, getRandomMonsterId } from '../utils/monsterUtils';
 import { getRushSpawnContext } from '../utils/biomeRushUtils';
-import { getTacticalHint } from '../utils/tacticalLens';
-import { getIntelAdvice, getIntelArchetype, suggestCounterItem } from '../utils/tacticalIntel';
-import type { IntelCounterSuggestion } from '../utils/tacticalIntel';
 import { getEquippedItems, getInventoryItems } from '../utils/equipmentUtils';
 import { isBurstActive, getMaxDailyFights, isBurstBonusUsed, markBurstBonusUsed, getEffectiveFightsLeft, getMiddayRefillRemaining, getMiddayRefillBonus, markMiddayRefillUsed } from '../data/liveOps';
 import { getDailyResetKey } from '../utils/dailyReset';
@@ -202,8 +199,6 @@ export const useArenaCombat = ({
   const trainingFightRef = useRef(false);
 
   const previewOpponent = previewMatch?.opponent ?? null;
-  const [suggestedCounter, setSuggestedCounter] = useState<IntelCounterSuggestion | null>(null);
-  const lastIntelOpponentRef = useRef<string | null>(null);
 
   const playerLevel = character?.level ?? 1;
   const playerSeed = character?.seed ?? '';
@@ -643,33 +638,6 @@ export const useArenaCombat = ({
     setPreviewLoading(false);
   }, []);
 
-  const tacticalHint = useMemo(() => {
-    if (!character || !previewOpponent) return null;
-    return getTacticalHint(character, previewOpponent);
-  }, [character, previewOpponent]);
-
-  const tacticalIntel = useMemo(() => {
-    if (!character || !previewOpponent) return null;
-    const archetype = getIntelArchetype(previewOpponent);
-    const advice = getIntelAdvice(archetype);
-    return { archetype: advice.label, advice: advice.tip };
-  }, [character, previewOpponent]);
-
-  useEffect(() => {
-    const opponentKey = previewOpponent
-      ? `${previewOpponent.id ?? ''}:${previewOpponent.name ?? ''}:${previewOpponent.level ?? ''}`
-      : null;
-    if (lastIntelOpponentRef.current === opponentKey) return;
-    lastIntelOpponentRef.current = opponentKey;
-    setSuggestedCounter(null);
-  }, [previewOpponent]);
-
-  const onSuggestCounter = useCallback(() => {
-    if (!character || !previewOpponent) return;
-    const suggestion = suggestCounterItem(character, previewOpponent);
-    setSuggestedCounter(suggestion);
-  }, [character, previewOpponent]);
-
   const previewInFlightRef = useRef(false);
   useEffect(() => {
     if (mode !== 'pvp' || isOfflineMode || !character || hasPendingFight || autoMode || combatData || previewMatch) return;
@@ -742,11 +710,6 @@ export const useArenaCombat = ({
     onClaimRewardedFight: claimRewardedFight,
     onFight,
     onModeChange,
-    tacticalOpponent: previewOpponent,
-    tacticalHint,
-    tacticalIntel,
-    suggestedCounter,
-    onSuggestCounter,
   }), [
     autoMode,
     canClaimRewardedFight,
@@ -763,12 +726,7 @@ export const useArenaCombat = ({
     onFight,
     onModeChange,
     onPveSubModeChange,
-    onSuggestCounter,
-    previewOpponent,
     pveSubMode,
-    suggestedCounter,
-    tacticalHint,
-    tacticalIntel,
   ]);
 
   const bossScreenProps = useMemo(() => ({
@@ -848,10 +806,6 @@ export const useArenaCombat = ({
     bossPityStacks: effectivePityStacks,
     bossPityReduction: effectivePityReduction,
     previewOpponent,
-    tacticalHint,
-    tacticalIntel,
-    suggestedCounter,
-    onSuggestCounter,
     previewLoading,
     rival,
     rivalHeadline,

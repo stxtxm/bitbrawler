@@ -25,6 +25,37 @@ const DAILY_ESSENCE_COLUMN_PATTERN = /last_daily_essence_claim/;
 const COMPANION_COLUMN_PATTERN = /companion/;
 const LOOTBOX_COLUMN_PATTERN = /last_loot_roll|lootbox_streak/;
 const DUAL_XP_COLUMN_PATTERN = /dual_xp/;
+const ASCENSION_COLUMN_PATTERN = /ascension_level/;
+
+export const OPTIONAL_CHARACTER_COLUMNS: ReadonlySet<string> = new Set([
+  'appearance',
+  'ascension_level',
+  'companion',
+  'monster_kills',
+  'monster_encounters',
+  'last_daily_essence_claim',
+  'last_loot_roll',
+  'lootbox_streak',
+  'lootbox_pity',
+  'idle_boost_until',
+  'idle_boost_mult',
+  'build_presets',
+  'medal_progress',
+  'medal_inventory_bonus',
+  'medal_xp_bonus',
+  'medal_title',
+  'medal_aura',
+  'push_endpoint',
+  'push_keys',
+  'push_subscribed',
+  'boss_progress',
+  'abyssal_boss_progress',
+  'crew_id',
+  'crew_contrib',
+  'rebirth_count',
+  'soul_embers',
+  'dual_xp',
+]);
 
 export function isMissingMonsterCounterColumn(
   error: { code?: string; message?: string } | null | undefined,
@@ -60,6 +91,63 @@ export function isMissingLootboxColumn(
 export function omitDailyEssenceClaim<T extends Partial<CharacterRow>>(payload: T): T {
   const clone: Record<string, unknown> = { ...payload };
   delete clone.last_daily_essence_claim;
+  return clone as T;
+}
+
+const MISSING_COLUMN_PATTERNS: readonly RegExp[] = [
+  /could not find the ['"]([a-z0-9_]+)['"] column/i,
+  /column (?:[a-z0-9_]+\.)?['"]([a-z0-9_]+)['"] does not exist/i,
+  /column (?:[a-z0-9_]+\.)?([a-z0-9_]+) does not exist/i,
+];
+
+function extractMissingColumn(error: { code?: string; message?: string } | null | undefined): string | null {
+  if (!error) return null;
+  if (error.code !== 'PGRST204' && error.code !== '42703') return null;
+  const message = error.message ?? '';
+  for (const pattern of MISSING_COLUMN_PATTERNS) {
+    const match = message.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+export function getMissingOptionalColumn(
+  error: { code?: string; message?: string } | null | undefined,
+): string | null {
+  const column = extractMissingColumn(error);
+  if (!column || !OPTIONAL_CHARACTER_COLUMNS.has(column)) return null;
+  return column;
+}
+
+export function omitColumn<T extends Partial<CharacterRow>>(payload: T, column: string): T {
+  if (!OPTIONAL_CHARACTER_COLUMNS.has(column)) return payload;
+  if (!(column in payload)) return payload;
+  const clone: Record<string, unknown> = { ...payload };
+  delete clone[column];
+  return clone as T;
+}
+
+export function retryWithoutColumn<T extends Partial<CharacterRow>>(
+  payload: T,
+  error: { code?: string; message?: string } | null | undefined,
+): { payload: T; column: string } | null {
+  const column = getMissingOptionalColumn(error);
+  if (!column) return null;
+  if (!(column in payload)) return null;
+  return { payload: omitColumn(payload, column), column };
+}
+
+export function isMissingAscensionColumn(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code !== 'PGRST204' && error.code !== '42703') return false;
+  return ASCENSION_COLUMN_PATTERN.test(error.message ?? '');
+}
+
+export function omitAscensionColumn<T extends Partial<CharacterRow>>(payload: T): T {
+  const clone: Record<string, unknown> = { ...payload };
+  delete clone.ascension_level;
   return clone as T;
 }
 
