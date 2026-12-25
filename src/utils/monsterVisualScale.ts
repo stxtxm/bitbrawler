@@ -50,6 +50,10 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   frost_lich: 1.15,
   cinder_knight: 1.35,
   tempest_shade: 1.1,
+  magma_drake: 1.4,
+  frost_sentinel: 1.35,
+  void_reaver: 1.4,
+  chrono_drake: 1.5,
 }
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {

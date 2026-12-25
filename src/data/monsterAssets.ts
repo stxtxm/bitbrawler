@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -217,6 +217,45 @@ const TEMPEST_SHADE_PALETTE: Record<number, string> = {
   3: '#7fc8e8',
   4: '#c8f0ff',
   5: '#9b8cff',
+};
+
+const MAGMA_DRAKE_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a0a06',
+  2: '#7a2d12',
+  3: '#b8451a',
+  4: '#ff6b2a',
+  5: '#ffb347',
+  6: '#ffe9a8',
+  7: '#ff3b1f',
+};
+
+const FROST_SENTINEL_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#0b2233',
+  2: '#2f7fa8',
+  3: '#8fdcf2',
+  4: '#eafcff',
+  5: '#ffffff',
+  6: '#7ff0e0',
+};
+
+const VOID_REAVER_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#000000',
+  2: '#4a0e4e',
+  3: '#8b2f8b',
+  4: '#c472d6',
+  5: '#ffffff',
+};
+
+const CHRONO_DRAKE_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1e3a8a',
+  2: '#3b82f6',
+  3: '#fbbf24',
+  4: '#f59e0b',
+  5: '#ffffff',
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
@@ -481,6 +520,10 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   frost_lich: FROST_LICH_PALETTE,
   cinder_knight: CINDER_KNIGHT_PALETTE,
   tempest_shade: TEMPEST_SHADE_PALETTE,
+  magma_drake: MAGMA_DRAKE_PALETTE,
+  frost_sentinel: FROST_SENTINEL_PALETTE,
+  void_reaver: VOID_REAVER_PALETTE,
+  chrono_drake: CHRONO_DRAKE_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -1894,6 +1937,122 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,1,2,3,3,2,1,0,0,0,0,0,0,0],
       [0,0,0,0,1,2,2,1,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'magma_drake',
+    name: 'Magma Drake',
+    element: 'fire',
+    specialty: 'Lava Breath',
+    baseStats: { strength: 14, vitality: 12, dexterity: 6, luck: 4, intelligence: 8, focus: 7, hp: 145 },
+    growthRates: { strength: 1.8, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 0.9, focus: 0.8 },
+    palette: MONSTER_PALETTES.magma_drake,
+    minLevel: 68,
+    maxLevel: 72,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,4,5,4,3,1,0,0,0,0],
+      [0,0,0,0,0,1,4,5,6,5,4,1,0,0,0,0],
+      [0,0,1,1,0,1,2,4,5,4,2,1,0,1,1,0],
+      [0,1,3,4,1,1,2,2,4,2,2,1,1,4,3,1],
+      [1,3,4,5,4,2,2,4,5,4,2,2,4,5,4,3],
+      [0,1,3,4,4,2,2,4,6,4,2,2,4,4,3,1],
+      [0,0,1,3,4,2,2,2,4,2,2,2,4,3,1,0],
+      [0,0,0,1,2,2,2,4,4,2,2,2,1,1,0,0],
+      [0,0,0,0,1,2,2,4,4,2,2,1,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'frost_sentinel',
+    name: 'Frost Sentinel',
+    element: 'water',
+    specialty: 'Ice Shard',
+    baseStats: { strength: 9, vitality: 15, dexterity: 5, luck: 3, intelligence: 10, focus: 11, hp: 155 },
+    growthRates: { strength: 1.1, vitality: 2.2, dexterity: 0.5, luck: 0.3, intelligence: 1.3, focus: 1.5 },
+    palette: MONSTER_PALETTES.frost_sentinel,
+    minLevel: 70,
+    maxLevel: 74,
+    pixels: [
+      [0,0,0,0,0,0,1,4,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,1,3,5,3,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,4,2,1,0,0,0,0,6,0],
+      [0,0,0,0,0,1,2,3,2,1,0,0,0,0,5,0],
+      [0,0,1,1,1,1,3,5,3,1,1,1,1,0,5,0],
+      [0,1,2,3,3,3,2,4,2,3,3,3,2,1,5,0],
+      [0,1,2,4,3,2,2,4,2,2,3,4,2,1,5,0],
+      [0,1,2,3,3,2,2,6,2,2,3,3,2,1,5,0],
+      [0,0,1,2,2,2,2,4,2,2,2,2,1,0,5,0],
+      [0,0,0,1,2,3,2,4,2,3,2,1,0,0,5,0],
+      [0,0,0,0,1,2,2,2,2,2,1,0,0,0,6,0],
+      [0,0,0,0,1,2,1,0,0,1,2,1,0,0,6,0],
+      [0,0,0,0,1,2,1,0,0,1,2,1,0,0,0,0],
+      [0,0,0,0,1,3,1,0,0,1,3,1,0,0,0,0],
+      [0,0,0,1,2,2,1,0,0,1,2,2,1,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'void_reaver',
+    name: 'Void Reaver',
+    element: 'dark',
+    specialty: 'Soul Steal',
+    baseStats: { strength: 12, vitality: 11, dexterity: 8, luck: 6, intelligence: 10, focus: 9, hp: 180 },
+    growthRates: { strength: 1.2, vitality: 1.1, dexterity: 0.8, luck: 0.6, intelligence: 1.0, focus: 0.9 },
+    palette: MONSTER_PALETTES.void_reaver,
+    minLevel: 80,
+    maxLevel: 85,
+    pixels: [
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,5,5,2,1,0,0,0,0,0],
+      [0,0,0,0,1,2,3,2,2,3,2,1,0,0,0,0],
+      [0,0,0,0,1,2,2,4,4,2,2,1,0,0,0,0],
+      [0,0,0,1,2,3,2,3,3,2,3,2,1,0,0,0],
+      [0,0,1,2,3,2,2,4,4,2,2,3,2,1,0,0],
+      [0,1,2,4,2,2,3,4,4,3,2,2,4,2,1,0],
+      [0,0,1,2,2,2,2,4,4,2,2,2,2,1,0,0],
+      [0,0,1,2,3,2,2,3,3,2,2,3,2,1,0,0],
+      [0,0,0,1,2,2,2,2,2,2,2,2,1,0,0,0],
+      [0,0,0,1,2,3,1,0,0,1,3,2,1,0,0,0],
+      [0,0,0,1,2,3,1,0,0,1,3,2,1,0,0,0],
+      [0,0,0,0,1,2,1,0,0,1,2,1,0,0,0,0],
+      [0,0,0,1,2,2,1,0,0,1,2,2,1,0,0,0],
+      [0,0,0,0,1,1,0,0,0,0,1,1,0,0,0,0],
+    ],
+  },
+  {
+    id: 'chrono_drake',
+    name: 'Chrono Drake',
+    element: 'light',
+    specialty: 'Temporal Rift',
+    baseStats: { strength: 11, vitality: 12, dexterity: 10, luck: 7, intelligence: 9, focus: 8, hp: 175 },
+    growthRates: { strength: 1.0, vitality: 1.3, dexterity: 1.2, luck: 0.7, intelligence: 0.9, focus: 1.0 },
+    palette: MONSTER_PALETTES.chrono_drake,
+    minLevel: 82,
+    maxLevel: 87,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0],
+      [0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,4,2,1,0,0,0,0],
+      [0,0,0,0,0,1,2,4,3,4,2,2,1,0,0,0],
+      [0,0,1,1,0,1,2,2,4,2,2,2,1,0,1,1],
+      [0,1,2,4,1,1,2,2,3,2,2,2,1,1,4,2],
+      [1,2,4,3,2,2,2,4,3,4,2,2,2,4,3,2],
+      [0,1,2,4,2,2,2,3,5,3,2,2,2,4,2,1],
+      [0,0,1,2,2,2,2,4,3,4,2,2,2,2,1,0],
+      [0,0,0,1,2,2,2,2,4,2,2,2,2,1,0,0],
+      [0,0,0,0,1,2,2,2,3,2,2,2,1,0,0,0],
+      [0,0,0,0,0,1,2,1,0,1,2,1,0,0,0,0],
+      [0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },

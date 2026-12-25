@@ -3,10 +3,10 @@ import { CODEX_ENTRIES, CODEX_IDS, CODEX_BY_ID, CODEX_GRID_COLS, getCodexEntry }
 import { ITEM_ASSETS } from '../../data/itemAssets';
 
 describe('codex data', () => {
-  it('exports 275 entries', () => {
-    expect(CODEX_ENTRIES.length).toBe(275);
-    expect(CODEX_IDS.length).toBe(275);
-    expect(Object.keys(CODEX_BY_ID).length).toBe(275);
+  it('exports 284 entries', () => {
+    expect(CODEX_ENTRIES.length).toBe(284);
+    expect(CODEX_IDS.length).toBe(284);
+    expect(Object.keys(CODEX_BY_ID).length).toBe(284);
   });
 
   it('all ids exist in itemAssets', () => {
@@ -80,16 +80,39 @@ describe('codex data', () => {
     }
   });
 
-  it('grid is complete: 12 cols cover 275 entries', () => {
+  it('grid is complete: 12 cols cover 279 entries', () => {
     expect(CODEX_GRID_COLS).toBe(12);
     const rows = Math.ceil(CODEX_ENTRIES.length / CODEX_GRID_COLS);
-    expect(rows).toBe(23);
+    expect(rows).toBe(24);
     expect(CODEX_GRID_COLS * rows).toBeGreaterThanOrEqual(CODEX_ENTRIES.length);
-    expect(CODEX_GRID_COLS * rows).toBe(276);
+    expect(CODEX_GRID_COLS * rows).toBe(288);
   });
 
   it('all items have unique ids', () => {
-    expect(new Set(CODEX_IDS).size).toBe(275);
+    expect(new Set(CODEX_IDS).size).toBe(284);
+  });
+
+  it('registers the tier 70 fire and water items in the codex', () => {
+    ['hellfire_claymore', 'frostplate_armor', 'ember_ring', 'glacier_signet', 'volatile_wand'].forEach((id) => {
+      expect(getCodexEntry(id)).toBeDefined();
+      expect(getCodexEntry(id)?.requiredLevel).toBe(70);
+      expect(getCodexEntry(id)?.setId).toBe('set-lv70');
+    });
+  });
+
+  it('registers the tier 80-85 voidforged and chrono items in the codex', () => {
+    const expected = [
+      { id: 'voidforged_blade', level: 80 },
+      { id: 'chrono_shard', level: 82 },
+      { id: 'abyssal_mail', level: 83 },
+      { id: 'temporal_cloak', level: 84 },
+      { id: 'chrono_hammer', level: 85 },
+    ];
+    expected.forEach(({ id, level }) => {
+      expect(getCodexEntry(id)).toBeDefined();
+      expect(getCodexEntry(id)?.requiredLevel).toBe(level);
+      expect(getCodexEntry(id)?.setId).toBe(`set-lv${level}`);
+    });
   });
 
   it('does not duplicate pixels', () => {
