@@ -112,6 +112,13 @@
     .notification__icon { color: $accent-purple; }
     animation: slideInRight 0.3s $ease-out-back, pulse 0.5s ease-out;
   }
+
+  &--milestone {
+    border-left-color: $accent-gold;
+
+    .notification__icon { color: $accent-gold; }
+    animation: slideInRight 0.3s $ease-out-back, pulse 0.5s ease-out;
+  }
 }
 
 // Animations

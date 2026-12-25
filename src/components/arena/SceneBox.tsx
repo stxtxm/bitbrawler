@@ -153,6 +153,10 @@ export const SceneBox = memo(function SceneBox({
               streakMilestone={idle.streakMilestone}
               eliteName={idle.eliteName ?? null}
               eliteElement={idle.eliteElement ?? null}
+              returnRiteOffers={idle.returnRiteOffers}
+              selectedReturnRiteId={idle.selectedReturnRiteId}
+              onSelectReturnRite={idle.onSelectReturnRite}
+              returnRiteBuffs={idle.returnRiteBuffs}
               paused={!pveMode}
             />
           </div>

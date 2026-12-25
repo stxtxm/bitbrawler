@@ -320,6 +320,10 @@ const Arena = () => {
     unlockedBiomeIds: idle.unlockedBiomeIds,
     biomeRewardMultiplier: idle.biomeRewardMultiplier,
     onSelectBiome: idle.selectBiome,
+    returnRiteOffers: idle.returnRiteOffers,
+    selectedReturnRiteId: idle.selectedReturnRiteId,
+    onSelectReturnRite: idle.selectReturnRite,
+    returnRiteBuffs: idle.returnRiteBuffs,
   }), [
     idle.activeBiomeId,
     idle.biomeRewardMultiplier,
@@ -339,6 +343,10 @@ const Arena = () => {
     idle.scenePhase,
     idle.selectBiome,
     idle.selectedBiomeId,
+    idle.returnRiteOffers,
+    idle.returnRiteBuffs,
+    idle.selectedReturnRiteId,
+    idle.selectReturnRite,
     idle.totalKills,
     idle.unlockedBiomeIds,
     levelUp.recentLevelUp,
@@ -451,6 +459,12 @@ const Arena = () => {
         soulEmbers={activeCharacter.soulEmbers ?? 0}
         rebirthCount={activeCharacter.rebirthCount ?? 0}
         xpMultiplier={rebirthPreview?.multiplierBefore}
+        idleStrip={combat.pveMode && idleView.efficiencyData ? {
+          essencePerMinute: idleView.efficiencyData.essencePerMinute,
+          xpPerMinute: idleView.efficiencyData.xpPerMinute ?? 0,
+          nextLevelInSeconds: idleView.remainingSeconds,
+          streak: idleView.currentStreak,
+        } : null}
         onOpenCrew={crew ? openCrew : undefined}
         onOpenSettings={settings.openSettings}
         onOpenInventory={inventory.openInventory}
@@ -495,7 +509,6 @@ const Arena = () => {
             />
             <ActionPanel
               {...combat.actionPanelProps}
-              onOpenInventory={inventory.openInventoryFiltered}
               rivalHeadline={combat.rivalHeadline}
               onFightRival={combat.onFightRival}
               pvpHistory={settings.combinedHistory}

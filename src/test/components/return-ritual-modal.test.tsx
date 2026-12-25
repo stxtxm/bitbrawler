@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ReturnRitualModal } from '../../components/arena/ReturnRitualModal';
 import { ParticleSystem } from '../../utils/particleSystem';
 import type { ReturnRitualSummary } from '../../utils/returnRitualUtils';
+import { getReturnRiteDefinition } from '../../utils/returnRites';
 
 const summary = (overrides: Partial<ReturnRitualSummary> = {}): ReturnRitualSummary => ({
   fights: 12,
@@ -141,5 +142,52 @@ describe('ReturnRitualModal', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(cancelFrame).toHaveBeenCalled();
     expect(clearTimer).toHaveBeenCalled();
+  });
+
+  it('affiche les rites proposés et remonte la sélection', () => {
+    const onSelectRite = vi.fn();
+    render(
+      <ReturnRitualModal
+        summary={summary()}
+        onClaim={vi.fn()}
+        riteOffers={[
+          getReturnRiteDefinition('fervor'),
+          getReturnRiteDefinition('spoils'),
+          getReturnRiteDefinition('momentum'),
+        ]}
+        selectedRiteId="fervor"
+        onSelectRite={onSelectRite}
+      />,
+    );
+
+    expect(screen.getByText('CHOISIS UN RITE')).toBeInTheDocument();
+    expect(screen.getByTestId('return-rite-fervor')).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByTestId('return-rite-spoils'));
+
+    expect(onSelectRite).toHaveBeenCalledWith('spoils');
+  });
+
+  it('garde le rite non choisi hors du flux de réclamation', () => {
+    const onClaim = vi.fn();
+    render(
+      <ReturnRitualModal
+        summary={summary()}
+        onClaim={onClaim}
+        riteOffers={[getReturnRiteDefinition('fervor'), getReturnRiteDefinition('spoils'), getReturnRiteDefinition('momentum')]}
+        selectedRiteId={null}
+        onSelectRite={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /réclamer/i }));
+
+    expect(onClaim).toHaveBeenCalledTimes(1);
+  });
+
+  it('n affiche aucun rite quand le hook n en fournit pas', () => {
+    render(<ReturnRitualModal summary={summary()} onClaim={vi.fn()} />);
+
+    expect(screen.queryByText('CHOISIS UN RITE')).not.toBeInTheDocument();
   });
 });

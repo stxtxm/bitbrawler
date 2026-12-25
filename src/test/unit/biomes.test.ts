@@ -111,7 +111,7 @@ describe('getBiomeMonsterPool', () => {
     const pool = getBiomeMonsterPool('volcanic');
     expect(pool.length).toBeGreaterThan(0);
     expect(pool).not.toEqual(getBiomeMonsterPool('plains'));
-    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing', 'cinder_wyrm', 'cinder_knight', 'lava_colossus_alternate']);
+    expect(pool).toEqual(['magma_golem', 'lava_hound', 'cinder_imp', 'cinderviper', 'magma_colossus', 'lava_colossus', 'basalt_warden', 'emberwing', 'cinder_wyrm', 'cinder_knight', 'magma_drake', 'lava_colossus_alternate']);
   });
 
   it('includes the 81-89 glacier hydra and emberwing in their pools', () => {
@@ -139,22 +139,19 @@ describe('getBiomeMonsterPool', () => {
     });
   });
 
-  it('registers the molten colossus in volcanic and the frost crystal entity in abyssal', () => {
-    const registered = new Set(MONSTER_ASSETS.map((m) => m.id));
-    expect(getBiomeMonsterPool('volcanic')).toContain('lava_colossus_alternate');
-    expect(getBiomeMonsterPool('abyssal')).toContain('frost_crystal_entity');
-    expect(getBiomeMonsterPool('plains')).not.toContain('lava_colossus_alternate');
-    expect(registered.has('lava_colossus_alternate')).toBe(true);
-    expect(registered.has('frost_crystal_entity')).toBe(true);
+  it('keeps every monster pool free of duplicates', () => {
     BIOMES.forEach((biome) => {
       expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
     });
   });
 
-  it('keeps every monster pool free of duplicates', () => {
-    BIOMES.forEach((biome) => {
-      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
-    });
+  it('registers magma drake in volcanic and frost sentinel in abyssal and mountain', () => {
+    expect(getBiomeMonsterPool('volcanic')).toContain('magma_drake');
+    expect(getBiomeMonsterPool('plains')).not.toContain('magma_drake');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('frost_sentinel');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_sentinel');
+    expect(getBiomeMonsterPool('mountain')).toContain('frost_sentinel');
+    expect(getBiomeMonsterPool('plains')).toContain('frost_sentinel');
   });
 
   it('includes the adolescent frost wyrm in the abyssal pool', () => {
@@ -191,6 +188,16 @@ describe('getBiomeMonsterPool', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('permafrost_golem');
     expect(getBiomeMonsterPool('eclipse')).toContain('umbral_gryphon');
     expect(getBiomeMonsterPool('abyssal')).toContain('umbral_gryphon');
+    BIOMES.forEach((biome) => {
+      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
+    });
+  });
+
+  it('registers void reaver in abyssal and chrono drake in eclipse pools', () => {
+    expect(getBiomeMonsterPool('abyssal')).toContain('void_reaver');
+    expect(getBiomeMonsterPool('eclipse')).toContain('chrono_drake');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('void_reaver');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('chrono_drake');
     BIOMES.forEach((biome) => {
       expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
     });

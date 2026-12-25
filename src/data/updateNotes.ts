@@ -8,6 +8,86 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.64.0',
+    date: '2026-12-25',
+    title: 'feat: Biome Rush — miroir serveur dans idle-processor (PR #1882)',
+    changes: [
+      '✅ feat: Biome Rush — miroir serveur dans idle-processor — livré automatiquement apres le merge de la PR #1882.',
+    ],
+  },
+  {
+    version: '5.63.0',
+    date: '2026-12-25',
+    title: 'feat: Biome Rush — appliquer le bonus aux gains idle côté client (PR #1890)',
+    changes: [
+      '✅ feat: Biome Rush — appliquer le bonus aux gains idle côté client — livré automatiquement apres le merge de la PR #1890.',
+    ],
+  },
+  {
+    version: '5.62.1',
+    date: '2026-12-25',
+    title: 'Proposition: Titan Ledger — progression permanente par boss qui capitalise les défaites (PR #1900)',
+    changes: [
+      '✅ Proposition: Titan Ledger — progression permanente par boss qui capitalise les défaites — livré automatiquement apres le merge de la PR #1900.',
+    ],
+  },
+  {
+    version: '5.62.0',
+    date: '2026-12-25',
+    title: 'feat: Titan Ledger — jauge ATTUNEMENT dans BossScreen (props-only) (PR #1905)',
+    changes: [
+      '✅ feat: Titan Ledger — jauge ATTUNEMENT dans BossScreen (props-only) — livré automatiquement apres le merge de la PR #1905.',
+    ],
+  },
+  {
+    version: '5.61.0',
+    date: '2026-12-25',
+    title: 'feat: Titan Ledger — utilitaire pur des paliers d\'attunement (+ tests de bornes) (PR #1903)',
+    changes: [
+      '✅ feat: Titan Ledger — utilitaire pur des paliers d\'attunement (+ tests de bornes) — livré automatiquement apres le merge de la PR #1903.',
+    ],
+  },
+  {
+    version: '5.60.0',
+    date: '2026-12-25',
+    title: 'feat: Active XP System - Create SQL migration for active_xp column (PR #2066)',
+    changes: [
+      '✅ feat: Active XP System - Create SQL migration for active_xp column — livré automatiquement apres le merge de la PR #2066.',
+    ],
+  },
+  {
+    version: '5.59.2',
+    date: '2026-12-25',
+    title: 'fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% (PR #2071)',
+    changes: [
+      '✅ fix: Resolve shop divergence between QA cohorts - QA-FRESH at 17% vs 50-55% — livré automatiquement apres le merge de la PR #2071.',
+    ],
+  },
+  {
+    version: '5.59.1',
+    date: '2026-12-25',
+    title: 'fix: Reduce boss HP multiplier 2.1 → 1.8 (boost boss win rate) (PR #2069)',
+    changes: [
+      '✅ fix: Reduce boss HP multiplier 2.1 → 1.8 (boost boss win rate) — livré automatiquement apres le merge de la PR #2069.',
+    ],
+  },
+  {
+    version: '5.59.0',
+    date: '2026-12-24',
+    title: 'feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP (PR #2077)',
+    changes: [
+      '✅ feat(arena): infos idle dans le header PvE, suppression des conseils tactiques PvP — livré automatiquement apres le merge de la PR #2077.',
+    ],
+  },
+  {
+    version: '5.58.5',
+    date: '2026-12-24',
+    title: 'fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) (PR #2076)',
+    changes: [
+      '✅ fix(hof): bouton REVANCHE géant qui cassait la carte rival (mobile) — livré automatiquement apres le merge de la PR #2076.',
+    ],
+  },
+  {
     version: '5.58.4',
     date: '2026-12-17',
     title: 'fix(inventory): layout mobile réparé (scroll unique, boutons d\'action atteignables) (PR #2013)',

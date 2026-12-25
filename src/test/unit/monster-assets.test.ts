@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 51 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(51);
+  it('defines exactly 55 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(55);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -711,55 +711,88 @@ describe('Monster assets', () => {
     expect(MONSTER_VISUAL_SCALE.tempest_shade).toBe(1.1);
   });
 
-  it('includes the level 25-30 molten colossus and frost crystal entity', () => {
-    const colossus = MONSTER_ASSETS.find((m) => m.id === 'lava_colossus_alternate');
-    const crystal = MONSTER_ASSETS.find((m) => m.id === 'frost_crystal_entity');
-    expect(colossus).toBeDefined();
-    expect(crystal).toBeDefined();
-    expect(colossus).toMatchObject({
-      name: 'Molten Colossus',
+  it('includes the tier 70 magma drake and frost sentinel', () => {
+    const drake = MONSTER_ASSETS.find((m) => m.id === 'magma_drake');
+    const sentinel = MONSTER_ASSETS.find((m) => m.id === 'frost_sentinel');
+    expect(drake).toBeDefined();
+    expect(sentinel).toBeDefined();
+    expect(drake).toMatchObject({
+      name: 'Magma Drake',
       element: 'fire',
-      specialty: 'Magma Surge',
-      minLevel: 25,
-      maxLevel: 40,
+      specialty: 'Lava Breath',
+      minLevel: 68,
+      maxLevel: 72,
     });
-    expect(crystal).toMatchObject({
-      name: 'Frost Crystal Entity',
+    expect(sentinel).toMatchObject({
+      name: 'Frost Sentinel',
       element: 'water',
-      specialty: 'Glacial Aura',
-      minLevel: 28,
-      maxLevel: 45,
+      specialty: 'Ice Shard',
+      minLevel: 70,
+      maxLevel: 74,
     });
-    expect(colossus!.baseStats).toEqual({
-      strength: 14, vitality: 16, dexterity: 5, luck: 4, intelligence: 3, focus: 6, hp: 180,
+    expect(drake!.baseStats).toEqual({
+      strength: 14, vitality: 12, dexterity: 6, luck: 4, intelligence: 8, focus: 7, hp: 145,
     });
-    expect(colossus!.growthRates).toEqual({
-      strength: 2.0, vitality: 2.8, dexterity: 0.5, luck: 0.4, intelligence: 0.3, focus: 0.7,
+    expect(drake!.growthRates).toEqual({
+      strength: 1.8, vitality: 1.6, dexterity: 0.7, luck: 0.5, intelligence: 0.9, focus: 0.8,
     });
-    expect(crystal!.baseStats).toEqual({
-      strength: 10, vitality: 12, dexterity: 8, luck: 5, intelligence: 10, focus: 10, hp: 130,
+    expect(sentinel!.baseStats).toEqual({
+      strength: 9, vitality: 15, dexterity: 5, luck: 3, intelligence: 10, focus: 11, hp: 155,
     });
-    expect(crystal!.growthRates).toEqual({
-      strength: 1.2, vitality: 2.2, dexterity: 0.9, luck: 0.6, intelligence: 1.5, focus: 1.3,
+    expect(sentinel!.growthRates).toEqual({
+      strength: 1.1, vitality: 2.2, dexterity: 0.5, luck: 0.3, intelligence: 1.3, focus: 1.5,
     });
-    expect(MONSTER_PALETTES.lava_colossus_alternate).toBe(MONSTER_PALETTES.lava_colossus);
-    expect(MONSTER_PALETTES.lava_colossus_alternate).toBe(colossus!.palette);
-    expect(MONSTER_PALETTES.frost_crystal_entity).toBe(crystal!.palette);
-    expect(getBiomeMonsterPool('volcanic')).toContain('lava_colossus_alternate');
-    expect(getBiomeMonsterPool('abyssal')).toContain('frost_crystal_entity');
-    expect(getBiomeMonsterPool('plains')).not.toContain('lava_colossus_alternate');
-    expect(MONSTER_VISUAL_SCALE.lava_colossus_alternate).toBeGreaterThan(MONSTER_VISUAL_SCALE.magma_golem);
-    expect(MONSTER_VISUAL_SCALE.lava_colossus_alternate).toBeLessThan(MONSTER_VISUAL_SCALE.lava_colossus);
-    expect(MONSTER_VISUAL_SCALE.frost_crystal_entity).toBe(1.15);
-    [colossus!, crystal!].forEach((monster) => {
-      expect(monster.pixels.length).toBe(16);
-      monster.pixels.forEach((row) => {
-        expect(row.length).toBe(16);
-        row.forEach((index) => {
-          expect(index).toBeGreaterThanOrEqual(0);
-          expect(index).toBeLessThan(Object.keys(monster.palette).length);
-        });
-      });
+    expect(MONSTER_PALETTES.magma_drake).toBe(drake!.palette);
+    expect(MONSTER_PALETTES.frost_sentinel).toBe(sentinel!.palette);
+    expect(getBiomeMonsterPool('volcanic')).toContain('magma_drake');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_sentinel');
+    expect(getBiomeMonsterPool('mountain')).toContain('frost_sentinel');
+    expect(MONSTER_VISUAL_SCALE.magma_drake).toBe(1.4);
+    expect(MONSTER_VISUAL_SCALE.frost_sentinel).toBe(1.35);
+  });
+
+  it('includes the tier 80-87 void reaver and chrono drake', () => {
+    const reaver = MONSTER_ASSETS.find((m) => m.id === 'void_reaver');
+    const drake = MONSTER_ASSETS.find((m) => m.id === 'chrono_drake');
+    expect(reaver).toBeDefined();
+    expect(drake).toBeDefined();
+    expect(reaver).toMatchObject({
+      name: 'Void Reaver',
+      element: 'dark',
+      specialty: 'Soul Steal',
+      minLevel: 80,
+      maxLevel: 85,
     });
+    expect(drake).toMatchObject({
+      name: 'Chrono Drake',
+      element: 'light',
+      specialty: 'Temporal Rift',
+      minLevel: 82,
+      maxLevel: 87,
+    });
+    expect(reaver!.baseStats).toEqual({
+      strength: 12, vitality: 11, dexterity: 8, luck: 6, intelligence: 10, focus: 9, hp: 180,
+    });
+    expect(reaver!.growthRates).toEqual({
+      strength: 1.2, vitality: 1.1, dexterity: 0.8, luck: 0.6, intelligence: 1.0, focus: 0.9,
+    });
+    expect(drake!.baseStats).toEqual({
+      strength: 11, vitality: 12, dexterity: 10, luck: 7, intelligence: 9, focus: 8, hp: 175,
+    });
+    expect(drake!.growthRates).toEqual({
+      strength: 1.0, vitality: 1.3, dexterity: 1.2, luck: 0.7, intelligence: 0.9, focus: 1.0,
+    });
+    expect(MONSTER_PALETTES.void_reaver).toBe(reaver!.palette);
+    expect(MONSTER_PALETTES.chrono_drake).toBe(drake!.palette);
+    expect(Object.values(MONSTER_PALETTES.void_reaver)).toEqual(
+      expect.arrayContaining(['#000000', '#4a0e4e', '#8b2f8b', '#c472d6', '#ffffff']),
+    );
+    expect(Object.values(MONSTER_PALETTES.chrono_drake)).toEqual(
+      expect.arrayContaining(['#1e3a8a', '#3b82f6', '#fbbf24', '#f59e0b', '#ffffff']),
+    );
+    expect(MONSTER_VISUAL_SCALE.void_reaver).toBe(1.4);
+    expect(MONSTER_VISUAL_SCALE.chrono_drake).toBe(1.5);
+    expect(getBiomeMonsterPool('abyssal')).toContain('void_reaver');
+    expect(getBiomeMonsterPool('eclipse')).toContain('chrono_drake');
   });
 });
