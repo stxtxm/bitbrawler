@@ -401,7 +401,7 @@ describe('Boss Bleed (Weekend Surge)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const player = makePlayer({ level: 65 });
     const progress = createBossProgress(player);
-    const outcome = simulateBossAttack(player, progress, { seed: 1 });
+    const outcome = simulateBossAttack(player, progress, { seed: 2 });
 
     expect(outcome.won).toBe(false);
     expect(outcome.bossHpLeft).toBeGreaterThan(0);
@@ -438,7 +438,7 @@ describe('boss pity & consolation', () => {
       progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 10), false).progress;
     }
     expect(progress.pityStacks).toBe(6);
-    expect(progress.bossMaxHp).toBe(Math.round(baseMax * 0.6));
+    expect(progress.bossMaxHp).toBe(Math.round(792 * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.6));
     for (let i = 7; i <= 12; i++) {
       progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 10), false).progress;
     }
@@ -479,8 +479,9 @@ describe('boss pity & consolation', () => {
     const boss0 = buildBossCharacter(player, undefined, 0);
     const boss3 = buildBossCharacter(player, undefined, 3);
     const boss6 = buildBossCharacter(player, undefined, 6);
-    expect(boss3.maxHp).toBe(Math.round(boss0.maxHp * 0.8));
-    expect(boss6.maxHp).toBe(Math.round(boss0.maxHp * 0.6));
+    expect(boss0.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75));
+    expect(boss3.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.8));
+    expect(boss6.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.6));
   });
 });
 

@@ -41,6 +41,11 @@ describe('Game rules', () => {
     expect(GAME_RULES.PVE.LEVEL_BOOST).toBe(4);
   });
 
+  it('boss HP multiplier stays aligned between fallback and void_titan tier (#2061)', () => {
+    expect(GAME_RULES.BOSS.HP_MULTIPLIER).toBe(1.8);
+    expect(GAME_RULES.BOSS_TIERS.void_titan.HP_MULTIPLIER).toBe(1.8);
+  });
+
   it('BOTS config has positive values', () => {
     expect(GAME_RULES.BOTS.MIN_POPULATION).toBeGreaterThan(0);
     expect(GAME_RULES.BOTS.ACTIVITY_RATE).toBeGreaterThan(0);
