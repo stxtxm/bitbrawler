@@ -24,7 +24,7 @@ import {
 import { MonsterId } from '../data/monsterAssets'
 import { getBiomeForCharacter, getBiomeRewardMultiplier, getSelectedBiomeId, getUnlockedBiomes, setSelectedBiomeId, type BiomeId } from '../data/biomes'
 import { getSurgeEssenceMultiplier, incrementBountyProgress } from '../utils/biomeSurge'
-import { getRushSpawnContext } from '../utils/biomeRushUtils'
+import { BIOME_RUSH_BONUS, getEffectiveRushBiome, getRushSpawnContext, isRushActive } from '../utils/biomeRushUtils'
 import { incrementMonsterCounter, mergeMonsterCounters } from '../utils/bestiaryUtils'
 import { toFiniteTimestamp } from '../utils/timestampUtils'
 import { applyCompanionIdleXp, mergeCompanionState } from '../utils/companionUtils'
@@ -94,6 +94,20 @@ function idleEssenceForFight(
   return getIdleWinEssence(true, level) * calculateStatEssenceMultiplier(intelligence, focus) * burstMult
 }
 
+export function getIdleRushRewardMultiplier(
+  activeBiomeId: BiomeId,
+  unlockedBiomeIds: readonly BiomeId[],
+  now: Date = new Date(),
+): number {
+  const permanentMultiplier = getBiomeRewardMultiplier(activeBiomeId)
+  if (!isRushActive(now)) return permanentMultiplier
+  // Bonus sur la base du biome ACTIF si le biome rushé effectif y correspond
+  // (fallback plains intégré par getEffectiveRushBiome) — même sémantique que
+  // le miroir serveur (#1874), contrairement à une base prise sur le biome rushé.
+  const rushBiomeId = getEffectiveRushBiome([...unlockedBiomeIds], now)
+  return rushBiomeId === activeBiomeId ? permanentMultiplier + BIOME_RUSH_BONUS : permanentMultiplier
+}
+
 export function useIdleCombat({
   character,
   isPaused,
@@ -131,9 +145,9 @@ export function useIdleCombat({
 
   const activeBiome = character ? getBiomeForCharacter(character) : { id: 'plains' as BiomeId, rewardMultiplier: 1 }
   const activeBiomeId = activeBiome.id as BiomeId
-  const biomeRewardMultiplier = getBiomeRewardMultiplier(activeBiomeId)
-  biomeRewardRef.current = biomeRewardMultiplier
   const unlockedBiomeIds = character ? getUnlockedBiomes(character).map((b) => b.id) : ['plains' as BiomeId]
+  const biomeRewardMultiplier = getIdleRushRewardMultiplier(activeBiomeId, unlockedBiomeIds)
+  biomeRewardRef.current = biomeRewardMultiplier
 
   const selectBiome = useCallback((id: BiomeId) => {
     if (!character) return
@@ -447,7 +461,7 @@ export function useIdleCombat({
     const eff = computeEfficiency(playerStats, monsterStats, effectiveChar.dexterity)
     effIntervalRef.current = eff.effectiveInterval
     xpBonusRef.current = eff.xpBonusMultiplier
-    const biomeReward = getBiomeRewardMultiplier(activeBiomeId)
+    const biomeReward = biomeRewardRef.current
     const avgXp = calculateIdleXp(true, effectiveChar.level) * biomeReward
     const avgEssencePerKill = idleEssenceForFight(true, effectiveChar.level, effectiveChar.intelligence, effectiveChar.focus) * eff.xpBonusMultiplier * biomeReward
     const fightsPerMinute = 60000 / eff.effectiveInterval
@@ -481,7 +495,7 @@ export function useIdleCombat({
       speedEfficiency,
       statEssenceMultiplier,
     })
-  }, [effDepKey, activeBiomeId, dualXp.passiveMultiplier])
+  }, [effDepKey, activeBiomeId, biomeRewardMultiplier, dualXp.passiveMultiplier])
 
   // Recompute remainingSeconds when XP or level changes.
   // No real-time tick — the value only updates on XP/rate events.
