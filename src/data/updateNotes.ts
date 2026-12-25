@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.66.0',
+    date: '2026-12-25',
+    title: 'feat: Dual XP System - Character data model updates (PR #2010)',
+    changes: [
+      '✅ feat: Dual XP System - Character data model updates — livré automatiquement apres le merge de la PR #2010.',
+    ],
+  },
+  {
     version: '5.65.1',
     date: '2026-12-25',
     title: 'docs(patch-notes): entrée Combat Coach v5.50.0 (supersède #1983) (PR #2083)',
