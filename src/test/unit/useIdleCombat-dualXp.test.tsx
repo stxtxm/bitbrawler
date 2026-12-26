@@ -66,6 +66,8 @@ function expectedXpPerMinute(character: Character, passiveMultiplier: number): n
 
 describe('useIdleCombat Dual XP', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-14T12:00:00Z'))
     vi.spyOn(Math, 'random').mockReturnValue(0.5)
     initDualXpStore(null)
     resetDualXpStore()
@@ -73,6 +75,7 @@ describe('useIdleCombat Dual XP', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.useRealTimers()
   })
 
   function setup(character: Character = makeCharacter()) {
