@@ -23,3 +23,9 @@ export function shouldShowBossPhaseTell(
 ): change is BossPhaseChange {
   return !!change && getBossPhaseBannerText(change.toPhase) !== '';
 }
+
+export function getBossPhaseAttackCue(phase: BossHpPhase): string {
+  if (phase === 2) return 'HEAVY BLOWS INCOMING';
+  if (phase === 3) return 'HEAVY BLOWS + REGEN';
+  return '';
+}

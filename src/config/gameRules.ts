@@ -48,6 +48,8 @@ export const GAME_RULES = {
         LEVEL_BOOST: 2, // Boss fights at playerLevel + this offset
         STAT_MULTIPLIER: 1.1, // Boss raw stats scale off the player's raw stats
         HP_MULTIPLIER: 1.8, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
+        HP_SCALAR: 0.70, // Scalar to adjust boss HP totals (tuned for 40-60% win rate) - reduced from 0.85
+        DAMAGE_MULTIPLIER: 0.8, // Damage multiplier adjustment to reduce one-shot potential - reduced from 0.9
         XP_MODIFIER: 4.0, // Boss kill XP payout multiplier (vs a regular fight win)
         ESSENCE_REWARD: 60, // Essence rewarded on boss kill (Phase 3 baseline)
         PITY_STEP_DEFEATS: 3, // Every N defeats increases pity reduction
@@ -60,7 +62,7 @@ export const GAME_RULES = {
     BOSS_ACCESSIBILITY: {
         void_titan: {
             PHASE_1: { MAX_LEVEL: 40, HP_FACTOR: 0.25, STAT_FACTOR: 0.5, ESSENCE_REWARD: 30 },
-            PHASE_2: { MAX_LEVEL: 60, HP_FACTOR: 0.5, STAT_FACTOR: 1.0, ESSENCE_REWARD: 45 },
+            PHASE_2: { MAX_LEVEL: 60, HP_FACTOR: 0.5, STAT_FACTOR: 0.95, ESSENCE_REWARD: 45 },
             PHASE_3: { HP_FACTOR: 0.75, STAT_FACTOR: 1.0, ESSENCE_REWARD: 60 },
         },
     } as const,
@@ -87,8 +89,8 @@ export const GAME_RULES = {
             UNLOCK_LEVEL: 40,
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
-            STAT_MULTIPLIER: 1.35,
-            HP_MULTIPLIER: 3.85,
+            STAT_MULTIPLIER: 1.25, // Reduced from 1.35
+            HP_MULTIPLIER: 3.2, // Reduced from 3.85
             XP_MODIFIER: 5.0,
             ESSENCE_REWARD: 80,
             REQUIRES_KILLS: 1,
@@ -105,8 +107,8 @@ export const GAME_RULES = {
             UNLOCK_LEVEL: 60,
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
-            STAT_MULTIPLIER: 1.3,
-            HP_MULTIPLIER: 2.8,
+            STAT_MULTIPLIER: 1.2, // Reduced from 1.3
+            HP_MULTIPLIER: 2.3, // Reduced from 2.8
             XP_MODIFIER: 6.0,
             ESSENCE_REWARD: 100,
             REQUIRES_KILLS: 1,
@@ -122,8 +124,8 @@ export const GAME_RULES = {
             UNLOCK_LEVEL: 60,
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
-            STAT_MULTIPLIER: 1.5,
-            HP_MULTIPLIER: 3.15,
+            STAT_MULTIPLIER: 1.35, // Reduced from 1.5
+            HP_MULTIPLIER: 2.6, // Reduced from 3.15
             XP_MODIFIER: 7.0,
             ESSENCE_REWARD: 120,
             REQUIRES_KILLS: 1,

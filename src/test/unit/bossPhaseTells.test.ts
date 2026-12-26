@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getBossPhaseAttackCue,
   getBossPhaseBannerText,
   getBossPhaseTellKey,
   getBossPhaseTellTone,
@@ -43,5 +44,12 @@ describe('bossPhaseTells', () => {
         maxHp: 100,
       }),
     ).toBe(true);
+  });
+
+  it('telegraphs incoming heavy blows per phase (#2088)', () => {
+    expect(getBossPhaseAttackCue(1)).toBe('');
+    expect(getBossPhaseAttackCue(2)).toMatch(/HEAVY/);
+    expect(getBossPhaseAttackCue(3)).toMatch(/HEAVY/);
+    expect(getBossPhaseAttackCue(3)).toMatch(/REGEN/);
   });
 });

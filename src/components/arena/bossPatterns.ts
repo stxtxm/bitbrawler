@@ -20,8 +20,8 @@ export interface BossPatternState {
 
 export const BOSS_PHASE_PATTERNS: Record<BossHpPhase, BossPhasePattern> = {
   1: { phase: 1, rhythmMultiplier: 1, damageMultiplier: 1, regenerationRatio: 0 },
-  2: { phase: 2, rhythmMultiplier: 1.5, damageMultiplier: 1.5, regenerationRatio: 0 },
-  3: { phase: 3, rhythmMultiplier: 1.25, damageMultiplier: 1.25, regenerationRatio: 0.08 },
+  2: { phase: 2, rhythmMultiplier: 1.5, damageMultiplier: 1.3, regenerationRatio: 0 },
+  3: { phase: 3, rhythmMultiplier: 1.25, damageMultiplier: 1.2, regenerationRatio: 0.08 },
 };
 
 const HEAVY_WEIGHT: Record<BossHpPhase, number> = {

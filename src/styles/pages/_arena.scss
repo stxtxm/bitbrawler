@@ -4146,6 +4146,15 @@
     color: var(--boss-accent);
 }
 
+.boss-phase-cue {
+    color: #e6a756;
+    font-weight: 700;
+
+    &.danger {
+        color: #ff5d6c;
+    }
+}
+
 // Sélecteur de boss : s'entraîner sur le premier ou défier le suivant.
 .boss-select {
     display: grid;
