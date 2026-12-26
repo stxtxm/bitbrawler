@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-26T16:33:00Z",
+  "last_session": "2026-12-26T23:03:03Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Dual XP a DEUX modeles coexistants : ancien hook useDualXP/dualXpUtils (bonus plat SYNERGY_PER_ACTIVE_FIGHT plafonne a SYNERGY_BONUS) et nouveau store src/dualXP/store (synergie riche combo x streak x harmonie x maitrise). useIdleCombat (#1987) lit le STORE : toute attente de test idle doit deriver de getDualXpStoreSnapshot().passiveMultiplier ou calculateSynergyMultiplier, jamais de l'ancienne formule plate (sinon 208 vs 172).",
-      "issue": "#1988",
-      "date": "2026-12-17"
-    },
     {
       "lesson": "bossUtils.test \"cannot fell a fresh Phase 3 pool in a single attack\" was flaky (~7%): simulateBossAttack used Math.random and the Weekend Surge pool can be felled with unlucky RNG. simulateBossAttack now forwards SimulateCombatOptions; pin tests with { seed } instead of relying on randomness.",
       "issue": "#2005",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2104: la quête de retour ne se complète que sur une victoire hors Field Ops (isFieldOpsFight = !!pveMonsterId dans GameContext.useFight). Tout CTA « PVP » affiché en PvE doit basculer via onModeChange('pvp') et non appeler onFight (qui lancerait Field Ops dans la closure du mode courant) ; son état désactivé ne doit pas réutiliser canFight du PvE (dépendant de fieldOpsUnlocked/pveFightsLeft) mais !hasPendingFight && !autoMode.",
       "issue": "#2104",
+      "date": "2026-12-26"
+    },
+    {
+      "lesson": "Issue #2106: PVE.XP_MODIFIER a 3 miroirs a aligner (qa/qa-bot.mjs PVE_XP_MODIFIER, scripts/analyze-qa-stats.ts expectedRatio, GAME_RULES.PVE.XP_MODIFIER) + gameRules/biomeSurge/combat-pve/ascensionUtils tests figent les valeurs ; PVE_STAT_BONUS_PER_LEVEL est sous ASCENSION pas PVE",
+      "issue": "#2106",
       "date": "2026-12-26"
     }
   ]
