@@ -3385,6 +3385,11 @@ describe('QA Recent-Window Alert Analysis (#730)', () => {
       expect(source).toContain('pveAnalysis.total_fights >= 3 && !pveAnalysis.pve_shifted')
     })
 
+    it('expects a PvE XP ratio of 2.0x PvP (#2106)', () => {
+      const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
+      expect(source).toContain('const expectedRatio = 2.0')
+    })
+
     it('skips non-stat keys (fights) in the stats balance suggestions', () => {
       const source = readFileSync(join(process.cwd(), 'scripts', 'analyze-qa-stats.ts'), 'utf-8')
       expect(source).toContain('STAT_KEYS.has(key)')

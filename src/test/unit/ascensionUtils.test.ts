@@ -40,13 +40,13 @@ describe('ascensionUtils', () => {
     expect(nextAscensionLevel(10)).toBe(10);
   });
 
-  it('scales PvE monsters by +15% per ascension level, capped at the max', () => {
+  it('scales PvE monsters by +10% per ascension level, capped at the max', () => {
     expect(getAscensionPveMultiplier(undefined)).toBe(1);
     expect(getAscensionPveMultiplier(0)).toBe(1);
-    expect(getAscensionPveMultiplier(1)).toBeCloseTo(1.15);
-    expect(getAscensionPveMultiplier(4)).toBeCloseTo(1.6);
-    expect(getAscensionPveMultiplier(GAME_RULES.ASCENSION.MAX_LEVEL)).toBeCloseTo(2.5);
-    expect(getAscensionPveMultiplier(GAME_RULES.ASCENSION.MAX_LEVEL + 5)).toBeCloseTo(2.5);
+    expect(getAscensionPveMultiplier(1)).toBeCloseTo(1.1);
+    expect(getAscensionPveMultiplier(4)).toBeCloseTo(1.4);
+    expect(getAscensionPveMultiplier(GAME_RULES.ASCENSION.MAX_LEVEL)).toBeCloseTo(2.0);
+    expect(getAscensionPveMultiplier(GAME_RULES.ASCENSION.MAX_LEVEL + 5)).toBeCloseTo(2.0);
   });
 
   it('grants +2% PvE essence per ascension level, capped at +20%', () => {

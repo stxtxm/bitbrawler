@@ -2731,11 +2731,11 @@ export function analyze(stats: RunRecord[], nowInput: Date | string = new Date()
         suggestions.push(`PvE fights avg ${(pveAnalysis.avg_duration_ms / 1000).toFixed(1)}s — may be too long for mobile sessions. Consider reducing monster HP.`)
       }
     }
-    // PvE XP ratio: warn if actual saved XP deviates significantly from expected 2.5x (GAME_RULES.PVE.XP_MODIFIER).
+    // PvE XP ratio: warn if actual saved XP deviates significantly from expected 2.0x (GAME_RULES.PVE.XP_MODIFIER).
     // Gated behind !pve_shifted: pre-shift monster fights are stale (#705) and
     // must not keep emitting misleading ratio suggestions (#730).
     if (pveAnalysis.pve_xp_ratio !== null && pveAnalysis.total_fights >= 3 && !pveAnalysis.pve_shifted) {
-      const expectedRatio = 2.5
+      const expectedRatio = 2.0
       const tolerance = 0.30
       if (pveAnalysis.pve_xp_ratio < expectedRatio - tolerance) {
         suggestions.push(`PvE XP ratio is ${(pveAnalysis.pve_xp_ratio * 100).toFixed(0)}% of PvP (expected ${(expectedRatio * 100).toFixed(0)}%). PvE XP may be too low — check if XP_LOSS is used as base instead of XP_WIN.`)
