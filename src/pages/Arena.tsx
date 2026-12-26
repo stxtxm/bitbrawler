@@ -502,6 +502,7 @@ const Arena = () => {
             <ComebackPanel
               secondWindEssence={secondWindEssence}
               quest={recoveryQuest}
+              showQuest={combat.pveMode}
               comebackBadge={comebackBadge}
               onFight={combat.actionPanelProps.onFight}
               canFight={combat.actionPanelProps.canFight}
