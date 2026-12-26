@@ -48,8 +48,6 @@ export const GAME_RULES = {
         LEVEL_BOOST: 2, // Boss fights at playerLevel + this offset
         STAT_MULTIPLIER: 1.1, // Boss raw stats scale off the player's raw stats
         HP_MULTIPLIER: 1.8, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
-        HP_SCALAR: 0.70, // Scalar to adjust boss HP totals (tuned for 40-60% win rate) - reduced from 0.85
-        DAMAGE_MULTIPLIER: 0.8, // Damage multiplier adjustment to reduce one-shot potential - reduced from 0.9
         XP_MODIFIER: 4.0, // Boss kill XP payout multiplier (vs a regular fight win)
         ESSENCE_REWARD: 60, // Essence rewarded on boss kill (Phase 3 baseline)
         PITY_STEP_DEFEATS: 3, // Every N defeats increases pity reduction

@@ -292,8 +292,8 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
       generation,
       createdAt: createdAtRaw,
       reset: false,
-        bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, false, belowBand),
-      }
+      bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, false, belowBand),
+    }
   }
   const nextGeneration = generation + 1
   return {
