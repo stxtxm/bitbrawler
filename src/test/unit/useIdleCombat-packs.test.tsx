@@ -54,6 +54,14 @@ vi.mock('../../utils/biomeSurge', async (importOriginal) => {
   };
 });
 
+vi.mock('../../utils/biomeRushUtils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/biomeRushUtils')>();
+  return {
+    ...actual,
+    isRushActive: () => false,
+  };
+});
+
 
 const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
   id: 'hero-id',

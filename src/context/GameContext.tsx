@@ -39,6 +39,7 @@ import { canRebirth } from '../data/rebirth';
 import { applyRebirth } from '../utils/rebirthUtils';
 import { getEffectiveFightsLeft, getMiddayRefillRemaining, isBurstActive, isBurstBonusUsed, markMiddayRefillUsed, unmarkMiddayRefillUsed } from '../data/liveOps';
 import { toFiniteTimestamp } from '../utils/timestampUtils';
+import { postIdleProcessor } from '../utils/idleApi';
 import {
   convertFromSupabase,
   convertToSupabase,
@@ -1423,11 +1424,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     if (Date.now() - lastActive <= 30_000) return
 
     try {
-      const res = await fetch('/api/idle-processor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ character_id: activeCharacter.id }),
-      })
+      const res = await postIdleProcessor(activeCharacter.id)
       if (!res.ok) return
       const data = await res.json()
       if ((data.fights > 0 || (data.daily_essence ?? 0) > 0) && data.updated) {

@@ -15,6 +15,8 @@
  * VITE_TELEMETRY=1 is set, so `npm run dev` never pollutes the dataset.
  */
 
+import { fetchWithTimeout } from './asyncResilience'
+
 export const TELEMETRY_EVENTS = [
   'session_start',
   'session_end',
@@ -227,18 +229,24 @@ function handleTelemetryResponse(url: string, response: Response): void {
   if (url === ENDPOINT && response.ok) clearStoragePending()
 }
 
-function defaultTransport(url: string, body: string, beacon: boolean): void {
+export const TELEMETRY_REQUEST_TIMEOUT_MS = 3000
+
+export function defaultTransport(url: string, body: string, beacon: boolean): void {
   try {
     if (beacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const sent = navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))
       if (sent) return
     }
-    void fetch(url, {
+    const init: RequestInit = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
       keepalive: beacon,
-    })
+    }
+    const pending = beacon
+      ? fetch(url, init)
+      : fetchWithTimeout(url, init, TELEMETRY_REQUEST_TIMEOUT_MS)
+    void pending
       .then((response) => handleTelemetryResponse(url, response))
       .catch(() => {
       // Best effort: telemetry must never surface an error to the player.

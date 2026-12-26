@@ -20,6 +20,14 @@ vi.mock('../../data/liveOps', async (importOriginal) => {
   }
 })
 
+vi.mock('../../utils/biomeRushUtils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/biomeRushUtils')>()
+  return {
+    ...actual,
+    isRushActive: () => false,
+  }
+})
+
 const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
   id: 'hero-id',
   seed: 'hero-seed',
