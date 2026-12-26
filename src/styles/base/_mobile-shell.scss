@@ -334,6 +334,12 @@ body {
                 overflow-y: auto;
                 overscroll-behavior: contain;
                 scrollbar-width: thin;
+                // Le bas tronqué net (chip ACTIVE/IDLE coupée sous le pli)
+                // signalait un contenu cassé : fade + padding de fin de
+                // scroll pour que la coupure se lise comme un défilement.
+                padding-bottom: 10px;
+                mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
+                -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent 100%);
             }
         }
 

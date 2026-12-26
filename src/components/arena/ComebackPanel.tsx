@@ -8,6 +8,10 @@ export interface ComebackPanelProps {
   onFight: () => void;
   canFight: boolean;
   matchmaking: boolean;
+  /** La carte quête n'a de sens qu'en PvE (l'idle la complète en arrière-plan) :
+   *  en PvP elle écrasait l'écran au-dessus du journal. Second wind et badge
+   *  restent visibles partout. */
+  showQuest?: boolean;
 }
 
 const BADGE_LABELS: Record<NonNullable<ComebackPanelProps['comebackBadge']>, string> = {
@@ -19,8 +23,9 @@ const BADGE_LABELS: Record<NonNullable<ComebackPanelProps['comebackBadge']>, str
 const panelStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  gap: '6px',
-  margin: '6px 0',
+  gap: '4px',
+  margin: '4px 0',
+  flexShrink: 0,
 };
 
 const secondWindStyle: CSSProperties = {
@@ -36,10 +41,10 @@ const secondWindStyle: CSSProperties = {
 const questCardStyle: CSSProperties = {
   border: '1px solid rgba(255, 170, 0, 0.45)',
   background: 'rgba(40, 24, 0, 0.35)',
-  padding: '8px',
+  padding: '6px 8px',
   display: 'flex',
   flexDirection: 'column',
-  gap: '6px',
+  gap: '4px',
 };
 
 const questHeadStyle: CSSProperties = {
@@ -102,10 +107,11 @@ export const ComebackPanel = memo(function ComebackPanel({
   onFight,
   canFight,
   matchmaking,
+  showQuest = true,
 }: ComebackPanelProps) {
   const [now, setNow] = useState(() => Date.now());
 
-  const activeQuest = quest && !quest.completed && quest.expiresAt > now ? quest : null;
+  const activeQuest = showQuest && quest && !quest.completed && quest.expiresAt > now ? quest : null;
 
   useEffect(() => {
     if (!activeQuest) return;
@@ -150,12 +156,13 @@ export const ComebackPanel = memo(function ComebackPanel({
           </p>
           <button
             type="button"
-            className="button primary-btn comeback-quest-cta"
+            className="button secondary comeback-quest-cta"
             style={ctaStyle}
             onClick={onFight}
             disabled={!canFight || matchmaking}
+            aria-label="Combattre en PvP pour accomplir la quête de retour"
           >
-            {matchmaking ? 'SEARCHING...' : 'COMBATTRE'}
+            {matchmaking ? 'SEARCHING...' : '⚔️ COMBATTRE EN PVP'}
           </button>
         </div>
       )}
