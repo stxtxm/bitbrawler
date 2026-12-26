@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-26T01:07:09Z",
+  "last_session": "2026-12-26T02:17:03Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Dual XP: le xp/min idle doit être attendu depuis snapshot.passiveMultiplier (PASSIVE * synergie complète combo/streak/mastery), jamais PASSIVE*(1+SYNERGY_PER_ACTIVE_FIGHT) — ce dernier ignore les multiplicateurs et fait échouer useIdleCombat-dualXp.",
-      "issue": "#1925",
-      "date": "2026-12-17"
-    },
     {
       "lesson": "Issue #1994 Dual XP UI: les barres active/passive se calculent depuis passiveShare de la session (plafonné 0..1) avec repli passiveXp/totalXp ; streakMultiplier vient de dualXp.synergy.streak. Test préexistant rouge sur HEAD (non lié) : useIdleCombat-dualXp > rafraîchit l XP/min (208 vs 172).",
       "issue": "#1994",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2059 Active XP System: L'intégration était déjà complète grâce aux sous-issues précédentes. Tous les composants nécessaires (champ active_xp, système de jalons, notifications, effets de particules, UI) étaient déjà implémentés. La tâche consistait simplement à valider que tout fonctionnait correctement.",
       "issue": "#2059",
+      "date": "2026-12-26"
+    },
+    {
+      "lesson": "Issue #2100: les simulations de balance boss avec Math.random sont flaky (win rate 40-60% a depasse 0.606) -> passer un RNG deterministe seede (createRng + SimulateCombatOptions.rng) dans simulateBossAttack pour des tests reproductibles. HP_SCALAR/DAMAGE_MULTIPLIER de GAME_RULES.BOSS etaient des constantes mortes jamais lues par bossUtils.ts.",
+      "issue": "#2100",
       "date": "2026-12-26"
     }
   ]
