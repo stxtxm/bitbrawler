@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.69.1',
+    date: '2026-12-26',
+    title: 'fix: Adjust essence gains to prevent net loss per run (avg -3.13/run) (PR #2082)',
+    changes: [
+      '✅ fix: Adjust essence gains to prevent net loss per run (avg -3.13/run) — livré automatiquement apres le merge de la PR #2082.',
+    ],
+  },
+  {
     version: '5.69.0',
     date: '2026-12-25',
     title: 'feat(active-xp): persistance active_xp + comptabilisation des gains actifs (PR #2084)',
