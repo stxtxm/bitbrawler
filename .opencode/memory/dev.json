@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-26T02:17:03Z",
+  "last_session": "2026-12-26T16:33:00Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #1994 Dual XP UI: les barres active/passive se calculent depuis passiveShare de la session (plafonné 0..1) avec repli passiveXp/totalXp ; streakMultiplier vient de dualXp.synergy.streak. Test préexistant rouge sur HEAD (non lié) : useIdleCombat-dualXp > rafraîchit l XP/min (208 vs 172).",
-      "issue": "#1994",
-      "date": "2026-12-17"
-    },
     {
       "lesson": "Dual XP a DEUX modeles coexistants : ancien hook useDualXP/dualXpUtils (bonus plat SYNERGY_PER_ACTIVE_FIGHT plafonne a SYNERGY_BONUS) et nouveau store src/dualXP/store (synergie riche combo x streak x harmonie x maitrise). useIdleCombat (#1987) lit le STORE : toute attente de test idle doit deriver de getDualXpStoreSnapshot().passiveMultiplier ou calculateSynergyMultiplier, jamais de l'ancienne formule plate (sinon 208 vs 172).",
       "issue": "#1988",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2100: les simulations de balance boss avec Math.random sont flaky (win rate 40-60% a depasse 0.606) -> passer un RNG deterministe seede (createRng + SimulateCombatOptions.rng) dans simulateBossAttack pour des tests reproductibles. HP_SCALAR/DAMAGE_MULTIPLIER de GAME_RULES.BOSS etaient des constantes mortes jamais lues par bossUtils.ts.",
       "issue": "#2100",
+      "date": "2026-12-26"
+    },
+    {
+      "lesson": "Issue #2104: la quête de retour ne se complète que sur une victoire hors Field Ops (isFieldOpsFight = !!pveMonsterId dans GameContext.useFight). Tout CTA « PVP » affiché en PvE doit basculer via onModeChange('pvp') et non appeler onFight (qui lancerait Field Ops dans la closure du mode courant) ; son état désactivé ne doit pas réutiliser canFight du PvE (dépendant de fieldOpsUnlocked/pveFightsLeft) mais !hasPendingFight && !autoMode.",
+      "issue": "#2104",
       "date": "2026-12-26"
     }
   ]
