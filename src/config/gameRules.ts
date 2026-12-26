@@ -38,8 +38,8 @@ export const GAME_RULES = {
         SURGE_XP_MODIFIER: 3.1,
         SURGE_ESSENCE_MULTIPLIER: 1.25,
         BOUNTY_TARGET: 3,
-        STAT_MULTIPLIER: 2.4,
-        HP_MULTIPLIER: 1.0,
+        STAT_MULTIPLIER: 2.5,
+        HP_MULTIPLIER: 1.4,
         LEVEL_BOOST: 4, // Monsters fight at playerLevel + this offset
     },
     BOSS: {
