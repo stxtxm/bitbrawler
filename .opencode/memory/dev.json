@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-26T00:05:23Z",
+  "last_session": "2026-12-26T00:24:56Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "useIdleCombat-dualXp.test.tsx attendait l'ancien multiplicateur passif simple alors que le hook utilise désormais dualXp.passiveMultiplier (synergie complète combo+streak+harmony+mastery) depuis #1987 : toujours dériver l'attendu des fonctions de synergie, pas de 1+SYNERGY_PER_ACTIVE_FIGHT",
-      "issue": "#1991",
-      "date": "2026-12-17"
-    },
     {
       "lesson": "Dual XP tests: le multiplicateur passif reel vient du snapshot du store (PASSIVE_XP_MULTIPLIER x combo/streak/harmony/mastery) - ne jamais le recalculer depuis SYNERGY_PER_ACTIVE_FIGHT seul (test useIdleCombat-dualXp etait rouge sur master pour cette raison, corrige en lisant getDualXpStoreSnapshot().passiveMultiplier).",
       "issue": "#1990",
@@ -170,6 +165,11 @@
       "lesson": "Ajouter un MonsterId impose aussi une entree dans MONSTER_VISUAL_SCALE (src/utils/monsterVisualScale.ts, Record<MonsterId, number>) en plus de MONSTER_PALETTES et MONSTER_ASSETS, sinon tsc casse. Sur HEAD 2026-12-25, 8 tests preexistants useIdleCombat-dualXp/packs echouent (facteur x1.5) independamment de ce changement.",
       "issue": "#2089",
       "date": "2026-12-25"
+    },
+    {
+      "lesson": "Issue #2093: ne jamais figer une constante brute de résultat dans un test (ex 0.1710688205869801 introduite en #2092) — dériver l attendu des fonctions de production (calculateIdleEssence * expectedEssence().xpBonus) et comparer au win faucet pondéré par calculateStatEssenceMultiplier",
+      "issue": "#2093",
+      "date": "2026-12-26"
     }
   ]
 }
