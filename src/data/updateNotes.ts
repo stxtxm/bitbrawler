@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.69.2',
+    date: '2026-12-26',
+    title: 'test(active-xp): couverture de l\'écran victoire milestones (PR #2102)',
+    changes: [
+      '✅ test(active-xp): couverture de l\'écran victoire milestones — livré automatiquement apres le merge de la PR #2102.',
+    ],
+  },
+  {
     version: '5.69.1',
     date: '2026-12-26',
     title: 'fix: Adjust essence gains to prevent net loss per run (avg -3.13/run) (PR #2082)',
