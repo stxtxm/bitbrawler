@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { RecoveryQuest } from '../../utils/comebackUtils';
+import type { ArenaMode } from './arenaTypes';
 
 export interface ComebackPanelProps {
   secondWindEssence: number;
   quest: RecoveryQuest | null;
   comebackBadge: 'comeback_rookie' | 'comeback_regular' | 'comeback_hero' | null;
-  onFight: () => void;
-  canFight: boolean;
+  onModeChange: (mode: ArenaMode) => void;
+  canSwitchToPvp?: boolean;
   matchmaking: boolean;
   /** La carte quête n'a de sens qu'en PvE (l'idle la complète en arrière-plan) :
    *  en PvP elle écrasait l'écran au-dessus du journal. Second wind et badge
@@ -104,8 +105,8 @@ export const ComebackPanel = memo(function ComebackPanel({
   secondWindEssence,
   quest,
   comebackBadge,
-  onFight,
-  canFight,
+  onModeChange,
+  canSwitchToPvp = true,
   matchmaking,
   showQuest = true,
 }: ComebackPanelProps) {
@@ -158,11 +159,11 @@ export const ComebackPanel = memo(function ComebackPanel({
             type="button"
             className="button secondary comeback-quest-cta"
             style={ctaStyle}
-            onClick={onFight}
-            disabled={!canFight || matchmaking}
-            aria-label="Combattre en PvP pour accomplir la quête de retour"
+            onClick={() => onModeChange('pvp')}
+            disabled={!canSwitchToPvp || matchmaking}
+            aria-label="Passer en mode PvP pour accomplir la quête de retour"
           >
-            {matchmaking ? 'SEARCHING...' : '⚔️ COMBATTRE EN PVP'}
+            {matchmaking ? 'SEARCHING...' : '⚔️ PASSER EN PVP'}
           </button>
         </div>
       )}
