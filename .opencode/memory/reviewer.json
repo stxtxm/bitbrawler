@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-25T18:07:44Z",
+  "last_session": "2026-12-26T01:57:08Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Revue PR #2084 (active_xp) : useBossFight ecrit un .update() Supabase explicite puis annule pendingSyncCharRef — toute nouvelle colonne de progression doit y etre incluse ET ajoutee a SERVER_MERGE_SELECT_COLUMNS (sinon le Math.max serveur ne voit jamais la valeur et un flush peut la regresser). Verifier aussi convertFrom/ToSupabase + OPTIONAL_CHARACTER_COLUMNS + tests de round-trip/monotonicite.",
-      "issue": "#2084"
+      "lesson": "PR bot: gh pr review --request-changes échoue (own PR) → poster le feedback via gh pr comment + verdict CHANGES ; vérifier que toute clé ajoutée à GAME_RULES est réellement consommée (config morte = faux tuning)",
+      "issue": "#2088"
     }
   ]
 }
