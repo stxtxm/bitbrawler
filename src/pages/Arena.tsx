@@ -26,6 +26,8 @@ import { useNotification } from '../hooks/useNotification';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useSettings } from '../hooks/useSettings';
 import { useSound } from '../hooks/useSound';
+import { useActiveXpMilestones } from '../hooks/useActiveXpMilestones';
+import { ActiveXpMilestoneToast } from '../components/ActiveXpMilestoneToast';
 import { formatResetCountdown, getDailyResetKey, getNextDailyResetAt } from '../utils/dailyReset';
 import { applyEquipmentToCharacter } from '../utils/equipmentUtils';
 import { GAME_RULES } from '../config/gameRules';
@@ -87,6 +89,12 @@ const Arena = () => {
   const navigate = useNavigate();
   const isOnline = useOnlineStatus();
   const isOfflineMode = !isOnline || !dbAvailable;
+  
+  // Active XP milestones
+  const { lastUnlockedMilestone, dismiss: dismissMilestone } = useActiveXpMilestones(
+    activeCharacter?.id || activeCharacter?.seed,
+    activeCharacter?.activeXp || 0
+  );
 
   const levelUp = useArenaLevelUp({
     character: activeCharacter,
@@ -598,6 +606,15 @@ const Arena = () => {
           combatSpeed={settings.combatSpeed}
           onToggleCombatSpeed={settings.onToggleCombatSpeed}
           bossPatterns={combat.bossPatternsEnabled}
+        />
+      )}
+
+      {/* Active XP Milestone Toast */}
+      {lastUnlockedMilestone && (
+        <ActiveXpMilestoneToast
+          milestone={lastUnlockedMilestone}
+          onDismiss={dismissMilestone}
+          autoHideDuration={4000}
         />
       )}
     </div>

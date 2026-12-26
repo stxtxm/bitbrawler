@@ -6,7 +6,8 @@ import { PixelIcon } from './PixelIcon';
 import { simulateCombat } from '../utils/combatUtils';
 import { getMatchDifficultyLabel, MatchType } from '../utils/matchmakingUtils';
 import { parseCombatDetail, CombatAction, CombatActionType } from '../utils/combatLogUtils';
-import { calculateFightXp } from '../utils/xpUtils';
+import { calculateFightXp, getActiveXp } from '../utils/xpUtils';
+import { getActiveXpRewards, getActiveXpVictoryParticleCount } from '../utils/activeXpMilestoneUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
 import { getDefeatDebrief } from '../utils/defeatDebriefUtils';
 import { useSound, playSound } from '../hooks/useSound';
@@ -125,6 +126,11 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
     const { play } = useSound();
     const lowPerf = useLowPerformanceMode();
     const juiceIntensity = useMemo(() => readJuiceIntensity(), []);
+    const activeXpRewards = useMemo(() => getActiveXpRewards(getActiveXp(player)), [player]);
+    const victoryParticleCount = useMemo(
+        () => getActiveXpVictoryParticleCount(getActiveXp(player), lowPerf),
+        [player, lowPerf],
+    );
     const { vibrateHit, vibrateKO } = useHaptics(juiceIntensity);
     const [phase, setPhase] = useState<CombatPhase>('intro');
     const scaleDuration = (ms: number) => Math.max(16, Math.round(ms / combatSpeed));
@@ -619,6 +625,9 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
                             if (winningSide) {
                                 winningSide.emit('xp_star', w * 0.3, 30, lowPerf ? 2 : 5);
                                 winningSide.emit('spark', w * 0.5, 40, lowPerf ? 1 : 3);
+                                if (winner === 'attacker' && victoryParticleCount > 0) {
+                                    winningSide.emit('confetti', w * 0.5, 30, victoryParticleCount);
+                                }
                             }
 
                             // Streak milestone burst at comboCount 3/5/10
@@ -642,7 +651,7 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
                 }
             };
         }
-    }, [phase, combatResult, player.name, opponent.name, lowPerf, comboCount, combatSpeed]);
+    }, [phase, combatResult, player.name, opponent.name, lowPerf, comboCount, combatSpeed, victoryParticleCount]);
 
     useEffect(() => {
         if (!impactPulse) return;
@@ -1092,7 +1101,7 @@ export const CombatView = ({ player, opponent, matchType, monsterId, onComplete,
                 )}
                 {phase === 'result' && combatResult && (
                     <div key={`combat-result-${visibilityKey}`} className={`combat-result${won ? ' victory' : draw ? ' draw' : ' defeat'}${!won ? ' combat-result-shake' : ''}`}>
-                        {won && <><div className="result-badge victory">VICTORY!</div><div className="result-icon pixel victory"><PixelIcon type="trophy" size={80}/></div><div className="result-message"><div className="result-xp victory result-xp-popup">+{xpGained} XP</div><div className="result-sub">{matchType === 'boss' ? `You slew ${opponent.name}!` : `Victory over ${opponent.name}`}</div></div></>}
+                        {won && <><div className="result-badge victory">VICTORY!{activeXpRewards.emote ? <span className="active-xp-victory-emote" aria-label="Active XP emote"> {activeXpRewards.emote}</span> : null}</div><div className="result-icon pixel victory"><PixelIcon type="trophy" size={80}/></div><div className="result-message"><div className="result-xp victory result-xp-popup">+{xpGained} XP</div><div className="result-sub">{matchType === 'boss' ? `You slew ${opponent.name}!` : `Victory over ${opponent.name}`}</div></div></>}
                         {!won && !draw && <><div className="result-badge defeat">DEFEAT</div><div className="result-icon pixel defeat"><PixelIcon type="skull" size={72}/></div><div className="result-message">{matchType === 'boss' ? <><div className="result-xp defeat result-xp-popup">{xpGained > 0 ? `+${xpGained} XP` : 'BOSS REMAINS'}</div><div className="result-sub">{opponent.name} survives — its HP persists for your next attack.</div></> : <><div className="result-xp defeat result-xp-popup">+{xpGained} XP</div><div className="result-sub">Defeated by {opponent.name}</div></>}{defeatDebrief ? <div className="result-debrief">{defeatDebrief}</div> : null}</div></>}
                         {draw && <><div className="result-badge draw">DRAW</div><div className="result-icon pixel draw"><PixelIcon type="swords" size={72}/></div><div className="result-message"><div className="result-xp draw result-xp-popup">+{xpGained} XP</div><div className="result-sub">Stalemate vs {opponent.name}</div></div></>}
                         {codexLine ? <div className="result-sub codex-field-ops-line">{codexLine}</div> : null}

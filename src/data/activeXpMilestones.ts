@@ -7,6 +7,7 @@ export interface ActiveXpMilestone {
   rewardType: ActiveXpRewardType;
   rewardLabel: string;
   cosmeticId?: string;
+  rewardEmote?: string;
 }
 
 export const ACTIVE_XP_MILESTONES: readonly ActiveXpMilestone[] = [
@@ -40,5 +41,6 @@ export const ACTIVE_XP_MILESTONES: readonly ActiveXpMilestone[] = [
     rewardType: 'emote',
     rewardLabel: 'Titre « Legend » · Cadre Prismatique',
     cosmeticId: 'frame_prismatic',
+    rewardEmote: '🏆',
   },
 ];

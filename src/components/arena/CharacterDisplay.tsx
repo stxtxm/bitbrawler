@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { Character } from '../../types/Character';
 import { formatXpDisplay, getMaxLevel, getXpAccounting, getXpProgress } from '../../utils/xpUtils';
+import { getActiveXpRewards } from '../../utils/activeXpMilestoneUtils';
 import { getAscensionEssenceMultiplier, getAscensionTitle, isTerminalAscension } from '../../utils/ascensionUtils';
 import { ExperienceBar } from './ExperienceBar';
 import { DualXpIndicator, type DualXpIndicatorProps } from './DualXpIndicator';
@@ -41,9 +42,27 @@ export const CharacterDisplay = memo(function CharacterDisplay({
   const terminalAscension = isTerminalAscension(ascensionLevel);
   const essenceBonusPct = Math.round((getAscensionEssenceMultiplier(ascensionLevel) - 1) * 100);
   const ascensionStyle = { '--ascension-hue': `${ascensionLevel * 18}deg` } as CSSProperties;
+  const activeXpRewards = useMemo(
+    () => getActiveXpRewards(xpAccounting.activeXp),
+    [xpAccounting.activeXp],
+  );
 
   return (
     <div className="character-display" data-ascension={ascensionLevel} style={ascensionStyle}>
+      {activeXpRewards.title && (
+        <div
+          className="active-xp-title-badge"
+          data-testid="active-xp-title"
+          data-reward-type={activeXpRewards.unlockedMilestones[activeXpRewards.unlockedMilestones.length - 1]?.rewardType}
+        >
+          <span className="active-xp-title-name">{activeXpRewards.title}</span>
+          {activeXpRewards.emote && (
+            <span className="active-xp-title-emote" aria-label="Active XP emote">
+              {activeXpRewards.emote}
+            </span>
+          )}
+        </div>
+      )}
       {ascensionTitle && (
         <div
           className={`ascension-badge${terminalAscension ? ' terminal' : ''}`}

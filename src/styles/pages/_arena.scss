@@ -1830,6 +1830,44 @@
     color: #7dffb0;
 }
 
+.active-xp-milestone-rewards {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 3px;
+    padding-top: 3px;
+    border-top: 1px solid #5a3c22;
+}
+
+.active-xp-milestone-reward {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #8b7a96;
+    opacity: 0.65;
+
+    &[data-unlocked='true'] {
+        color: #ffcf5a;
+        opacity: 1;
+    }
+}
+
+.active-xp-milestone-reward-threshold {
+    min-width: 3.5em;
+    color: inherit;
+    font-weight: bold;
+}
+
+.active-xp-milestone-reward-title {
+    min-width: 4.5em;
+}
+
+.active-xp-milestone-reward-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .xp-header {
     display: flex;
     justify-content: space-between;
@@ -3795,6 +3833,26 @@
     border: 1px solid #6b5518;
     background: linear-gradient(90deg, rgba(48, 34, 10, 0.95), rgba(18, 13, 6, 0.95));
     font-family: $font-pixel;
+}
+
+.active-xp-title-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid #6b5518;
+    background: linear-gradient(90deg, rgba(48, 34, 10, 0.95), rgba(18, 13, 6, 0.95));
+    font-family: $font-pixel;
+    font-size: 0.42rem;
+    color: #ffd27a;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 6px rgba(255, 210, 122, 0.35);
+}
+
+.active-xp-title-emote {
+    font-size: 0.7rem;
+    line-height: 1;
 }
 
 .ascension-badge-title {
