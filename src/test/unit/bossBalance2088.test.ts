@@ -8,8 +8,17 @@ import {
   simulateBossAttack,
   buildBossCharacter,
 } from '../../utils/bossUtils';
+import type { CombatRng } from '../../utils/combatUtils';
 
-const makePlayer = (overrides: Record<string, any> = {}): Character => ({
+function createRng(seed: number): CombatRng {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+const makePlayer = (overrides: Partial<Character> = {}): Character => ({
   seed: 'player-test',
   name: 'Test Player',
   gender: 'male' as const,
@@ -39,6 +48,7 @@ interface CampaignResult {
 function simulateCampaign(
   player: Character,
   maxDays: number,
+  rng: CombatRng,
   now = Date.UTC(2026, 0, 15, 12, 0, 0),
 ): CampaignResult {
   const DAY = 24 * 60 * 60 * 1000;
@@ -48,7 +58,7 @@ function simulateCampaign(
 
   for (let day = 1; day <= maxDays; day++) {
     for (let attack = 0; attack < GAME_RULES.BOSS.MAX_DAILY_ATTACKS; attack++) {
-      const outcome = simulateBossAttack(player, progress);
+      const outcome = simulateBossAttack(player, progress, { rng });
       const resolved = resolveBossAttack(player, progress, outcome.bossHpLeft, outcome.won, now + (day - 1) * DAY);
       progress = resolved.progress;
       attacks += 1;
@@ -99,56 +109,34 @@ function summarize(
 }
 
 describe('Boss Balance Adjustments (#2088)', () => {
-  it('Current parameters should be tested before adjustments', () => {
+  it('Phase 2 (level 50) boss campaign finishes within 7 days', () => {
     const player = makePlayer({ level: 50 });
-    const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, MAX_DAYS));
+    const rng = createRng(1);
+    const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, MAX_DAYS, rng));
     const stats = summarize(campaigns);
 
-    // Log current stats for debugging
-    console.log('Current boss balance stats:', {
-      killRateByDay7: stats.killRateByDay7,
-      dailyKillRate: stats.dailyKillRate,
-      medianKillDay: stats.medianKillDay
-    });
-
-    // This test documents the current state before adjustments
-    expect(stats.killRateByDay7).toBeDefined();
-    expect(stats.dailyKillRate).toBeDefined();
+    expect(stats.killRateByDay7).toBeGreaterThan(0.8);
+    expect(stats.medianKillDay).toBeLessThanOrEqual(3);
   });
 
-  it('Phase 2 (level 50) win rate should be in 40-60% range after adjustments', () => {
+  it('Phase 2 (level 50) win rate is in 40-60% range', () => {
     const player = makePlayer({ level: 50 });
-    const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, MAX_DAYS));
+    const rng = createRng(1);
+    const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, MAX_DAYS, rng));
     const attacks = campaigns.reduce((sum, campaign) => sum + campaign.attacks, 0);
     const wins = campaigns.reduce((sum, campaign) => sum + campaign.wins, 0);
     const perAttackWinRate = wins / attacks;
 
-    // After adjustments, this should pass
     expect(perAttackWinRate).toBeGreaterThanOrEqual(0.4);
     expect(perAttackWinRate).toBeLessThanOrEqual(0.6);
   });
 
-  it('Adjusted parameters should improve win rate to target range', () => {
-    const player = makePlayer({ level: 50 });
-    const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, MAX_DAYS));
-    const attacks = campaigns.reduce((sum, campaign) => sum + campaign.attacks, 0);
-    const wins = campaigns.reduce((sum, campaign) => sum + campaign.wins, 0);
-    const perAttackWinRate = wins / attacks;
-
-    // After adjustments, win rate should be in target range
-    expect(perAttackWinRate).toBeGreaterThanOrEqual(0.4);
-    expect(perAttackWinRate).toBeLessThanOrEqual(0.6);
-  });
-
-  it('Boss parameters should be reduced after adjustments', () => {
+  it('Boss parameters remain in the intended range for a level 50 player', () => {
     const player = makePlayer({ level: 50 });
     const boss = buildBossCharacter(player);
-    
-    // Boss HP should be reasonable for a level 50 player
+
     expect(boss.maxHp).toBeGreaterThan(100);
     expect(boss.maxHp).toBeLessThan(1000);
-    
-    // Boss damage should be reasonable 
     expect(boss.strength).toBeGreaterThan(5);
     expect(boss.strength).toBeLessThan(30);
   });
