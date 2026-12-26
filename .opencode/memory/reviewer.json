@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-26T02:03:35Z",
+  "last_session": "2026-12-26T16:22:07Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "Sur les PR de balance auto-générées, verifier que les constantes ajoutees dans gameRules.ts sont reellement consommees (sinon code mort) et que les nouveaux tests ne sont pas factices (toBeDefined + console.log) ou dupliques ; signaler en suivi non bloquant si les leviers actifs sont deja testes.",
-      "issue": "#2099"
+      "lesson": "ComebackPanel: en PvE, le CTA de la quete de retour appelle actionPanelProps.onFight (Field Ops, isFieldOpsFight=true) qui ne complete pas la quete (completeRecoveryQuest exige !isFieldOpsFight) ; pour un libelle PvP il faut onModeChange(pvp) ou un libelle neutre.",
+      "issue": "#2104"
     }
   ]
 }
