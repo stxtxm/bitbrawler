@@ -343,10 +343,10 @@ describe('useIdleCombat packs', () => {
     }
 
     it.each([
-      [1, 0.52],
-      [20, 0.9],
-      [50, 1.5],
-      [60, 1.5],
+      [1, 2.26],
+      [20, 3.4],
+      [50, 5],
+      [60, 5],
     ])('credits the idle win faucet at level %i (%f before multipliers)', (level, base) => {
       expect(getIdleWinEssence(true, level)).toBe(base);
       const { result, onCharacterUpdate } = setup(['win'], ['goblin'], { level, ...neutralStats });

@@ -6269,7 +6269,7 @@ describe('QA balance suggestions — no false positives (#1364)', () => {
       avg_idle_essence_gained: 20,
     })
     expect(suggestions.some(s => s.includes('High idle essence gain (avg 20.00/run)'))).toBe(true)
-    expect(suggestions.some(s => s.includes('0.36'))).toBe(true)
+    expect(suggestions.some(s => s.includes(String(IDLE_CONFIG.ESSENCE.BASE_RATE)))).toBe(true)
   })
 
   it('ne compare plus la moyenne des stats à un plafond inexistant', () => {
