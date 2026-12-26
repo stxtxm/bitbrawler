@@ -1759,11 +1759,19 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,5,2,2,5,2,2],[2,5,5,5,5,5,5,2],
       [2,5,3,5,5,3,5,2],[0,2,5,5,5,5,2,0],[0,0,2,2,2,2,0,0],[0,0,0,2,2,0,0,0],
     ]},
+    { id: 'inferno_blade', name: 'Inferno Blade', slot: 'weapon', rarity: 'rare', stats: { strength: 8, dexterity: 4 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,5,0],[0,0,0,0,0,5,4,0],[0,0,0,0,5,4,2,0],[0,0,0,5,4,2,0,0],
+      [0,0,5,4,2,0,0,0],[0,1,3,1,3,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 37, items: [
     { id: 'duskwing_charm', name: 'Duskwing Charm', slot: 'accessory', rarity: 'rare', stats: { luck: 4, focus: 2 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,7,7,7,0,0,0],[0,7,7,8,8,7,0,0],[7,7,8,8,8,8,7,0],
       [0,7,8,8,8,8,4,0],[0,0,7,8,4,4,0,0],[0,0,0,7,4,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'flame_mantle', name: 'Flame Mantle', slot: 'armor', rarity: 'uncommon', stats: { vitality: 6, hp: 12 }, element: 'fire', pixels: [
+      [0,0,1,1,1,1,0,0],[0,1,9,9,9,9,1,0],[1,5,9,9,9,9,5,1],[1,4,9,9,9,9,4,1],
+      [1,5,9,9,9,9,5,1],[0,1,5,9,9,5,1,0],[0,1,4,1,1,4,1,0],[0,0,1,0,0,1,0,0],
     ]},
   ]},
   { level: 38, items: [
@@ -1771,11 +1779,19 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,3,2,0,0,2,3,2],[2,3,3,2,2,3,3,2],
       [2,3,5,3,3,5,3,2],[0,2,3,3,3,3,2,0],[0,0,2,3,3,2,0,0],[0,0,0,2,2,0,0,0],
     ]},
+    { id: 'cinder_ring', name: 'Cinder Ring', slot: 'accessory', rarity: 'rare', stats: { focus: 5, intelligence: 4, luck: 2 }, element: 'fire', pixels: [
+      [0,0,0,1,1,0,0,0],[0,0,1,4,2,1,0,0],[0,1,3,5,5,3,1,0],[1,3,1,5,4,1,3,1],
+      [1,3,1,4,5,1,3,1],[0,1,3,5,5,3,1,0],[0,0,1,4,4,1,0,0],[0,0,0,1,1,0,0,0],
+    ]},
   ]},
   { level: 39, items: [
     { id: 'veiled_crown', name: 'Veiled Crown', slot: 'armor', rarity: 'legendary', stats: { intelligence: 4, focus: 3, luck: 2 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,4,0,4,4,0,4,0],[0,4,7,4,4,7,4,0],[0,4,7,7,7,7,4,0],
       [0,4,8,7,7,8,4,0],[0,4,8,8,8,8,4,0],[0,0,4,7,7,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+    { id: 'lava_shield', name: 'Lava Shield', slot: 'armor', rarity: 'epic', stats: { vitality: 8, hp: 20, strength: 3 }, element: 'fire', pixels: [
+      [0,0,1,1,1,1,0,0],[0,1,3,5,5,3,1,0],[1,3,5,4,4,5,3,1],[1,3,5,4,2,5,3,1],
+      [1,3,5,5,4,5,3,1],[0,1,3,5,4,3,1,0],[0,0,1,3,3,1,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 40, items: [
@@ -1794,6 +1810,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'apocalypse_hammer', name: 'Apocalypse Hammer', slot: 'weapon', rarity: 'legendary', stats: { strength: 10, vitality: 5, hp: 15 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,4,4,4,4,4,0],[0,4,4,4,4,4,4,0],
       [0,0,4,4,4,4,0,0],[0,0,0,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
+    { id: 'fire_crystal_amulet', name: 'Fire Crystal Amulet', slot: 'accessory', rarity: 'epic', stats: { intelligence: 7, focus: 6, vitality: 5, hp: 15 }, element: 'fire', pixels: [
+      [0,0,1,0,0,1,0,0],[0,1,3,1,1,3,1,0],[0,0,1,5,5,1,0,0],[0,0,1,5,4,1,0,0],
+      [0,1,5,4,2,5,1,0],[0,0,1,5,5,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 41, items: [

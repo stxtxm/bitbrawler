@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 57 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(57);
+  it('defines exactly 59 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(59);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -831,5 +831,52 @@ describe('Monster assets', () => {
     });
     expect(MONSTER_PALETTES.cinder_wisp).toBe(wisp!.palette);
     expect(MONSTER_PALETTES.shade_stalker).toBe(stalker!.palette);
+  });
+
+  it('includes the tier 36-40 volcanic blazehound and magma drake adolescent', () => {
+    const hound = MONSTER_ASSETS.find((m) => m.id === 'blazehound');
+    const drake = MONSTER_ASSETS.find((m) => m.id === 'magma_drake_adolescent');
+    expect(hound).toBeDefined();
+    expect(drake).toBeDefined();
+    expect(hound).toMatchObject({
+      id: 'blazehound',
+      name: 'Blazehound',
+      element: 'fire',
+      specialty: 'Fire Breath',
+      minLevel: 36,
+      maxLevel: 38,
+    });
+    expect(drake).toMatchObject({
+      id: 'magma_drake_adolescent',
+      name: 'Magma Drake Adolescent',
+      element: 'fire',
+      specialty: 'Lava Spit',
+      minLevel: 39,
+      maxLevel: 40,
+    });
+    expect(hound!.baseStats).toEqual({
+      strength: 12, vitality: 10, dexterity: 8, luck: 4, intelligence: 6, focus: 7, hp: 140,
+    });
+    expect(hound!.growthRates).toEqual({
+      strength: 1.3, vitality: 1.8, dexterity: 0.9, luck: 0.4, intelligence: 0.7, focus: 0.8,
+    });
+    expect(drake!.baseStats).toEqual({
+      strength: 14, vitality: 12, dexterity: 7, luck: 5, intelligence: 8, focus: 9, hp: 180,
+    });
+    expect(drake!.growthRates).toEqual({
+      strength: 1.4, vitality: 2.0, dexterity: 0.8, luck: 0.5, intelligence: 0.9, focus: 1.0,
+    });
+    expect(Object.values(MONSTER_PALETTES.blazehound)).toEqual(
+      expect.arrayContaining(['#1a0a0a', '#8b0000', '#ff4500', '#ff6b35', '#ffaa00', '#ffffff']),
+    );
+    expect(Object.values(MONSTER_PALETTES.magma_drake_adolescent)).toEqual(
+      expect.arrayContaining(['#2d1810', '#8b0000', '#ff4500', '#ff6347', '#ffd700', '#ffffff']),
+    );
+    expect(MONSTER_PALETTES.blazehound).toBe(hound!.palette);
+    expect(MONSTER_PALETTES.magma_drake_adolescent).toBe(drake!.palette);
+    expect(MONSTER_VISUAL_SCALE.blazehound).toBe(0.95);
+    expect(MONSTER_VISUAL_SCALE.magma_drake_adolescent).toBe(1.2);
+    expect(getBiomeMonsterPool('volcanic')).toContain('blazehound');
+    expect(getBiomeMonsterPool('volcanic')).toContain('magma_drake_adolescent');
   });
 });
