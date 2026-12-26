@@ -8,6 +8,17 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.70.0',
+    date: '2026-12-26',
+    title: 'New monsters & items for mid-high levels (campaign #2087)',
+    changes: [
+      'Added cinder_wisp (fire, level 30-45) with Ember Dash specialty',
+      'Added shade_stalker (dark, level 32-48) with Phantom Strike specialty',
+      'Added 5 new tier 30-35 items: cinder_cloak, void_talisman, ashen_blade, solar_circlet, obsidian_dagger',
+      'New content supports player engagement at mid-high levels with elemental synergies',
+    ],
+  },
+  {
     version: '5.69.0',
     date: '2026-12-25',
     title: 'feat(active-xp): persistance active_xp + comptabilisation des gains actifs (PR #2084)',

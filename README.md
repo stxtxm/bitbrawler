@@ -59,7 +59,7 @@ See [AGENTS.md](AGENTS.md) for autonomous agent workflows and responsibilities.
 - **Tactical Intel (PvP)** — before a PvP fight, see your opponent’s archetype (Brute/Fast/Crit/Tank) and a one-tap suggested counter from your own inventory; fights stay auto, no balance changes
 - **Defeat Debrief** — after a loss (PvP/PvE/boss), one line explains the dominant cause (missed attacks, damage outpacing defense, boss HP remaining) with one actionable tip (DEX/FOCUS, VIT/armor, level or equipment); read-only, no extra tap, no balance change
 - **Combat Coach** — after a loss, a compact card ranks up to 3 actionable build tips (stat spread gap, empty equipment slot, elemental disadvantage) with a one-tap “Apply” that opens stat allocation or the inventory; toggleable in Settings, read-only, no balance change
-- **Daily lootbox + inventory** — 140+ items across 3 slots (weapon/armor/accessory), 5 rarities (common→legendary), stat bonuses including HP
+- **Daily lootbox + inventory** — 145+ items across 3 slots (weapon/armor/accessory), 5 rarities (common→legendary), stat bonuses including HP, plus 5 new tier 30-35 items with elemental synergies
 - **Equipment loadouts** — manual equip/unequip with 6 weapon elements (fire/water/wind/earth/light/dark), affinity system (+15% damage vs bot archetypes)
 - **6 bot archetypes** (bruiser/tank/rogue/mage/lucky/zen) with elemental weakness mapping
 - **Equipment Forge** — salvage unwanted items for essence (fractional counter in header with .toFixed(2) display), fuse 3 same-rarity items for a higher tier, spend essence to upgrade stats up to +5
@@ -74,7 +74,7 @@ See [AGENTS.md](AGENTS.md) for autonomous agent workflows and responsibilities.
 - **Progression déverrouillée dès le level 1** — PvP et Forge accessibles immédiatement après la création du personnage. Plus de paliers de déblocage.
 - **Courbe XP monotone** (EARLY_SHIFT=0) — coût exponentiel croissant dès le niveau 1 (~5-15 kills par niveau en early game), sans spam de montées de niveau.
 - **Essence doublée en début de jeu** — les nouveaux joueurs accumulent 2× plus d'essence pour forger et acheter au Shop dès leurs premiers combats.
-- **11 pixel monsters** — Goblin, Ogre, Wraith (all levels), Slime (1-8), Wolf (5-18), Skeleton (10-28), Chimera (20-40), Dragon Spawn (30-50) with tiered difficulty and specialty growth rates, plus volcanic biome exclusives Magma Golem, Lava Hound, Cinder Imp
+- **14 pixel monsters** — Goblin, Ogre, Wraith (all levels), Slime (1-8), Wolf (5-18), Skeleton (10-28), Chimera (20-40), Dragon Spawn (30-50) with tiered difficulty and specialty growth rates, plus volcanic biome exclusives Magma Golem, Lava Hound, Cinder Imp, plus new mid-high tier monsters cinder_wisp (fire, level 30-45) and shade_stalker (dark, level 32-48)
 - **Efficiency panel** — always visible XP/min with next-level ETA, power/speed/magic ratios, and streak bonus
 - **Offline gains** — when reconnecting, popup shows fights/XP/essence/levels earned while away, claim with one click
 - **Return Ritual** — after 1h+ away, a full-screen "Pendant ton absence" celebration (animated counters + pixel confetti) sums up offline fights/XP/essence/levels, capped at 8h, with a one-tap claim
