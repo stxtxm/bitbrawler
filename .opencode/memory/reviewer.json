@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "reviewer",
-  "last_session": "2026-12-26T01:57:08Z",
+  "last_session": "2026-12-26T02:03:35Z",
   "recent_failures": [],
   "known_limitations": [
     "Ne pas merger si des marqueurs de conflit sont présents",
@@ -21,8 +21,8 @@
   ],
   "session_notes": [
     {
-      "lesson": "PR bot: gh pr review --request-changes échoue (own PR) → poster le feedback via gh pr comment + verdict CHANGES ; vérifier que toute clé ajoutée à GAME_RULES est réellement consommée (config morte = faux tuning)",
-      "issue": "#2088"
+      "lesson": "Sur les PR de balance auto-générées, verifier que les constantes ajoutees dans gameRules.ts sont reellement consommees (sinon code mort) et que les nouveaux tests ne sont pas factices (toBeDefined + console.log) ou dupliques ; signaler en suivi non bloquant si les leviers actifs sont deja testes.",
+      "issue": "#2099"
     }
   ]
 }
