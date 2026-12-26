@@ -597,16 +597,17 @@ async function bootstrapFleetCharacterLevel(context, page, targetLevel) {
   if (typeof targetLevel !== 'number' || !Number.isFinite(targetLevel) || targetLevel <= 1) return null
   const level = Math.floor(targetLevel)
   const targetXp = getTotalXpForLevel(level)
-  const flagKey = `qa_bootstrap_level_${level}`
+  const flagPrefix = `qa_bootstrap_level_${level}_`
   try {
-    await context.addInitScript(({ targetXp, flagKey }) => {
+    await context.addInitScript(({ targetXp, flagPrefix }) => {
       try {
-        if (localStorage.getItem(flagKey) === '1') return
         const key = 'bitbrawler_active_char'
         const raw = localStorage.getItem(key)
         if (!raw) return
         const char = JSON.parse(raw)
         if (!char || typeof char !== 'object' || !char.id) return
+        const flagKey = `${flagPrefix}${char.id}`
+        if (localStorage.getItem(flagKey) === '1') return
         const currentXp = typeof char.experience === 'number' && Number.isFinite(char.experience) ? char.experience : 0
         if (currentXp < targetXp) {
           char.experience = targetXp
@@ -616,7 +617,7 @@ async function bootstrapFleetCharacterLevel(context, page, targetLevel) {
       } catch {
         // localStorage unavailable (about:blank) or corrupted save: skip.
       }
-    }, { targetXp, flagKey })
+    }, { targetXp, flagPrefix })
     console.log(`   🚀 Fleet bootstrap: importing a save at LVL ${level} (${targetXp} XP)`)
     await page.reload({ waitUntil: 'networkidle', timeout: 30000 }).catch(() => {})
     await waitForArena(page, 15000)

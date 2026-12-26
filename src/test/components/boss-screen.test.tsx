@@ -328,6 +328,59 @@ describe('BossScreen', () => {
     expect(document.querySelector('.boss-hp-bar')?.className).not.toContain('phase-tell-');
   });
 
+  it('telegraphs the current phase attack pattern (#2088)', () => {
+    const { container, rerender } = render(
+      <BossScreen
+        character={character}
+        effectiveCharacter={character}
+        mode="boss"
+        onModeChange={vi.fn()}
+        bossId="void_titan"
+        bossProgress={{ ...progress, bossHp: 9000, bossMaxHp: 9000 }}
+        bossUnlocked
+        attacksLeft={3}
+        canFight
+        onFight={vi.fn()}
+        bossPhase={1}
+      />,
+    );
+    expect(container.querySelector('.boss-phase-cue')).toBeNull();
+
+    rerender(
+      <BossScreen
+        character={character}
+        effectiveCharacter={character}
+        mode="boss"
+        onModeChange={vi.fn()}
+        bossId="void_titan"
+        bossProgress={{ ...progress, bossHp: 5500, bossMaxHp: 9000 }}
+        bossUnlocked
+        attacksLeft={3}
+        canFight
+        onFight={vi.fn()}
+        bossPhase={2}
+      />,
+    );
+    expect(container.querySelector('.boss-phase-cue')?.textContent).toMatch(/HEAVY/);
+
+    rerender(
+      <BossScreen
+        character={character}
+        effectiveCharacter={character}
+        mode="boss"
+        onModeChange={vi.fn()}
+        bossId="void_titan"
+        bossProgress={{ ...progress, bossHp: 2000, bossMaxHp: 9000 }}
+        bossUnlocked
+        attacksLeft={3}
+        canFight
+        onFight={vi.fn()}
+        bossPhase={3}
+      />,
+    );
+    expect(container.querySelector('.boss-phase-cue')?.textContent).toMatch(/HEAVY.*REGEN/);
+  });
+
   describe('attunement gauge', () => {
     it('shows four crystals, none lit and +0% without accumulated damage', () => {
       const { container } = renderBoss({

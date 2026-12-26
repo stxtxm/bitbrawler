@@ -257,7 +257,7 @@ export function resolveFightBudget(fightsPerRun, underBand, maxDailyFights = MAX
   return Math.max(base, quota)
 }
 
-function resolveBootstrapLevel(minLevel, maxLevel, level, reset) {
+function resolveBootstrapLevel(minLevel, maxLevel, level, reset, belowBand = false) {
   if (typeof minLevel !== 'number' || !Number.isFinite(minLevel)) return null
   const floor = Math.floor(minLevel)
   if (floor <= 1) return null
@@ -266,7 +266,7 @@ function resolveBootstrapLevel(minLevel, maxLevel, level, reset) {
     : floor
   const target = Math.min(floor, ceiling)
   const isNewGeneration = reset === true || typeof level !== 'number' || !Number.isFinite(level)
-  return isNewGeneration ? target : null
+  return isNewGeneration || belowBand ? target : null
 }
 
 export function resolvePersistentCharacter(state, now, baseName = config.persistentCharacterName, minLevel = null, maxLevel = null) {
@@ -292,8 +292,8 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
       generation,
       createdAt: createdAtRaw,
       reset: false,
-      bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, false),
-    }
+        bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, false, belowBand),
+      }
   }
   const nextGeneration = generation + 1
   return {
@@ -301,7 +301,7 @@ export function resolvePersistentCharacter(state, now, baseName = config.persist
     generation: nextGeneration,
     createdAt: null,
     reset: true,
-    bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, true),
+    bootstrapLevel: resolveBootstrapLevel(minLevel, maxLevel, level, true, belowBand),
   }
 }
 

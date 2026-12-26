@@ -12,6 +12,7 @@ import {
 } from '../../utils/bossUtils';
 import { getBossHpPhase, getBossHpSegments, type BossHpPhase, type BossPhaseChange } from './bossCombat';
 import {
+  getBossPhaseAttackCue,
   getBossPhaseBannerText,
   getBossPhaseTellKey,
   getBossPhaseTellTone,
@@ -216,6 +217,7 @@ export const BossScreen = memo(function BossScreen({
   const phaseTellTone = phaseTellActive ? getBossPhaseTellTone(lastBossPhaseChange.toPhase) : null;
   const phaseTellBanner = phaseTellActive ? getBossPhaseBannerText(lastBossPhaseChange.toPhase) : '';
   const phaseTellKey = phaseTellActive ? getBossPhaseTellKey(lastBossPhaseChange) : 'none';
+  const phaseAttackCue = getBossPhaseAttackCue(bossPhase);
 
   const playerStats = useMemo(() => calculateCombatStats(character), [character]);
   const bossStats = useMemo(() => calculateCombatStats(boss), [boss]);
@@ -355,6 +357,9 @@ export const BossScreen = memo(function BossScreen({
         <div className="boss-hp-meta">
           <span>PHASE {bossPhase}/3</span>
           <span>{damagePct}% DAMAGE DEALT</span>
+          {phaseAttackCue && (
+            <span className={`boss-phase-cue ${getBossPhaseTellTone(bossPhase) ?? 'warn'}`}>{phaseAttackCue}</span>
+          )}
           {pityStacks > 0 && <span className="boss-pity-inline">WEAKENED · {pityStacks} DEFEATS</span>}
           {lastBossPhaseChange && (
             <span className="boss-phase-inline">PHASE SHIFT {lastBossPhaseChange.fromPhase}→{lastBossPhaseChange.toPhase}</span>
