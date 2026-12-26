@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.69.3',
+    date: '2026-12-26',
+    title: 'fix(arena): quête de retour réservée au PvE, panneau compacté (PR #2103)',
+    changes: [
+      '✅ fix(arena): quête de retour réservée au PvE, panneau compacté — livré automatiquement apres le merge de la PR #2103.',
+    ],
+  },
+  {
     version: '5.69.2',
     date: '2026-12-26',
     title: 'test(active-xp): couverture de l\'écran victoire milestones (PR #2102)',
