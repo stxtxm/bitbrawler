@@ -126,7 +126,7 @@ describe('PvE combat', () => {
 
     expect(pveWinXp).toBeGreaterThan(pvpWinXp);
     expect(pveWinXp).toBe(Math.round(pvpWinXp * GAME_RULES.PVE.XP_MODIFIER));
-    expect(GAME_RULES.PVE.XP_MODIFIER).toBe(2.5);
+    expect(GAME_RULES.PVE.XP_MODIFIER).toBe(2.0);
   });
 
   it('PvE win XP exceeds the base XP_WIN payout at every level 1-20', () => {

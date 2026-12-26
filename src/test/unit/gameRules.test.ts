@@ -32,9 +32,13 @@ describe('Game rules', () => {
     expect(GAME_RULES.COMBAT.MAX_DURATION_MS).toBe(COMBAT_BALANCE.maxDurationMs);
   });
 
-  it('PVE XP modifier gives 250% of PvP XP (bonus rewards to match PvP efficiency)', () => {
+  it('PVE XP modifier gives 200% of PvP XP (bonus rewards to match PvP efficiency)', () => {
     expect(GAME_RULES.PVE.XP_MODIFIER).toBeGreaterThan(0);
-    expect(GAME_RULES.PVE.XP_MODIFIER).toBe(2.5);
+    expect(GAME_RULES.PVE.XP_MODIFIER).toBe(2.0);
+  });
+
+  it('ASCENSION PVE_STAT_BONUS_PER_LEVEL is 0.10', () => {
+    expect(GAME_RULES.ASCENSION.PVE_STAT_BONUS_PER_LEVEL).toBe(0.10);
   });
 
   it('PVE stat multiplier scales monster stats above player level (idle WR treadmill counter #1427)', () => {

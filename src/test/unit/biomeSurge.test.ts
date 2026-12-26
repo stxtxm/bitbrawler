@@ -71,8 +71,8 @@ describe('Weekly Biome Surge', () => {
   });
 
   describe('XP modifier', () => {
-    it('BASE PVE XP_MODIFIER is 2.5', () => {
-      expect(GAME_RULES.PVE.XP_MODIFIER).toBe(2.5);
+    it('BASE PVE XP_MODIFIER is 2.0', () => {
+      expect(GAME_RULES.PVE.XP_MODIFIER).toBe(2.0);
     });
 
     it('SURGE_XP_MODIFIER is 3.1', () => {
@@ -87,7 +87,7 @@ describe('Weekly Biome Surge', () => {
       expect(isSurgeMonster(surgeMonster, date)).toBe(true);
       expect(isSurgeMonster(nonSurgeMonster, date)).toBe(false);
       expect(getPveXpModifier(surgeMonster, date)).toBe(3.1);
-      expect(getPveXpModifier(nonSurgeMonster, date)).toBe(2.5);
+      expect(getPveXpModifier(nonSurgeMonster, date)).toBe(2.0);
     });
 
     it('isSurgeMonster returns false for unknown monster', () => {
