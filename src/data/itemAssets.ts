@@ -1391,10 +1391,6 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,0,0,8,0,0,0,0],[0,0,8,4,8,0,0,0],[0,8,8,8,8,8,0,0],
       [0,0,8,4,8,0,0,0],[0,0,0,8,0,0,0,0],[0,0,0,1,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
-    { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 }, element: 'light', pixels: [
-      [0,0,4,0,4,0,0,0],[0,4,4,4,4,4,0,0],[0,4,7,7,7,4,0,0],[0,4,7,4,7,4,0,0],
-      [0,0,4,4,4,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
-    ]},
     { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', stats: { vitality: 2, hp: 4 }, element: 'water', pixels: [
       [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[7,7,2,7,7,2,7,7],[7,7,7,7,7,7,7,7],
       [7,7,2,7,7,2,7,7],[0,7,7,7,7,7,7,0],[0,0,7,7,7,7,0,0],[0,0,0,7,7,0,0,0],
@@ -1597,6 +1593,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,0,0,4,0,0],[0,0,0,4,4,0,0,0],[4,0,0,4,4,0,0,4],[0,4,4,4,4,4,4,0],
       [0,4,4,4,4,4,4,0],[4,0,0,4,4,0,0,4],[0,0,0,4,4,0,0,0],[0,0,4,0,0,4,0,0],
     ]},
+    { id: 'cinder_cloak', name: 'Cinder Cloak', slot: 'armor', rarity: 'uncommon', stats: { vitality: 1, hp: 5 }, element: 'fire', pixels: [
+      [0,0,1,1,1,1,0,0],[0,1,9,5,5,9,1,0],[1,9,5,9,9,5,9,1],[1,9,5,9,4,9,5,1],
+      [1,9,9,5,5,9,9,1],[0,1,9,5,5,9,1,0],[0,1,5,1,1,5,1,0],[0,0,1,0,0,1,0,0],
+    ]},
   ]},
   { level: 31, items: [
     {
@@ -1689,6 +1689,10 @@ const ITEM_TIERS: ItemTier[] = [
         [0,0,0,0,0,0,0,0],
       ],
     },
+    { id: 'void_talisman', name: 'Void Talisman', slot: 'accessory', rarity: 'rare', stats: { focus: 2, intelligence: 1 }, element: 'dark', pixels: [
+      [0,0,0,4,4,0,0,0],[0,0,4,8,8,4,0,0],[0,4,8,1,1,8,4,0],[0,4,8,8,8,8,4,0],
+      [0,0,4,8,8,4,0,0],[0,0,0,4,1,0,0,0],[0,0,0,8,8,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
   ]},
   { level: 32, items: [
     { id: 'tideglass_trident', name: 'Tideglass Trident', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, intelligence: 1 }, element: 'water', pixels: [
@@ -1699,6 +1703,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,8,8,0,0,0],[0,0,8,8,8,8,0,0],[0,8,8,7,7,8,8,0],[0,8,7,0,0,7,8,0],
       [0,8,8,0,0,8,8,0],[0,0,8,8,8,8,0,0],[0,0,8,7,7,8,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'ashen_blade', name: 'Ashen Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 3, dexterity: 1 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,5,5,4,0,0,0],[0,0,5,4,9,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 33, items: [
     { id: 'obsidian_fang', name: 'Obsidian Fang', slot: 'weapon', rarity: 'epic', stats: { strength: 4, luck: 1 }, element: 'dark', pixels: [
@@ -1708,6 +1716,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'verdant_heart', name: 'Verdant Heart', slot: 'accessory', rarity: 'epic', stats: { vitality: 3, hp: 8 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,6,6,0,0,6,6,0],[6,6,6,6,6,6,6,6],[6,6,4,6,6,4,6,6],
       [6,6,6,6,6,6,6,6],[0,6,6,6,6,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],
+    ]},
+    { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 }, element: 'light', pixels: [
+      [0,0,4,0,4,0,0,0],[0,4,4,4,4,4,0,0],[0,4,7,7,7,4,0,0],[0,4,7,4,7,4,0,0],
+      [0,0,4,4,4,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 34, items: [
@@ -1732,6 +1744,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'stoneheart_amulet', name: 'Stoneheart Amulet', slot: 'accessory', rarity: 'common', stats: { strength: 1 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,3,3,0,0,0],[0,0,3,2,2,3,0,0],[0,3,2,2,2,2,3,0],
       [0,3,2,2,2,2,3,0],[0,0,3,2,2,3,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'obsidian_dagger', name: 'Obsidian Dagger', slot: 'weapon', rarity: 'rare', stats: { dexterity: 2 }, element: 'dark', pixels: [
+      [0,0,0,0,0,0,8,0],[0,0,0,0,0,8,8,0],[0,0,0,0,8,8,0,0],[0,0,0,8,1,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
   { level: 36, items: [
