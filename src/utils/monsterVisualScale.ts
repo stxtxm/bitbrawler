@@ -58,6 +58,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   frost_crystal_entity: 1.15,
   cinder_wisp: 0.75,
   shade_stalker: 1.05,
+  blazehound: 0.95,
+  magma_drake_adolescent: 1.2,
 }
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {

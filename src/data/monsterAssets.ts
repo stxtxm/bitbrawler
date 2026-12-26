@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -290,6 +290,26 @@ const SHADE_STALKER_PALETTE: Record<number, string> = {
   7: '#ffffff',
 };
 
+const BLAZEHOUND_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a0a0a',
+  2: '#8b0000',
+  3: '#ff4500',
+  4: '#ff6b35',
+  5: '#ffaa00',
+  6: '#ffffff',
+};
+
+const MAGMA_DRAKE_ADOLESCENT_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#2d1810',
+  2: '#8b0000',
+  3: '#ff4500',
+  4: '#ff6347',
+  5: '#ffd700',
+  6: '#ffffff',
+};
+
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   sand_wyrm: {
     0: 'transparent',
@@ -560,6 +580,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   frost_crystal_entity: FROST_CRYSTAL_ENTITY_PALETTE,
   cinder_wisp: CINDER_WISP_PALETTE,
   shade_stalker: SHADE_STALKER_PALETTE,
+  blazehound: BLAZEHOUND_PALETTE,
+  magma_drake_adolescent: MAGMA_DRAKE_ADOLESCENT_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -2205,6 +2227,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,1,2,2,1,0,5,5,0,1,2,2,1,0,0],
       [0,0,0,1,2,1,0,0,0,0,1,2,1,0,0,0],
       [0,0,0,0,1,0,0,3,3,0,0,1,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'blazehound',
+    name: 'Blazehound',
+    element: 'fire',
+    specialty: 'Fire Breath',
+    baseStats: { strength: 12, vitality: 10, dexterity: 8, luck: 4, intelligence: 6, focus: 7, hp: 140 },
+    growthRates: { strength: 1.3, vitality: 1.8, dexterity: 0.9, luck: 0.4, intelligence: 0.7, focus: 0.8 },
+    palette: MONSTER_PALETTES.blazehound,
+    minLevel: 36,
+    maxLevel: 38,
+    pixels: [
+      [0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,3,4,3,0,0,0,0,0,0,0],
+      [0,0,0,0,0,3,4,5,4,3,0,0,0,0,0,0],
+      [0,0,0,0,3,4,5,4,3,2,3,0,0,0,0,0],
+      [0,0,0,0,2,3,4,3,2,3,4,3,0,0,0,0],
+      [0,0,0,0,2,2,3,2,1,1,1,1,3,0,0,0],
+      [0,0,0,0,1,2,3,1,1,6,5,1,1,3,0,0],
+      [0,0,0,1,2,3,2,1,1,1,1,1,1,1,0,0],
+      [0,0,0,1,2,3,2,3,3,2,2,1,1,0,0,0],
+      [0,0,1,2,3,4,3,3,4,3,2,1,0,0,0,0],
+      [0,1,2,3,4,5,4,3,3,4,3,2,1,0,0,0],
+      [0,1,2,3,3,4,3,2,2,3,3,2,1,0,0,0],
+      [0,0,1,2,2,3,2,1,0,1,2,2,1,0,0,0],
+      [0,0,1,5,4,1,0,0,0,1,5,4,1,0,0,0],
+      [0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'magma_drake_adolescent',
+    name: 'Magma Drake Adolescent',
+    element: 'fire',
+    specialty: 'Lava Spit',
+    baseStats: { strength: 14, vitality: 12, dexterity: 7, luck: 5, intelligence: 8, focus: 9, hp: 180 },
+    growthRates: { strength: 1.4, vitality: 2.0, dexterity: 0.8, luck: 0.5, intelligence: 0.9, focus: 1.0 },
+    palette: MONSTER_PALETTES.magma_drake_adolescent,
+    minLevel: 39,
+    maxLevel: 40,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0],
+      [0,1,0,0,0,0,0,0,0,0,1,4,5,1,0,0],
+      [1,4,1,0,0,0,0,0,0,1,4,3,5,6,1,0],
+      [1,4,4,1,0,0,0,0,1,4,3,3,4,1,1,0],
+      [1,4,5,4,1,0,0,1,4,3,4,5,1,0,0,0],
+      [0,1,4,4,4,1,1,4,3,3,2,1,0,0,0,0],
+      [0,0,1,4,5,4,4,3,3,2,1,0,0,0,0,0],
+      [0,3,4,1,4,4,3,3,4,2,1,0,0,0,0,0],
+      [3,5,4,3,1,4,3,5,5,3,2,1,0,0,0,0],
+      [4,3,2,1,1,3,4,3,4,3,2,1,0,0,0,0],
+      [0,1,2,1,1,2,3,4,3,2,1,0,0,0,0,0],
+      [0,0,1,1,0,1,3,2,3,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,5,4,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },

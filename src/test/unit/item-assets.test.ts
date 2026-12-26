@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 293 items', () => {
-    expect(ITEM_ASSETS.length).toBe(293);
+  it('defines 298 items', () => {
+    expect(ITEM_ASSETS.length).toBe(298);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -649,6 +649,29 @@ describe('Item assets', () => {
       { id: 'ashen_blade', name: 'Ashen Blade', slot: 'weapon', rarity: 'epic', element: 'fire', requiredLevel: 32, stats: { strength: 3, dexterity: 1 } },
       { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', element: 'light', requiredLevel: 33, stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 } },
       { id: 'obsidian_dagger', name: 'Obsidian Dagger', slot: 'weapon', rarity: 'rare', element: 'dark', requiredLevel: 35, stats: { dexterity: 2 } },
+    ];
+    expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 36-40 volcanic fire items', () => {
+    const expected = [
+      { id: 'inferno_blade', name: 'Inferno Blade', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 36, stats: { strength: 8, dexterity: 4 } },
+      { id: 'flame_mantle', name: 'Flame Mantle', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 37, stats: { vitality: 6, hp: 12 } },
+      { id: 'cinder_ring', name: 'Cinder Ring', slot: 'accessory', rarity: 'rare', element: 'fire', requiredLevel: 38, stats: { focus: 5, intelligence: 4, luck: 2 } },
+      { id: 'lava_shield', name: 'Lava Shield', slot: 'armor', rarity: 'epic', element: 'fire', requiredLevel: 39, stats: { vitality: 8, hp: 20, strength: 3 } },
+      { id: 'fire_crystal_amulet', name: 'Fire Crystal Amulet', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 40, stats: { intelligence: 7, focus: 6, vitality: 5, hp: 15 } },
     ];
     expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
     expected.forEach((entry) => {
