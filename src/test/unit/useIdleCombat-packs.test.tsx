@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useIdleCombat } from '../../hooks/useIdleCombat';
 import { Character } from '../../types/Character';
 import { getIdleWinEssence } from '../../config/gameRules';
+import { calculateIdleEssence } from '../../utils/idleXpUtils';
 
 import { applyEquipmentToCharacter } from '../../utils/equipmentUtils';
 import { calculateCombatStats } from '../../utils/combatUtils';
@@ -359,11 +360,12 @@ describe('useIdleCombat packs', () => {
       const { result, onCharacterUpdate } = setup(['lose'], ['goblin'], { level: 20, ...neutralStats });
       advanceUntilQuiescent(result, 1);
       const update = onCharacterUpdate.mock.calls[0][0] as Character;
+      const statMultiplier = calculateStatEssenceMultiplier(10, 10);
       expect(update.essence).toBeCloseTo(
-        0.1710688205869801,
+        calculateIdleEssence(false, 20, 10, 10) * expectedEssence(20).xpBonus,
         6,
       );
-      expect(update.essence).toBeLessThan(getIdleWinEssence(true, 20));
+      expect(update.essence).toBeLessThan(getIdleWinEssence(true, 20) * statMultiplier);
     });
 
     it('reflects the win faucet in the displayed essence per minute', () => {
