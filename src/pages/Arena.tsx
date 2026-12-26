@@ -504,9 +504,9 @@ const Arena = () => {
               quest={recoveryQuest}
               showQuest={combat.pveMode}
               comebackBadge={comebackBadge}
-              onFight={combat.actionPanelProps.onFight}
-              canFight={combat.actionPanelProps.canFight}
-              matchmaking={combat.actionPanelProps.matchmaking}
+              onModeChange={combat.actionPanelProps.onModeChange}
+              canSwitchToPvp={!combat.hasPendingFight && !combat.autoMode}
+              matchmaking={combat.matchmaking}
             />
             <ActionPanel
               {...combat.actionPanelProps}
