@@ -4,6 +4,7 @@ import {
   awardActiveFight,
   awardPassiveGain,
   commitActiveFight,
+  getDualXpCharacterState,
   getDualXpSession,
   getDualXpStoreSnapshot,
   initDualXpStore,
@@ -11,6 +12,7 @@ import {
   subscribeDualXp,
 } from '../../dualXP/store'
 import { clearDualXpSession, loadDualXpSession } from '../../dualXP/storage'
+import { createDualXpSession } from '../../dualXP/session'
 
 afterEach(() => {
   initDualXpStore(null)
@@ -99,6 +101,40 @@ describe('dual XP store', () => {
     const second = getDualXpStoreSnapshot()
     expect(second).not.toBe(first)
     expect(getDualXpStoreSnapshot()).toBe(second)
+  })
+
+  it('hydrate la session depuis le personnage quand rien n’est stocké localement', () => {
+    initDualXpStore('char-1', { ...createDualXpSession(), activeXp: 200, passiveXp: 30 })
+    expect(getDualXpStoreSnapshot().activeXp).toBe(200)
+    expect(getDualXpStoreSnapshot().passiveXp).toBe(30)
+    expect(loadDualXpSession('char-1').activeXp).toBe(200)
+  })
+
+  it('garde la session locale quand elle est plus récente que celle du personnage', () => {
+    initDualXpStore('char-1')
+    awardActiveFight(100, { won: true }, undefined, 5000)
+    initDualXpStore(null)
+
+    initDualXpStore('char-1', { ...createDualXpSession(), activeXp: 10, updatedAt: 1000 })
+    expect(getDualXpStoreSnapshot().activeXp).toBe(100)
+  })
+
+  it('adopte la session du personnage quand elle est plus récente', () => {
+    initDualXpStore('char-1')
+    awardActiveFight(100, { won: true }, undefined, 1000)
+    initDualXpStore(null)
+
+    initDualXpStore('char-1', { ...createDualXpSession(), activeXp: 900, updatedAt: 2000 })
+    expect(getDualXpStoreSnapshot().activeXp).toBe(900)
+  })
+
+  it('expose l’état persistable du personnage actif', () => {
+    initDualXpStore('char-1')
+    expect(getDualXpCharacterState()).toBeUndefined()
+
+    awardActiveFight(100, { won: true }, undefined, 4242)
+    expect(getDualXpCharacterState()).toMatchObject({ activeXp: 100, updatedAt: 4242 })
+    expect(getDualXpCharacterState('char-2')).toBeUndefined()
   })
 
   it('réinitialise la session courante en la persistant', () => {

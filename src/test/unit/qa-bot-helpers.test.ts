@@ -698,6 +698,22 @@ describe('qa-bot-helpers resolvePersistentCharacter (#1407)', () => {
     expect(result.generation).toBe(1)
     expect(result.bootstrapLevel).toBe(15)
   })
+
+  it('amorce un membre sous sa bande sans le resetter pour stopper les violations (#2088)', () => {
+    const result = resolvePersistentCharacter(
+      {
+        generation: 0,
+        created_at: '2026-11-23T10:00:00.000Z',
+        level: 6,
+      },
+      now,
+      'QA-MID',
+      15,
+      25,
+    )
+    expect(result.reset).toBe(false)
+    expect(result.bootstrapLevel).toBe(15)
+  })
 })
 
 describe('qa-bot-helpers reseed des membres hors bande (#1864)', () => {

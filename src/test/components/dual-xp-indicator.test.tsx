@@ -94,3 +94,47 @@ describe('DualXpIndicator', () => {
     expect(screen.getByTestId('dual-xp-bar-passive')).toHaveAttribute('data-capped', 'true')
   })
 })
+
+describe('DualXpIndicator — variante compacte pour l’écran équipement', () => {
+  it('affiche les réservoirs, la synergie et la série sous un identifiant dédié', () => {
+    render(<DualXpIndicator {...baseProps} compact />)
+    const readout = screen.getByTestId('inventory-dual-xp')
+    expect(readout).toHaveAttribute('data-compact', 'true')
+    expect(readout).toHaveTextContent('ACTIF 120')
+    expect(readout).toHaveTextContent('PASSIF 30')
+    expect(readout).toHaveTextContent('×0.25')
+    expect(readout).toHaveTextContent('SÉRIE 3')
+    expect(readout).toHaveTextContent('SYN ×1.30')
+  })
+
+  it('ne duplique pas les identifiants du composant principal', () => {
+    render(<DualXpIndicator {...baseProps} compact />)
+    expect(screen.queryByTestId('dual-xp-indicator')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('dual-xp-active')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('dual-xp-bar')).not.toBeInTheDocument()
+  })
+
+  it('masque la série et la synergie neutres et signale le plafond', () => {
+    render(
+      <DualXpIndicator
+        {...baseProps}
+        compact
+        winStreak={0}
+        comboStacks={0}
+        synergyMultiplier={1}
+        passiveCapped
+        passiveRatio={2}
+      />,
+    )
+    const readout = screen.getByTestId('inventory-dual-xp')
+    expect(readout).toHaveAttribute('data-capped', 'true')
+    expect(readout).toHaveTextContent('MAX')
+    expect(readout).not.toHaveTextContent('SÉRIE')
+    expect(readout).not.toHaveTextContent('SYN')
+  })
+
+  it('affiche l’élément harmonique en mode compact', () => {
+    render(<DualXpIndicator {...baseProps} compact harmonyElement="fire" />)
+    expect(screen.getByTestId('inventory-dual-xp')).toHaveTextContent('Fire')
+  })
+})

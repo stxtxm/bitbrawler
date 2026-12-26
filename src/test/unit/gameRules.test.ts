@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { GAME_RULES, getActiveWinEssence, getIdleWinEssence } from '../../config/gameRules';
+import {
+  ACTIVE_XP_MILESTONES,
+  GAME_RULES,
+  getActiveWinEssence,
+  getIdleWinEssence,
+  getNewlyUnlockedActiveXpMilestones,
+  getNextActiveXpMilestone,
+  getUnlockedActiveXpMilestones,
+} from '../../config/gameRules';
 import { COMBAT_BALANCE } from '../../config/combatBalance';
 
 describe('Game rules', () => {
@@ -133,5 +141,51 @@ describe('Essence faucet helpers', () => {
     expect(GAME_RULES.ECONOMY.DAILY_LOGIN_ESSENCE).toBe(10);
     expect(GAME_RULES.ECONOMY.WELCOME_ESSENCE).toBe(40);
     expect(GAME_RULES.PVP_DEFENSE.WIN_ESSENCE_BASE).toBe(5);
+  });
+});
+
+describe('Active XP milestones', () => {
+  it('defines the four thresholds in ascending order', () => {
+    expect(GAME_RULES.ACTIVE_XP.MILESTONES).toBe(ACTIVE_XP_MILESTONES);
+    expect(ACTIVE_XP_MILESTONES.map((m) => m.threshold)).toEqual([10_000, 50_000, 100_000, 250_000]);
+  });
+
+  it('associates each threshold with its reward type, id and label', () => {
+    expect(ACTIVE_XP_MILESTONES.map((m) => m.rewardType)).toEqual(['title', 'frame', 'particles', 'emote']);
+    expect(new Set(ACTIVE_XP_MILESTONES.map((m) => m.id)).size).toBe(ACTIVE_XP_MILESTONES.length);
+    for (const milestone of ACTIVE_XP_MILESTONES) {
+      expect(milestone.id.length).toBeGreaterThan(0);
+      expect(milestone.title.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('getUnlockedActiveXpMilestones returns unlocked rewards only', () => {
+    expect(getUnlockedActiveXpMilestones(0)).toEqual([]);
+    expect(getUnlockedActiveXpMilestones(9_999)).toEqual([]);
+    expect(getUnlockedActiveXpMilestones(10_000).map((m) => m.rewardType)).toEqual(['title']);
+    expect(getUnlockedActiveXpMilestones(50_000).map((m) => m.rewardType)).toEqual(['title', 'frame']);
+    expect(getUnlockedActiveXpMilestones(100_000).map((m) => m.rewardType)).toEqual(['title', 'frame', 'particles']);
+    expect(getUnlockedActiveXpMilestones(250_000).map((m) => m.rewardType)).toEqual(['title', 'frame', 'particles', 'emote']);
+  });
+
+  it('getUnlockedActiveXpMilestones sanitizes invalid XP values', () => {
+    expect(getUnlockedActiveXpMilestones(Number.NaN)).toEqual([]);
+    expect(getUnlockedActiveXpMilestones(-10_000)).toEqual([]);
+    expect(getUnlockedActiveXpMilestones(50_000.9).map((m) => m.rewardType)).toEqual(['title', 'frame']);
+  });
+
+  it('getNextActiveXpMilestone returns the next threshold or null', () => {
+    expect(getNextActiveXpMilestone(0)?.threshold).toBe(10_000);
+    expect(getNextActiveXpMilestone(10_000)?.threshold).toBe(50_000);
+    expect(getNextActiveXpMilestone(100_000)?.threshold).toBe(250_000);
+    expect(getNextActiveXpMilestone(250_000)).toBeNull();
+    expect(getNextActiveXpMilestone(500_000)).toBeNull();
+  });
+
+  it('getNewlyUnlockedActiveXpMilestones detects crossings and ignores regressions', () => {
+    expect(getNewlyUnlockedActiveXpMilestones(9_999, 10_000).map((m) => m.rewardType)).toEqual(['title']);
+    expect(getNewlyUnlockedActiveXpMilestones(10_000, 250_000).map((m) => m.rewardType)).toEqual(['frame', 'particles', 'emote']);
+    expect(getNewlyUnlockedActiveXpMilestones(10_000, 10_000)).toEqual([]);
+    expect(getNewlyUnlockedActiveXpMilestones(250_000, 0)).toEqual([]);
   });
 });

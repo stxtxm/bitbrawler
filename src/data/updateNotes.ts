@@ -8,6 +8,46 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.69.0',
+    date: '2026-12-25',
+    title: 'feat(active-xp): persistance active_xp + comptabilisation des gains actifs (PR #2084)',
+    changes: [
+      '✅ feat(active-xp): persistance active_xp + comptabilisation des gains actifs — livré automatiquement apres le merge de la PR #2084.',
+    ],
+  },
+  {
+    version: '5.68.0',
+    date: '2026-12-25',
+    title: 'feat: Active XP System - Implement synergy bonus system (PR #2064)',
+    changes: [
+      '✅ feat: Active XP System - Implement synergy bonus system — livré automatiquement apres le merge de la PR #2064.',
+    ],
+  },
+  {
+    version: '5.67.0',
+    date: '2026-12-25',
+    title: 'feat: Active XP System - Configure milestone thresholds and rewards (PR #2074)',
+    changes: [
+      '✅ feat: Active XP System - Configure milestone thresholds and rewards — livré automatiquement apres le merge de la PR #2074.',
+    ],
+  },
+  {
+    version: '5.66.0',
+    date: '2026-12-25',
+    title: 'feat: Dual XP System - Character data model updates (PR #2010)',
+    changes: [
+      '✅ feat: Dual XP System - Character data model updates — livré automatiquement apres le merge de la PR #2010.',
+    ],
+  },
+  {
+    version: '5.65.1',
+    date: '2026-12-25',
+    title: 'docs(patch-notes): entrée Combat Coach v5.50.0 (supersède #1983) (PR #2083)',
+    changes: [
+      '✅ docs(patch-notes): entrée Combat Coach v5.50.0 (supersède #1983) — livré automatiquement apres le merge de la PR #2083.',
+    ],
+  },
+  {
     version: '5.65.0',
     date: '2026-12-25',
     title: 'feat: Add 2 monsters + 5 items for tier 25-30 (underrepresented level range) (PR #2070)',
@@ -197,6 +237,16 @@ export const UPDATE_NOTES: UpdateNote[] = [
     title: 'feat: Dual XP System - Configuration constants (PR #2002)',
     changes: [
       '✅ feat: Dual XP System - Configuration constants — livré automatiquement apres le merge de la PR #2002.',
+    ],
+  },
+  {
+    version: '5.50.0',
+    date: '2026-12-16',
+    title: 'Combat Coach — post-defeat build diagnosis and recommendations (campagne #1916)',
+    changes: [
+      'After a loss, a compact Combat Coach card ranks up to 3 tips explaining what held you back: a weak stat spread, an empty equipment slot, or an elemental disadvantage.',
+      'Each tip has an Apply button that jumps straight to stat allocation or your inventory, so you can fix the build in one tap.',
+      'The coach can be turned on or off in Settings, and it never changes combat results, rewards or matchmaking.',
     ],
   },
   {

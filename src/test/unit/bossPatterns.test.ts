@@ -50,6 +50,13 @@ describe('bossPatterns phase table', () => {
     expect(getBossPhasePattern(3).regenerationRatio).toBeGreaterThan(0);
   });
 
+  it('caps heavy-hit damage multipliers to limit one-shot potential (#2088)', () => {
+    expect(BOSS_PHASE_PATTERNS[2].damageMultiplier).toBeGreaterThan(1);
+    expect(BOSS_PHASE_PATTERNS[2].damageMultiplier).toBeLessThanOrEqual(1.3);
+    expect(BOSS_PHASE_PATTERNS[3].damageMultiplier).toBeGreaterThan(1);
+    expect(BOSS_PHASE_PATTERNS[3].damageMultiplier).toBeLessThanOrEqual(1.2);
+  });
+
   it('defines a pattern for each of the three phases', () => {
     expect(Object.keys(BOSS_PHASE_PATTERNS).sort()).toEqual(['1', '2', '3']);
   });

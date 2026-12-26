@@ -74,6 +74,7 @@ export type CharacterRow = {
   idle_max_streak: number;
   idle_total_kills: number;
   idle_total_xp: number;
+  active_xp?: number | null;
   monster_kills?: Record<string, number> | null;
   monster_encounters?: Record<string, number> | null;
   essence: number;
@@ -99,6 +100,7 @@ export type CharacterRow = {
   crew_contrib?: number | null;
   rebirth_count?: number | null;
   soul_embers?: number | null;
+  dual_xp?: unknown | null;
 }
 
 export type ServerTimeRow = {

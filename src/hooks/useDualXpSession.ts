@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import type { CharacterDualXpState } from '../dualXP/characterState'
 import type { DualXpSessionSnapshot } from '../dualXP/session'
 import {
   getDualXpStoreSnapshot,
@@ -11,10 +12,13 @@ export interface UseDualXpSessionResult extends DualXpSessionSnapshot {
   reset: () => void
 }
 
-export function useDualXpSession(characterId?: string | null): UseDualXpSessionResult {
+export function useDualXpSession(
+  characterId?: string | null,
+  persisted?: CharacterDualXpState | null,
+): UseDualXpSessionResult {
   useEffect(() => {
-    initDualXpStore(characterId)
-  }, [characterId])
+    initDualXpStore(characterId, persisted)
+  }, [characterId, persisted])
 
   const snapshot = useSyncExternalStore(
     subscribeDualXp,

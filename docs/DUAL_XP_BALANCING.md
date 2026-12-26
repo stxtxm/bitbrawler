@@ -27,7 +27,14 @@ Invariants vérifiés par les tests : le gain passif par unité reste inférieur
 - `lifetime_passive_xp` : passif observé + XP non attribuée aux combats (mêmes briques que `xp_accounting`) ;
 - `lifetime_idle_share_pct` : part passive du cumul vie entière, **indicative** : elle inclut l'idle hors-ligne crédité entre deux runs et ne sert jamais de verdict de cap.
 
-Le verdict de cap ne lit que la session observée : `xp_unaccounted` contient par construction l'idle hors-ligne accumulé entre deux runs (plusieurs heures d'écart), donc le comparer à un cap par session le ferait déborder pour toujours. Le cumul reste exposé via `lifetime_*` pour suivre la tendance. La suggestion de rééquilibrage ne lit **que les 30 derniers runs** et exige au moins 5 runs avec données. Un signal `no-signal` (passif observé présent, XP active absente) est un défaut de capture QA (champs `xp: null` sur les combats), pas un signal de balance : aucune suggestion n'est émise.
+Le verdict de cap ne lit que la session observée : `xp_unaccounted` contient par construction l'idle hors-ligne accumulé entre deux runs (plusieurs heures d'écart), donc le comparer à un cap par session le ferait déborder pour toujours. Le cumul reste exposé via `lifetime_*` pour suivre la tendance. Les suggestions de rééquilibrage ne lisent **que les 30 derniers runs** et exigent au moins 5 runs avec données et de l'XP active capturée. Un signal `no-signal` (passif observé présent, XP active absente) est un défaut de capture QA (champs `xp: null` sur les combats), pas un signal de balance : aucune suggestion n'est émise.
+
+Deux signaux automatiques sont émis par `dualXpBalanceSuggestions` sur la fenêtre récente :
+
+- `passive-dominant` (`ratio > MAX_PASSIVE_RATIO`) → le passif écrase la boucle active ; premier levier `PASSIVE_XP_MULTIPLIER` par pas de `0.05` sans descendre sous `0.2`.
+- `active-dominant` (`ratio < 1 / MAX_PASSIVE_RATIO`, soit `< 0.5`) → la progression passive devient marginale ; réaugmenter `PASSIVE_XP_MULTIPLIER` par pas de `0.05` sans dépasser `0.4`.
+
+La bande `[0.5, 2]` (`balanced`) n'émet aucune suggestion : c'est la zone cible, aucun multiplicateur n'est à ajuster.
 
 ## Protocole de décision
 
@@ -39,6 +46,12 @@ Le verdict de cap ne lit que la session observée : `xp_unaccounted` contient pa
 
 Après chaque ajustement : attendre les runs QA suivants (au moins 5 runs avec XP active capturée) avant un second levier. Un seul levier par issue et par fenêtre de mesure.
 
+## Bilan QA #1929 (tests et calibrage)
+
+Mesure sur `qa/stats.json` : `active_xp = 28471`, `passive_xp` observée `= 38114`, ratio `1.34`, `classification = balanced`, `ratio_breached = false`, part idle vie entière `98.5 %` (indicative, hors-ligne inclus). Le ratio observé tombe dans la bande cible `[0.5, 2]` et la fenêtre récente n'émet aucun signal de rééquilibrage : **les multiplicateurs calibrés en #1920 restent inchangés**. Le plafond `MAX_PASSIVE_RATIO = 2` n'est jamais atteint par la boucle active ; la part idle vie entière élevée provient de l'offline crédité entre les runs (`xp_unaccounted`) et ne doit pas déclencher de baisse du gain passif.
+
+Garde-fous ajoutés : `src/test/unit/dualXpCalculators.test.ts` (calculateurs et cas limites), `src/test/unit/dualXpIntegration.test.ts` (combat réel + idle), `src/test/unit/dualXpMonitoring.test.ts` (signaux de monitoring et bilan QA), `src/test/unit/xpCurveSync.test.ts` (miroir client/serveur `api/idle-processor`).
+
 ## Où intervenir
 
 - Multiplicateurs et plafonds : `src/config/dualXPConfig.ts`.
@@ -46,4 +59,8 @@ Après chaque ajustement : attendre les runs QA suivants (au moins 5 runs avec X
 - Seuils de monitoring et suggestion : `scripts/analyze-qa-stats.ts` (`computeDualXpBalance`, `dualXpBalanceSuggestions`).
 - Tests de non-régression : `src/test/unit/dualXp.test.ts`, `dualXpCalculators.test.ts`, `dualXpIntegration.test.ts`, `dualXpMonitoring.test.ts`.
 
-Aucune migration de base de données n'est nécessaire : les gains restent calculés côté client et aucun nouveau champ n'est persisté. Si une courbe d'essence idle est modifiée ultérieurement, répercuter le changement dans `api/idle-processor` (`SELECT_COLUMNS` et `calculateIdleEssence`).
+Aucune modification de courbe n'exige de migration de base de données. La session Dual XP
+(active/passive/synergies) est persistée sur `characters.dual_xp` (JSONB, migration
+`supabase/migrations/20261217_add_dual_xp_column.md`) avec repli `localStorage` tant que la
+colonne n'est pas créée. Si une courbe d'essence idle est modifiée ultérieurement, répercuter
+le changement dans `api/idle-processor` (`SELECT_COLUMNS` et `calculateIdleEssence`).

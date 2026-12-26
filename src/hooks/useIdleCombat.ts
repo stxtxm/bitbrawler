@@ -48,6 +48,8 @@ import {
   type ReturnRiteId,
 } from '../utils/returnRites'
 import { grantFreeReroll } from '../utils/shopStorage'
+import { postIdleProcessor } from '../utils/idleApi'
+import { shouldYield, yieldToMainThread } from '../utils/asyncResilience'
 
 interface UseIdleCombatOptions {
   character: Character | null
@@ -302,9 +304,9 @@ export function useIdleCombat({
 
   // Run local catch-up for offline gains (fallback when server is unreachable).
   // Returns computed gains or null if nothing happened.
-  const runLocalCatchUp = useCallback((idleMs: number, currentChar: Character): {
+  const runLocalCatchUp = useCallback(async (idleMs: number, currentChar: Character): Promise<{
     fights: number; xp: number; levels: number; essence: number; updatedChar: Character
-  } | null => {
+  } | null> => {
     const effectiveInterval = effIntervalRef.current
     const numFights = calculateOfflineFights(idleMs, effectiveInterval)
     if (numFights <= 0) return null
@@ -320,6 +322,7 @@ export function useIdleCombat({
     const rush = getRushSpawnContext(getUnlockedBiomes(currentChar).map((b) => b.id))
 
     for (let i = 0; i < numFights; i++) {
+      if (shouldYield(i)) await yieldToMainThread()
       try {
         const monster = generateMonsterForPlayer(char.level, biomeId, char.ascensionLevel ?? 0, IDLE_CONFIG.COMBAT.MONSTER_POWER_MULT, rush)
         const result = simulateCombat(char, monster.character, { attackerHitPenalty: IDLE_CONFIG.COMBAT.PLAYER_HIT_PENALTY })
@@ -392,11 +395,7 @@ export function useIdleCombat({
     let serverSuccess = false
     let serverData: any = null
     try {
-      const res = await fetch('/api/idle-processor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ character_id: currentChar.id }),
-      })
+      const res = await postIdleProcessor(currentChar.id)
       if (res.ok) {
         serverData = await res.json()
         if (serverData?.updated) serverSuccess = true
@@ -478,7 +477,7 @@ export function useIdleCombat({
       // Serveur a répondu mais sans rien créditer (ex. last_idle_check déjà
       // avancé ou conflit) : ne pas renvoyer 0 silencieusement. On rejoue le
       // rattrapage local avec le temps réel d'absence.
-      const local = runLocalCatchUp(offlineTimeToProcess, currentChar)
+      const local = await runLocalCatchUp(offlineTimeToProcess, currentChar)
       if (local && (local.xp > 0 || local.levels > 0 || local.essence > 0 || local.fights > 0)) {
         onCharacterUpdate(local.updatedChar)
         setOfflineGains({
@@ -497,7 +496,7 @@ export function useIdleCombat({
 
     // ── Fallback: local processing ──
     clearIdleSnapshot()
-    const result = runLocalCatchUp(offlineTimeToProcess, currentChar)
+    const result = await runLocalCatchUp(offlineTimeToProcess, currentChar)
     if (!result) {
       setOfflineGains({ fights: 0, xp: 0, levels: 0, essence: 0, timeAway })
       return

@@ -93,8 +93,39 @@ describe('Dual XP monitoring dans l’analyse QA (#1935, #2005)', () => {
     expect(suggestions[0]).not.toContain('#1920')
   })
 
+  it('suggère une hausse graduelle du multiplicateur passif en fenêtre récente active-dominant', () => {
+    const suggestions = dualXpSuggestions(runsWithXp(6, 900))
+
+    expect(suggestions).toHaveLength(1)
+    expect(suggestions[0]).toContain('Dual XP ratio passive/active 0')
+    expect(suggestions[0]).toContain(`< ${1 / DUAL_XP_CONFIG.MAX_PASSIVE_RATIO}`)
+    expect(suggestions[0]).toContain('PASSIVE_XP_MULTIPLIER')
+    expect(suggestions[0]).toContain('0.05')
+    expect(suggestions[0]).toContain('0.4')
+    expect(suggestions[0]).not.toContain('#1920')
+  })
+
+  it('ne suggère aucun ajustement au ratio équilibré observé en QA (#1929)', () => {
+    const suggestions = dualXpSuggestions(runsWithXp(6, 400, 536))
+
+    expect(suggestions).toEqual([])
+  })
+
   it('ne suggère rien avec moins de runs que le seuil minimal', () => {
     expect(dualXpSuggestions(runsWithXp(4, 100))).toEqual([])
+    expect(dualXpSuggestions(runsWithXp(4, 900))).toEqual([])
+  })
+
+  it('valide le bilan QA #1929 au ratio observé 1.34 sans suggestion de rééquilibrage', () => {
+    const runs = runsWithXp(30, 400, 536)
+    const report = analyze(runs, '2026-12-14T12:00:00.000Z')
+
+    expect(report.dual_xp.active_xp).toBe(11600)
+    expect(report.dual_xp.passive_xp).toBe(15544)
+    expect(report.dual_xp.passive_to_active_ratio).toBe(1.34)
+    expect(report.dual_xp.classification).toBe('balanced')
+    expect(report.dual_xp.ratio_breached).toBe(false)
+    expect(dualXpSuggestions(runs)).toEqual([])
   })
 
   it('lit la fenêtre récente et jamais le cumul historique', () => {

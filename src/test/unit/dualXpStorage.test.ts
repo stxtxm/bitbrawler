@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   clearDualXpSession,
+  loadDualXpRecord,
   loadDualXpSession,
   saveDualXpSession,
 } from '../../dualXP/storage'
@@ -48,6 +49,30 @@ describe('dual XP storage', () => {
   it('ignore des données corrompues', () => {
     localStorage.setItem('bitbrawler_dual_xp_char-1', '{not json')
     expect(loadDualXpSession('char-1')).toEqual(createDualXpSession())
+  })
+
+  it('expose un enregistrement horodaté pour la fusion avec le personnage', () => {
+    const session = sampleSession()
+    saveDualXpSession('char-1', session, 1700000000000)
+    const record = loadDualXpRecord('char-1')
+    expect(record.exists).toBe(true)
+    expect(record.updatedAt).toBe(1700000000000)
+    expect(record.session).toEqual(session)
+  })
+
+  it('relit l’ancien format brut (session seule) sans updatedAt', () => {
+    localStorage.setItem('bitbrawler_dual_xp_char-1', JSON.stringify(sampleSession()))
+    const record = loadDualXpRecord('char-1')
+    expect(record.exists).toBe(true)
+    expect(record.updatedAt).toBe(0)
+    expect(record.session.activeXp).toBe(120)
+  })
+
+  it('signale l’absence d’enregistrement', () => {
+    const record = loadDualXpRecord('unknown')
+    expect(record.exists).toBe(false)
+    expect(record.updatedAt).toBe(0)
+    expect(record.session).toEqual(createDualXpSession())
   })
 
   it('retombe sur la mémoire quand localStorage échoue', () => {

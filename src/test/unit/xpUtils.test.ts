@@ -7,6 +7,9 @@ import {
     calculateFightXp,
     formatXpDisplay,
     getMaxLevel,
+    calculateActiveXpSynergyBonus,
+    getActiveXpSynergyMultiplier,
+    applyActiveXpSynergyToIdleXp,
     getActiveXp,
     getActiveXpSynergyBonus,
     getActiveXpEfficiencyMultiplier,
@@ -602,6 +605,55 @@ describe('XP Utils', () => {
             expect(accounting.activeXp).toBe(500);
             expect(accounting.totalXp).toBe(500);
             expect(accounting.activeShare).toBe(1);
+        });
+    });
+
+    describe('Active XP synergy', () => {
+        it('should expose a +50% cap at 100k active XP', () => {
+            expect(GAME_RULES.ACTIVE_XP_SYNERGY.MAX_BONUS).toBe(0.5);
+            expect(GAME_RULES.ACTIVE_XP_SYNERGY.XP_PER_1_PERCENT).toBe(2000);
+        });
+
+        it('should grant no bonus without active XP', () => {
+            expect(calculateActiveXpSynergyBonus(0)).toBe(0);
+            expect(getActiveXpSynergyMultiplier(0)).toBe(1);
+        });
+
+        it('should grant +1% per 2000 active XP', () => {
+            expect(calculateActiveXpSynergyBonus(2000)).toBeCloseTo(0.01);
+            expect(getActiveXpSynergyMultiplier(2000)).toBeCloseTo(1.01);
+        });
+
+        it('should grant +25% at 50,000 active XP', () => {
+            expect(calculateActiveXpSynergyBonus(50000)).toBeCloseTo(0.25);
+            expect(getActiveXpSynergyMultiplier(50000)).toBeCloseTo(1.25);
+        });
+
+        it('should cap bonus at +50% even beyond 100,000 active XP', () => {
+            expect(calculateActiveXpSynergyBonus(100000)).toBe(0.5);
+            expect(calculateActiveXpSynergyBonus(250000)).toBe(0.5);
+            expect(getActiveXpSynergyMultiplier(250000)).toBe(1.5);
+        });
+
+        it('should ignore invalid active XP values', () => {
+            expect(calculateActiveXpSynergyBonus(-500)).toBe(0);
+            expect(calculateActiveXpSynergyBonus(Number.NaN)).toBe(0);
+            expect(calculateActiveXpSynergyBonus(Number.POSITIVE_INFINITY)).toBe(0);
+        });
+
+        it('should apply the synergy bonus to idle XP gains', () => {
+            expect(applyActiveXpSynergyToIdleXp(1000, 0)).toBe(1000);
+            expect(applyActiveXpSynergyToIdleXp(1000, 50000)).toBe(1250);
+            expect(applyActiveXpSynergyToIdleXp(1000, 100000)).toBe(1500);
+            expect(applyActiveXpSynergyToIdleXp(1000, 250000)).toBe(1500);
+        });
+
+        it('should floor idle XP gains and ignore invalid values', () => {
+            expect(applyActiveXpSynergyToIdleXp(1000.5, 50000)).toBe(1250);
+            expect(applyActiveXpSynergyToIdleXp(0, 50000)).toBe(0);
+            expect(applyActiveXpSynergyToIdleXp(-100, 50000)).toBe(0);
+            expect(applyActiveXpSynergyToIdleXp(Number.NaN, 50000)).toBe(0);
+            expect(applyActiveXpSynergyToIdleXp(1000, Number.NaN)).toBe(1000);
         });
     });
 });

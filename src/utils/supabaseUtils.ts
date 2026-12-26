@@ -1,5 +1,6 @@
 import { CharacterRow } from '../config/supabase';
 import { BuildPreset, BuildPresetSlot, Character } from '../types/Character';
+import { parseCharacterDualXp, serializeCharacterDualXp } from '../dualXP/characterState';
 import { MAX_BUILD_PRESETS } from './buildPresetUtils';
 import { toFiniteTimestamp } from './timestampUtils';
 
@@ -23,6 +24,7 @@ const MONSTER_COUNTER_COLUMN_PATTERN = /monster_(kills|encounters)/;
 const DAILY_ESSENCE_COLUMN_PATTERN = /last_daily_essence_claim/;
 const COMPANION_COLUMN_PATTERN = /companion/;
 const LOOTBOX_COLUMN_PATTERN = /last_loot_roll|lootbox_streak/;
+const DUAL_XP_COLUMN_PATTERN = /dual_xp/;
 const ASCENSION_COLUMN_PATTERN = /ascension_level/;
 
 export const OPTIONAL_CHARACTER_COLUMNS: ReadonlySet<string> = new Set([
@@ -52,6 +54,8 @@ export const OPTIONAL_CHARACTER_COLUMNS: ReadonlySet<string> = new Set([
   'crew_contrib',
   'rebirth_count',
   'soul_embers',
+  'dual_xp',
+  'active_xp',
 ]);
 
 export function isMissingMonsterCounterColumn(
@@ -162,6 +166,20 @@ export function omitCompanion<T extends Partial<CharacterRow>>(payload: T): T {
   return clone as T;
 }
 
+export function isMissingDualXpColumn(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code !== 'PGRST204' && error.code !== '42703') return false;
+  return DUAL_XP_COLUMN_PATTERN.test(error.message ?? '');
+}
+
+export function omitDualXp<T extends Partial<CharacterRow>>(payload: T): T {
+  const clone: Record<string, unknown> = { ...payload };
+  delete clone.dual_xp;
+  return clone as T;
+}
+
 const BUILD_PRESET_SLOTS: readonly BuildPresetSlot[] = ['weapon', 'armor', 'accessory'];
 
 const sanitizeBuildPreset = (raw: unknown): BuildPreset | null => {
@@ -257,6 +275,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     abyssalBossProgress = abyssalFromRow;
     bossProgresses = { ...(bossProgresses ?? {}), abyssal_monarch: abyssalFromRow };
   }
+  const dualXp = parseCharacterDualXp(row.dual_xp);
   return {
     name: row.name,
     gender: row.gender as 'male' | 'female',
@@ -303,6 +322,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     idleMaxStreak: row.idle_max_streak ?? 0,
     idleTotalKills: row.idle_total_kills ?? 0,
     idleTotalXp: row.idle_total_xp ?? 0,
+    activeXp: row.active_xp ?? 0,
     essence: row.essence ?? 0,
     itemUpgrades: row.item_upgrades ?? undefined,
     buildPresets: sanitizeBuildPresets(row.build_presets ?? []),
@@ -322,6 +342,7 @@ export function convertFromSupabase(row: CharacterRow): Character {
     crewContrib: row.crew_contrib ?? undefined,
     rebirthCount: 'rebirth_count' in row ? (row.rebirth_count ?? 0) : 0,
     soulEmbers: 'soul_embers' in row ? (row.soul_embers ?? 0) : 0,
+    ...(dualXp ? { dualXp } : {}),
   } as any;
 }
 
@@ -372,6 +393,7 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     idle_max_streak: character.idleMaxStreak ?? 0,
     idle_total_kills: character.idleTotalKills ?? 0,
     idle_total_xp: character.idleTotalXp ?? 0,
+    active_xp: character.activeXp ?? 0,
     ...(character.monsterKills !== undefined ? { monster_kills: character.monsterKills } : {}),
     ...(character.monsterEncounters !== undefined ? { monster_encounters: character.monsterEncounters } : {}),
     ...(character.essence !== undefined ? { essence: character.essence } : {}),
@@ -409,6 +431,9 @@ export function convertToSupabase(character: Character, fields?: string[]): Part
     ...(character.crewContrib != null ? { crew_contrib: character.crewContrib } : {}),
     ...(character.rebirthCount !== undefined ? { rebirth_count: character.rebirthCount } : {}),
     ...(character.soulEmbers !== undefined ? { soul_embers: character.soulEmbers } : {}),
+    ...(character.dualXp !== undefined
+      ? { dual_xp: serializeCharacterDualXp(character.dualXp) }
+      : {}),
   };
   if (fields) {
     const filtered = Object.fromEntries(

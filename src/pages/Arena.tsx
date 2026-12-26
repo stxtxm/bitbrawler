@@ -119,7 +119,7 @@ const Arena = () => {
     onLevelUp: levelUp.queueLevelUp,
   });
 
-  const dualXp = useDualXpSession(activeCharacter?.id ?? activeCharacter?.seed);
+  const dualXp = useDualXpSession(activeCharacter?.id ?? activeCharacter?.seed, activeCharacter?.dualXp);
   const dualXpIndicator = useMemo<DualXpIndicatorProps>(() => ({
     activeXp: dualXp.activeXp,
     passiveXp: dualXp.passiveXp,
@@ -547,6 +547,7 @@ const Arena = () => {
           onApplyAutopilot={handleApplyAutopilot}
           characterLevel={activeCharacter.level}
           inventoryFilterElement={inventory.inventoryFilterElement}
+          dualXp={dualXpIndicator}
         />
       )}
 

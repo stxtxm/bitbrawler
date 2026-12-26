@@ -4,10 +4,11 @@ import { useIdleCombat } from '../../hooks/useIdleCombat';
 import { Character } from '../../types/Character';
 import { getIdleWinEssence } from '../../config/gameRules';
 import { calculateIdleEssence } from '../../utils/idleXpUtils';
+
 import { applyEquipmentToCharacter } from '../../utils/equipmentUtils';
 import { calculateCombatStats } from '../../utils/combatUtils';
 import { getReferenceMonster } from '../../utils/monsterUtils';
-import { computeEfficiency } from '../../utils/idleEfficiencyUtils';
+import { computeEfficiency, calculateStatEssenceMultiplier } from '../../utils/idleEfficiencyUtils';
 
 const { generateMock, simMock } = vi.hoisted(() => ({
   generateMock: vi.fn(),
@@ -54,6 +55,14 @@ vi.mock('../../utils/biomeSurge', async (importOriginal) => {
   };
 });
 
+vi.mock('../../utils/biomeRushUtils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/biomeRushUtils')>();
+  return {
+    ...actual,
+    isRushActive: () => false,
+  };
+});
+
 
 const makeCharacter = (overrides: Partial<Character> = {}): Character => ({
   id: 'hero-id',
@@ -92,6 +101,7 @@ const weakMonster = (id: string, name: string) => ({
 describe('useIdleCombat packs', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     generateMock.mockReset();
     simMock.mockReset();
   });
@@ -326,7 +336,8 @@ describe('useIdleCombat packs', () => {
       const playerStats = calculateCombatStats(effectiveChar);
       const monsterStats = calculateCombatStats(getReferenceMonster(effectiveChar.level));
       const eff = computeEfficiency(playerStats, monsterStats, effectiveChar.dexterity ?? 10);
-      const perWin = getIdleWinEssence(true, level) * eff.xpBonusMultiplier;
+      const statMultiplier = calculateStatEssenceMultiplier(effectiveChar.intelligence ?? 10, effectiveChar.focus ?? 10);
+      const perWin = getIdleWinEssence(true, level) * statMultiplier * eff.xpBonusMultiplier;
       const perMinute = Math.round(perWin * (60000 / eff.effectiveInterval) * 100) / 100;
       return { perWin, perMinute, xpBonus: eff.xpBonusMultiplier };
     }
@@ -349,11 +360,12 @@ describe('useIdleCombat packs', () => {
       const { result, onCharacterUpdate } = setup(['lose'], ['goblin'], { level: 20, ...neutralStats });
       advanceUntilQuiescent(result, 1);
       const update = onCharacterUpdate.mock.calls[0][0] as Character;
+      const statMultiplier = calculateStatEssenceMultiplier(10, 10);
       expect(update.essence).toBeCloseTo(
         calculateIdleEssence(false, 20, 10, 10) * expectedEssence(20).xpBonus,
         6,
       );
-      expect(update.essence).toBeLessThan(getIdleWinEssence(true, 20));
+      expect(update.essence).toBeLessThan(getIdleWinEssence(true, 20) * statMultiplier);
     });
 
     it('reflects the win faucet in the displayed essence per minute', () => {

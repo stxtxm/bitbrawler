@@ -1,7 +1,7 @@
 import { createContext, useState, useContext, ReactNode, useEffect, useCallback, useRef } from 'react';
 import { supabase, type CharacterRow } from '../config/supabase';
 import { Character, IncomingFightHistory, PendingFight } from '../types/Character';
-import { gainXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
+import { gainActiveXp, calculateFightXp, getMaxLevel, getTotalXpForLevel } from '../utils/xpUtils';
 import { getActiveWinXpMultiplier } from '../utils/activeBonusUtils';
 import { getCompanionXpMultiplier, mergeCompanionState } from '../utils/companionUtils';
 import { applyStatPoint, autoAllocateStatPoints, getHpForVitality, HP_PER_LEVEL, repairLuckOverflow, StatKey } from '../utils/statUtils';
@@ -39,6 +39,7 @@ import { canRebirth } from '../data/rebirth';
 import { applyRebirth } from '../utils/rebirthUtils';
 import { getEffectiveFightsLeft, getMiddayRefillRemaining, isBurstActive, isBurstBonusUsed, markMiddayRefillUsed, unmarkMiddayRefillUsed } from '../data/liveOps';
 import { toFiniteTimestamp } from '../utils/timestampUtils';
+import { postIdleProcessor } from '../utils/idleApi';
 import {
   convertFromSupabase,
   convertToSupabase,
@@ -48,11 +49,13 @@ import {
   isMissingDailyEssenceClaimColumn,
   isMissingCompanionColumn,
   isMissingLootboxColumn,
+  isMissingDualXpColumn,
   omitColumn,
   omitAscensionColumn,
   omitMonsterCounters,
   omitDailyEssenceClaim,
   omitCompanion,
+  omitDualXp,
   SERVER_MERGE_SELECT_COLUMNS,
   SERVER_MERGE_SELECT_COLUMNS_NO_LOOTBOX,
   LEGACY_SERVER_MERGE_SELECT_COLUMNS,
@@ -106,7 +109,8 @@ import { applyAchievementReward } from '../utils/achievementUtils';
 import { planAutoSalvage } from '../utils/inventoryFilter';
 import { loadAutoSalvageState } from '../utils/inventoryAutopilotStorage';
 import { buildFightOutcome, getCombatPerformance } from '../dualXP/combat';
-import { awardActiveFight } from '../dualXP/store';
+import { mergeCharacterDualXp } from '../dualXP/characterState';
+import { awardActiveFight, getDualXpCharacterState } from '../dualXP/store';
 
 interface GameContextType {
   activeCharacter: Character | null;
@@ -418,6 +422,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       idleMaxStreak: Math.max(local.idleMaxStreak ?? 0, freshRow?.idle_max_streak ?? 0),
       idleTotalKills: Math.max(local.idleTotalKills ?? 0, freshRow?.idle_total_kills ?? 0),
       idleTotalXp: Math.max(local.idleTotalXp ?? 0, freshRow?.idle_total_xp ?? 0),
+      activeXp: Math.max(local.activeXp ?? 0, freshRow?.active_xp ?? 0),
       essence: Math.max(local.essence ?? 0, freshRow?.essence ?? 0),
       lastDailyEssenceClaim:
         freshRow?.last_daily_essence_claim ?? local.lastDailyEssenceClaim,
@@ -476,6 +481,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       if (isMissingMonsterCounterColumn(result.error)) next = omitMonsterCounters(next)
       if (isMissingDailyEssenceClaimColumn(result.error)) next = omitDailyEssenceClaim(next)
       if (isMissingCompanionColumn(result.error)) next = omitCompanion(next)
+      if (isMissingDualXpColumn(result.error)) next = omitDualXp(next)
       if (isMissingAscensionColumn(result.error)) next = omitAscensionColumn(next)
       const optionalColumn = getMissingOptionalColumn(result.error)
       if (optionalColumn) next = omitColumn(next, optionalColumn)
@@ -499,7 +505,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         // flush DOWNGRADE progress fields — take the max per field before writing.
         const fresh = await fetchServerProgress(characterId)
         const merged = fresh ? mergeWithServerProgress(toSync, fresh) : toSync
-        const { error } = await writeServerProgress(characterId, convertToSupabase(merged))
+        const dualXp = getDualXpCharacterState(characterId)
+        const { error } = await writeServerProgress(
+          characterId,
+          convertToSupabase(dualXp ? { ...merged, dualXp } : merged),
+        )
         if (error) throw error
       } catch (error: any) {
         // Wake-up grace: timers resumed right after unlock can fire while the
@@ -623,6 +633,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           abyssalBossProgress: mergedAbyss ?? anyBest.abyssalBossProgress ?? anyLocal.abyssalBossProgress ?? undefined,
           monsterKills: mergeMonsterCounters(anyLocal.monsterKills, anyServer.monsterKills),
           monsterEncounters: mergeMonsterCounters(anyLocal.monsterEncounters, anyServer.monsterEncounters),
+          dualXp: mergeCharacterDualXp(anyLocal.dualXp, anyServer.dualXp),
         } as any;
         const normalized = normalizeCharacter(mergedChar);
         const withDailyBonus = applyDailyLoginBonus(normalized);
@@ -718,7 +729,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         // server-side idle/cron gains with a stale snapshot at logout.
         const fresh = await fetchServerProgress(toFlush.id);
         const merged = fresh ? mergeWithServerProgress(toFlush, fresh) : toFlush;
-        const { error } = await writeServerProgress(toFlush.id, convertToSupabase(merged));
+        const dualXp = getDualXpCharacterState(toFlush.id);
+        const { error } = await writeServerProgress(
+          toFlush.id,
+          convertToSupabase(dualXp ? { ...merged, dualXp } : merged),
+        );
         if (error) handleDbError(error, 'logout-flush');
       } catch (e) {
         handleDbError(e, 'logout-flush');
@@ -909,8 +924,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     const baseCharacter = options?.characterOverride ?? charRef.current ?? activeCharacter;
     if (!baseCharacter?.id) return null;
 
-    // Process XP gain and level up
-    const xpResult = gainXp(baseCharacter, xpGained);
+    // Process XP gain and level up (active XP lifetime tracké pour la
+    // contribution actif/idle et la synergie idle, cf. xpUtils.gainActiveXp)
+    const xpResult = gainActiveXp(baseCharacter, xpGained);
 
     // Prepare history entry
     const historyEntry = {
@@ -1005,6 +1021,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           fights_left: updatedChar.fightsLeft,
           level: updatedChar.level,
           experience: updatedChar.experience,
+          active_xp: updatedChar.activeXp,
           wins: updatedChar.wins,
           losses: updatedChar.losses,
           fight_history: updatedChar.fightHistory,
@@ -1166,7 +1183,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
           ? { xpGained: getBossKillXp(baseCharacter, bossId), essenceGained: 0 }
           : consolationRewards
       : getBossRewards(baseCharacter, won, baseProgress, now);
-    const xpResult = gainXp(baseCharacter, rewards.xpGained);
+    const xpResult = gainActiveXp(baseCharacter, rewards.xpGained, 'boss');
 
     const historyEntry = {
       date: now,
@@ -1407,11 +1424,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     if (Date.now() - lastActive <= 30_000) return
 
     try {
-      const res = await fetch('/api/idle-processor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ character_id: activeCharacter.id }),
-      })
+      const res = await postIdleProcessor(activeCharacter.id)
       if (!res.ok) return
       const data = await res.json()
       if ((data.fights > 0 || (data.daily_essence ?? 0) > 0) && data.updated) {

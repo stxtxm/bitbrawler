@@ -68,7 +68,7 @@ describe('ExperienceBar — active XP contribution', () => {
   it('renders the active vs idle XP split bar and legend', () => {
     const { container } = renderExperienceBar(400, 600);
 
-    const bar = screen.getByRole('img', { name: /active XP 400 of 1,000 \(40%\), idle XP 600/i });
+    const bar = screen.getByRole('img', { name: /active XP 400 of 1[,\s\u202f]000 \(40%\), idle XP 600/i });
     expect(bar).toBeInTheDocument();
     expect(container.querySelector('.active-xp-contribution-fill.active')).toHaveStyle({ width: '40%' });
     expect(container.querySelector('.active-xp-contribution-fill.idle')).toHaveStyle({ width: '60%' });
@@ -105,8 +105,8 @@ describe('StatsPanel — active XP milestones', () => {
   it('shows progress toward the first 10,000 active XP milestone', () => {
     const { container } = renderStatsPanel({ ...character, activeXp: 5_000 });
 
-    expect(screen.getByText('5,000 / 10,000 XP')).toBeInTheDocument();
-    expect(screen.getByText('5,000 XP to next')).toBeInTheDocument();
+    expect(screen.getByText(/5[,.\s\u202f]*000 \/ 10[,.\s\u202f]*000 XP/)).toBeInTheDocument();
+    expect(screen.getByText(/5[,.\s\u202f]*000 XP to next/)).toBeInTheDocument();
     expect(screen.getByText('0/4')).toBeInTheDocument();
     const bar = screen.getByRole('progressbar', { name: 'Active XP milestone progress' });
     expect(bar).toHaveAttribute('aria-valuenow', '50');
@@ -116,8 +116,8 @@ describe('StatsPanel — active XP milestones', () => {
   it('advances to the next threshold after reaching the first milestone', () => {
     renderStatsPanel({ ...character, activeXp: 60_000 });
 
-    expect(screen.getByText('60,000 / 100,000 XP')).toBeInTheDocument();
-    expect(screen.getByText('40,000 XP to next')).toBeInTheDocument();
+    expect(screen.getByText(/60[,.\s\u202f]*000 \/ 100[,.\s\u202f]*000 XP/)).toBeInTheDocument();
+    expect(screen.getByText(/40[,.\s\u202f]*000 XP to next/)).toBeInTheDocument();
     expect(screen.getByText('2/4')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Active XP milestone progress' })).toHaveAttribute('aria-valuenow', '20');
   });
@@ -125,7 +125,7 @@ describe('StatsPanel — active XP milestones', () => {
   it('marks all milestones reached at the top threshold', () => {
     renderStatsPanel({ ...character, activeXp: 250_000 });
 
-    expect(screen.getByText('250,000 XP · ALL MILESTONES')).toBeInTheDocument();
+    expect(screen.getByText(/250[,.\s\u202f]*000 XP · ALL MILESTONES/)).toBeInTheDocument();
     expect(screen.getByText('4/4')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Active XP milestone progress' })).toHaveAttribute('aria-valuenow', '100');
   });
@@ -133,16 +133,34 @@ describe('StatsPanel — active XP milestones', () => {
   it('treats legacy characters without activeXp as zero', () => {
     renderStatsPanel(character);
 
-    expect(screen.getByText('0 / 10,000 XP')).toBeInTheDocument();
-    expect(screen.getByText('10,000 XP to next')).toBeInTheDocument();
+    expect(screen.getByText(/0 \/ 10[,.\s\u202f]*000 XP/)).toBeInTheDocument();
+    expect(screen.getByText(/10[,.\s\u202f]*000 XP to next/)).toBeInTheDocument();
     expect(screen.getByText('0/4')).toBeInTheDocument();
   });
 
   it('sanitizes invalid activeXp values', () => {
     renderStatsPanel({ ...character, activeXp: -500 });
 
-    expect(screen.getByText('0 / 10,000 XP')).toBeInTheDocument();
+    expect(screen.getByText(/0 \/ 10[,.\s\u202f]*000 XP/)).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Active XP milestone progress' })).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('lists all four milestone rewards with their unlocked state', () => {
+    const { container } = renderStatsPanel({ ...character, activeXp: 100_000 });
+    const ladder = screen.getByTestId('active-xp-milestone-rewards');
+
+    expect(ladder.querySelectorAll('[data-unlocked="true"]')).toHaveLength(3);
+    expect(ladder.querySelectorAll('[data-unlocked="false"]')).toHaveLength(1);
+    expect(container.textContent).toContain('Fighter');
+    expect(container.textContent).toContain('Warrior');
+    expect(container.textContent).toContain('Champion');
+    expect(container.textContent).toContain('Legend');
+  });
+
+  it('shows the active XP synergy bonus toward idle gains before all milestones are reached', () => {
+    renderStatsPanel({ ...character, activeXp: 50_000 });
+
+    expect(screen.getByText('+25% IDLE SYNERGY')).toBeInTheDocument();
   });
 });
 
@@ -161,8 +179,44 @@ describe('CharacterDisplay — active XP wiring', () => {
       />,
     );
 
-    expect(screen.getByRole('img', { name: /active XP 15,000 of 15,000 \(100%\), idle XP 0/i })).toBeInTheDocument();
-    expect(screen.getByText('15,000 / 50,000 XP')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /active XP 15[,\s\u202f]000 of 15[,\s\u202f]000 \(100%\), idle XP 0/i })).toBeInTheDocument();
+    expect(screen.getByText(/15[,.\s\u202f]*000 \/ 50[,.\s\u202f]*000 XP/)).toBeInTheDocument();
     expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  it('displays the highest unlocked active XP title and emote on the character card', () => {
+    render(
+      <CharacterDisplay
+        character={{ ...character, activeXp: 250_000 }}
+        effectiveCharacter={{ ...character, activeXp: 250_000 }}
+        pveMode={false}
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    const badge = screen.getByTestId('active-xp-title');
+    expect(badge).toHaveTextContent('Legend');
+    expect(badge).toHaveTextContent('🏆');
+  });
+
+  it('omits the active XP title badge when no milestone is reached', () => {
+    render(
+      <CharacterDisplay
+        character={character}
+        effectiveCharacter={character}
+        pveMode={false}
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    expect(screen.queryByTestId('active-xp-title')).toBeNull();
   });
 });

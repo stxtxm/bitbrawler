@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -266,6 +266,28 @@ const FROST_CRYSTAL_ENTITY_PALETTE: Record<number, string> = {
   4: '#ffffff',
   5: '#eafcff',
   6: '#9b8cff',
+};
+
+const CINDER_WISP_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#2a0806',
+  2: '#8a1c0e',
+  3: '#d93b12',
+  4: '#ff6b2a',
+  5: '#ffb347',
+  6: '#ffe9a8',
+  7: '#ffffff',
+};
+
+const SHADE_STALKER_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#000000',
+  2: '#1a0a2e',
+  3: '#3b1a6e',
+  4: '#6b3fb5',
+  5: '#a878e8',
+  6: '#e0c8ff',
+  7: '#ffffff',
 };
 
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
@@ -536,6 +558,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   chrono_drake: CHRONO_DRAKE_PALETTE,
   lava_colossus_alternate: LAVA_COLOSSUS_PALETTE,
   frost_crystal_entity: FROST_CRYSTAL_ENTITY_PALETTE,
+  cinder_wisp: CINDER_WISP_PALETTE,
+  shade_stalker: SHADE_STALKER_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -2123,6 +2147,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,1,0,0,0,1,3,1,0,0,0,1,0,0,0],
       [0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'cinder_wisp',
+    name: 'Cinder Wisp',
+    element: 'fire',
+    specialty: 'Ember Dash',
+    baseStats: { strength: 6, vitality: 5, dexterity: 10, luck: 4, intelligence: 3, focus: 7, hp: 85 },
+    growthRates: { strength: 0.8, vitality: 0.6, dexterity: 1.5, luck: 0.8, intelligence: 0.5, focus: 1.2 },
+    palette: MONSTER_PALETTES.cinder_wisp,
+    minLevel: 30,
+    maxLevel: 45,
+    pixels: [
+      [0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,3,5,4,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,3,5,5,3,0,0,0,0,0],
+      [0,0,0,0,0,0,2,3,4,5,4,3,0,0,0,0],
+      [0,0,0,0,0,1,2,3,4,5,4,3,2,1,0,0],
+      [0,0,0,0,1,2,3,4,5,5,5,4,3,2,1,0],
+      [0,0,0,0,1,2,3,4,6,6,4,3,2,1,0,0],
+      [0,0,0,1,2,3,4,5,7,7,5,4,3,2,1,0],
+      [0,0,0,1,2,3,4,5,5,5,5,4,3,2,1,0],
+      [0,0,0,0,1,2,3,4,4,4,4,3,2,1,0,0],
+      [0,0,0,0,0,1,2,3,4,4,3,2,1,0,0,0],
+      [0,0,0,0,0,0,1,2,3,3,2,1,0,0,0,0],
+      [0,0,0,0,0,1,0,2,3,2,0,1,0,0,0,0],
+      [0,0,0,0,1,0,0,3,4,3,0,0,1,0,0,0],
+      [0,0,0,0,0,0,0,5,4,5,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'shade_stalker',
+    name: 'Shade Stalker',
+    element: 'dark',
+    specialty: 'Phantom Strike',
+    baseStats: { strength: 5, vitality: 6, dexterity: 9, luck: 5, intelligence: 7, focus: 8, hp: 80 },
+    growthRates: { strength: 0.6, vitality: 0.7, dexterity: 1.2, luck: 0.9, intelligence: 1.0, focus: 1.5 },
+    palette: MONSTER_PALETTES.shade_stalker,
+    minLevel: 32,
+    maxLevel: 48,
+    pixels: [
+      [0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,2,2,2,1,0,0,0,0,0],
+      [0,0,0,1,1,2,3,3,3,3,2,1,1,0,0,0],
+      [0,0,0,1,2,3,4,4,4,4,3,2,1,0,0,0],
+      [0,0,0,1,2,3,1,1,1,1,3,2,1,0,0,0],
+      [0,0,0,1,2,3,1,6,6,1,3,2,1,0,0,0],
+      [0,0,1,2,3,3,1,1,1,1,3,3,2,1,0,0],
+      [0,0,1,2,3,2,2,4,4,2,2,3,2,1,0,0],
+      [0,1,2,3,2,2,3,4,4,3,2,2,3,2,1,0],
+      [0,1,2,2,2,3,3,3,3,3,3,2,2,2,1,0],
+      [0,1,2,3,2,2,2,2,2,2,2,2,3,2,1,0],
+      [0,0,1,2,2,2,3,2,2,3,2,2,2,1,0,0],
+      [0,0,1,2,2,1,0,5,5,0,1,2,2,1,0,0],
+      [0,0,0,1,2,1,0,0,0,0,1,2,1,0,0,0],
+      [0,0,0,0,1,0,0,3,3,0,0,1,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     ],
   },
