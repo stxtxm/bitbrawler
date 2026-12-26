@@ -1,6 +1,7 @@
 import { ACTIVE_XP_MILESTONES } from '../data/activeXpMilestones';
 import type { ActiveXpMilestone } from '../data/activeXpMilestones';
-import { grantCosmetic } from './cosmeticStorage';
+import { getCosmeticById } from '../data/cosmeticCatalog';
+import { equipCosmetic, grantCosmetic } from './cosmeticStorage';
 
 export { ACTIVE_XP_MILESTONES } from '../data/activeXpMilestones';
 export type { ActiveXpMilestone, ActiveXpRewardType } from '../data/activeXpMilestones';
@@ -121,6 +122,45 @@ export function getUnlockedMilestoneIds(characterId: string): string[] {
   return loadState(characterId).unlocked.map((entry) => entry.id);
 }
 
+export interface ActiveXpRewardSummary {
+  activeXp: number;
+  unlockedMilestones: ActiveXpMilestone[];
+  lockedMilestones: ActiveXpMilestone[];
+  title: string | null;
+  emote: string | null;
+  victoryParticles: boolean;
+  frameCosmeticId: string | null;
+  trailCosmeticId: string | null;
+}
+
+export function getActiveXpRewards(activeXp: number): ActiveXpRewardSummary {
+  const clean = sanitizeXp(activeXp);
+  const unlockedMilestones = ACTIVE_XP_MILESTONES.filter((m) => clean >= m.threshold);
+  const lockedMilestones = ACTIVE_XP_MILESTONES.filter((m) => clean < m.threshold);
+  const lastWithEmote = [...unlockedMilestones].reverse().find((m) => m.rewardEmote);
+  const lastFrame = [...unlockedMilestones]
+    .reverse()
+    .find((m) => m.cosmeticId && getCosmeticById(m.cosmeticId)?.family === 'frame');
+  const lastTrail = [...unlockedMilestones]
+    .reverse()
+    .find((m) => m.cosmeticId && getCosmeticById(m.cosmeticId)?.family === 'trail');
+
+  return {
+    activeXp: clean,
+    unlockedMilestones,
+    lockedMilestones,
+    title: unlockedMilestones.length > 0 ? unlockedMilestones[unlockedMilestones.length - 1].title : null,
+    emote: lastWithEmote?.rewardEmote ?? null,
+    victoryParticles: unlockedMilestones.some((m) => m.rewardType === 'particles'),
+    frameCosmeticId: lastFrame?.cosmeticId ?? null,
+    trailCosmeticId: lastTrail?.cosmeticId ?? null,
+  };
+}
+
+export function getActiveXpVictoryParticleCount(activeXp: number, lowPerf: boolean): number {
+  return getActiveXpRewards(activeXp).victoryParticles ? (lowPerf ? 3 : 12) : 0;
+}
+
 export function getActiveXpTitle(characterId: string): string | null {
   const unlockedIds = getUnlockedMilestoneIds(characterId);
   const unlocked = ACTIVE_XP_MILESTONES.filter((m) => unlockedIds.includes(m.id));
@@ -147,8 +187,11 @@ export function resolveMilestoneUnlocks(characterId: string, activeXp: number): 
   saveState(characterId, nextState);
 
   for (const milestone of newlyReached) {
-    if (milestone.cosmeticId) {
-      grantCosmetic(characterId, milestone.cosmeticId);
+    if (!milestone.cosmeticId) continue;
+    grantCosmetic(characterId, milestone.cosmeticId);
+    const family = getCosmeticById(milestone.cosmeticId)?.family;
+    if (family === 'frame' || family === 'trail') {
+      equipCosmetic(characterId, milestone.cosmeticId);
     }
   }
 
