@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 289 items', () => {
-    expect(ITEM_ASSETS.length).toBe(289);
+  it('defines 293 items', () => {
+    expect(ITEM_ASSETS.length).toBe(293);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -313,7 +313,6 @@ describe('Item assets', () => {
     const expected = [
       { id: 'runic_hatchet', name: 'Runic Hatchet', slot: 'weapon', rarity: 'uncommon', element: 'earth', stats: { strength: 2 } },
       { id: 'void_sigil', name: 'Void Sigil', slot: 'accessory', rarity: 'rare', element: 'dark', stats: { focus: 2, intelligence: 1 } },
-      { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 } },
       { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', element: 'water', stats: { vitality: 2, hp: 4 } },
       { id: 'cinder_blade', name: 'Cinder Blade', slot: 'weapon', rarity: 'epic', element: 'fire', stats: { strength: 3, dexterity: 1 } },
     ];
@@ -629,6 +628,29 @@ describe('Item assets', () => {
       { id: 'temporal_cloak', name: 'Temporal Cloak', slot: 'armor', rarity: 'rare', element: 'light', requiredLevel: 84, stats: { dexterity: 7, luck: 8, focus: 6 } },
       { id: 'chrono_hammer', name: 'Chrono Hammer', slot: 'weapon', rarity: 'legendary', element: 'light', requiredLevel: 85, stats: { strength: 12, vitality: 8, hp: 30 } },
     ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 30-35 cinder and void items', () => {
+    const expected = [
+      { id: 'cinder_cloak', name: 'Cinder Cloak', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 30, stats: { vitality: 1, hp: 5 } },
+      { id: 'void_talisman', name: 'Void Talisman', slot: 'accessory', rarity: 'rare', element: 'dark', requiredLevel: 31, stats: { focus: 2, intelligence: 1 } },
+      { id: 'ashen_blade', name: 'Ashen Blade', slot: 'weapon', rarity: 'epic', element: 'fire', requiredLevel: 32, stats: { strength: 3, dexterity: 1 } },
+      { id: 'solar_circlet', name: 'Solar Circlet', slot: 'accessory', rarity: 'legendary', element: 'light', requiredLevel: 33, stats: { strength: 2, intelligence: 2, focus: 1, luck: 1 } },
+      { id: 'obsidian_dagger', name: 'Obsidian Dagger', slot: 'weapon', rarity: 'rare', element: 'dark', requiredLevel: 35, stats: { dexterity: 2 } },
+    ];
+    expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
       expect(matches).toHaveLength(1);
