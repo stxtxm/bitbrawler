@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-26T00:37:49Z",
+  "last_session": "2026-12-26T01:07:09Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "useDualXP est désormais le hook UI store-backed (useDualXpSession + awardActiveFight/awardPassiveGain/previews) : ne pas réintroduire un état local parallèle au store dualXP. bossUtils.test.ts est flaky (simulateBossAttack non seedé) et useIdleCombat-dualXp.test.tsx attendait l ancien modèle de multiplicateur passif.",
-      "issue": "#1993",
-      "date": "2026-12-17"
-    },
     {
       "lesson": "Dual XP: le xp/min idle doit être attendu depuis snapshot.passiveMultiplier (PASSIVE * synergie complète combo/streak/mastery), jamais PASSIVE*(1+SYNERGY_PER_ACTIVE_FIGHT) — ce dernier ignore les multiplicateurs et fait échouer useIdleCombat-dualXp.",
       "issue": "#1925",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2090 ajout d items: le total d items (289) est code en dur dans DEUX fichiers de test (src/test/unit/item-assets.test.ts ET src/test/unit/codexData.test.ts, ce dernier derive de CODEX_ENTRIES/ITEM_ASSETS) — toujours mettre a jour les deux pour que CI reste vert. solar_circlet existait deja (lvl 21) : relocalisation au lvl 33 au lieu d un doublon d ID.",
       "issue": "#2090",
+      "date": "2026-12-26"
+    },
+    {
+      "lesson": "Issue #2059 Active XP System: L'intégration était déjà complète grâce aux sous-issues précédentes. Tous les composants nécessaires (champ active_xp, système de jalons, notifications, effets de particules, UI) étaient déjà implémentés. La tâche consistait simplement à valider que tout fonctionnait correctement.",
+      "issue": "#2059",
       "date": "2026-12-26"
     }
   ]
