@@ -144,6 +144,24 @@ describe('StatsPanel — active XP milestones', () => {
     expect(screen.getByText(/0 \/ 10[,.\s\u202f]*000 XP/)).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Active XP milestone progress' })).toHaveAttribute('aria-valuenow', '0');
   });
+
+  it('lists all four milestone rewards with their unlocked state', () => {
+    const { container } = renderStatsPanel({ ...character, activeXp: 100_000 });
+    const ladder = screen.getByTestId('active-xp-milestone-rewards');
+
+    expect(ladder.querySelectorAll('[data-unlocked="true"]')).toHaveLength(3);
+    expect(ladder.querySelectorAll('[data-unlocked="false"]')).toHaveLength(1);
+    expect(container.textContent).toContain('Fighter');
+    expect(container.textContent).toContain('Warrior');
+    expect(container.textContent).toContain('Champion');
+    expect(container.textContent).toContain('Legend');
+  });
+
+  it('shows the active XP synergy bonus toward idle gains before all milestones are reached', () => {
+    renderStatsPanel({ ...character, activeXp: 50_000 });
+
+    expect(screen.getByText('+25% IDLE SYNERGY')).toBeInTheDocument();
+  });
 });
 
 describe('CharacterDisplay — active XP wiring', () => {
@@ -164,5 +182,41 @@ describe('CharacterDisplay — active XP wiring', () => {
     expect(screen.getByRole('img', { name: /active XP 15[,\s\u202f]000 of 15[,\s\u202f]000 \(100%\), idle XP 0/i })).toBeInTheDocument();
     expect(screen.getByText(/15[,.\s\u202f]*000 \/ 50[,.\s\u202f]*000 XP/)).toBeInTheDocument();
     expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  it('displays the highest unlocked active XP title and emote on the character card', () => {
+    render(
+      <CharacterDisplay
+        character={{ ...character, activeXp: 250_000 }}
+        effectiveCharacter={{ ...character, activeXp: 250_000 }}
+        pveMode={false}
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    const badge = screen.getByTestId('active-xp-title');
+    expect(badge).toHaveTextContent('Legend');
+    expect(badge).toHaveTextContent('🏆');
+  });
+
+  it('omits the active XP title badge when no milestone is reached', () => {
+    render(
+      <CharacterDisplay
+        character={character}
+        effectiveCharacter={character}
+        pveMode={false}
+        xpBarAnimating={false}
+        showXpGain={false}
+        lastXpGain={null}
+        statOptions={statOptions}
+        idle={idle}
+      />,
+    );
+
+    expect(screen.queryByTestId('active-xp-title')).toBeNull();
   });
 });

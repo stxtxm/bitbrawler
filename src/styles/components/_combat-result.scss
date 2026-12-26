@@ -46,6 +46,11 @@
     animation: bounceIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55), badgeShine 2.4s ease-in-out infinite;
 }
 
+.active-xp-victory-emote {
+    margin-left: 0.35em;
+    white-space: nowrap;
+}
+
 .result-badge.defeat {
     background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
     color: #fff;

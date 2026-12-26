@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { BIOMES, type BiomeId } from '../../data/biomes';
 import { Character } from '../../types/Character';
 import { STAT_TOOLTIPS } from '../../utils/statUtils';
-import { ACTIVE_XP_MILESTONES, getActiveXpMilestoneProgress } from '../../utils/activeXpMilestoneUtils';
+import { ACTIVE_XP_MILESTONES, getActiveXpMilestoneProgress, getActiveXpRewards } from '../../utils/activeXpMilestoneUtils';
 import { getXpAccounting } from '../../utils/xpUtils';
 import { PixelIcon } from '../PixelIcon';
 import type { ArenaIdleViewModel, ArenaStatOption } from './arenaTypes';
@@ -42,6 +42,14 @@ export const StatsPanel = memo(function StatsPanel({
   const milestone = useMemo(
     () => getActiveXpMilestoneProgress(accounting.activeXp),
     [accounting.activeXp],
+  );
+  const rewards = useMemo(
+    () => getActiveXpRewards(accounting.activeXp),
+    [accounting.activeXp],
+  );
+  const unlockedIds = useMemo(
+    () => new Set(rewards.unlockedMilestones.map((entry) => entry.id)),
+    [rewards],
   );
 
   return (
@@ -100,11 +108,26 @@ export const StatsPanel = memo(function StatsPanel({
           </span>
           {milestone.next !== null ? (
             <span>{milestone.remaining.toLocaleString()} XP to next</span>
-          ) : (
-            <span className="active-xp-milestone-synergy">
-              +{Math.round(accounting.synergyBonus * 100)}% IDLE SYNERGY
-            </span>
-          )}
+          ) : null}
+          <span className="active-xp-milestone-synergy">
+            +{Math.round(accounting.synergyBonus * 100)}% IDLE SYNERGY
+          </span>
+        </div>
+        <div className="active-xp-milestone-rewards" data-testid="active-xp-milestone-rewards">
+          {ACTIVE_XP_MILESTONES.map((entry) => (
+            <div
+              key={entry.id}
+              className="active-xp-milestone-reward"
+              data-unlocked={unlockedIds.has(entry.id) ? 'true' : 'false'}
+              title={entry.rewardLabel}
+            >
+              <span className="active-xp-milestone-reward-threshold">
+                {entry.threshold.toLocaleString()}
+              </span>
+              <span className="active-xp-milestone-reward-title">{entry.title}</span>
+              <span className="active-xp-milestone-reward-label">{entry.rewardLabel}</span>
+            </div>
+          ))}
         </div>
       </div>
 

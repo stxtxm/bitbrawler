@@ -3,14 +3,16 @@ import {
   ACTIVE_XP_MILESTONES,
   getActiveXpMilestoneProgress,
   getActiveXpMilestoneStorageKey,
+  getActiveXpRewards,
   getActiveXpTitle,
+  getActiveXpVictoryParticleCount,
   getNewlyReachedActiveXpMilestones,
   getUnlockedMilestoneIds,
   resolveMilestoneUnlocks,
   clearActiveXpMilestones,
 } from '../../utils/activeXpMilestoneUtils';
 import { getCosmeticById } from '../../data/cosmeticCatalog';
-import { clearCosmetics, isOwned } from '../../utils/cosmeticStorage';
+import { clearCosmetics, getEquippedCosmetic, isOwned } from '../../utils/cosmeticStorage';
 
 const CHAR = 'char-2058';
 
@@ -164,5 +166,100 @@ describe('active XP milestone persistence', () => {
     localStorage.setItem(getActiveXpMilestoneStorageKey(CHAR), 'not-json');
     expect(getUnlockedMilestoneIds(CHAR)).toEqual([]);
     expect(resolveMilestoneUnlocks(CHAR, 10_000).map((m) => m.id)).toEqual(['active_xp_10k']);
+  });
+
+  it('auto-equips the highest newly unlocked frame cosmetic on the character card', () => {
+    resolveMilestoneUnlocks(CHAR, 50_000);
+    expect(getEquippedCosmetic(CHAR, 'frame')?.id).toBe('frame_silver');
+    resolveMilestoneUnlocks(CHAR, 250_000);
+    expect(getEquippedCosmetic(CHAR, 'frame')?.id).toBe('frame_prismatic');
+  });
+
+  it('does not override a frame already equipped when no new frame is unlocked', () => {
+    resolveMilestoneUnlocks(CHAR, 10_000);
+    const silver = getCosmeticById('frame_silver');
+    expect(silver).toBeDefined();
+    localStorage.setItem(
+      `bitbrawler_cosmetics_${CHAR}`,
+      JSON.stringify({ owned: ['frame_silver'], equipped: { frame: 'frame_silver' } }),
+    );
+    expect(resolveMilestoneUnlocks(CHAR, 10_000)).toEqual([]);
+    expect(getEquippedCosmetic(CHAR, 'frame')?.id).toBe('frame_silver');
+  });
+});
+
+describe('getActiveXpRewards', () => {
+  it('returns no reward below the first threshold', () => {
+    expect(getActiveXpRewards(0)).toEqual({
+      activeXp: 0,
+      unlockedMilestones: [],
+      lockedMilestones: ACTIVE_XP_MILESTONES,
+      title: null,
+      emote: null,
+      victoryParticles: false,
+      frameCosmeticId: null,
+      trailCosmeticId: null,
+    });
+  });
+
+  it('grants the Fighter title at 10,000 active XP', () => {
+    const rewards = getActiveXpRewards(10_000);
+    expect(rewards.title).toBe('Fighter');
+    expect(rewards.emote).toBeNull();
+    expect(rewards.victoryParticles).toBe(false);
+    expect(rewards.frameCosmeticId).toBeNull();
+    expect(rewards.unlockedMilestones).toHaveLength(1);
+    expect(rewards.lockedMilestones).toHaveLength(3);
+  });
+
+  it('grants the silver frame at 50,000 active XP', () => {
+    const rewards = getActiveXpRewards(50_000);
+    expect(rewards.title).toBe('Warrior');
+    expect(rewards.frameCosmeticId).toBe('frame_silver');
+    expect(rewards.victoryParticles).toBe(false);
+  });
+
+  it('enables victory particle effects and the neon trail at 100,000 active XP', () => {
+    const rewards = getActiveXpRewards(100_000);
+    expect(rewards.title).toBe('Champion');
+    expect(rewards.victoryParticles).toBe(true);
+    expect(rewards.trailCosmeticId).toBe('trail_neon');
+    expect(rewards.frameCosmeticId).toBe('frame_silver');
+  });
+
+  it('grants the exclusive emote and prismatic frame at 250,000 active XP', () => {
+    const rewards = getActiveXpRewards(250_000);
+    expect(rewards.title).toBe('Legend');
+    expect(rewards.emote).toBe('🏆');
+    expect(rewards.frameCosmeticId).toBe('frame_prismatic');
+    expect(rewards.victoryParticles).toBe(true);
+    expect(rewards.lockedMilestones).toEqual([]);
+    expect(rewards.unlockedMilestones).toHaveLength(ACTIVE_XP_MILESTONES.length);
+  });
+
+  it('sanitizes invalid XP values', () => {
+    expect(getActiveXpRewards(Number.NaN).title).toBeNull();
+    expect(getActiveXpRewards(-10).victoryParticles).toBe(false);
+    expect(getActiveXpRewards(Number.POSITIVE_INFINITY).unlockedMilestones).toEqual([]);
+  });
+});
+
+describe('getActiveXpVictoryParticleCount', () => {
+  it('emits no bonus particles before the 100,000 active XP milestone', () => {
+    expect(getActiveXpVictoryParticleCount(99_999, false)).toBe(0);
+    expect(getActiveXpVictoryParticleCount(0, false)).toBe(0);
+  });
+
+  it('emits victory particles once the milestone is unlocked', () => {
+    expect(getActiveXpVictoryParticleCount(100_000, false)).toBeGreaterThan(0);
+    expect(getActiveXpVictoryParticleCount(100_000, true)).toBeGreaterThan(0);
+    expect(getActiveXpVictoryParticleCount(100_000, true)).toBeLessThan(
+      getActiveXpVictoryParticleCount(100_000, false),
+    );
+  });
+
+  it('sanitizes invalid XP values', () => {
+    expect(getActiveXpVictoryParticleCount(Number.NaN, false)).toBe(0);
+    expect(getActiveXpVictoryParticleCount(-1, false)).toBe(0);
   });
 });
