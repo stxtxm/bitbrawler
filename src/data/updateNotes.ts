@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.70.1',
+    date: '2026-12-27',
+    title: 'fix(arena): header compacté, PvE/PvP entièrement visibles sur Pixel 9a (PR #2115)',
+    changes: [
+      '✅ fix(arena): header compacté, PvE/PvP entièrement visibles sur Pixel 9a — livré automatiquement apres le merge de la PR #2115.',
+    ],
+  },
+  {
     version: '5.70.0',
     date: '2026-12-27',
     title: 'feat(tech-lead): injecter le rapport télémétrie D1/D7 (#1260) (PR #2114)',
