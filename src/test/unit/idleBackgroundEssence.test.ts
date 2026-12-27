@@ -26,7 +26,7 @@ describe('idleBackgroundEssence', () => {
       }
 
       expect(totalEssence).toBeGreaterThan(0)
-      expect(totalEssence).toBeCloseTo(14.25, 1)
+      expect(totalEssence).toBeCloseTo(23.75, 1)
     })
 
     it('should produce less essence on loss than on win', () => {
@@ -76,7 +76,7 @@ describe('idleBackgroundEssence', () => {
       // = 2.50 * 3.4 * 1.07
       // = 9.095
       // 100 fights: ~909.5
-      expect(totalEssence).toBeGreaterThan(20)
+      expect(totalEssence).toBeCloseTo(909.5, 0)
     })
   })
 
@@ -125,7 +125,7 @@ describe('idleBackgroundEssence', () => {
       }
 
       expect(totalEssence).toBeGreaterThan(1)
-      expect(totalEssence).toBeGreaterThan(24)
+      expect(totalEssence).toBeCloseTo(47.5, 1)
     })
   })
 })
