@@ -396,6 +396,14 @@ body {
         // en double sur mobile, il vole une ligne entière.
         .comeback-profile-badge { display: none !important; }
 
+        // Chip quête de retour : une ligne fine, jamais de layout cassé.
+        .comeback-quest-chip {
+            max-width: 100%;
+            min-height: 0;
+            padding: 3px 8px;
+            font-size: 0.42rem;
+        }
+
         // PvP resserré : ligne énergie sur une ligne (icône 32px masquée,
         // la barre fait déjà le travail), journal borné à 2 lignes.
         .action-panel-pvp {

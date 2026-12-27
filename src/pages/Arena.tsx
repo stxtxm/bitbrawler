@@ -35,6 +35,7 @@ import { getBurstState, getSurgeBiome } from '../data/liveOps';
 import {
   getConsecutiveLosses,
   getSecondWindEssence,
+  getRecoveryQuest,
   loadRecoveries,
   getComebackBadge,
 } from '../utils/comebackUtils';
@@ -421,6 +422,10 @@ const Arena = () => {
     () => getSecondWindEssence(consecutiveLosses, false),
     [consecutiveLosses],
   );
+  const recoveryQuest = useMemo(
+    () => (comebackCharacterId ? getRecoveryQuest(comebackCharacterId) : null),
+    [comebackCharacterId, activeCharacter?.fightHistory],
+  );
   const comebackBadge = useMemo(() => {
     if (!comebackCharacterId) return null;
     const badge = getComebackBadge(loadRecoveries(comebackCharacterId));
@@ -496,6 +501,7 @@ const Arena = () => {
             />
             <ComebackPanel
               secondWindEssence={secondWindEssence}
+              quest={recoveryQuest}
               comebackBadge={comebackBadge}
             />
             <ActionPanel
