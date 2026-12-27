@@ -40,6 +40,10 @@ export const GAME_RULES = {
         BOUNTY_TARGET: 3,
         STAT_MULTIPLIER: 2.8,
         HP_MULTIPLIER: 1.5,
+        BASE_STAT_MULTIPLIER: 2.4,
+        BASE_HP_MULTIPLIER: 1.0,
+        LOW_LEVEL_FULL_LEVEL: 5,
+        LOW_LEVEL_FADE_LEVEL: 9,
         LEVEL_BOOST: 4, // Monsters fight at playerLevel + this offset
     },
     BOSS: {
