@@ -92,6 +92,31 @@ jobs:
             echo "QA_ANALYSIS_DONE=false" >> "$GITHUB_ENV"
           fi
 
+      # Rapport D1/D7 réel (#1260, télémétrie #1230 partie 2) : le secret
+      # service_role ne vit QUE dans ce step ; seul le JSON agrégé transite
+      # vers l'environnement de l'agent (jamais la clé dans le prompt).
+      # `{}` = pas de données (table absente ou aucun joueur réel) : ce
+      # n'est pas une erreur, le run doit rester vert.
+      - name: Collect telemetry report (D1/D7)
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "⚠ secrets Supabase absents — rapport D1/D7 ignoré"
+            echo "TELEMETRY_REPORT={}" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          RAW=$(npm run -s telemetry:report -- --json 2>/dev/null || echo '{}')
+          # Le script peut préfixer un log dotenv sur stdout : ne garder que
+          # la ligne JSON (commence par '{').
+          REPORT=$(printf '%s\n' "$RAW" | grep -E '^\{' | head -1 || true)
+          REPORT_ONE_LINE=$(printf '%s' "$REPORT" | tr -d '\n' | head -c 20000)
+          case "$REPORT_ONE_LINE" in '{'*) ;; *) REPORT_ONE_LINE='{}' ;; esac
+          echo "TELEMETRY_REPORT=$REPORT_ONE_LINE" >> "$GITHUB_ENV"
+          echo "✓ Rapport télémétrie collecté (${#REPORT_ONE_LINE} caractères)"
+
       - name: Run Tech Lead agent
         env:
           # Les modeles opencode/*-free ne demandent AUCUN credential : `opencode auth list`
@@ -137,6 +162,10 @@ jobs:
             QA_REPORT=$(cat qa/analysis-latest.json)
           fi
 
+          # Rapport télémétrie D1/D7 réel (collecté par le step dédié, secret
+          # confiné à ce step). `{}`/absent = pas encore de données joueurs.
+          TELEMETRY_REPORT_JSON="${TELEMETRY_REPORT:-{}}"
+
           EXISTING_ISSUES_JSON=$(cat /tmp/existing-issues.json 2>/dev/null || echo "[]")
 
           PROMPT="Tu es le tech-lead de Bitbrawler. Analyse le repo aujourd'hui en profondeur.
@@ -161,6 +190,12 @@ jobs:
             \`\`\`json
             ${QA_REPORT:-"Pas de données QA disponibles."}
             \`\`\`
+
+            Télémétrie joueurs réels (D1/D7, #1230 partie 2 — \`{}\` = pas encore de données, l'ignorer) :
+            \`\`\`json
+            ${TELEMETRY_REPORT_JSON}
+            \`\`\`
+            Lecture : \`d1.rate\`/\`d7.rate\` sont les rétentions réelles (installer ≠ joueur actif : seules les cohortes avec \`eligible > 0\` comptent). Le ratio **D7/D1** est plus diagnostique que chaque valeur seule (≥ 0,55 arc sain ; 0,30-0,44 core loop ; < 0,30 FTUE). Si les données existent, appuie dessus pour arbitrer les propositions rétention au lieu des seuls proxies QA.
 
             À partir du rapport QA :
             - **PvE Analysis**: win rate PvE, monstres rencontrés, durée des combats
