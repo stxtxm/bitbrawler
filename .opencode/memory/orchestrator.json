@@ -1,42 +1,21 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-24T00:00:00Z",
-  "parent_issue": 2047,
-  "campaign_label": "campaign-2047",
-  "anti_duplication_check": "gh issue list --label campaign-2047 --state all → [] (0 existante) → nouvelle campagne créée",
-  "sub_issues_created": [
-    2061,
-    2062
-  ],
-  "dag": {
-    "level_0": [
-      2061
-    ],
-    "level_1": [
-      2062
-    ],
-    "edges": {
-      "2062": [
-        "#2047",
-        "#2061"
-      ]
-    }
+  "last_session": "2026-12-27",
+  "parent_issue": 2120,
+  "sub_issues_created": [2121, 2122, 2123, 2124],
+  "sub_issues_dispatched": [2121],
+  "campaign_status": "in_progress",
+  "dependency_graph": {
+    "2121": {"depends_on": [], "status": "dispatched"},
+    "2122": {"depends_on": [2121], "status": "pending"},
+    "2123": {"depends_on": [2121, 2122], "status": "pending"},
+    "2124": {"depends_on": [2121, 2122, 2123], "status": "pending"}
   },
-  "dispatched": [
-    {
-      "issue": 2061,
-      "run": 51472154772,
-      "claim": "dispatched"
-    }
-  ],
-  "plan_comment": "https://github.com/stxtxm/bitbrawler/issues/2047#issuecomment-8014352965",
-  "technical_finding": "getBossTier() (src/utils/bossUtils.ts:26) résout BOSS_TIERS[bosId] ?? GAME_RULES.BOSS : le void_titan vit utilise BOSS_TIERS.void_titan.HP_MULTIPLIER (ligne 68), tandis que les tests unitaires assertent GAME_RULES.BOSS.HP_MULTIPLIER (ligne 44). Les deux valent 2.1 et doivent passer à 1.8 ensemble.",
-  "conditional_follow_up": "BOSS_STAT_MULTIPLIER 1.1 → 1.05 uniquement après re-mesure QA si HP seul n atteint pas 35-45% (pas de sous-issue /oc auto)",
   "lessons_learned": [
-    "Anti-duplication vérifiée avant création ; campaign-2047 n existait pas.",
-    "Pour un ajustement de constantes, vérifier les alias/fallbacks dans gameRules.ts (BOSS vs BOSS_TIERS) : un changement d une seule copie casse les tests ou le runtime.",
-    "Ne pas créer de sous-issue /oc pour un correctif conditionnel (« si la mesure QA ne suffit pas ») : le commentaire de plan suffit."
+    "Campaign already existed with proper dependency structure - no duplication needed",
+    "Sub-issues follow the suggested 4-phase approach from the proposition",
+    "Linear dependency chain allows for sequential execution after initial dispatch"
   ],
   "issues_encountered": []
 }
