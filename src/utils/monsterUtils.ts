@@ -60,11 +60,15 @@ export function generateMonster(monsterId: MonsterId, playerLevel: number, ascen
 
   const level = Math.max(1, playerLevel + GAME_RULES.PVE.LEVEL_BOOST);
   const ascensionMultiplier = getAscensionPveMultiplier(ascensionLevel);
-  const statMultiplier = getRule('PVE.STAT_MULTIPLIER', GAME_RULES.PVE.STAT_MULTIPLIER);
+  const { BASE_STAT_MULTIPLIER, BASE_HP_MULTIPLIER, LOW_LEVEL_FULL_LEVEL, LOW_LEVEL_FADE_LEVEL } = GAME_RULES.PVE;
+  const lowLevelRamp = Math.max(0, Math.min(1, (LOW_LEVEL_FADE_LEVEL - playerLevel) / (LOW_LEVEL_FADE_LEVEL - LOW_LEVEL_FULL_LEVEL)));
+  const localStatMultiplier = BASE_STAT_MULTIPLIER + (GAME_RULES.PVE.STAT_MULTIPLIER - BASE_STAT_MULTIPLIER) * lowLevelRamp;
+  const localHpMultiplier = BASE_HP_MULTIPLIER + (GAME_RULES.PVE.HP_MULTIPLIER - BASE_HP_MULTIPLIER) * lowLevelRamp;
+  const statMultiplier = getRule('PVE.STAT_MULTIPLIER', localStatMultiplier);
   const powerScale = powerMultiplier > 0 ? powerMultiplier : 1;
   const stat = (base: number, growth: number) => Math.round((base + (level - 1) * growth) * statMultiplier * ascensionMultiplier * powerScale);
 
-  const baseHp = Math.round((def.baseStats.hp + (level - 1) * def.growthRates.vitality * 8) * GAME_RULES.PVE.HP_MULTIPLIER * ascensionMultiplier * powerScale);
+  const baseHp = Math.round((def.baseStats.hp + (level - 1) * def.growthRates.vitality * 8) * localHpMultiplier * ascensionMultiplier * powerScale);
 
   return {
     name: def.name,

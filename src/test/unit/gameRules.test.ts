@@ -41,12 +41,12 @@ describe('Game rules', () => {
     expect(GAME_RULES.ASCENSION.PVE_STAT_BONUS_PER_LEVEL).toBe(0.10);
   });
 
-  it('PVE stat multiplier scales monster stats above player level (idle WR treadmill counter #1427)', () => {
-    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.4);
+  it('PVE stat multiplier durcit les monstres aux bas niveaux (#2110)', () => {
+    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.8);
   });
 
   it('PVE HP multiplier keeps monster HP at base + level growth (no raw HP inflation)', () => {
-    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.0);
+    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.5);
   });
 
   it('PVE level boost provides challenge', () => {

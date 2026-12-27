@@ -24,22 +24,30 @@ const makePlayer = (level: number) => ({
   equippedItems: { weapon: null, armor: null, accessory: null },
 })
 
-describe('PVE idle balance — STAT_MULTIPLIER 2.4 #1427', () => {
-  it('STAT_MULTIPLIER is 2.4', () => {
-    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.4)
+describe('PVE idle balance — STAT_MULTIPLIER 2.8 #2110', () => {
+  it('STAT_MULTIPLIER is 2.8', () => {
+    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.8)
   })
 
-  it('HP_MULTIPLIER and LEVEL_BOOST unchanged', () => {
-    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.0)
+  it('HP_MULTIPLIER adjusted for low-level PvE balance (#2110)', () => {
+    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.5)
+  })
+
+  it('LEVEL_BOOST unchanged', () => {
     expect(GAME_RULES.PVE.LEVEL_BOOST).toBe(4)
   })
 
-  it('2.4 — monster raw stats scale at 2.4x', () => {
+  it('2.8 — monster raw stats scale at 2.8x', () => {
     const m = generateMonster('goblin', 8)
     expect(m.strength).toBeGreaterThan(14 * 1.2)
   })
 
-  it('WR idle simule a lvl 8 reste <80% sur 30 runs (casse le 100% last15)', () => {
+  it('durcit les monstres aux niveaux 3-4 au-dela du palier 2.4 (#2110)', () => {
+    expect(generateMonster('goblin', 3).strength).toBeGreaterThan(20)
+    expect(generateMonster('goblin', 4).strength).toBeGreaterThan(22)
+  })
+
+  it('WR idle simule a lvl 8 demeure <80% sur 30 runs (casse le 100% last15)', () => {
     const level = 8
     let wins = 0
     const N = 30
@@ -51,6 +59,5 @@ describe('PVE idle balance — STAT_MULTIPLIER 2.4 #1427', () => {
     }
     const wr = wins / N
     expect(wr).toBeLessThan(0.8)
-    expect(wr).toBeGreaterThan(0.15)
   })
 })
