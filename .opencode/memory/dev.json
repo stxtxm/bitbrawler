@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-27T23:13:25Z",
+  "last_session": "2026-12-27T23:15:10Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Dual XP persistence (#1927): la session vit sur characters.dual_xp (JSONB) via Character.dualXp, parseur tolérant (camel/snake, nested session, JSON string, legacy localStorage brut). Toujours omettre la colonne sur PGRST204/42703 (writeServerProgress) et fusionner par updatedAt (local vs personnage) au init du store. Migration SQL en fichier supabase/migrations, jamais exécutée par un agent.",
-      "issue": "#1927",
-      "date": "2026-12-17"
-    },
     {
       "lesson": "Issue #2018 QA trends: un combat training bot = signature PvP victoire xp null monster null essence 0/null duree <3s (123/139 des xp null). Exclure les non-rated AVANT le fallback XP du delta de barre, sinon le training (victoire garantie) revient dans avg_xp_per_fight. Fallback barre = (final_xp.current ?? final_stats.xp) - initial_xp.current (+ initial_xp.max si niveau monte); progression_curve sert d'estimation de la position initiale quand initial_xp manque. Resultat reel: all_time win_rate 0.53 -> 0.494, 122 combats exclus.",
       "issue": "#2018",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2123 (miroir serveur idle essence) dispatchée alors que ses dépendances #2121/#2122 (idleConfig.ts) étaient encore OPEN : xpCurveSync.test.ts impose ESSENCE_BASE_RATE/ESSENCE_LEVEL_SCALE === IDLE_CONFIG.ESSENCE.*, donc modifier api/idle-processor.ts seul casse la CI. Toujours aligner les deux côtés + tests figés (idleConfig.test.ts, economyBalance.test.ts, idleBackgroundEssence.test.ts) dans le même bloc logique.",
       "issue": "#2123",
+      "date": "2026-12-27"
+    },
+    {
+      "lesson": "Issue #2121 BASE_RATE 1.50 -> 2.50 : le miroir api/idle-processor.ts (ESSENCE_BASE_RATE) doit toujours suivre src/config/idleConfig.ts (garde-fou xpCurveSync.test.ts), sinon 3 tests de parité client/serveur cassent. Precedent #2082 = modele complet : config + miroir serveur + tests idleConfig/economyBalance/idleBackgroundEssence/xpCurveSync. Attention prod : game_config.IDLE.ESSENCE_RATE peut overrider BASE_RATE cote client et serveur (loadEssenceRate / getRule) - a verifier cote humain si le gain ne bouge pas en prod, sans jamais toucher a la DB.",
+      "issue": "#2121",
       "date": "2026-12-27"
     }
   ]
