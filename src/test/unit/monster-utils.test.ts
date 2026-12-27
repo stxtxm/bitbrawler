@@ -308,7 +308,7 @@ describe('monsterUtils', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0);
       expect(getRandomMonsterId(30)).toBe('goblin');
       vi.spyOn(Math, 'random').mockReturnValue(0.15);
-      expect(getRandomMonsterId(30)).toBe('wraith');
+      expect(getRandomMonsterId(30)).toBe('chimera');
     });
 
     it('getRandomMonsterId with biomeId respects exclude', () => {

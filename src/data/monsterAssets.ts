@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent' | 'magma_salamander' | 'rock_golem';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -310,6 +310,28 @@ const MAGMA_DRAKE_ADOLESCENT_PALETTE: Record<number, string> = {
   6: '#ffffff',
 };
 
+const MAGMA_SALAMANDER_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#2d0a06',
+  2: '#8a1c0e',
+  3: '#ff6b6b',
+  4: '#ff8c42',
+  5: '#ffa726',
+  6: '#ffd93d',
+  7: '#ffffff',
+};
+
+const ROCK_GOLEM_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#2a1c10',
+  2: '#5a3a24',
+  3: '#8b6914',
+  4: '#a0522d',
+  5: '#cd853f',
+  6: '#f5deb3',
+  7: '#ffffff',
+};
+
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   sand_wyrm: {
     0: 'transparent',
@@ -582,6 +604,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   shade_stalker: SHADE_STALKER_PALETTE,
   blazehound: BLAZEHOUND_PALETTE,
   magma_drake_adolescent: MAGMA_DRAKE_ADOLESCENT_PALETTE,
+  magma_salamander: MAGMA_SALAMANDER_PALETTE,
+  rock_golem: ROCK_GOLEM_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -2286,6 +2310,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
       [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'magma_salamander',
+    name: 'Magma Salamander',
+    element: 'fire',
+    specialty: 'Scorching Breath',
+    baseStats: { strength: 8, vitality: 10, dexterity: 5, luck: 4, intelligence: 3, focus: 6, hp: 95 },
+    growthRates: { strength: 1.2, vitality: 1.5, dexterity: 0.8, luck: 0.5, intelligence: 0.4, focus: 0.7 },
+    palette: MONSTER_PALETTES.magma_salamander,
+    minLevel: 26,
+    maxLevel: 30,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,1,4,5,6,1,0,0],
+      [0,0,0,0,0,0,0,0,0,1,4,7,5,1,0,0],
+      [0,0,0,0,0,0,1,1,1,1,3,4,5,1,0,0],
+      [0,0,1,1,0,1,3,4,5,4,3,3,3,1,0,0],
+      [0,1,4,5,1,1,4,5,6,5,4,3,1,0,0,0],
+      [1,4,5,6,4,1,4,5,5,5,4,3,1,0,0,0],
+      [0,1,4,5,4,1,3,4,5,4,3,1,0,0,0,0],
+      [0,0,1,3,1,0,1,3,4,3,1,0,0,0,0,0],
+      [0,0,0,1,0,0,1,2,1,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,4,1,0,1,3,1,0,0,0,0],
+      [0,0,0,0,1,4,3,1,0,0,1,0,0,0,0,0],
+      [0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'rock_golem',
+    name: 'Rock Golem',
+    element: 'earth',
+    specialty: 'Earth Shield',
+    baseStats: { strength: 12, vitality: 14, dexterity: 3, luck: 3, intelligence: 2, focus: 5, hp: 110 },
+    growthRates: { strength: 1.5, vitality: 2.0, dexterity: 0.4, luck: 0.3, intelligence: 0.3, focus: 0.6 },
+    palette: MONSTER_PALETTES.rock_golem,
+    minLevel: 27,
+    maxLevel: 31,
+    pixels: [
+      [0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0],
+      [0,0,0,0,1,2,3,3,3,3,2,1,0,0,0,0],
+      [0,0,0,1,2,3,5,5,5,5,3,2,1,0,0,0],
+      [0,0,0,1,2,3,7,3,3,7,3,2,1,0,0,0],
+      [0,0,0,1,2,3,3,3,3,3,3,2,1,0,0,0],
+      [0,0,1,2,3,2,2,5,5,2,2,3,2,1,0,0],
+      [0,1,2,4,2,3,5,6,6,5,3,2,4,2,1,0],
+      [1,2,4,4,3,5,5,5,5,5,5,3,4,4,2,1],
+      [1,2,4,5,3,5,6,5,5,6,5,3,5,4,2,1],
+      [1,2,4,5,3,5,5,3,3,5,5,3,5,4,2,1],
+      [0,1,2,4,3,5,5,3,3,5,5,3,4,2,1,0],
+      [0,1,2,3,3,5,5,5,5,5,5,3,3,2,1,0],
+      [0,0,1,2,3,3,4,4,4,4,3,3,2,1,0,0],
+      [0,0,1,2,2,1,0,0,0,0,1,2,2,1,0,0],
+      [0,0,1,4,4,1,0,0,0,0,1,4,4,1,0,0],
+      [0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
     ],
   },
 ];
