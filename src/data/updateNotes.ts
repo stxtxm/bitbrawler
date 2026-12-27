@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.70.0',
+    date: '2026-12-27',
+    title: 'feat(tech-lead): injecter le rapport télémétrie D1/D7 (#1260) (PR #2114)',
+    changes: [
+      '✅ feat(tech-lead): injecter le rapport télémétrie D1/D7 (#1260) — livré automatiquement apres le merge de la PR #2114.',
+    ],
+  },
+  {
     version: '5.69.4',
     date: '2026-12-27',
     title: 'fix(boss): les dégâts persistent entre tentatives — win rate relevé (#2107) (PR #2113)',
