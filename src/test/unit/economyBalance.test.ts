@@ -72,7 +72,7 @@ describe('Economy balance — real essence outputs', () => {
 
   it('pays the exact upgrade cost for each level', () => {
     expect(Array.from({ length: 5 }, (_, level) => getUpgradeCost(ITEM, level))).toEqual([
-      25, 40, 55, 70, 85,
+      15, 25, 35, 45, 55,
     ]);
   });
 

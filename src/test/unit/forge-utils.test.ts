@@ -114,8 +114,8 @@ describe('forgeConstants', () => {
   });
 
   describe('UPGRADE_COST / UPGRADE_BASE_COST', () => {
-    it('defines UPGRADE_COST as 25', () => {
-      expect(UPGRADE_COST).toBe(25);
+    it('defines UPGRADE_COST as 15', () => {
+      expect(UPGRADE_COST).toBe(15);
     });
 
     it('UPGRADE_BASE_COST is an alias for UPGRADE_COST', () => {
@@ -123,8 +123,8 @@ describe('forgeConstants', () => {
     });
   });
 
-  it('defines UPGRADE_COST_SCALING as 15', () => {
-    expect(UPGRADE_COST_SCALING).toBe(15);
+  it('defines UPGRADE_COST_SCALING as 10', () => {
+    expect(UPGRADE_COST_SCALING).toBe(10);
   });
 
   it('defines MAX_UPGRADE_LEVEL as 5', () => {
@@ -599,11 +599,10 @@ describe('canUpgrade', () => {
   it('returns false when enough essence for base cost but not for scaled cost at higher level', () => {
     const char = makeCharacter({
       inventory: ['rusty_sword'],
-      essence: UPGRADE_BASE_COST, // 25, enough for level 0 (25) but not level 1 (40)
+      essence: UPGRADE_BASE_COST,
       itemUpgrades: { rusty_sword: 1 },
     });
 
-    // cost at level 1 = 25 + 1*15 = 40, essence is 25, not enough
     expect(canUpgrade('rusty_sword', char)).toBe(false);
   });
 });
