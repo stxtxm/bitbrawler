@@ -5019,13 +5019,13 @@
         }
 
         .pvp-feed-list {
-            // ~2 lignes visibles, le reste défile en interne : le journal ne
-            // prend plus un tiers de l'écran et rien n'est coupé net.
-            max-height: clamp(56px, 9svh, 84px);
+            // Exactement 2 lignes visibles (~30px/ligne), le reste en scroll
+            // interne avec fondu de fin : le journal prend sa juste place.
+            max-height: clamp(52px, 8svh, 64px);
             gap: 4px;
             padding-bottom: 6px;
-            mask-image: linear-gradient(180deg, #000 85%, transparent 100%);
-            -webkit-mask-image: linear-gradient(180deg, #000 85%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
+            -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
         }
 
         .pvp-feed-item {
@@ -5048,8 +5048,14 @@
 
         .fight-btn,
         .giant-btn {
-            min-height: 50px !important;
-            height: 50px;
+            // Cible tactile 48px conservée, mais plus de chrome vertical.
+            min-height: 48px !important;
+            height: 48px;
+            margin: 2px 0;
+        }
+
+        .hall-fame-btn {
+            min-height: 36px;
         }
     }
 }
