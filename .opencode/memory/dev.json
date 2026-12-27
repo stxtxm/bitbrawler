@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-27T23:15:10Z",
+  "last_session": "2026-12-27T23:15:52Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2018 QA trends: un combat training bot = signature PvP victoire xp null monster null essence 0/null duree <3s (123/139 des xp null). Exclure les non-rated AVANT le fallback XP du delta de barre, sinon le training (victoire garantie) revient dans avg_xp_per_fight. Fallback barre = (final_xp.current ?? final_stats.xp) - initial_xp.current (+ initial_xp.max si niveau monte); progression_curve sert d'estimation de la position initiale quand initial_xp manque. Resultat reel: all_time win_rate 0.53 -> 0.494, 122 combats exclus.",
-      "issue": "#2018",
-      "date": "2026-12-18"
-    },
     {
       "lesson": "useIdleCombat: un useEffect qui dépend de l'objet `character` boucle à l'infini (objet recréé à chaque render dans les tests renderHook) et finit en OOM du worker sous fake timers. Dépendre d'une clé stable (id/seed) et lire charRef.current dans l'effet.",
       "issue": "#2020",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2121 BASE_RATE 1.50 -> 2.50 : le miroir api/idle-processor.ts (ESSENCE_BASE_RATE) doit toujours suivre src/config/idleConfig.ts (garde-fou xpCurveSync.test.ts), sinon 3 tests de parité client/serveur cassent. Precedent #2082 = modele complet : config + miroir serveur + tests idleConfig/economyBalance/idleBackgroundEssence/xpCurveSync. Attention prod : game_config.IDLE.ESSENCE_RATE peut overrider BASE_RATE cote client et serveur (loadEssenceRate / getRule) - a verifier cote humain si le gain ne bouge pas en prod, sans jamais toucher a la DB.",
       "issue": "#2121",
+      "date": "2026-12-27"
+    },
+    {
+      "lesson": "Issue #2124: les constantes de coutUpgrade dans src/data/forgeConstants.ts (UPGRADE_COST, UPGRADE_COST_SCALING) sont figees en dur dans DEUX fichiers de test: src/test/unit/forge-utils.test.ts (valeurs + commentaires de doc) et src/test/unit/economyBalance.test.ts (tableau [25,40,55,70,85]). Toute modif de ces constantes doit mettre a jour les deux; FUSION_COST optionnel laisse inchange faute de valeur cible dans l issue.",
+      "issue": "#2124",
       "date": "2026-12-27"
     }
   ]
