@@ -18,13 +18,13 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(IDLE_CONFIG.ESSENCE.LOSS_RATIO).toBe(0.3)
   })
 
-  it('ESSENCE.LEVEL_SCALE is 0.10 to reward progression (#2078)', () => {
-    expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.10)
+  it('ESSENCE.LEVEL_SCALE is 0.15 to reward progression at high levels (#2122)', () => {
+    expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.15)
   })
 
-  it('calculateIdleEssence win at level 10 uses 1.50 base and 0.10 level scale', () => {
+  it('calculateIdleEssence win at level 10 uses the configured base and 0.15 level scale', () => {
     const essence = calculateIdleEssence(true, 10, 10, 10)
-    expect(essence).toBeCloseTo(1.50 * (1 + 9 * 0.10), 5)
+    expect(essence).toBeCloseTo(IDLE_CONFIG.ESSENCE.BASE_RATE * (1 + 9 * 0.15), 5)
   })
 
   it('calculateIdleEssence loss at level 10 is 30% of win', () => {
@@ -33,10 +33,16 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(loss).toBeCloseTo(win * 0.3, 5)
   })
 
-  it('5 wins at level 10 total ~14.25', () => {
+  it('5 wins at level 10 total match the level-scaled base rate', () => {
     let total = 0
     for (let i = 0; i < 5; i++) total += calculateIdleEssence(true, 10, 10, 10)
-    expect(total).toBeCloseTo(14.25, 1)
+    expect(total).toBeCloseTo(5 * IDLE_CONFIG.ESSENCE.BASE_RATE * (1 + 9 * IDLE_CONFIG.ESSENCE.LEVEL_SCALE), 5)
+  })
+
+  it('scales high-level essence gains progressively (#2122)', () => {
+    const level10 = calculateIdleEssence(true, 10, 10, 10)
+    const level30 = calculateIdleEssence(true, 30, 10, 10)
+    expect(level30 / level10).toBeGreaterThan(2.2)
   })
 
   it('yields more than 1 essence per idle run at the 65% target win rate (#1867)', () => {
@@ -48,7 +54,7 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(perRun).toBeGreaterThan(1)
   })
 
-it('yields 3-5 essence per idle run from the live faucet alone for QA-FRESH/MID (#2078)', () => {
+  it('yields at least 3 essence per idle run from the live faucet alone for QA-FRESH/MID (#2078, #2122)', () => {
     const fightsPerRun = 1.6
     const winRate = 0.777
     for (const level of [3, 10, 15]) {
@@ -56,7 +62,6 @@ it('yields 3-5 essence per idle run from the live faucet alone for QA-FRESH/MID 
       const loss = calculateIdleEssence(false, level, 10, 10)
       const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
       expect(perRun).toBeGreaterThanOrEqual(3)
-      expect(perRun).toBeLessThanOrEqual(5)
     }
   })
 

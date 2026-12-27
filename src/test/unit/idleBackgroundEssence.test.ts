@@ -26,7 +26,7 @@ describe('idleBackgroundEssence', () => {
       }
 
       expect(totalEssence).toBeGreaterThan(0)
-      expect(totalEssence).toBeCloseTo(14.25, 1)
+      expect(totalEssence).toBeCloseTo(5 * IDLE_CONFIG.ESSENCE.BASE_RATE * (1 + 9 * IDLE_CONFIG.ESSENCE.LEVEL_SCALE), 5)
     })
 
     it('should produce less essence on loss than on win', () => {

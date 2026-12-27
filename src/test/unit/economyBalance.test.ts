@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ESSENCE_YIELD, UPGRADE_BASE_COST, UPGRADE_COST_SCALING } from '../../data/forgeConstants';
 import { getUpgradeCost } from '../../utils/forgeUtils';
 import { GAME_RULES } from '../../config/gameRules';
+import { IDLE_CONFIG } from '../../config/idleConfig';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import { PixelItemAsset } from '../../types/Item';
 import { calculateIdleEssence } from '../../utils/idleXpUtils';
@@ -105,7 +106,7 @@ describe('Economy balance — real essence outputs', () => {
     const dailyBonus = GAME_RULES.ECONOMY.DAILY_LOGIN_ESSENCE;
     const firstUpgrade = getUpgradeCost(ITEM, 0);
 
-    expect(perWin).toBeCloseTo(2.85, 4);
+    expect(perWin).toBeCloseTo(IDLE_CONFIG.ESSENCE.BASE_RATE * (1 + 9 * IDLE_CONFIG.ESSENCE.LEVEL_SCALE), 4);
     expect(perWin * offlineFights + dailyBonus).toBeGreaterThan(firstUpgrade);
   });
 });
