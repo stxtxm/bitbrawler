@@ -319,9 +319,12 @@ body {
             }
 
             .scene-box.scene-box-pve {
+                // Scène bornée (pas de plancher qui écrase les stats) :
+                // elle prend sa part flexible sans jamais descendre sous
+                // ~200px ni dépasser ~40 % de l'écran.
                 flex: 1 1 auto;
-                min-height: clamp(200px, 34svh, 360px);
-                max-height: none;
+                min-height: clamp(180px, 28svh, 260px);
+                max-height: 40svh;
             }
 
             .xp-section {
@@ -329,8 +332,10 @@ body {
             }
 
             .stats-panel.stats-panel-pve {
-                flex: 0 1 auto;
-                min-height: 0;
+                // Part réservée visible (~110px : grille de stats + HP +
+                // début des milestones), le reste défile en interne.
+                flex: 0 1 118px;
+                min-height: 96px;
                 overflow-y: auto;
                 overscroll-behavior: contain;
                 scrollbar-width: thin;
@@ -385,6 +390,43 @@ body {
             border-radius: var(--app-radius-md);
             background: linear-gradient(135deg, rgba(30, 16, 24, 0.9), rgba(10, 6, 10, 0.95));
             box-shadow: none;
+        }
+
+        // Le badge profil comeback est déjà dans le header (rebirth) :
+        // en double sur mobile, il vole une ligne entière.
+        .comeback-profile-badge { display: none !important; }
+
+        // PvE tout-visible : titre fusionné dans la barre idle, boosts en
+        // lignes compactes (les cartes 52px faisaient déborder le panneau).
+        .action-panel-pve {
+            gap: 5px;
+
+            .daily-status-compact {
+                padding: 5px 8px;
+
+                .pixel-icon-wrapper { display: none; }
+                .label-main { font-size: 0.55rem; }
+                .label-sub { font-size: 0.4rem; }
+            }
+
+            .idle-hunt-strip {
+                padding: 4px;
+                font-size: 0.34rem;
+            }
+
+            .idle-boost-panel {
+                padding: 5px 6px;
+                gap: 4px;
+            }
+
+            .idle-boost-card {
+                min-height: 44px;
+                padding: 5px 6px;
+                flex-direction: row;
+                align-items: center;
+                gap: 5px;
+                flex-wrap: wrap;
+            }
         }
 
         // Bottom-nav : barre pleine largeur, onglet actif en « pièce » surélevée.

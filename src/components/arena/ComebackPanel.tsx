@@ -42,10 +42,10 @@ const secondWindStyle: CSSProperties = {
 const questCardStyle: CSSProperties = {
   border: '1px solid rgba(255, 170, 0, 0.45)',
   background: 'rgba(40, 24, 0, 0.35)',
-  padding: '6px 8px',
+  padding: '5px 8px',
   display: 'flex',
   flexDirection: 'column',
-  gap: '4px',
+  gap: '3px',
 };
 
 const questHeadStyle: CSSProperties = {
@@ -63,16 +63,16 @@ const questTitleStyle: CSSProperties = {
 
 const questBodyStyle: CSSProperties = {
   margin: 0,
-  fontSize: '0.48rem',
+  fontSize: '0.45rem',
   color: '#ddd',
-  lineHeight: 1.4,
+  lineHeight: 1.3,
 };
 
 const ctaStyle: CSSProperties = {
   width: '100%',
-  minHeight: '34px',
-  fontSize: '0.55rem',
-  padding: '6px 8px',
+  minHeight: '32px',
+  fontSize: '0.5rem',
+  padding: '4px 8px',
 };
 
 const profileBadgeStyle: CSSProperties = {
@@ -140,8 +140,8 @@ export const ComebackPanel = memo(function ComebackPanel({
       {hasSecondWind && (
         <div className="essence-badge comeback-second-wind" style={secondWindStyle} title="Bonus de comeback actif">
           <span className="comeback-second-wind-main">SECOND WIND +{secondWindEssence} 💎</span>
-          <span className="comeback-second-wind-sub" style={{ fontSize: '0.42rem', opacity: 0.9 }}>
-            Chaque défaite augmente le bonus — plafond 25 💎
+          <span className="comeback-second-wind-sub" style={{ fontSize: '0.4rem', opacity: 0.9 }}>
+            +💎 par défaite (max 25)
           </span>
         </div>
       )}

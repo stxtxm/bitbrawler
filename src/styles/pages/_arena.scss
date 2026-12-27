@@ -60,9 +60,12 @@
     overflow: hidden;
 
     @include mobile {
-        padding: 4px 6px;
-        margin-bottom: 4px;
+        padding: 2px 6px;
+        margin-bottom: 2px;
         border-bottom-width: 1px;
+        // Le surge biome est déjà dans la ligne badges + le LiveOpsHud :
+        // pas de double affichage qui pousse le contenu hors écran.
+        .surge-badge { display: none; }
     }
 }
 
@@ -1170,6 +1173,14 @@
 
     @include mobile {
         gap: 4px;
+        // Compact : une seule ligne de badges, sans le cadre boutique
+        // (.shop-panel) ni l'aperçu terrain qui mangeaient ~70px.
+        padding: 4px 8px;
+        border-width: 1px;
+        box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+        overflow: visible;
+
+        [data-testid='liveops-biome-terrain'] { display: none; }
     }
 }
 
@@ -1255,8 +1266,8 @@
     }
 
     @include mobile {
-        --icon-btn-size: clamp(30px, 8vw, 36px);
-        --icon-size: calc(var(--icon-btn-size) * 0.52);
+        --icon-btn-size: 44px;
+        --icon-size: 22px;
         border-width: 1px;
         // Neutralise le min-height du .button mobile : l'icône reste carrée
         // à sa taille clamp (sinon elle s'étire verticalement).
@@ -1279,8 +1290,8 @@
     }
 
     .icon-btn {
-        --icon-btn-size: clamp(28px, 9vw, 34px);
-        --icon-size: calc(var(--icon-btn-size) * 0.52);
+        --icon-btn-size: 44px;
+        --icon-size: 22px;
     }
 }
 
@@ -4983,13 +4994,10 @@
     .action-panel-pvp {
         gap: 5px;
         padding-top: 5px;
-        // Budget de hauteur : le panneau ne peut pas manger la scène. Au-delà,
-        // il défile lui-même (le journal et les conseils tactiques ont leur
-        // propre scroll interne, donc le dépassement reste rare).
-        // Nav sticky + enfants non compressibles : _mobile-shell.scss.
-        max-height: min(52%, 480px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
+        // Tout doit tenir à l'écran sur Pixel 9a (plus de scroll du panneau
+        // derrière lui-même) : le journal défile en interne, le reste en
+        // flux naturel. Nav sticky + enfants : _mobile-shell.scss.
+        overflow: visible;
 
         .daily-status-compact {
             min-height: 0;
@@ -5011,9 +5019,13 @@
         }
 
         .pvp-feed-list {
-            // ~2 lignes visibles : le journal ne prend plus un tiers de l'écran.
-            max-height: clamp(64px, 10svh, 96px);
-            gap: 5px;
+            // ~2 lignes visibles, le reste défile en interne : le journal ne
+            // prend plus un tiers de l'écran et rien n'est coupé net.
+            max-height: clamp(56px, 9svh, 84px);
+            gap: 4px;
+            padding-bottom: 6px;
+            mask-image: linear-gradient(180deg, #000 85%, transparent 100%);
+            -webkit-mask-image: linear-gradient(180deg, #000 85%, transparent 100%);
         }
 
         .pvp-feed-item {

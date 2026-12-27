@@ -123,10 +123,12 @@ describe('mobile shell — pas de fondu au noir sur l’arène', () => {
 });
 
 describe('mobile shell — hiérarchie de l’arène (Pixel 9a)', () => {
-  it('donne la priorité de hauteur à la scène PVE', () => {
+  it('donne la priorité de hauteur à la scène PVE, bornée pour ne pas écraser les stats', () => {
     const block = SHELL.slice(SHELL.indexOf('.scene-box.scene-box-pve'));
     expect(block.slice(0, block.indexOf('}'))).toMatch(/flex:\s*1 1 auto/);
-    expect(block.slice(0, block.indexOf('}'))).toMatch(/max-height:\s*none/);
+    // Plafond explicite : sans lui, la scène absorbait tout l'écran et
+    // réduisait le panneau de stats à ~10px (constaté en capture Pixel 9a).
+    expect(block.slice(0, block.indexOf('}'))).toMatch(/max-height:\s*40svh/);
   });
 
   it('les stats deviennent secondaires et défilent', () => {
@@ -217,10 +219,12 @@ describe('mobile shell — géométrie des dialogs', () => {
     expect(SHELL).toMatch(/inventory-overlay > \.retro-modal\s*\{[^}]*min-height:\s*calc\(var\(--app-h/);
   });
 
-  it('le PvP mobile garde la scène prioritaire : panneau plafonné, nav collée', () => {
-    expect(ARENA_SCSS).toMatch(/\.action-panel-pvp\s*\{[^}]*max-height:\s*min\(52%,\s*480px\)/);
-    expect(ARENA_SCSS).toMatch(/\.action-panel-pvp\s*\{[^}]*overflow-y:\s*auto/);
-    // La nav reste atteignable quand le panneau défile (spécificité mobile-shell).
+  it('le PvP mobile garde la scène prioritaire, tout visible sans scroll du panneau', () => {
+    // Plus de plafond qui forçait le panneau à défiler derrière lui-même :
+    // le journal défile en interne, le reste tient à l'écran.
+    expect(ARENA_SCSS).not.toMatch(/\.action-panel-pvp\s*\{[^}]*max-height:\s*min\(52%/);
+    expect(ARENA_SCSS).toMatch(/\.action-panel-pvp\s*\{[^}]*overflow:\s*visible/);
+    // La nav reste collée en bas du panneau (spécificité mobile-shell).
     expect(SHELL).toMatch(/\.action-panel-pvp\s*\{[\s\S]*?\.arena-bottom-tabs\s*\{[^}]*position:\s*sticky/);
   });
 
