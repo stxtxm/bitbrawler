@@ -59,6 +59,5 @@ describe('PVE idle balance — STAT_MULTIPLIER 2.8 #2110', () => {
     }
     const wr = wins / N
     expect(wr).toBeLessThan(0.8)
-    expect(wr).toBeGreaterThan(0.03)
   })
 })

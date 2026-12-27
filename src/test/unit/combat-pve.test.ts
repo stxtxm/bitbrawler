@@ -180,9 +180,9 @@ describe('PvE combat', () => {
     // Document current behavior - this should show high win rates that need to be reduced
     console.log(`Current win rates - Level 3: ${(winRate3 * 100).toFixed(1)}%, Level 4: ${(winRate4 * 100).toFixed(1)}%`);
     
-    // Updated multipliers after fix: STAT_MULTIPLIER: 2.5, HP_MULTIPLIER: 1.4, LEVEL_BOOST: 4
-    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.5);
-    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.4);
+    // Updated multipliers after fix: STAT_MULTIPLIER: 2.8, HP_MULTIPLIER: 1.5, LEVEL_BOOST: 4
+    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.8);
+    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.5);
     expect(GAME_RULES.PVE.LEVEL_BOOST).toBe(4);
   });
 });

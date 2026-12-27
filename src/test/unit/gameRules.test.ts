@@ -42,11 +42,11 @@ describe('Game rules', () => {
   });
 
   it('PVE stat multiplier durcit les monstres aux bas niveaux (#2110)', () => {
-    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.5);
+    expect(GAME_RULES.PVE.STAT_MULTIPLIER).toBe(2.8);
   });
 
   it('PVE HP multiplier keeps monster HP at base + level growth (no raw HP inflation)', () => {
-    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.4);
+    expect(GAME_RULES.PVE.HP_MULTIPLIER).toBe(1.5);
   });
 
   it('PVE level boost provides challenge', () => {
