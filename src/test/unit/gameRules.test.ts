@@ -54,8 +54,8 @@ describe('Game rules', () => {
   });
 
   it('boss HP multiplier stays aligned between fallback and void_titan tier (#2061)', () => {
-    expect(GAME_RULES.BOSS.HP_MULTIPLIER).toBe(1.8);
-    expect(GAME_RULES.BOSS_TIERS.void_titan.HP_MULTIPLIER).toBe(1.8);
+    expect(GAME_RULES.BOSS.HP_MULTIPLIER).toBe(1.7);
+    expect(GAME_RULES.BOSS_TIERS.void_titan.HP_MULTIPLIER).toBe(1.7);
   });
 
   it('BOTS config has positive values', () => {

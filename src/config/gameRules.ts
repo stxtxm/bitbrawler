@@ -51,7 +51,7 @@ export const GAME_RULES = {
         MAX_DAILY_ATTACKS: 5, // Daily attacks against the raid boss (independent from PvP/PvE gauge)
         LEVEL_BOOST: 2, // Boss fights at playerLevel + this offset
         STAT_MULTIPLIER: 1.1, // Boss raw stats scale off the player's raw stats
-        HP_MULTIPLIER: 1.8, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
+        HP_MULTIPLIER: 1.7, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight — modéré pour augmenter taux de victoire
         XP_MODIFIER: 4.0, // Boss kill XP payout multiplier (vs a regular fight win)
         ESSENCE_REWARD: 60, // Essence rewarded on boss kill (Phase 3 baseline)
         PITY_STEP_DEFEATS: 3, // Every N defeats increases pity reduction
@@ -75,7 +75,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 2,
             STAT_MULTIPLIER: 1.1,
-            HP_MULTIPLIER: 1.8,
+            HP_MULTIPLIER: 1.7, // Reduced from 1.8 — alignement avec BOSS.HP_MULTIPLIER
             XP_MODIFIER: 4.0,
             ESSENCE_REWARD: 60,
             REQUIRES_KILLS: 0,
@@ -92,7 +92,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
             STAT_MULTIPLIER: 1.25, // Reduced from 1.35
-            HP_MULTIPLIER: 3.2, // Reduced from 3.85
+            HP_MULTIPLIER: 3.0, // Reduced from 3.2 — réduit pour maintenir difficulté appropriate, aligné avec nouvelle base 1.7
             XP_MODIFIER: 5.0,
             ESSENCE_REWARD: 80,
             REQUIRES_KILLS: 1,
@@ -110,7 +110,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
             STAT_MULTIPLIER: 1.2, // Reduced from 1.3
-            HP_MULTIPLIER: 2.3, // Reduced from 2.8
+            HP_MULTIPLIER: 2.2, // Reduced from 2.3 — réduit pour maintenir difficulté appropriate, aligné avec nouvelle base 1.7
             XP_MODIFIER: 6.0,
             ESSENCE_REWARD: 100,
             REQUIRES_KILLS: 1,
@@ -127,7 +127,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
             STAT_MULTIPLIER: 1.35, // Reduced from 1.5
-            HP_MULTIPLIER: 2.6, // Reduced from 3.15
+            HP_MULTIPLIER: 2.2, // Reduced from 2.6 — réduit pour maintenir difficulté appropriate, aligné avec nouvelle base 1.7
             XP_MODIFIER: 7.0,
             ESSENCE_REWARD: 120,
             REQUIRES_KILLS: 1,
