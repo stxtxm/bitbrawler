@@ -3,10 +3,10 @@ import { CODEX_ENTRIES, CODEX_IDS, CODEX_BY_ID, CODEX_GRID_COLS, getCodexEntry }
 import { ITEM_ASSETS } from '../../data/itemAssets';
 
 describe('codex data', () => {
-  it('exports 298 entries', () => {
-    expect(CODEX_ENTRIES.length).toBe(298);
-    expect(CODEX_IDS.length).toBe(298);
-    expect(Object.keys(CODEX_BY_ID).length).toBe(298);
+  it('exports 303 entries', () => {
+    expect(CODEX_ENTRIES.length).toBe(303);
+    expect(CODEX_IDS.length).toBe(303);
+    expect(Object.keys(CODEX_BY_ID).length).toBe(303);
   });
 
   it('all ids exist in itemAssets', () => {
@@ -80,16 +80,16 @@ describe('codex data', () => {
     }
   });
 
-  it('grid is complete: 12 cols cover 298 entries', () => {
+  it('grid is complete: 12 cols cover 303 entries', () => {
     expect(CODEX_GRID_COLS).toBe(12);
     const rows = Math.ceil(CODEX_ENTRIES.length / CODEX_GRID_COLS);
-    expect(rows).toBe(25);
+    expect(rows).toBe(26);
     expect(CODEX_GRID_COLS * rows).toBeGreaterThanOrEqual(CODEX_ENTRIES.length);
-    expect(CODEX_GRID_COLS * rows).toBe(300);
+    expect(CODEX_GRID_COLS * rows).toBe(312);
   });
 
   it('all items have unique ids', () => {
-    expect(new Set(CODEX_IDS).size).toBe(298);
+    expect(new Set(CODEX_IDS).size).toBe(303);
   });
 
   it('registers the tier 70 fire and water items in the codex', () => {

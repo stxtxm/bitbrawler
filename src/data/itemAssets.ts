@@ -1509,6 +1509,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,4,4,0,0,0],[0,0,4,1,1,4,0,0],[0,4,1,5,5,1,4,0],[0,4,1,5,4,5,1,4],
       [0,0,4,1,5,1,4,0],[0,0,0,4,1,4,0,0],[0,0,0,0,4,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'cinder_edge', name: 'Cinder Edge', slot: 'weapon', rarity: 'uncommon', stats: { strength: 2, dexterity: 1 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,5,4,0,0,0],[0,0,0,5,5,0,0,0],[0,0,0,4,5,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 27, items: [
     { id: 'obsidian_blade', name: 'Obsidian Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 3, dexterity: 1 }, element: 'dark', pixels: [
@@ -1518,6 +1522,14 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'frost_ward_ring', name: 'Frost Ward Ring', slot: 'accessory', rarity: 'rare', stats: { focus: 2, intelligence: 1 }, element: 'water', pixels: [
       [0,0,0,7,7,0,0,0],[0,0,0,7,7,0,0,0],[0,0,4,2,2,4,0,0],[0,2,2,0,0,2,2,0],
       [0,2,0,0,0,0,2,0],[0,0,2,0,0,2,0,0],[0,0,0,2,2,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'magma_signet', name: 'Magma Signet', slot: 'accessory', rarity: 'rare', stats: { intelligence: 1, focus: 1 }, element: 'fire', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,4,4,4,4,0,0],[0,4,5,4,4,5,4,0],[4,5,4,5,5,4,5,4],
+      [4,4,5,4,4,5,4,4],[0,4,5,4,4,5,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+    { id: 'magma_plate', name: 'Magma Plate', slot: 'armor', rarity: 'rare', stats: { vitality: 2, hp: 6 }, element: 'earth', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,2,0,0,2,2,0],[2,2,3,2,2,3,2,2],[2,3,5,3,3,5,3,2],
+      [2,3,3,4,4,3,3,2],[0,2,5,4,4,5,2,0],[0,0,2,3,3,2,0,0],[0,0,0,2,2,0,0,0],
     ]},
   ]},
   { level: 28, items: [
@@ -1545,6 +1557,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,2,0,0,0],[0,0,0,2,4,2,0,0],[0,0,0,2,4,2,0,0],[0,0,0,2,4,2,0,0],
       [0,0,0,2,2,2,0,0],[0,0,4,4,4,4,4,0],[0,0,0,3,1,3,0,0],[0,0,0,0,4,0,0,0],
     ]},
+    { id: 'volcanic_blade', name: 'Volcanic Blade', slot: 'weapon', rarity: 'epic', stats: { strength: 4, dexterity: 2 }, element: 'fire', pixels: [
+      [0,0,0,0,5,0,0,0],[0,0,0,4,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,4,5,4,0,0,0],
+      [0,0,1,1,1,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
+    ]},
   ]},
   { level: 29, items: [
     { id: 'tidecaller_trident', name: 'Tidecaller Trident', slot: 'weapon', rarity: 'rare', stats: { strength: 5, dexterity: 2 }, element: 'water', pixels: [
@@ -1570,6 +1586,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'celestial_focus_stone', name: 'Celestial Focus Stone', slot: 'accessory', rarity: 'epic', stats: { focus: 3, intelligence: 2 }, element: 'light', pixels: [
       [0,0,4,0,0,4,0,0],[0,0,0,4,4,0,0,0],[0,4,4,7,7,4,4,0],[4,0,7,4,4,7,0,4],
       [0,4,4,7,7,4,4,0],[0,0,0,4,4,0,0,0],[0,0,4,0,0,4,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'crown_of_flames', name: 'Crown of Flames', slot: 'accessory', rarity: 'legendary', stats: { strength: 3, vitality: 1, focus: 1 }, element: 'fire', pixels: [
+      [0,5,0,5,0,5,0,0],[0,8,5,4,5,8,0,0],[0,8,8,4,8,8,0,0],[8,8,5,4,5,8,8,0],
+      [8,8,4,8,4,8,8,0],[0,4,4,4,4,4,0,0],[0,0,8,8,8,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 30, items: [
