@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.70.2',
+    date: '2026-12-27',
+    title: 'fix(arena): quête de retour retirée de l\'UI, PvP resserré (PR #2116)',
+    changes: [
+      '✅ fix(arena): quête de retour retirée de l\'UI, PvP resserré — livré automatiquement apres le merge de la PR #2116.',
+    ],
+  },
+  {
     version: '5.70.1',
     date: '2026-12-27',
     title: 'fix(arena): header compacté, PvE/PvP entièrement visibles sur Pixel 9a (PR #2115)',
