@@ -395,7 +395,9 @@ describe('Crew Raids — flux complet', () => {
     const progress = result.current.activeCharacter?.bossProgress;
     expect(progress?.attacksLeft).toBe(4);
     expect(progress?.pityStacks).toBe(1);
-    expect(progress?.bossHp).toBe(progress?.bossMaxHp);
+    // Les dégâts persistent entre tentatives (#2107) : le cycle solo repart
+    // des PV restants après l'attaque crew, pas à pleine vie (borné à 0).
+    expect(progress?.bossHp).toBe(Math.max(0, bossHp - 300));
     expect(progress?.totalKills).toBe(0);
   });
 

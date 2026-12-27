@@ -64,7 +64,7 @@ export const GAME_RULES = {
     BOSS_ACCESSIBILITY: {
         void_titan: {
             PHASE_1: { MAX_LEVEL: 40, HP_FACTOR: 0.25, STAT_FACTOR: 0.5, ESSENCE_REWARD: 30 },
-            PHASE_2: { MAX_LEVEL: 60, HP_FACTOR: 0.5, STAT_FACTOR: 0.95, ESSENCE_REWARD: 45 },
+            PHASE_2: { MAX_LEVEL: 60, HP_FACTOR: 0.62, STAT_FACTOR: 0.95, ESSENCE_REWARD: 45 },
             PHASE_3: { HP_FACTOR: 0.75, STAT_FACTOR: 1.0, ESSENCE_REWARD: 60 },
         },
     } as const,

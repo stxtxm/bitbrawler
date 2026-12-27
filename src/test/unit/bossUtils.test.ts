@@ -221,14 +221,15 @@ describe('resolveBossAttack', () => {
     firstEncounterAt: now,
   };
 
-  it('on a loss: consumes an attack and resets boss HP to full for the next attempt', () => {
+  it('on a loss: consumes an attack and keeps the damage dealt for the next attempt', () => {
     const remainingHp = Math.max(0, fullHp - 500);
     const result = resolveBossAttack(player, base, remainingHp, false, now);
 
     expect(result.killed).toBe(false);
     expect(result.damageDealt).toBe(fullHp - remainingHp);
     expect(result.progress.attacksLeft).toBe(4);
-    expect(result.progress.bossHp).toBe(result.progress.bossMaxHp);
+    // Les dégâts persistent entre tentatives (#2107) : la jauge reste entamée.
+    expect(result.progress.bossHp).toBe(remainingHp);
     expect(result.progress.totalKills).toBe(0);
     expect(result.progress.pityStacks).toBe(1);
     expect(result.progress.bossMaxHp).toBe(fullHp);
@@ -261,9 +262,9 @@ describe('resolveBossAttack', () => {
     expect(result.progress.attacksLeft).toBe(0);
   });
 
-  it('on a loss even at 0 HP dealt, boss HP resets to full for the next attempt', () => {
+  it('on a loss even at 0 HP dealt, boss HP stays at the dealt remainder', () => {
     const result = resolveBossAttack(player, base, 0, false, now);
-    expect(result.progress.bossHp).toBe(result.progress.bossMaxHp);
+    expect(result.progress.bossHp).toBe(0);
     expect(result.killed).toBe(false);
   });
 
