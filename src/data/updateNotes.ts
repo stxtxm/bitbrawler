@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.69.4',
+    date: '2026-12-27',
+    title: 'fix(boss): les dégâts persistent entre tentatives — win rate relevé (#2107) (PR #2113)',
+    changes: [
+      '✅ fix(boss): les dégâts persistent entre tentatives — win rate relevé (#2107) — livré automatiquement apres le merge de la PR #2113.',
+    ],
+  },
+  {
     version: '5.69.3',
     date: '2026-12-26',
     title: 'fix(arena): quête de retour réservée au PvE, panneau compacté (PR #2103)',
