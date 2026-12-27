@@ -295,8 +295,11 @@ export function resolveBossAttack(
     progress: {
       ...reset,
       attacksLeft,
-      // Les PV du boss remontent à fond entre chaque tentative (ATTACK BOSS).
-      bossHp: newMaxHp,
+      // Les dégâts persistent entre tentatives (revert du reset du 22/11,
+      // #2107) : chaque défaite entame réellement la jauge du boss, en plus
+      // de la pity. Sans ça, un joueur sous-équipé ne peut jamais tuer en
+      // une tentative et le win rate par tentative reste ≈ 0 %.
+      bossHp: Math.min(Math.max(0, finalBossHp), newMaxHp),
       bossMaxHp: newMaxHp,
       pityStacks: newStacks,
       consolationCount: newConsolationCount,
