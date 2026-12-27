@@ -92,7 +92,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
             STAT_MULTIPLIER: 1.25, // Reduced from 1.35
-            HP_MULTIPLIER: 3.0, // Reduced from 3.2 — réduit pour maintenir difficulté appropriate, aligné avec nouvelle base 1.7
+            HP_MULTIPLIER: 2.25, // Reduced from 3.0 — augmenter taux de victoire vers 25-30%
             XP_MODIFIER: 5.0,
             ESSENCE_REWARD: 80,
             REQUIRES_KILLS: 1,
@@ -127,7 +127,7 @@ export const GAME_RULES = {
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
             STAT_MULTIPLIER: 1.35, // Reduced from 1.5
-            HP_MULTIPLIER: 2.2, // Reduced from 2.6 — réduit pour maintenir difficulté appropriate, aligné avec nouvelle base 1.7
+            HP_MULTIPLIER: 1.8, // Reduced from 2.2 — augmenter taux de victoire vers 25-30%
             XP_MODIFIER: 7.0,
             ESSENCE_REWARD: 120,
             REQUIRES_KILLS: 1,
