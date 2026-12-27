@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.71.0',
+    date: '2026-12-27',
+    title: 'feat(arena): quête de retour en chip compacte (PR #2117)',
+    changes: [
+      '✅ feat(arena): quête de retour en chip compacte — livré automatiquement apres le merge de la PR #2117.',
+    ],
+  },
+  {
     version: '5.70.2',
     date: '2026-12-27',
     title: 'fix(arena): quête de retour retirée de l\'UI, PvP resserré (PR #2116)',
