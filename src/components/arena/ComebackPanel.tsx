@@ -1,18 +1,12 @@
-import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import type { RecoveryQuest } from '../../utils/comebackUtils';
-import type { ArenaMode } from './arenaTypes';
+import { memo, type CSSProperties } from 'react';
 
 export interface ComebackPanelProps {
   secondWindEssence: number;
-  quest: RecoveryQuest | null;
   comebackBadge: 'comeback_rookie' | 'comeback_regular' | 'comeback_hero' | null;
-  onModeChange: (mode: ArenaMode) => void;
-  canSwitchToPvp?: boolean;
-  matchmaking: boolean;
-  /** La carte quête n'a de sens qu'en PvE (l'idle la complète en arrière-plan) :
-   *  en PvP elle écrasait l'écran au-dessus du journal. Second wind et badge
-   *  restent visibles partout. */
-  showQuest?: boolean;
+  /** La quête de retour a été retirée de l'UI (décision mainteneur) : elle
+   *  se complète toujours en arrière-plan sur victoire (voir
+   *  GameContext), mais la carte ne s'affiche plus — elle écrasait l'écran
+   *  en PvE comme en PvP. Seuls second wind et badge restent visibles. */
 }
 
 const BADGE_LABELS: Record<NonNullable<ComebackPanelProps['comebackBadge']>, string> = {
@@ -39,42 +33,6 @@ const secondWindStyle: CSSProperties = {
   textAlign: 'left',
 };
 
-const questCardStyle: CSSProperties = {
-  border: '1px solid rgba(255, 170, 0, 0.45)',
-  background: 'rgba(40, 24, 0, 0.35)',
-  padding: '5px 8px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '3px',
-};
-
-const questHeadStyle: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: '8px',
-};
-
-const questTitleStyle: CSSProperties = {
-  fontSize: '0.55rem',
-  color: '#ffcc66',
-  letterSpacing: '0.5px',
-};
-
-const questBodyStyle: CSSProperties = {
-  margin: 0,
-  fontSize: '0.45rem',
-  color: '#ddd',
-  lineHeight: 1.3,
-};
-
-const ctaStyle: CSSProperties = {
-  width: '100%',
-  minHeight: '32px',
-  fontSize: '0.5rem',
-  padding: '4px 8px',
-};
-
 const profileBadgeStyle: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -87,52 +45,12 @@ const profileBadgeStyle: CSSProperties = {
   color: '#ffd700',
 };
 
-const formatHoursRemaining = (expiresAt: number, now: number): string => {
-  const remainingMs = Math.max(0, expiresAt - now);
-  const totalMinutes = Math.ceil(remainingMs / 60000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours <= 0) return `${minutes} min`;
-  if (minutes === 0) return `${hours} h`;
-  return `${hours} h ${minutes} min`;
-};
-
-const formatExpiry = (expiresAt: number): string => {
-  return new Date(expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-};
-
 export const ComebackPanel = memo(function ComebackPanel({
   secondWindEssence,
-  quest,
   comebackBadge,
-  onModeChange,
-  canSwitchToPvp = true,
-  matchmaking,
-  showQuest = true,
 }: ComebackPanelProps) {
-  const [now, setNow] = useState(() => Date.now());
-
-  const activeQuest = showQuest && quest && !quest.completed && quest.expiresAt > now ? quest : null;
-
-  useEffect(() => {
-    if (!activeQuest) return;
-    setNow(Date.now());
-    const interval = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(interval);
-  }, [activeQuest]);
-
-  const hoursRemaining = useMemo(
-    () => (activeQuest ? formatHoursRemaining(activeQuest.expiresAt, now) : ''),
-    [activeQuest, now],
-  );
-
-  const expiryLabel = useMemo(
-    () => (activeQuest ? formatExpiry(activeQuest.expiresAt) : ''),
-    [activeQuest],
-  );
-
   const hasSecondWind = secondWindEssence > 0;
-  const showPanel = hasSecondWind || !!activeQuest || !!comebackBadge;
+  const showPanel = hasSecondWind || !!comebackBadge;
   if (!showPanel) return null;
 
   return (
@@ -143,28 +61,6 @@ export const ComebackPanel = memo(function ComebackPanel({
           <span className="comeback-second-wind-sub" style={{ fontSize: '0.4rem', opacity: 0.9 }}>
             +💎 par défaite (max 25)
           </span>
-        </div>
-      )}
-
-      {activeQuest && (
-        <div className="comeback-quest-card" style={questCardStyle}>
-          <div className="comeback-quest-head" style={questHeadStyle}>
-            <span className="comeback-quest-title" style={questTitleStyle}>QUÊTE DE RETOUR</span>
-            <span className="eff-streak comeback-quest-timer">{hoursRemaining}</span>
-          </div>
-          <p className="comeback-quest-body" style={questBodyStyle}>
-            Gagnez 1 combat avant {expiryLabel} → +40 💎
-          </p>
-          <button
-            type="button"
-            className="button secondary comeback-quest-cta"
-            style={ctaStyle}
-            onClick={() => onModeChange('pvp')}
-            disabled={!canSwitchToPvp || matchmaking}
-            aria-label="Passer en mode PvP pour accomplir la quête de retour"
-          >
-            {matchmaking ? 'SEARCHING...' : '⚔️ PASSER EN PVP'}
-          </button>
         </div>
       )}
 

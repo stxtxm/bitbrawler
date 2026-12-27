@@ -396,6 +396,21 @@ body {
         // en double sur mobile, il vole une ligne entière.
         .comeback-profile-badge { display: none !important; }
 
+        // PvP resserré : ligne énergie sur une ligne (icône 32px masquée,
+        // la barre fait déjà le travail), journal borné à 2 lignes.
+        .action-panel-pvp {
+            .daily-status-compact {
+                padding: 4px 8px;
+
+                .pixel-icon-wrapper { display: none; }
+                .label-main { font-size: 0.5rem; }
+                .label-sub { font-size: 0.38rem; }
+            }
+
+            .pvp-feed { padding: 5px 7px; gap: 4px; }
+            .pvp-feed-head { padding-bottom: 3px; }
+        }
+
         // PvE tout-visible : titre fusionné dans la barre idle, boosts en
         // lignes compactes (les cartes 52px faisaient déborder le panneau).
         .action-panel-pve {
