@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-26T23:03:03Z",
+  "last_session": "2026-12-27T23:13:25Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "bossUtils.test \"cannot fell a fresh Phase 3 pool in a single attack\" was flaky (~7%): simulateBossAttack used Math.random and the Weekend Surge pool can be felled with unlucky RNG. simulateBossAttack now forwards SimulateCombatOptions; pin tests with { seed } instead of relying on randomness.",
-      "issue": "#2005",
-      "date": "2026-12-17"
-    },
     {
       "lesson": "Dual XP persistence (#1927): la session vit sur characters.dual_xp (JSONB) via Character.dualXp, parseur tolérant (camel/snake, nested session, JSON string, legacy localStorage brut). Toujours omettre la colonne sur PGRST204/42703 (writeServerProgress) et fusionner par updatedAt (local vs personnage) au init du store. Migration SQL en fichier supabase/migrations, jamais exécutée par un agent.",
       "issue": "#1927",
@@ -170,6 +165,11 @@
       "lesson": "Issue #2106: PVE.XP_MODIFIER a 3 miroirs a aligner (qa/qa-bot.mjs PVE_XP_MODIFIER, scripts/analyze-qa-stats.ts expectedRatio, GAME_RULES.PVE.XP_MODIFIER) + gameRules/biomeSurge/combat-pve/ascensionUtils tests figent les valeurs ; PVE_STAT_BONUS_PER_LEVEL est sous ASCENSION pas PVE",
       "issue": "#2106",
       "date": "2026-12-26"
+    },
+    {
+      "lesson": "Issue #2123 (miroir serveur idle essence) dispatchée alors que ses dépendances #2121/#2122 (idleConfig.ts) étaient encore OPEN : xpCurveSync.test.ts impose ESSENCE_BASE_RATE/ESSENCE_LEVEL_SCALE === IDLE_CONFIG.ESSENCE.*, donc modifier api/idle-processor.ts seul casse la CI. Toujours aligner les deux côtés + tests figés (idleConfig.test.ts, economyBalance.test.ts, idleBackgroundEssence.test.ts) dans le même bloc logique.",
+      "issue": "#2123",
+      "date": "2026-12-27"
     }
   ]
 }
