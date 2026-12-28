@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.72.0',
+    date: '2026-12-28',
+    title: 'feat: Update idle-processor server constants for essence economy (PR #2127)',
+    changes: [
+      '✅ feat: Update idle-processor server constants for essence economy — livré automatiquement apres le merge de la PR #2127.',
+    ],
+  },
+  {
     version: '5.71.0',
     date: '2026-12-27',
     title: 'feat(arena): quête de retour en chip compacte (PR #2117)',
