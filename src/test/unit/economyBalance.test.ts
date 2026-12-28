@@ -105,7 +105,7 @@ describe('Economy balance — real essence outputs', () => {
     const dailyBonus = GAME_RULES.ECONOMY.DAILY_LOGIN_ESSENCE;
     const firstUpgrade = getUpgradeCost(ITEM, 0);
 
-    expect(perWin).toBeCloseTo(2.85, 4);
+    expect(perWin).toBeCloseTo(5.875, 4);
     expect(perWin * offlineFights + dailyBonus).toBeGreaterThan(firstUpgrade);
   });
 });

@@ -10,21 +10,21 @@ describe('idleConfig — essence economy tuning #930', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
-  it('ESSENCE.BASE_RATE is 1.50 to offset the negative net essence flow (#2078)', () => {
-    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(1.50)
+  it('ESSENCE.BASE_RATE is 2.50 to make essence a growth engine (#2121)', () => {
+    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(2.50)
   })
 
   it('ESSENCE.LOSS_RATIO remains 0.3', () => {
     expect(IDLE_CONFIG.ESSENCE.LOSS_RATIO).toBe(0.3)
   })
 
-  it('ESSENCE.LEVEL_SCALE is 0.10 to reward progression (#2078)', () => {
-    expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.10)
+  it('ESSENCE.LEVEL_SCALE is 0.15 to reward progression (#2122)', () => {
+    expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.15)
   })
 
-  it('calculateIdleEssence win at level 10 uses 1.50 base and 0.10 level scale', () => {
+  it('calculateIdleEssence win at level 10 uses 2.50 base and 0.15 level scale', () => {
     const essence = calculateIdleEssence(true, 10, 10, 10)
-    expect(essence).toBeCloseTo(1.50 * (1 + 9 * 0.10), 5)
+    expect(essence).toBeCloseTo(2.50 * (1 + 9 * 0.15), 5)
   })
 
   it('calculateIdleEssence loss at level 10 is 30% of win', () => {
@@ -33,10 +33,10 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(loss).toBeCloseTo(win * 0.3, 5)
   })
 
-  it('5 wins at level 10 total ~14.25', () => {
+  it('5 wins at level 10 total ~29.375', () => {
     let total = 0
     for (let i = 0; i < 5; i++) total += calculateIdleEssence(true, 10, 10, 10)
-    expect(total).toBeCloseTo(14.25, 1)
+    expect(total).toBeCloseTo(29.375, 1)
   })
 
   it('yields more than 1 essence per idle run at the 65% target win rate (#1867)', () => {
@@ -48,15 +48,15 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(perRun).toBeGreaterThan(1)
   })
 
-it('yields 3-5 essence per idle run from the live faucet alone for QA-FRESH/MID (#2078)', () => {
+  it('yields 6-12 essence per idle run from the live faucet alone for QA-FRESH/MID (#2121)', () => {
     const fightsPerRun = 1.6
     const winRate = 0.777
     for (const level of [3, 10, 15]) {
       const win = calculateIdleEssence(true, level, 10, 10)
       const loss = calculateIdleEssence(false, level, 10, 10)
       const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
-      expect(perRun).toBeGreaterThanOrEqual(3)
-      expect(perRun).toBeLessThanOrEqual(5)
+      expect(perRun).toBeGreaterThanOrEqual(6)
+      expect(perRun).toBeLessThanOrEqual(12)
     }
   })
 
