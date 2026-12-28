@@ -36,7 +36,7 @@ export const FUSION_INPUT_COUNT = 3;
 /**
  * Base essence cost to upgrade an item by one level (level 0→1).
  */
-export const UPGRADE_COST = 25;
+export const UPGRADE_COST = 15;
 
 /**
  * Alias for UPGRADE_COST.
@@ -46,10 +46,10 @@ export const UPGRADE_BASE_COST = UPGRADE_COST;
 /**
  * Essence cost scaling per upgrade level (linear).
  * Final cost = UPGRADE_BASE_COST + level × UPGRADE_COST_SCALING
- *    0→1:  25      1→2:  40      2→3:  55
- *    3→4:  70      4→5:  85
+ *    0→1:  15      1→2:  25      2→3:  35
+ *    3→4:  45      4→5:  55
  */
-export const UPGRADE_COST_SCALING = 15;
+export const UPGRADE_COST_SCALING = 10;
 
 /**
  * Maximum upgrade level for an item (0-5).

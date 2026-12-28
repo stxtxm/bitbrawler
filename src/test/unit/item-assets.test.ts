@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 298 items', () => {
-    expect(ITEM_ASSETS.length).toBe(298);
+  it('defines 303 items', () => {
+    expect(ITEM_ASSETS.length).toBe(303);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -228,7 +228,7 @@ describe('Item assets', () => {
       { id: 'soul_gaze_dagger', name: 'Soul-Gaze Dagger', slot: 'weapon', rarity: 'uncommon', element: 'fire', stats: { strength: 2, dexterity: 2 } },
       { id: 'eclipse_signet', name: 'Eclipse Signet', slot: 'accessory', rarity: 'legendary', element: 'light', stats: { strength: 1, dexterity: 1, focus: 1, luck: 1 } },
     ];
-    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(7);
+    expect(ITEM_ASSETS.filter((item) => item.requiredLevel === 26)).toHaveLength(8);
     expected.forEach((entry) => {
       const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
       expect(matches).toHaveLength(1);
@@ -672,6 +672,29 @@ describe('Item assets', () => {
       { id: 'cinder_ring', name: 'Cinder Ring', slot: 'accessory', rarity: 'rare', element: 'fire', requiredLevel: 38, stats: { focus: 5, intelligence: 4, luck: 2 } },
       { id: 'lava_shield', name: 'Lava Shield', slot: 'armor', rarity: 'epic', element: 'fire', requiredLevel: 39, stats: { vitality: 8, hp: 20, strength: 3 } },
       { id: 'fire_crystal_amulet', name: 'Fire Crystal Amulet', slot: 'accessory', rarity: 'epic', element: 'fire', requiredLevel: 40, stats: { intelligence: 7, focus: 6, vitality: 5, hp: 15 } },
+    ];
+    expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 26-29 magma and flame items', () => {
+    const expected = [
+      { id: 'cinder_edge', name: 'Cinder Edge', slot: 'weapon', rarity: 'uncommon', element: 'fire', requiredLevel: 26, stats: { strength: 2, dexterity: 1 } },
+      { id: 'magma_signet', name: 'Magma Signet', slot: 'accessory', rarity: 'rare', element: 'fire', requiredLevel: 27, stats: { intelligence: 1, focus: 1 } },
+      { id: 'magma_plate', name: 'Magma Plate', slot: 'armor', rarity: 'rare', element: 'earth', requiredLevel: 27, stats: { vitality: 2, hp: 6 } },
+      { id: 'volcanic_blade', name: 'Volcanic Blade', slot: 'weapon', rarity: 'epic', element: 'fire', requiredLevel: 28, stats: { strength: 4, dexterity: 2 } },
+      { id: 'crown_of_flames', name: 'Crown of Flames', slot: 'accessory', rarity: 'legendary', element: 'fire', requiredLevel: 29, stats: { strength: 3, vitality: 1, focus: 1 } },
     ];
     expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
     expected.forEach((entry) => {
