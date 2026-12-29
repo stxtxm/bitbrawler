@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-29T02:49:31Z",
+  "last_session": "2026-12-29T02:55:02Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Flaky test monster-utils (#2032 CI): generateMonster pose lastFightReset: Date.now(), donc deux appels comparés avec toEqual peuvent tomber sur deux millisecondes différentes. Fix = vi.useFakeTimers + vi.setSystemTime dans le describe (même pattern que 'ascension PvE scaling'), pas un changement de comportement prod.",
-      "issue": "#2032",
-      "date": "2026-12-20"
-    },
     {
       "lesson": "resolvePersistentCharacter (#2036) : belowBand ne déclenche plus de reseed (laisser monter, cohorte déjà exclue) ; needs_reseed redevient un reset dur même avec un personnage existant car qa-bot ne le pose plus sur band violation (#1881). Ne pas re-conditionner needs_reseed à !character sans rouvrir #2036, et garder le test source qui interdit needs_reseed dérivé de bandViolation.",
       "issue": "#2036",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2133 contenu tier 20-25: (1) nouveaux monsters dans monsterAssets exigent aussi une entree dans MONSTER_VISUAL_SCALE (Record<MonsterId, number>) sinon TS casse; (2) fire_lion ajoute a VOLCANIC_MONSTER_POOL et ice_wolf rejoint PLAINS automatiquement par exclusion; le test biomes.test.ts fige la liste exacte du pool volcanic a mettre a jour; (3) ITEM_PALETTE peut etre etendue avec les cles 10-17 -> sprite palette ITEM_BLIT_OFFSET(70)+key = 80-87, sans collision avec les constantes 62-69/90-113; (4) codexData.test.ts fige le nombre d entrees et le nb de lignes de grille (12 cols, 308 -> 26 lignes).",
       "issue": "#2133",
+      "date": "2026-12-29"
+    },
+    {
+      "lesson": "Issue #2137 dynamic shop pricing: (1) deploy-freshness parseExpectedMarkers scans src/data/shopConstants.ts for /price:\\s*(\\d+)/ — any new numeric `price:` literal ajoute un marqueur et casse deploy-freshness.test.ts (utiliser basePrice pour les configs hors SHOP_OFFERS). (2) TDD 17 tests, 5161 tests verts, lint + build OK ; getShopPrice(index) et SHOP_OFFERS conservés intacts pour la compatibilité QA/telemetrie.",
+      "issue": "#2137",
       "date": "2026-12-29"
     }
   ]
