@@ -1,5 +1,6 @@
 import { Character } from '../types/Character';
 import type { ItemRarity, ItemSlot, PixelItemAsset } from '../types/Item';
+import type { ShopTierPriceBounds } from '../data/shopConstants';
 import * as shopConstants from '../data/shopConstants';
 import { rollSimpleLootbox } from './lootboxUtils';
 import {
@@ -14,13 +15,19 @@ import {
 
 const {
   SHOP_OFFERS,
+  SHOP_BUNDLES,
+  SHOP_TIER_ORDER,
+  SHOP_TIER_PRICE_BOUNDS,
   REROLL_COST,
   EPIC_UNLOCK_LEVEL,
   WELCOME_OFFER_INDEX,
   WELCOME_OFFER_MAX_LEVEL,
   SHOP_OFFER_COUNT,
+  applyPriceMultiplier,
   getShopPrice,
 } = shopConstants;
+
+export type { ShopTierPriceBounds } from '../data/shopConstants';
 
 export type ShopTierId = 'novice' | 'adventurer' | 'veteran';
 
@@ -38,6 +45,9 @@ interface RawShopTier {
   minLevel?: number;
   maxLevel?: number | null;
   offerPool?: unknown;
+  // Forme actuelle (shopConstants.SHOP_TIERS) : bornes imbriquées.
+  levelRange?: { min?: number; max?: number | null };
+  offerPools?: unknown;
 }
 
 interface ShopTiersModule {
@@ -91,26 +101,34 @@ function isShopTierId(value: string | undefined, minLevel: number): ShopTierId {
 }
 
 function getShopTiers(): ShopTier[] {
-  const raw = (shopConstants as typeof shopConstants & ShopTiersModule).SHOP_TIERS;
+  const raw = (shopConstants as unknown as ShopTiersModule).SHOP_TIERS;
   if (!Array.isArray(raw) || raw.length === 0) return FALLBACK_TIERS;
 
   const normalized: ShopTier[] = raw
-    .filter((tier): tier is RawShopTier & { minLevel: number } =>
-      typeof tier?.minLevel === 'number' && Number.isFinite(tier.minLevel),
-    )
-    .map((tier) => {
-      const id = isShopTierId(tier.id, tier.minLevel);
-      return {
+    .flatMap((tier): ShopTier[] => {
+      // Forme plate historique (minLevel direct) ou forme actuelle
+      // (levelRange imbriqué, offerPools) : normaliser vers la forme plate.
+      const minLevel = typeof tier?.minLevel === 'number' && Number.isFinite(tier.minLevel)
+        ? tier.minLevel
+        : typeof tier?.levelRange?.min === 'number' && Number.isFinite(tier.levelRange.min)
+          ? tier.levelRange.min
+          : null;
+      if (minLevel === null) return [];
+      const maxLevel = typeof tier.maxLevel === 'number' && Number.isFinite(tier.maxLevel)
+        ? tier.maxLevel
+        : typeof tier.levelRange?.max === 'number' && Number.isFinite(tier.levelRange.max)
+          ? tier.levelRange.max
+          : null;
+      const id = isShopTierId(tier.id, minLevel);
+      return [{
         id,
         label: typeof tier.label === 'string' && tier.label.length > 0
           ? tier.label
           : id.charAt(0).toUpperCase() + id.slice(1),
-        minLevel: tier.minLevel,
-        maxLevel: typeof tier.maxLevel === 'number' && Number.isFinite(tier.maxLevel)
-          ? tier.maxLevel
-          : null,
-        offerPool: tier.offerPool,
-      };
+        minLevel,
+        maxLevel,
+        offerPool: tier.offerPool ?? tier.offerPools,
+      }];
     })
     .sort((a, b) => a.minLevel - b.minLevel);
 
@@ -595,4 +613,148 @@ export function consumeShopRerollCredit(characterId: string, dateStr?: string): 
   const today = dateStr ?? new Date().toISOString().slice(0, 10);
   if (consumeFreeReroll(characterId, today)) return true;
   return false;
+}
+
+export interface ShopBundleOffer {
+  id: string;
+  label: string;
+  tier: ShopTierId;
+  price: number;
+  discount: number;
+  itemCount: number;
+  items: PixelItemAsset[];
+}
+
+export interface StarterPackOffer {
+  id: string;
+  label: string;
+  price: number;
+  items: PixelItemAsset[];
+  guaranteedSlots: ItemSlot[];
+}
+
+export function getShopPriceTier(level: number): ShopTierPriceBounds {
+  const safeLevel = Math.max(1, Math.floor(level || 1));
+  for (const tierId of SHOP_TIER_ORDER) {
+    const bounds = SHOP_TIER_PRICE_BOUNDS[tierId];
+    if (safeLevel >= bounds.minLevel && (bounds.maxLevel === null || safeLevel <= bounds.maxLevel)) {
+      return bounds;
+    }
+  }
+  return SHOP_TIER_PRICE_BOUNDS.veteran;
+}
+
+function clampToTierBounds(price: number, bounds: ShopTierPriceBounds): number {
+  return Math.max(bounds.minPrice, Math.min(bounds.maxPrice, Math.max(1, price)));
+}
+
+function getRawDynamicPrice(index: number, character: Character): number {
+  const config = SHOP_OFFERS[index];
+  if (!config) throw new Error(`Invalid shop offer index: ${index}`);
+
+  const level = Math.max(1, character.level ?? 1);
+  const essence = Math.max(0, character.essence ?? 0);
+  const bounds = getShopPriceTier(level);
+  const levelFactor = 1 + (level - bounds.minLevel) * bounds.levelScale;
+  const essenceDiscount = bounds.essenceScale > 0
+    ? Math.min(bounds.essenceScale, (essence / 500) * bounds.essenceScale)
+    : 0;
+  const scaled = Math.round(config.price * levelFactor * (1 - essenceDiscount));
+  return clampToTierBounds(scaled, bounds);
+}
+
+export function getDynamicShopPrice(index: number, character: Character): number {
+  const bounds = getShopPriceTier(character.level ?? 1);
+  return clampToTierBounds(applyPriceMultiplier(getRawDynamicPrice(index, character)), bounds);
+}
+
+export function getShopBundles(
+  character: Character,
+  items: PixelItemAsset[],
+  dateStr?: string,
+  rng?: () => number,
+): ShopBundleOffer[] {
+  const level = Math.max(1, character.level ?? 1);
+  const bounds = getShopPriceTier(level);
+  const tierRank = SHOP_TIER_ORDER.indexOf(bounds.id);
+  const owned = new Set(character.inventory ?? []);
+  const today = dateStr ?? new Date().toISOString().slice(0, 10);
+  const rawUnit = getRawDynamicPrice(0, character);
+
+  return SHOP_BUNDLES
+    .filter((bundle) => SHOP_TIER_ORDER.indexOf(bundle.minTier) <= tierRank)
+    .map((bundle) => {
+      const rand = rng ?? seededRandom(getDailySeed(character.id ?? character.seed, `${today}-${bundle.id}`));
+      const eligible = items.filter(
+        (item) => item.requiredLevel <= level
+          && item.rarity !== 'legendary'
+          && bundle.rarityPool.includes(item.rarity),
+      );
+      const fresh = eligible.filter((item) => !owned.has(item.id));
+      const available = [...(fresh.length >= bundle.itemCount ? fresh : eligible)];
+      const chosen: PixelItemAsset[] = [];
+
+      while (chosen.length < bundle.itemCount && available.length > 0) {
+        const picked = pickItem(available, rand);
+        if (!picked) break;
+        chosen.push(picked);
+        available.splice(available.findIndex((item) => item.id === picked.id), 1);
+      }
+
+      const rawPrice = Math.round(rawUnit * bundle.itemCount * bundle.discount);
+      return {
+        id: bundle.id,
+        label: bundle.label,
+        tier: bounds.id,
+        price: clampToTierBounds(applyPriceMultiplier(rawPrice), bounds),
+        discount: bundle.discount,
+        itemCount: bundle.itemCount,
+        items: chosen,
+      };
+    })
+    .filter((bundle) => bundle.items.length === bundle.itemCount);
+}
+
+export function getStarterPack(
+  character: Character,
+  items: PixelItemAsset[],
+  dateStr?: string,
+  rng?: () => number,
+): StarterPackOffer | null {
+  const level = Math.max(1, character.level ?? 1);
+  if (level > shopConstants.STARTER_PACK.maxLevel) return null;
+
+  const bounds = getShopPriceTier(level);
+  const owned = new Set(character.inventory ?? []);
+  const ownedSlots = new Set(
+    (character.inventory ?? [])
+      .map((id) => items.find((item) => item.id === id)?.slot)
+      .filter((slot): slot is ItemSlot => slot !== undefined),
+  );
+  if (shopConstants.STARTER_PACK.slots.every((slot) => ownedSlots.has(slot))) return null;
+
+  const today = dateStr ?? new Date().toISOString().slice(0, 10);
+  const rand = rng ?? seededRandom(getDailySeed(character.id ?? character.seed, `${today}-starter-pack`));
+  const chosen: PixelItemAsset[] = [];
+
+  for (const slot of shopConstants.STARTER_PACK.slots) {
+    const eligible = items.filter(
+      (item) => item.slot === slot
+        && item.requiredLevel <= level
+        && shopConstants.STARTER_PACK.rarityPool.includes(item.rarity)
+        && !chosen.some((picked) => picked.id === item.id),
+    );
+    const fresh = eligible.filter((item) => !owned.has(item.id));
+    const picked = pickItem(fresh.length > 0 ? fresh : eligible, rand);
+    if (!picked) return null;
+    chosen.push(picked);
+  }
+
+  return {
+    id: shopConstants.STARTER_PACK.id,
+    label: shopConstants.STARTER_PACK.label,
+    price: clampToTierBounds(applyPriceMultiplier(shopConstants.STARTER_PACK.basePrice), bounds),
+    items: chosen,
+    guaranteedSlots: [...shopConstants.STARTER_PACK.slots],
+  };
 }

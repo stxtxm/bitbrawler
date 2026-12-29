@@ -54,21 +54,27 @@ export const SHOP_OFFER_COUNT = SHOP_OFFERS.length;
 /**
  * Returns the price for a given shop offer index.
  */
+export function applyPriceMultiplier(price: number): number {
+  const multiplier = getRule('SHOP.PRICE_MULTIPLIER', 1);
+  if (!Number.isFinite(multiplier) || multiplier <= 0) {
+    return Math.max(1, Math.round(price));
+  }
+
+  const adjusted = Math.round(price * multiplier);
+  if (!Number.isFinite(adjusted)) {
+    return Math.max(1, Math.round(price));
+  }
+
+  return Math.max(1, adjusted);
+}
+
+/**
+ * Returns the price for a given shop offer index.
+ */
 export function getShopPrice(index: number): number {
   const offer = SHOP_OFFERS[index];
   if (!offer) throw new Error(`Invalid shop offer index: ${index}`);
-
-  const multiplier = getRule('SHOP.PRICE_MULTIPLIER', 1);
-  if (!Number.isFinite(multiplier) || multiplier <= 0) {
-    return offer.price;
-  }
-
-  const price = Math.round(offer.price * multiplier);
-  if (!Number.isFinite(price)) {
-    return offer.price;
-  }
-
-  return Math.max(1, price);
+  return applyPriceMultiplier(offer.price);
 }
 
 export type ShopTierId = 'novice' | 'adventurer' | 'veteran';
@@ -155,3 +161,105 @@ export function getShopTierForLevel(level: number): ShopTierConfig {
   );
   return tier ?? SHOP_TIERS[0];
 }
+
+export interface ShopTierPriceBounds {
+  id: ShopTierId;
+  label: string;
+  minLevel: number;
+  maxLevel: number | null;
+  minPrice: number;
+  maxPrice: number;
+  levelScale: number;
+  essenceScale: number;
+}
+
+export const NOVICE_PRICE_CAP = 50;
+
+export const SHOP_TIER_ORDER: ShopTierId[] = ['novice', 'adventurer', 'veteran'];
+
+export const SHOP_TIER_PRICE_BOUNDS: Record<ShopTierId, ShopTierPriceBounds> = {
+  novice: {
+    id: 'novice',
+    label: 'Novice',
+    minLevel: 1,
+    maxLevel: 10,
+    minPrice: 10,
+    maxPrice: NOVICE_PRICE_CAP,
+    levelScale: 0.02,
+    essenceScale: 0,
+  },
+  adventurer: {
+    id: 'adventurer',
+    label: 'Adventurer',
+    minLevel: 11,
+    maxLevel: 30,
+    minPrice: 25,
+    maxPrice: 100,
+    levelScale: 0.015,
+    essenceScale: 0.1,
+  },
+  veteran: {
+    id: 'veteran',
+    label: 'Veteran',
+    minLevel: 31,
+    maxLevel: null,
+    minPrice: 40,
+    maxPrice: 160,
+    levelScale: 0.01,
+    essenceScale: 0.2,
+  },
+};
+
+export interface ShopBundleConfig {
+  id: string;
+  label: string;
+  itemCount: number;
+  rarityPool: ItemRarity[];
+  discount: number;
+  minTier: ShopTierId;
+}
+
+export const SHOP_BUNDLES: ShopBundleConfig[] = [
+  {
+    id: 'novice_bundle',
+    label: 'Pack Novice',
+    itemCount: 2,
+    rarityPool: ['common', 'uncommon'],
+    discount: 0.8,
+    minTier: 'novice',
+  },
+  {
+    id: 'adventurer_bundle',
+    label: 'Pack Aventurier',
+    itemCount: 3,
+    rarityPool: ['uncommon', 'rare'],
+    discount: 0.75,
+    minTier: 'adventurer',
+  },
+  {
+    id: 'veteran_bundle',
+    label: 'Pack Vétéran',
+    itemCount: 3,
+    rarityPool: ['rare', 'epic'],
+    discount: 0.7,
+    minTier: 'veteran',
+  },
+];
+
+export interface StarterPackConfig {
+  id: string;
+  label: string;
+  basePrice: number;
+  maxLevel: number;
+  slots: ItemSlot[];
+  rarityPool: ItemRarity[];
+}
+
+export const STARTER_PACK: StarterPackConfig = {
+  id: 'starter_pack',
+  label: 'Kit de démarrage',
+  basePrice: 40,
+  maxLevel: WELCOME_OFFER_MAX_LEVEL,
+  slots: ['weapon', 'armor', 'accessory'],
+  rarityPool: ['common', 'uncommon'],
+};
