@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-29T02:56:33Z",
+  "last_session": "2026-12-29T02:56:54Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "date": "2026-12-22",
-      "issue": "#2040",
-      "lesson": "Ajout d items: ITEM_TIERS est trié par niveau et ITEM_ASSETS/codex sont dérivés (codex.ts flatMap+sort), donc seuls item-assets.test.ts et codexData.test.ts codent en dur le total (265 -> 270). La grille codex reste 12 x ceil(total/12) = 276."
-    },
     {
       "lesson": "Ajout de contenu monsters/items (#2043): les compteurs de tests sont centralisés (monster-assets, item-assets, codexData) mais biomes.test.ts asserte le pool volcanic en toEqual EXACT et codexData fige le produit grille (12*23=276) en plus du count: mettre a jour le count ET l array exact, pas seulement le total. MONSTER_PALETTES et MONSTER_VISUAL_SCALE sont des Record<MonsterId,...> donc le compilateur impose les 2 nouvelles entrees.",
       "issue": "#2043",
@@ -169,6 +164,11 @@
     {
       "lesson": "shopConstants.ts est sondé par parseExpectedMarkers (/price:\\s*(\\d+)/g) pour la fraîcheur du déploiement : toute nouvelle config doit utiliser minPrice/maxPrice (jamais price: <entier>) sinon le probe watchdog attend des marqueurs absents du bundle. Importer EQUIPMENT_SETS/ELEMENTS pour les pools de tiers ne crée pas de cycle.",
       "issue": "#2135",
+      "date": "2026-12-29"
+    },
+    {
+      "lesson": "Issue #2138 dynamic shop UI: dependances #2135-#2137 pas encore mergees -> ShopPanel.tsx autonome (tiers Novice 1-10 / Adventurer 11-30 / Veteran 31+ en local, recommandations via inventory gaps, bundles via champs optionnels futurs offerKind/recommended/description). Garder les tests existants verts: exactement 3 .shop-offer-card et 3 boutons /buy/i, textes de prix et libelles uniques (pas de duplication dans les nouvelles sections), aucun mot SHOP dans les nouveaux titres (getByText(/SHOP/)).",
+      "issue": "#2138",
       "date": "2026-12-29"
     }
   ]
