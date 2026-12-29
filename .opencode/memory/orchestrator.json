@@ -1,21 +1,51 @@
 {
   "version": 1,
   "agent": "orchestrator",
-  "last_session": "2026-12-27",
-  "parent_issue": 2120,
-  "sub_issues_created": [2121, 2122, 2123, 2124],
-  "sub_issues_dispatched": [2121],
+  "last_session": "2026-12-29",
+  "parent_issue": 2134,
+  "sub_issues_created": [
+    2135,
+    2136,
+    2137,
+    2138,
+    2139
+  ],
+  "sub_issues_dispatched": [
+    2135
+  ],
   "campaign_status": "in_progress",
   "dependency_graph": {
-    "2121": {"depends_on": [], "status": "dispatched"},
-    "2122": {"depends_on": [2121], "status": "pending"},
-    "2123": {"depends_on": [2121, 2122], "status": "pending"},
-    "2124": {"depends_on": [2121, 2122, 2123], "status": "pending"}
+    "2135": {
+      "depends_on": [],
+      "status": "dispatched",
+      "scope": ["src/data/shopConstants.ts"]
+    },
+    "2136": {
+      "depends_on": [2135],
+      "status": "pending",
+      "scope": ["src/utils/shopUtils.ts"]
+    },
+    "2137": {
+      "depends_on": [2135, 2136],
+      "status": "pending",
+      "scope": ["src/data/shopConstants.ts", "src/utils/shopUtils.ts"]
+    },
+    "2138": {
+      "depends_on": [2136, 2137],
+      "status": "pending",
+      "scope": ["src/components/forge/ShopPanel.tsx"]
+    },
+    "2139": {
+      "depends_on": [2135, 2136, 2137, 2138],
+      "status": "pending",
+      "scope": ["src/test/unit/shop-tiers.test.ts", "src/test/components/shop-panel-tiers.test.tsx"]
+    }
   },
   "lessons_learned": [
-    "Campaign already existed with proper dependency structure - no duplication needed",
-    "Sub-issues follow the suggested 4-phase approach from the proposition",
-    "Linear dependency chain allows for sequential execution after initial dispatch"
+    "Anti-duplication check via gh issue list --label campaign-2134 --state all returned empty → new campaign",
+    "Proposition file paths were stale: real constants are in src/data/shopConstants.ts (not src/config/shopConstants.ts) and src/data/shopAssets.ts does not exist — tier pools scoped into shopConstants.ts",
+    "Assigned sub-issues via gh api POST /issues/N/assignees (never --assignee on gh issue create, GitHub App token bug)",
+    "Claimed dispatched label on Level 0 #2135 before/after dispatch to prevent concurrent fan-out"
   ],
   "issues_encountered": []
 }
