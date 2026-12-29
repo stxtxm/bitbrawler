@@ -43,7 +43,11 @@
   "lessons_learned": [
     "Campaign already existed with proper dependency structure - no duplication needed",
     "Sub-issues follow the suggested 4-phase approach from the proposition",
-    "Linear dependency chain allows for sequential execution after initial dispatch"
+    "Linear dependency chain allows for sequential execution after initial dispatch",
+    "Anti-duplication check via gh issue list --label campaign-2134 --state all returned empty → new campaign",
+    "Proposition file paths were stale: real constants are in src/data/shopConstants.ts (not src/config/shopConstants.ts) and src/data/shopAssets.ts does not exist — tier pools scoped into shopConstants.ts",
+    "Assigned sub-issues via gh api POST /issues/N/assignees (never --assignee on gh issue create, GitHub App token bug)",
+    "Claimed dispatched label on Level 0 #2135 before/after dispatch to prevent concurrent fan-out"
   ],
   "issues_encountered": []
 }
