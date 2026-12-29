@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.73.3',
+    date: '2026-12-29',
+    title: 'Proposition: Dynamic Shop System with Player Tiers (PR #2140)',
+    changes: [
+      '✅ Proposition: Dynamic Shop System with Player Tiers — livré automatiquement apres le merge de la PR #2140.',
+    ],
+  },
+  {
     version: '5.73.2',
     date: '2026-12-29',
     title: 'test: dynamic shop - tier logic, adaptive offers and ShopPanel tests (PR #2143)',
