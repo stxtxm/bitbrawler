@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ELEMENTS, ItemRarity, ItemSlot } from '../../types/Item';
 import { EQUIPMENT_SETS } from '../../data/equipmentSets';
 import {
@@ -10,6 +10,11 @@ import {
   getShopPrice,
   getShopTierForLevel,
 } from '../../data/shopConstants';
+import { clearCacheForTesting, setCacheForTesting } from '../../config/remoteConfig';
+import { ITEM_ASSETS } from '../../data/itemAssets';
+import { buyShopOffer, canBuyOffer, getDynamicShopPrice, getShopBundles, getShopOffers, getStarterPack, isOfferSoldOut } from '../../utils/shopUtils';
+import { clearShopLock, clearShopPurchases, markOfferPurchased } from '../../utils/shopStorage';
+import type { Character } from '../../types/Character';
 
 const VALID_RARITIES: ItemRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 const VALID_SLOTS: ItemSlot[] = ['weapon', 'armor', 'accessory'];
@@ -120,5 +125,124 @@ describe('rétrocompatibilité du shop existant', () => {
     expect(WELCOME_OFFER_INDEX).toBe(4);
     expect(EPIC_UNLOCK_LEVEL).toBe(10);
     expect([0, 1, 2, 3, WELCOME_OFFER_INDEX].map(getShopPrice)).toEqual([30, 58, 50, 88, 15]);
+  });
+});
+
+
+function makeCharacter(overrides: Partial<Character> = {}): Character {
+  return {
+    id: 'tier-test-char',
+    seed: 'tier-test-seed',
+    name: 'Tier Hero',
+    gender: 'male',
+    level: 5,
+    experience: 0,
+    strength: 10,
+    vitality: 10,
+    dexterity: 10,
+    luck: 10,
+    intelligence: 10,
+    focus: 10,
+    hp: 100,
+    maxHp: 100,
+    wins: 0,
+    losses: 0,
+    fightsLeft: 3,
+    lastFightReset: Date.now(),
+    inventory: [],
+    equippedItems: { weapon: null, armor: null, accessory: null },
+    essence: 500,
+    itemUpgrades: {},
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  clearShopPurchases();
+  clearShopLock();
+});
+
+afterEach(() => {
+  clearCacheForTesting();
+});
+
+describe('tarification dynamique et bundles (#2143)', () => {
+  it('applique SHOP.PRICE_MULTIPLIER à getShopPrice', () => {
+    setCacheForTesting({ 'SHOP.PRICE_MULTIPLIER': 1.2 });
+    expect(getShopPrice(0)).toBe(Math.round(SHOP_OFFERS[0].price * 1.2));
+  });
+
+  it('ignore un multiplicateur distant invalide', () => {
+    clearCacheForTesting();
+    expect(getShopPrice(0)).toBe(SHOP_OFFERS[0].price);
+    for (const multiplier of [0, -1, Number.NaN]) {
+      setCacheForTesting({ 'SHOP.PRICE_MULTIPLIER': multiplier });
+      expect(getShopPrice(0)).toBe(SHOP_OFFERS[0].price);
+      clearCacheForTesting();
+    }
+  });
+
+  it('garde les offres Novice abordables avec le budget QA-FRESH de 50 💎', () => {
+    expect(getShopPrice(0)).toBeLessThanOrEqual(50);
+    expect(getShopPrice(WELCOME_OFFER_INDEX)).toBeLessThanOrEqual(50);
+    for (let level = 1; level <= 10; level += 1) {
+      expect(canBuyOffer(0, makeCharacter({ level, essence: 50 }))).toBe(true);
+    }
+  });
+
+  it('reflète le prix et l’essence dans canBuyOffer', () => {
+    expect(canBuyOffer(0, makeCharacter({ essence: 29 }))).toBe(false);
+    expect(canBuyOffer(0, makeCharacter({ essence: 30 }))).toBe(true);
+    expect(canBuyOffer(99, makeCharacter({ essence: 500 }))).toBe(false);
+  });
+
+  it('borne le prix dynamique dans les limites du palier', () => {
+    const novice = makeCharacter({ level: 5, essence: 0 });
+    expect(getDynamicShopPrice(0, novice)).toBeGreaterThanOrEqual(10);
+    expect(getDynamicShopPrice(0, novice)).toBeLessThanOrEqual(50);
+    // Index invalide : contrat explicite (throw), jamais un prix inventé.
+    expect(() => getDynamicShopPrice(99, novice)).toThrow(/Invalid shop offer index/);
+  });
+
+  it('propose des lots à prix valide et remisé', () => {
+    const character = makeCharacter({ level: 15 });
+    const bundles = getShopBundles(character, ITEM_ASSETS, '2026-12-29', () => 0);
+    expect(bundles.length).toBeGreaterThan(0);
+    for (const bundle of bundles) {
+      expect(bundle.price).toBeGreaterThan(0);
+      expect(bundle.discount).toBeLessThanOrEqual(1);
+      expect(bundle.items).toHaveLength(bundle.itemCount);
+    }
+  });
+
+  it('propose un starter pack abordable avec les 3 slots garantis', () => {
+    const pack = getStarterPack(makeCharacter({ level: 1, essence: 50 }), ITEM_ASSETS, '2026-12-29', () => 0);
+    expect(pack).not.toBeNull();
+    expect(pack?.price).toBeGreaterThan(0);
+    expect(pack?.price).toBeLessThanOrEqual(50);
+    expect(pack?.guaranteedSlots).toEqual(['weapon', 'armor', 'accessory']);
+    expect(pack?.items).toHaveLength(3);
+  });
+});
+
+describe('shop tiers — intégration des achats', () => {
+  it('déduit le prix et ajoute l’objet à l’inventaire lors d’un achat', () => {
+    const character = makeCharacter({ level: 5, essence: 100 });
+    const offers = getShopOffers(character, ITEM_ASSETS, '2026-12-29', () => 0);
+    const itemOffer = offers.find((offer) => offer.type === 'item' && offer.item !== null);
+    if (!itemOffer?.item) throw new Error('attendu au moins une offre d’objet');
+
+    const result = buyShopOffer(itemOffer.index, character, ITEM_ASSETS, '2026-12-29', () => 0);
+    expect(result).not.toBeNull();
+    expect(result?.character.essence).toBe(100 - getShopPrice(itemOffer.index));
+    expect(result?.character.inventory).toContain(itemOffer.item.id);
+    expect(result?.grantedItem?.id).toBe(itemOffer.item.id);
+  });
+
+  it('refuse un achat déjà soldé pour la même date', () => {
+    const character = makeCharacter({ level: 5, essence: 100 });
+    markOfferPurchased(character.id ?? character.seed, 0, '2026-12-29');
+    expect(isOfferSoldOut(0, character, '2026-12-29')).toBe(true);
+    expect(buyShopOffer(0, character, ITEM_ASSETS, '2026-12-29', () => 0)).toBeNull();
   });
 });
