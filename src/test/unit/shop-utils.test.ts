@@ -2,7 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { Character } from '../../types/Character';
 import { ITEM_ASSETS } from '../../data/itemAssets';
 import { SHOP_OFFERS, WELCOME_OFFER_INDEX, WELCOME_OFFER_MAX_LEVEL, getShopPrice } from '../../data/shopConstants';
-import { getShopOfferPurchaseInfo, type ShopPurchase } from '../../utils/shopUtils';
+import {
+  getShopOfferPurchaseInfo,
+  getPlayerTier,
+  getNextShopTier,
+  analyzeInventoryGaps,
+  getDailyShopSpecial,
+  type ShopPurchase,
+} from '../../utils/shopUtils';
 
 // ─── Pure Functions Under Test ───────────────────────────────────────────
 
@@ -585,6 +592,155 @@ describe('shop-utils (TDD)', () => {
     it('returns null for an unknown index so the caller can fall back', () => {
       expect(getShopOfferPurchaseInfo(99)).toBeNull();
       expect(getShopOfferPurchaseInfo(-1)).toBeNull();
+    });
+  });
+
+  // ─── Tier resolution (#2136) ─────────────────────────────────────────────
+
+  describe('getPlayerTier', () => {
+    it('maps levels 1-10 to Novice', () => {
+      expect(getPlayerTier(1).id).toBe('novice');
+      expect(getPlayerTier(5).label).toBe('Novice');
+      expect(getPlayerTier(10).id).toBe('novice');
+    });
+
+    it('maps levels 11-30 to Adventurer', () => {
+      expect(getPlayerTier(11).id).toBe('adventurer');
+      expect(getPlayerTier(20).label).toBe('Adventurer');
+      expect(getPlayerTier(30).id).toBe('adventurer');
+    });
+
+    it('maps levels 31+ to Veteran', () => {
+      expect(getPlayerTier(31).id).toBe('veteran');
+      expect(getPlayerTier(60).label).toBe('Veteran');
+    });
+
+    it('exposes tier level boundaries', () => {
+      expect(getPlayerTier(1).minLevel).toBe(1);
+      expect(getPlayerTier(10).maxLevel).toBe(10);
+      expect(getPlayerTier(11).minLevel).toBe(11);
+      expect(getPlayerTier(30).maxLevel).toBe(30);
+      expect(getPlayerTier(31).minLevel).toBe(31);
+      expect(getPlayerTier(31).maxLevel).toBeNull();
+    });
+
+    it('getNextShopTier returns the next tier or null at max', () => {
+      expect(getNextShopTier(10)?.id).toBe('adventurer');
+      expect(getNextShopTier(30)?.id).toBe('veteran');
+      expect(getNextShopTier(50)).toBeNull();
+    });
+  });
+
+  // ─── Inventory gap analysis (#2136) ──────────────────────────────────────
+
+  describe('analyzeInventoryGaps', () => {
+    it('ranks items filling a completely empty slot first', () => {
+      const char = makeCharacter({ level: 5, inventory: [], equippedItems: { weapon: null, armor: null, accessory: null } });
+      const gaps = analyzeInventoryGaps(char, ITEM_ASSETS);
+      expect(gaps.length).toBeGreaterThan(0);
+      expect(gaps[0].reason).toBe('empty-slot');
+      expect(gaps[0].score).toBeGreaterThan(gaps[gaps.length - 1].score);
+    });
+
+    it('prioritises missing items over items already in inventory', () => {
+      const char = makeCharacter({ level: 5, inventory: [], equippedItems: { weapon: null, armor: null, accessory: null } });
+      const gaps = analyzeInventoryGaps(char, ITEM_ASSETS);
+      const ownedId = gaps[0].item.id;
+      const charWithOwned = makeCharacter({ level: 5, inventory: [ownedId], equippedItems: { weapon: null, armor: null, accessory: null } });
+      const gapsAfter = analyzeInventoryGaps(charWithOwned, ITEM_ASSETS);
+      expect(gapsAfter.find((g) => g.item.id === ownedId)!.score)
+        .toBeLessThan(gaps[0].score);
+    });
+
+    it('scores an equipment upgrade above an already equipped equivalent', () => {
+      const basic = ITEM_ASSETS.find((a) => a.id === 'rusty_sword')!;
+      const better = ITEM_ASSETS.find((a) => a.slot === 'weapon' && a.requiredLevel <= 10 && a.rarity === 'rare')!;
+      const char = makeCharacter({ level: 10, inventory: [basic.id], equippedItems: { weapon: basic.id, armor: null, accessory: null } });
+      const gaps = analyzeInventoryGaps(char, [basic, better]);
+      const basicGap = gaps.find((g) => g.item.id === basic.id)!;
+      const betterGap = gaps.find((g) => g.item.id === better.id)!;
+      expect(betterGap.score).toBeGreaterThan(basicGap.score);
+      expect(['upgrade', 'empty-slot']).toContain(betterGap.reason);
+    });
+
+    it('excludes level-locked and legendary items', () => {
+      const char = makeCharacter({ level: 5, inventory: [], equippedItems: { weapon: null, armor: null, accessory: null } });
+      const gaps = analyzeInventoryGaps(char, ITEM_ASSETS);
+      expect(gaps.every((g) => g.item.requiredLevel <= 5)).toBe(true);
+      expect(gaps.every((g) => g.item.rarity !== 'legendary')).toBe(true);
+    });
+  });
+
+  // ─── Progression-based daily special (#2136) ─────────────────────────────
+
+  describe('getDailyShopSpecial', () => {
+    it('is deterministic for the same character and date', () => {
+      const char = makeCharacter({ level: 15, essence: 500, inventory: [] });
+      const a = getDailyShopSpecial(char, ITEM_ASSETS, '2026-12-13');
+      const b = getDailyShopSpecial(char, ITEM_ASSETS, '2026-12-13');
+      expect(a).toEqual(b);
+    });
+
+    it('uses a config index as offer.index (never an array position)', () => {
+      const char = makeCharacter({ level: 15, essence: 500, inventory: [] });
+      const special = getDailyShopSpecial(char, ITEM_ASSETS, '2026-12-13');
+      expect(SHOP_OFFERS[special.index]).toBeDefined();
+      expect(special.label).toBe(SHOP_OFFERS[special.index].label);
+      expect(special.price).toBe(getShopPrice(special.index));
+    });
+
+    it('offers the affordable welcome special to a novice who cannot afford Marchandise', () => {
+      const char = makeCharacter({ level: 3, essence: 5, inventory: [] });
+      const special = getDailyShopSpecial(char, ITEM_ASSETS, '2026-12-13');
+      expect(special.index).toBe(WELCOME_OFFER_INDEX);
+    });
+
+    it('offers an epic progression special at veteran level', () => {
+      const char = makeCharacter({ level: 35, essence: 500, inventory: [] });
+      const special = getDailyShopSpecial(char, ITEM_ASSETS, '2026-12-13');
+      expect(special.index).toBe(3);
+      expect(special.item?.rarity).toBe('epic');
+    });
+  });
+
+  // ─── Adaptive daily offers (#2136) ───────────────────────────────────────
+
+  describe('adaptive daily offers', () => {
+    it('prioritises a missing equipment slot over already owned items', () => {
+      const weapon = ITEM_ASSETS.find((a) => a.slot === 'weapon' && a.requiredLevel <= 5 && a.rarity === 'common')!;
+      const armor = ITEM_ASSETS.find((a) => a.slot === 'armor' && a.requiredLevel <= 5 && a.rarity === 'common')!;
+      const char = makeCharacter({
+        level: 5,
+        essence: 500,
+        inventory: [weapon.id],
+        equippedItems: { weapon: weapon.id, armor: null, accessory: null },
+      });
+      const offers = getShopOffers(char, [weapon, armor], '2026-12-13', () => 0);
+      expect(offers[0].item?.id).toBe(armor.id);
+    });
+
+    it('keeps config indices on epic replacement at level >= EPIC_UNLOCK_LEVEL', () => {
+      const char = makeCharacter({ level: 12, essence: 500, inventory: [] });
+      for (const rng of [() => 0, () => 0.25, () => 0.75]) {
+        const offers = getShopOffers(char, ITEM_ASSETS, '2026-12-13', rng);
+        const epic = offers.find((o) => o.item?.rarity === 'epic');
+        expect(epic).toBeDefined();
+        expect(getShopOfferPurchaseInfo(epic!.index)?.label).toBe(SHOP_OFFERS[epic!.index].label);
+        expect(epic!.price).toBe(getShopPrice(epic!.index));
+        expect(new Set(offers.map((o) => o.index)).size).toBe(offers.length);
+      }
+    });
+
+    it('generates deterministic offers per charId and date', () => {
+      const charA = makeCharacter({ id: 'char-A', level: 12, essence: 500, inventory: [] });
+      const charB = makeCharacter({ id: 'char-B', level: 12, essence: 500, inventory: [] });
+      const day1 = getShopOffers(charA, ITEM_ASSETS, '2026-12-13');
+      const day1Again = getShopOffers(charA, ITEM_ASSETS, '2026-12-13');
+      const day2 = getShopOffers(charA, ITEM_ASSETS, '2026-12-14');
+      const otherChar = getShopOffers(charB, ITEM_ASSETS, '2026-12-13');
+      expect(day1.map((o) => o.item?.id)).toEqual(day1Again.map((o) => o.item?.id));
+      expect(day1.map((o) => o.item?.id)).not.toEqual(day2.map((o) => o.item?.id));
+      expect(day1.map((o) => o.item?.id)).not.toEqual(otherChar.map((o) => o.item?.id));
     });
   });
 });

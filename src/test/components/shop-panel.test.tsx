@@ -775,4 +775,96 @@ describe('ShopPanel', () => {
       expect(document.querySelectorAll('.shop-lock-badge')).toHaveLength(1);
     });
   });
+
+  describe('tier indicator, recommendations and bundles (#2138)', () => {
+    it('affiche le palier Novice pour un personnage de niveau 1 à 10', () => {
+      setupGame({ activeCharacter: makeCharacter({ level: 5, essence: 500 }), essence: 500 });
+      render(<ShopPanel onClose={vi.fn()} />);
+      const indicator = document.querySelector('[data-shop-tier="novice"]');
+      expect(indicator).not.toBeNull();
+      expect(indicator!.textContent).toContain('NOVICE');
+      expect(indicator!.textContent).toContain('1-10');
+    });
+
+    it('affiche Adventurer au niveau 11-30 et Veteran au niveau 31+', () => {
+      setupGame({ activeCharacter: makeCharacter({ level: 15, essence: 500 }), essence: 500 });
+      const { rerender } = render(<ShopPanel onClose={vi.fn()} />);
+      expect(document.querySelector('[data-shop-tier="adventurer"]')).not.toBeNull();
+
+      setupGame({ activeCharacter: makeCharacter({ level: 35, essence: 500 }), essence: 500 });
+      rerender(<ShopPanel onClose={vi.fn()} />);
+      expect(document.querySelector('[data-shop-tier="veteran"]')).not.toBeNull();
+      expect(screen.getByText(/MAX TIER/i)).toBeTruthy();
+    });
+
+    it('affiche les jalons de progression vers le palier suivant', () => {
+      setupGame({ activeCharacter: makeCharacter({ level: 5, essence: 500 }), essence: 500 });
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(document.querySelectorAll('.shop-tier-milestone')).toHaveLength(3);
+      expect(screen.getByText(/6 levels to Adventurer/i)).toBeTruthy();
+    });
+
+    it('recommande les offres qui comblent un emplacement vide de l inventaire', () => {
+      setupGame({ activeCharacter: makeCharacter({ level: 5, essence: 500, inventory: [] }), essence: 500 });
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(screen.getByText('RECOMMENDED FOR YOU')).toBeTruthy();
+      const reasons = document.querySelectorAll('.shop-recommendation-reason');
+      expect(reasons.length).toBeGreaterThan(0);
+      expect(Array.from(reasons).some(r => /empty .* slot/i.test(r.textContent ?? ''))).toBe(true);
+      expect(document.querySelectorAll('.shop-recommendation-badge').length).toBeGreaterThan(0);
+    });
+
+    it('ne recommande pas les objets déjà possédés quand aucun emplacement n est vide', () => {
+      const allIds = ITEM_ASSETS.map(a => a.id);
+      setupGame({ activeCharacter: makeCharacter({ level: 5, essence: 500, inventory: allIds }), essence: 500 });
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(screen.queryByText('RECOMMENDED FOR YOU')).toBeNull();
+    });
+
+    it('présente clairement une offre starter pack / bundle', () => {
+      setupGame({ activeCharacter: makeCharacter({ level: 2, essence: 8 }), essence: 8 });
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(screen.getByText('Offre de bienvenue')).toBeTruthy();
+      expect(screen.getByText('BUNDLES & STARTER PACKS')).toBeTruthy();
+      expect(document.querySelector('.shop-bundle-badge')).not.toBeNull();
+    });
+
+    it('prend en charge les métadonnées de bundle et de recommandation des phases suivantes', () => {
+      interface ExtendedOffer extends ShopOffer {
+        offerKind?: 'bundle' | 'starter';
+        recommended?: boolean;
+        recommendationReason?: string;
+        description?: string;
+      }
+      const futureOffer: ExtendedOffer = {
+        index: 1,
+        type: 'item',
+        price: getShopPrice(1),
+        label: 'Starter Kit',
+        item: { id: 'rusty_sword', name: 'Rusty Sword', rarity: 'common' },
+        offerKind: 'bundle',
+        recommended: true,
+        recommendationReason: 'Best value for your level',
+        description: 'Essential gear in one bundle',
+      };
+      const allIds = ITEM_ASSETS.map(a => a.id);
+      setupGame({
+        activeCharacter: makeCharacter({ level: 15, essence: 500, inventory: allIds }),
+        essence: 500,
+        lockedShopOffer: futureOffer,
+      });
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(screen.getByText('RECOMMENDED FOR YOU')).toBeTruthy();
+      expect(screen.getByText('Best value for your level')).toBeTruthy();
+      expect(screen.getByText('BUNDLES & STARTER PACKS')).toBeTruthy();
+      expect(screen.getByText('Essential gear in one bundle')).toBeTruthy();
+    });
+
+    it('conserve exactement 3 cartes et 3 boutons d achat avec la nouvelle UI', () => {
+      setupGame({ activeCharacter: makeCharacter({ level: 5, essence: 500 }), essence: 500 });
+      render(<ShopPanel onClose={vi.fn()} />);
+      expect(document.querySelectorAll('.shop-offer-card')).toHaveLength(3);
+      expect(screen.getAllByRole('button', { name: /buy/i })).toHaveLength(3);
+    });
+  });
 });
