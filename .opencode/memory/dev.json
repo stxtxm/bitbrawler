@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-29T02:55:37Z",
+  "last_session": "2026-12-29T02:56:33Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "QA bot (#2039): tout overlay plein écran du jeu doit avoir un page.addLocatorHandler dans qa-bot.mjs, sinon il intercepte les clics d'onglets pendant 30 s et le run finit à 0 combat. .offline-gains-overlay réapparaît après reload: handler avec flag suppressOfflineGainsHandler (levé pendant checkOfflineGains qui doit lire .idle-offline-notification/.offline-claim-btn), force click 2 s puis waitFor hidden 3 s, noWaitAfter. Borner aussi les clics critiques (button.click({timeout:5000})) sur les onglets PVE/PVP.",
-      "issue": "#2039",
-      "date": "2026-12-22"
-    },
     {
       "date": "2026-12-22",
       "issue": "#2040",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2139 (phase 5 tests) dispatchée avant la fusion des phases #2135-#2138 : écrire des tests de contrat avec describe.skipIf sur la présence des exports (SHOP_TIERS/getPlayerTier) + des tests actifs sur le comportement existant (déterminisme, gap inventaire, offer.index, prix, ShopPanel) — npm test/build restent verts et les tests de paliers s activent automatiquement au merge des dépendances",
       "issue": "#2139",
+      "date": "2026-12-29"
+    },
+    {
+      "lesson": "shopConstants.ts est sondé par parseExpectedMarkers (/price:\\s*(\\d+)/g) pour la fraîcheur du déploiement : toute nouvelle config doit utiliser minPrice/maxPrice (jamais price: <entier>) sinon le probe watchdog attend des marqueurs absents du bundle. Importer EQUIPMENT_SETS/ELEMENTS pour les pools de tiers ne crée pas de cycle.",
+      "issue": "#2135",
       "date": "2026-12-29"
     }
   ]
