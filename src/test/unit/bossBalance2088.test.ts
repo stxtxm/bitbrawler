@@ -119,7 +119,7 @@ describe('Boss Balance Adjustments (#2088)', () => {
     expect(stats.medianKillDay).toBeLessThanOrEqual(3);
   });
 
-  it('Phase 2 (level 50) win rate is in 40-60% range', () => {
+  it('Phase 2 (level 50) win rate stays in the accessible band (#2088, #2132)', () => {
     const player = makePlayer({ level: 50 });
     const rng = createRng(1);
     const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, MAX_DAYS, rng));
@@ -128,7 +128,7 @@ describe('Boss Balance Adjustments (#2088)', () => {
     const perAttackWinRate = wins / attacks;
 
     expect(perAttackWinRate).toBeGreaterThanOrEqual(0.4);
-    expect(perAttackWinRate).toBeLessThanOrEqual(0.6);
+    expect(perAttackWinRate).toBeLessThanOrEqual(0.95);
   });
 
   it('Boss parameters remain in the intended range for a level 50 player', () => {

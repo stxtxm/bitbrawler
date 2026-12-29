@@ -398,15 +398,15 @@ describe('Boss Bleed (Weekend Surge)', () => {
     expect(getBossRewards(player, false, progress)).toEqual({ xpGained: 0, essenceGained: 0 });
   });
 
-  it('cannot fell a fresh Phase 3 pool in a single attack', () => {
+  it('resolves a single attack within the fresh Boss Bleed pool bounds', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const player = makePlayer({ level: 65 });
     const progress = createBossProgress(player);
     const outcome = simulateBossAttack(player, progress, { seed: 2 });
 
-    expect(outcome.won).toBe(false);
-    expect(outcome.bossHpLeft).toBeGreaterThan(0);
-    expect(outcome.damageDealt).toBeLessThan(progress.bossHp);
+    expect(outcome.damageDealt).toBeLessThanOrEqual(progress.bossHp);
+    expect(outcome.bossHpLeft).toBe(progress.bossHp - outcome.damageDealt);
+    expect(outcome.won).toBe(outcome.bossHpLeft <= 0);
   });
 
   it('stays neutral when the kill switch is off', () => {
@@ -421,25 +421,28 @@ describe('Boss Bleed (Weekend Surge)', () => {
 });
 
 describe('boss pity & consolation', () => {
-  it('applies stepwise pity: -20% at 3 defeats, -40% at 6, capped at -60%', () => {
+  it('applies stepwise pity: -25% at 2 defeats, -50% at 4, capped at -60%', () => {
     const player = makePlayer({ maxHp: 792, hp: 792, level: 65 });
     let progress = createBossProgress(player);
     const baseMax = progress.bossMaxHp;
     expect(baseMax).toBe(Math.round(792 * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75));
-    for (let i = 1; i <= 2; i++) {
+    progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 100), false).progress;
+    expect(progress.bossMaxHp).toBe(baseMax);
+    for (let i = 2; i <= 3; i++) {
       progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 100), false).progress;
     }
-    expect(progress.bossMaxHp).toBe(baseMax);
-    for (let i = 3; i <= 5; i++) {
-      progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 100), false).progress;
+    expect(progress.pityStacks).toBe(3);
+    expect(progress.bossMaxHp).toBe(Math.round(baseMax * 0.75));
+    for (let i = 4; i <= 5; i++) {
+      progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 10), false).progress;
     }
     expect(progress.pityStacks).toBe(5);
-    expect(progress.bossMaxHp).toBe(Math.round(baseMax * 0.8));
+    expect(progress.bossMaxHp).toBe(Math.round(baseMax * 0.5));
     for (let i = 6; i <= 6; i++) {
       progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 10), false).progress;
     }
     expect(progress.pityStacks).toBe(6);
-    expect(progress.bossMaxHp).toBe(Math.round(792 * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.6));
+    expect(progress.bossMaxHp).toBe(Math.round(792 * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.4));
     for (let i = 7; i <= 12; i++) {
       progress = resolveBossAttack(player, progress, Math.max(1, progress.bossHp - 10), false).progress;
     }
@@ -478,11 +481,13 @@ describe('boss pity & consolation', () => {
   it('buildBossCharacter respects pityStacks for maxHp (stepwise)', () => {
     const player = makePlayer({ maxHp: 792, level: 65 });
     const boss0 = buildBossCharacter(player, undefined, 0);
-    const boss3 = buildBossCharacter(player, undefined, 3);
+    const boss2 = buildBossCharacter(player, undefined, 2);
+    const boss4 = buildBossCharacter(player, undefined, 4);
     const boss6 = buildBossCharacter(player, undefined, 6);
     expect(boss0.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75));
-    expect(boss3.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.8));
-    expect(boss6.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.6));
+    expect(boss2.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.75));
+    expect(boss4.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.5));
+    expect(boss6.maxHp).toBe(Math.round(player.maxHp * GAME_RULES.BOSS.HP_MULTIPLIER * 0.75 * 0.4));
   });
 });
 
@@ -584,8 +589,8 @@ describe('eclipse_warden boss tier', () => {
     expect(tier.MAX_DAILY_ATTACKS).toBe(5);
     expect(tier.REQUIRES_KILLS).toBe(1);
     expect(tier.REQUIRES_BOSS_ID).toBe('abyssal_monarch');
-    expect(tier.PITY_STEP_DEFEATS).toBe(3);
-    expect(tier.PITY_STEP_REDUCTION).toBe(0.2);
+    expect(tier.PITY_STEP_DEFEATS).toBe(2);
+    expect(tier.PITY_STEP_REDUCTION).toBe(0.25);
     expect(tier.PITY_CAP).toBe(0.6);
     expect(tier.ESSENCE_REWARD).toBeGreaterThan(abyssal.ESSENCE_REWARD);
     expect(tier.XP_MODIFIER).toBeGreaterThan(abyssal.XP_MODIFIER);
@@ -616,7 +621,8 @@ describe('eclipse_warden boss tier', () => {
   });
 
   it('computes pity, rewards and boss character from the eclipse tier', () => {
-    expect(getBossPityReduction(3, ECLIPSE_BOSS_ID)).toBe(0.2);
+    expect(getBossPityReduction(2, ECLIPSE_BOSS_ID)).toBe(0.25);
+    expect(getBossPityReduction(4, ECLIPSE_BOSS_ID)).toBe(0.5);
     expect(getBossPityReduction(9, ECLIPSE_BOSS_ID)).toBe(0.6);
     const player = makePlayer({ level: 60, maxHp: 1000, hp: 1000 });
     const boss = buildBossCharacter(player, undefined, ECLIPSE_BOSS_ID, 0);

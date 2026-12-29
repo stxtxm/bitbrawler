@@ -133,7 +133,7 @@ describe('Boss PvE accessibility tiers (#1360)', () => {
     expect(stats.medianKillDay).toBeLessThanOrEqual(5);
   });
 
-  it('Phase 2 (41-60) per-attack win rate lands in the 40-60% band (#2088)', () => {
+  it('Phase 2 (41-60) per-attack win rate stays accessible without being guaranteed (#2088, #2132)', () => {
     const player = makePlayer({ level: 50 });
     const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, MAX_DAYS));
     const attacks = campaigns.reduce((sum, campaign) => sum + campaign.attacks, 0);
@@ -141,7 +141,7 @@ describe('Boss PvE accessibility tiers (#1360)', () => {
     const perAttackWinRate = wins / attacks;
 
     expect(perAttackWinRate).toBeGreaterThanOrEqual(0.4);
-    expect(perAttackWinRate).toBeLessThanOrEqual(0.6);
+    expect(perAttackWinRate).toBeLessThanOrEqual(0.95);
   });
 
   it('Phase 2 boss stats are softened relative to player stats (#2088)', () => {

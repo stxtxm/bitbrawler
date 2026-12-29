@@ -54,8 +54,35 @@ describe('Game rules', () => {
   });
 
   it('boss HP multiplier stays aligned between fallback and void_titan tier (#2061)', () => {
-    expect(GAME_RULES.BOSS.HP_MULTIPLIER).toBe(1.7);
-    expect(GAME_RULES.BOSS_TIERS.void_titan.HP_MULTIPLIER).toBe(1.7);
+    expect(GAME_RULES.BOSS.HP_MULTIPLIER).toBe(1.5);
+    expect(GAME_RULES.BOSS_TIERS.void_titan.HP_MULTIPLIER).toBe(1.5);
+  });
+
+  it('boss stat multiplier stays aligned between fallback and void_titan tier (#2132)', () => {
+    expect(GAME_RULES.BOSS.STAT_MULTIPLIER).toBe(1.0);
+    expect(GAME_RULES.BOSS_TIERS.void_titan.STAT_MULTIPLIER).toBe(1.0);
+  });
+
+  it('reduces boss HP, stats and pity parameters across all tiers (#2132)', () => {
+    const expected = {
+      void_titan: { hp: 1.5, stats: 1.0 },
+      stone_colossus: { hp: 2.0, stats: 1.15 },
+      abyssal_monarch: { hp: 1.9, stats: 1.1 },
+      eclipse_warden: { hp: 1.6, stats: 1.25 },
+    } as const;
+
+    for (const [bossId, values] of Object.entries(expected)) {
+      const tier = GAME_RULES.BOSS_TIERS[bossId as keyof typeof expected];
+      expect(tier.HP_MULTIPLIER).toBe(values.hp);
+      expect(tier.STAT_MULTIPLIER).toBe(values.stats);
+      expect(tier.PITY_STEP_DEFEATS).toBe(2);
+      expect(tier.PITY_STEP_REDUCTION).toBe(0.25);
+      expect(tier.PITY_CAP).toBe(0.6);
+    }
+
+    expect(GAME_RULES.BOSS.PITY_STEP_DEFEATS).toBe(2);
+    expect(GAME_RULES.BOSS.PITY_STEP_REDUCTION).toBe(0.25);
+    expect(GAME_RULES.BOSS.PITY_CAP).toBe(0.6);
   });
 
   it('BOTS config has positive values', () => {

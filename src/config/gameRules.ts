@@ -50,12 +50,12 @@ export const GAME_RULES = {
         UNLOCK_LEVEL: 20, // Boss PvE unlocks at this level (void_titan) — corrigé lvl 20 [1387]
         MAX_DAILY_ATTACKS: 5, // Daily attacks against the raid boss (independent from PvP/PvE gauge)
         LEVEL_BOOST: 2, // Boss fights at playerLevel + this offset
-        STAT_MULTIPLIER: 1.1, // Boss raw stats scale off the player's raw stats
-        HP_MULTIPLIER: 1.7, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight — modéré pour augmenter taux de victoire
+        STAT_MULTIPLIER: 1.0, // Boss raw stats scale off the player's raw stats
+        HP_MULTIPLIER: 1.5, // Boss HP = player maxHp * this (before phase/pity), single-attempt fight
         XP_MODIFIER: 4.0, // Boss kill XP payout multiplier (vs a regular fight win)
         ESSENCE_REWARD: 60, // Essence rewarded on boss kill (Phase 3 baseline)
-        PITY_STEP_DEFEATS: 3, // Every N defeats increases pity reduction
-        PITY_STEP_REDUCTION: 0.2, // Reduction per pity step (20%)
+        PITY_STEP_DEFEATS: 2, // Every N defeats increases pity reduction
+        PITY_STEP_REDUCTION: 0.25, // Reduction per pity step (25%)
         PITY_CAP: 0.6, // Max pity HP reduction (60%)
         CONSOLATION_ESSENCE: 15, // Essence on defeat (baseline)
         CONSOLATION_XP: 20, // XP on defeat (baseline)
@@ -74,13 +74,13 @@ export const GAME_RULES = {
             UNLOCK_LEVEL: 20,
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 2,
-            STAT_MULTIPLIER: 1.1,
-            HP_MULTIPLIER: 1.7, // Reduced from 1.8 — alignement avec BOSS.HP_MULTIPLIER
+            STAT_MULTIPLIER: 1.0,
+            HP_MULTIPLIER: 1.5,
             XP_MODIFIER: 4.0,
             ESSENCE_REWARD: 60,
             REQUIRES_KILLS: 0,
-            PITY_STEP_DEFEATS: 3,
-            PITY_STEP_REDUCTION: 0.2,
+            PITY_STEP_DEFEATS: 2,
+            PITY_STEP_REDUCTION: 0.25,
             PITY_CAP: 0.6,
             CONSOLATION_ESSENCE: 15,
             CONSOLATION_XP: 25,
@@ -91,14 +91,14 @@ export const GAME_RULES = {
             UNLOCK_LEVEL: 40,
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
-            STAT_MULTIPLIER: 1.25, // Reduced from 1.35
-            HP_MULTIPLIER: 2.25, // Reduced from 3.0 — augmenter taux de victoire vers 25-30%
+            STAT_MULTIPLIER: 1.15,
+            HP_MULTIPLIER: 2.0,
             XP_MODIFIER: 5.0,
             ESSENCE_REWARD: 80,
             REQUIRES_KILLS: 1,
             REQUIRES_BOSS_ID: 'void_titan',
-            PITY_STEP_DEFEATS: 3,
-            PITY_STEP_REDUCTION: 0.2,
+            PITY_STEP_DEFEATS: 2,
+            PITY_STEP_REDUCTION: 0.25,
             PITY_CAP: 0.6,
             CONSOLATION_ESSENCE: 22,
             CONSOLATION_XP: 30,
@@ -109,14 +109,14 @@ export const GAME_RULES = {
             UNLOCK_LEVEL: 60,
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
-            STAT_MULTIPLIER: 1.2, // Reduced from 1.3
-            HP_MULTIPLIER: 2.2, // Reduced from 2.3 — réduit pour maintenir difficulté appropriate, aligné avec nouvelle base 1.7
+            STAT_MULTIPLIER: 1.1,
+            HP_MULTIPLIER: 1.9,
             XP_MODIFIER: 6.0,
             ESSENCE_REWARD: 100,
             REQUIRES_KILLS: 1,
             REQUIRES_BOSS_ID: 'stone_colossus',
-            PITY_STEP_DEFEATS: 3,
-            PITY_STEP_REDUCTION: 0.2,
+            PITY_STEP_DEFEATS: 2,
+            PITY_STEP_REDUCTION: 0.25,
             PITY_CAP: 0.6,
             CONSOLATION_ESSENCE: 30,
             CONSOLATION_XP: 35,
@@ -126,14 +126,14 @@ export const GAME_RULES = {
             UNLOCK_LEVEL: 60,
             MAX_DAILY_ATTACKS: 5,
             LEVEL_BOOST: 3,
-            STAT_MULTIPLIER: 1.35, // Reduced from 1.5
-            HP_MULTIPLIER: 1.8, // Reduced from 2.2 — augmenter taux de victoire vers 25-30%
+            STAT_MULTIPLIER: 1.25,
+            HP_MULTIPLIER: 1.6,
             XP_MODIFIER: 7.0,
             ESSENCE_REWARD: 120,
             REQUIRES_KILLS: 1,
             REQUIRES_BOSS_ID: 'abyssal_monarch',
-            PITY_STEP_DEFEATS: 3,
-            PITY_STEP_REDUCTION: 0.2,
+            PITY_STEP_DEFEATS: 2,
+            PITY_STEP_REDUCTION: 0.25,
             PITY_CAP: 0.6,
             CONSOLATION_ESSENCE: 40,
             CONSOLATION_XP: 45,
