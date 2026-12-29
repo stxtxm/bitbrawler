@@ -1,5 +1,6 @@
 import { getRule } from '../config/remoteConfig';
-import { ItemRarity } from '../types/Item';
+import { ELEMENTS, Element, ItemRarity, ItemSlot } from '../types/Item';
+import { EQUIPMENT_SETS, SetId } from './equipmentSets';
 
 export interface ShopOfferConfig {
   type: 'item' | 'lootbox';
@@ -68,4 +69,89 @@ export function getShopPrice(index: number): number {
   }
 
   return Math.max(1, price);
+}
+
+export type ShopTierId = 'novice' | 'adventurer' | 'veteran';
+
+export interface ShopTierOfferPool {
+  label: string;
+  rarities: ItemRarity[];
+  slots: ItemSlot[];
+  elements?: Element[];
+  requireElement?: boolean;
+  setIds?: SetId[];
+  requireSet?: boolean;
+}
+
+export interface ShopTierConfig {
+  id: ShopTierId;
+  label: string;
+  levelRange: { min: number; max: number | null };
+  unlockCriteria: { requiredLevel: number; description: string };
+  priceBounds: { minPrice: number; maxPrice: number };
+  priceScale: number;
+  offerPools: ShopTierOfferPool[];
+}
+
+const ALL_SLOTS: ItemSlot[] = ['weapon', 'armor', 'accessory'];
+
+export const SHOP_TIERS: ShopTierConfig[] = [
+  {
+    id: 'novice',
+    label: 'Novice',
+    levelRange: { min: 1, max: 10 },
+    unlockCriteria: { requiredLevel: 1, description: 'Disponible dès la création du personnage' },
+    priceBounds: { minPrice: 15, maxPrice: 50 },
+    priceScale: 0.8,
+    offerPools: [
+      { label: 'Armes de départ', rarities: ['common', 'uncommon'], slots: ['weapon'] },
+      { label: 'Armures de départ', rarities: ['common', 'uncommon'], slots: ['armor'] },
+      { label: 'Accessoires de départ', rarities: ['common', 'uncommon'], slots: ['accessory'] },
+    ],
+  },
+  {
+    id: 'adventurer',
+    label: 'Adventurer',
+    levelRange: { min: 11, max: 30 },
+    unlockCriteria: { requiredLevel: 11, description: 'Atteindre le niveau 11' },
+    priceBounds: { minPrice: 30, maxPrice: 88 },
+    priceScale: 1,
+    offerPools: [
+      {
+        label: 'Équipement élémentaire',
+        rarities: ['uncommon', 'rare'],
+        slots: ALL_SLOTS,
+        elements: ELEMENTS,
+        requireElement: true,
+      },
+      { label: 'Équipement rare', rarities: ['rare'], slots: ALL_SLOTS },
+    ],
+  },
+  {
+    id: 'veteran',
+    label: 'Veteran',
+    levelRange: { min: 31, max: null },
+    unlockCriteria: { requiredLevel: 31, description: 'Atteindre le niveau 31' },
+    priceBounds: { minPrice: 50, maxPrice: 130 },
+    priceScale: 1.25,
+    offerPools: [
+      { label: 'Équipement épique', rarities: ['epic'], slots: ALL_SLOTS },
+      { label: 'Équipement légendaire', rarities: ['legendary'], slots: ALL_SLOTS },
+      {
+        label: 'Pièces de set',
+        rarities: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
+        slots: ALL_SLOTS,
+        setIds: EQUIPMENT_SETS.map((set) => set.id),
+        requireSet: true,
+      },
+    ],
+  },
+];
+
+export function getShopTierForLevel(level: number): ShopTierConfig {
+  const tier = SHOP_TIERS.find(
+    (candidate) => level >= candidate.levelRange.min
+      && (candidate.levelRange.max === null || level <= candidate.levelRange.max),
+  );
+  return tier ?? SHOP_TIERS[0];
 }
