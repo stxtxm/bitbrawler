@@ -3,14 +3,42 @@
   "agent": "orchestrator",
   "last_session": "2026-12-27",
   "parent_issue": 2120,
-  "sub_issues_created": [2121, 2122, 2123, 2124],
-  "sub_issues_dispatched": [2121],
+  "sub_issues_created": [
+    2121,
+    2122,
+    2123,
+    2124
+  ],
+  "sub_issues_dispatched": [
+    2121
+  ],
   "campaign_status": "in_progress",
   "dependency_graph": {
-    "2121": {"depends_on": [], "status": "dispatched"},
-    "2122": {"depends_on": [2121], "status": "pending"},
-    "2123": {"depends_on": [2121, 2122], "status": "pending"},
-    "2124": {"depends_on": [2121, 2122, 2123], "status": "pending"}
+    "2121": {
+      "depends_on": [],
+      "status": "dispatched"
+    },
+    "2122": {
+      "depends_on": [
+        2121
+      ],
+      "status": "pending"
+    },
+    "2123": {
+      "depends_on": [
+        2121,
+        2122
+      ],
+      "status": "pending"
+    },
+    "2124": {
+      "depends_on": [
+        2121,
+        2122,
+        2123
+      ],
+      "status": "pending"
+    }
   },
   "lessons_learned": [
     "Campaign already existed with proper dependency structure - no duplication needed",
