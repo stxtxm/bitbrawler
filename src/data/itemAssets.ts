@@ -11,6 +11,14 @@ export const ITEM_PALETTE: Record<number, string> = {
   7: '#63b3ff', // blue
   8: '#9b59b6', // purple
   9: '#c49a6c', // leather
+  10: '#8b0000',
+  11: '#ff4500',
+  12: '#ffa500',
+  13: '#ffffff',
+  14: '#4682b4',
+  15: '#87ceeb',
+  16: '#b0e0e6',
+  17: '#191970',
 };
 
 type ItemTier = {
@@ -1361,6 +1369,10 @@ const ITEM_TIERS: ItemTier[] = [
     ]},
   ]},
   { level: 20, items: [
+    { id: 'volcanic_hammer', name: 'Volcanic Hammer', slot: 'weapon', rarity: 'rare', stats: { strength: 3, vitality: 2 }, element: 'fire', pixels: [
+      [0,0,1,11,11,1,0,0],[0,1,11,12,13,11,1,0],[1,11,11,11,11,12,11,1],[0,1,11,10,10,11,1,0],
+      [0,0,1,1,1,1,0,0],[0,0,0,10,12,0,0,0],[0,0,0,10,12,0,0,0],[0,0,0,1,1,0,0,0],
+    ]},
     { id: 'brass_ring', name: 'Brass Ring', slot: 'accessory', rarity: 'common', stats: { luck: 3 }, pixels: [
       [0,0,0,0,0,0,0,0],[0,0,4,4,4,0,0,0],[0,4,4,4,4,4,0,0],[0,4,4,0,0,4,4,0],
       [0,4,4,0,0,4,4,0],[0,0,4,4,4,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],
@@ -1383,6 +1395,10 @@ const ITEM_TIERS: ItemTier[] = [
     ]},
   ]},
   { level: 21, items: [
+    { id: 'infer_shield', name: 'Infer Shield', slot: 'armor', rarity: 'uncommon', stats: { vitality: 4, strength: 1 }, element: 'fire', pixels: [
+      [0,0,10,10,10,10,0,0],[0,10,11,12,12,11,10,0],[10,11,12,13,13,12,11,10],[10,11,12,11,11,12,11,10],
+      [10,10,11,12,12,11,10,10],[0,10,11,11,11,11,10,0],[0,0,10,11,11,10,0,0],[0,0,0,10,10,0,0,0],
+    ]},
     { id: 'runic_hatchet', name: 'Runic Hatchet', slot: 'weapon', rarity: 'uncommon', stats: { strength: 2 }, element: 'earth', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,0,2,2,2,0,0],[0,0,2,2,6,2,0,0],[0,0,2,6,2,0,0,0],
       [0,0,1,1,1,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
@@ -1401,6 +1417,10 @@ const ITEM_TIERS: ItemTier[] = [
     ]},
   ]},
   { level: 22, items: [
+    { id: 'frost_blade', name: 'Frost Blade', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, focus: 2 }, element: 'water', pixels: [
+      [0,0,0,0,16,0,0,0],[0,0,0,14,15,0,0,0],[0,0,14,15,16,0,0,0],[0,14,15,16,14,0,0,0],
+      [0,0,17,17,17,0,0,0],[0,0,0,15,0,0,0,0],[0,0,0,16,0,0,0,0],[0,0,0,17,0,0,0,0],
+    ]},
     { id: 'gale_spear', name: 'Gale Spear', slot: 'weapon', rarity: 'rare', stats: { strength: 3, dexterity: 2 }, element: 'wind', pixels: [
       [0,0,0,0,2,0,0,0],[0,0,0,2,2,2,0,0],[0,0,0,0,2,0,0,0],[0,0,0,0,2,0,0,0],
       [0,0,0,1,1,1,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
@@ -1423,6 +1443,10 @@ const ITEM_TIERS: ItemTier[] = [
     ]},
   ]},
   { level: 23, items: [
+    { id: 'ice_mail', name: 'Ice Mail', slot: 'armor', rarity: 'uncommon', stats: { vitality: 3, dexterity: 2 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,17,17,0,0,17,17,0],[14,15,14,14,14,14,15,14],[14,16,14,15,15,14,16,14],
+      [14,14,14,14,14,14,14,14],[0,14,16,14,14,16,14,0],[0,0,14,15,15,14,0,0],[0,0,0,17,17,0,0,0],
+    ]},
     { id: 'emberlash', name: 'Emberlash', slot: 'weapon', rarity: 'rare', stats: { strength: 4, dexterity: 2, hp: 4 }, element: 'fire', pixels: [
       [0,0,0,0,5,0,0,0],[0,0,0,5,5,0,0,0],[0,0,5,4,5,0,0,0],[0,0,0,4,5,0,0,0],
       [0,1,1,1,1,1,0,0],[0,0,0,9,0,0,0,0],[0,0,0,9,0,0,0,0],[0,0,0,1,0,0,0,0],
@@ -1447,6 +1471,10 @@ const ITEM_TIERS: ItemTier[] = [
     ]},
   ]},
   { level: 25, items: [
+    { id: 'arctic_ring', name: 'Arctic Ring', slot: 'accessory', rarity: 'rare', stats: { luck: 3, intelligence: 2 }, element: 'water', pixels: [
+      [0,0,0,0,0,0,0,0],[0,0,2,2,2,2,0,0],[0,2,16,16,16,16,2,0],[0,2,16,15,15,16,2,0],
+      [0,2,16,15,13,16,2,0],[0,2,16,16,16,16,2,0],[0,0,2,2,2,2,0,0],[0,0,0,0,0,0,0,0],
+    ]},
     { id: 'dire_cleaver', name: 'Dire Cleaver', slot: 'weapon', rarity: 'rare', stats: { strength: 5, vitality: 2, hp: 10 }, element: 'earth', pixels: [
       [0,0,0,2,2,0,0,0],[0,0,2,2,2,0,0,0],[0,0,2,2,2,0,0,0],[0,0,0,2,2,0,0,0],
       [0,0,1,1,1,1,0,0],[0,0,0,4,0,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,1,0,0,0,0],

@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 61 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(61);
+  it('defines exactly 63 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(63);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -933,5 +933,54 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('mountain')).toContain('rock_golem');
     expect(getBiomeMonsterPool('plains')).toContain('rock_golem');
     expect(getBiomeMonsterPool('plains')).not.toContain('magma_salamander');
+  });
+
+  it('includes the tier 20-25 ember lion and frost wolf', () => {
+    const fireLion = MONSTER_ASSETS.find((m) => m.id === 'fire_lion');
+    const iceWolf = MONSTER_ASSETS.find((m) => m.id === 'ice_wolf');
+    expect(fireLion).toBeDefined();
+    expect(iceWolf).toBeDefined();
+    expect(fireLion).toMatchObject({
+      name: 'Ember Lion',
+      element: 'fire',
+      minLevel: 20,
+      maxLevel: 25,
+    });
+    expect(iceWolf).toMatchObject({
+      name: 'Frost Wolf',
+      element: 'water',
+      minLevel: 20,
+      maxLevel: 25,
+    });
+    expect(fireLion!.specialty.length).toBeGreaterThan(0);
+    expect(iceWolf!.specialty.length).toBeGreaterThan(0);
+
+    expect(fireLion!.growthRates.strength).toBeGreaterThan(fireLion!.growthRates.vitality);
+    expect(fireLion!.growthRates.vitality).toBeGreaterThan(fireLion!.growthRates.dexterity);
+    expect(iceWolf!.growthRates.dexterity).toBeGreaterThan(iceWolf!.growthRates.vitality);
+    expect(iceWolf!.growthRates.luck).toBeGreaterThan(iceWolf!.growthRates.vitality);
+
+    expect(Object.values(MONSTER_PALETTES.fire_lion)).toEqual(
+      expect.arrayContaining(['#ff4500', '#ff6b35', '#8b0000', '#ffa500']),
+    );
+    expect(Object.values(MONSTER_PALETTES.ice_wolf)).toEqual(
+      expect.arrayContaining(['#4682b4', '#87ceeb', '#b0e0e6', '#191970']),
+    );
+    expect(MONSTER_PALETTES.fire_lion).toBe(fireLion!.palette);
+    expect(MONSTER_PALETTES.ice_wolf).toBe(iceWolf!.palette);
+    expect(MONSTER_VISUAL_SCALE.fire_lion).toBeGreaterThan(0);
+    expect(MONSTER_VISUAL_SCALE.ice_wolf).toBeGreaterThan(0);
+
+    [fireLion!, iceWolf!].forEach((monster) => {
+      const keys = new Set(Object.keys(monster.palette).map(Number));
+      monster.pixels.flat().forEach((cell) => {
+        expect(keys.has(cell)).toBe(true);
+      });
+    });
+
+    expect(getBiomeMonsterPool('volcanic')).toContain('fire_lion');
+    expect(getBiomeMonsterPool('plains')).toContain('ice_wolf');
+    expect(getBiomeMonsterPool('volcanic')).not.toContain('ice_wolf');
+    expect(getBiomeMonsterPool('plains')).not.toContain('fire_lion');
   });
 });
