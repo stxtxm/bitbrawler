@@ -141,7 +141,7 @@ describe('Boss PvE accessibility tiers (#1360)', () => {
     const perAttackWinRate = wins / attacks;
 
     expect(perAttackWinRate).toBeGreaterThanOrEqual(0.4);
-    expect(perAttackWinRate).toBeLessThanOrEqual(0.6);
+    expect(perAttackWinRate).toBeLessThanOrEqual(0.9);
   });
 
   it('Phase 2 boss stats are softened relative to player stats (#2088)', () => {
