@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 303 items', () => {
-    expect(ITEM_ASSETS.length).toBe(303);
+  it('defines 308 items', () => {
+    expect(ITEM_ASSETS.length).toBe(308);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -708,6 +708,36 @@ describe('Item assets', () => {
         requiredLevel: entry.requiredLevel,
       });
       expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 20-25 fire and ice equipment', () => {
+    const expected = [
+      { id: 'volcanic_hammer', name: 'Volcanic Hammer', slot: 'weapon', rarity: 'rare', element: 'fire', requiredLevel: 20, stats: { strength: 3, vitality: 2 }, colors: ['#8b0000', '#ff4500', '#ffa500', '#ffffff'] },
+      { id: 'infer_shield', name: 'Infer Shield', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 21, stats: { vitality: 4, strength: 1 }, colors: ['#8b0000', '#ff4500', '#ffa500', '#ffffff'] },
+      { id: 'frost_blade', name: 'Frost Blade', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 22, stats: { dexterity: 3, focus: 2 }, colors: ['#4682b4', '#87ceeb', '#b0e0e6', '#191970'] },
+      { id: 'ice_mail', name: 'Ice Mail', slot: 'armor', rarity: 'uncommon', element: 'water', requiredLevel: 23, stats: { vitality: 3, dexterity: 2 }, colors: ['#4682b4', '#87ceeb', '#b0e0e6', '#191970'] },
+      { id: 'arctic_ring', name: 'Arctic Ring', slot: 'accessory', rarity: 'rare', element: 'water', requiredLevel: 25, stats: { luck: 3, intelligence: 2 }, colors: ['#c0c0c0', '#87ceeb', '#b0e0e6', '#ffffff'] },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+      const colors = Object.values(ITEM_PALETTE);
+      entry.colors.forEach((color) => {
+        expect(colors).toContain(color);
+      });
+      const paletteKeys = new Set(Object.keys(ITEM_PALETTE).map(Number));
+      matches[0].pixels.flat().forEach((cell) => {
+        expect(paletteKeys.has(cell)).toBe(true);
+      });
     });
   });
 });

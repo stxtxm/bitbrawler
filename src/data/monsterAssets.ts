@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent' | 'magma_salamander' | 'rock_golem';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent' | 'magma_salamander' | 'rock_golem' | 'fire_lion' | 'ice_wolf';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -332,6 +332,25 @@ const ROCK_GOLEM_PALETTE: Record<number, string> = {
   7: '#ffffff',
 };
 
+const FIRE_LION_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a0a06',
+  2: '#8b0000',
+  3: '#ff4500',
+  4: '#ff6b35',
+  5: '#ffa500',
+  6: '#ffffff',
+};
+
+const ICE_WOLF_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#191970',
+  2: '#4682b4',
+  3: '#87ceeb',
+  4: '#b0e0e6',
+  5: '#ffffff',
+};
+
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   sand_wyrm: {
     0: 'transparent',
@@ -606,6 +625,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   magma_drake_adolescent: MAGMA_DRAKE_ADOLESCENT_PALETTE,
   magma_salamander: MAGMA_SALAMANDER_PALETTE,
   rock_golem: ROCK_GOLEM_PALETTE,
+  fire_lion: FIRE_LION_PALETTE,
+  ice_wolf: ICE_WOLF_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -2368,6 +2389,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,1,2,2,1,0,0,0,0,1,2,2,1,0,0],
       [0,0,1,4,4,1,0,0,0,0,1,4,4,1,0,0],
       [0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
+    ],
+  },
+  {
+    id: 'fire_lion',
+    name: 'Ember Lion',
+    element: 'fire',
+    specialty: 'Molten Roar',
+    baseStats: { strength: 12, vitality: 9, dexterity: 7, luck: 5, intelligence: 4, focus: 6, hp: 95 },
+    growthRates: { strength: 2.0, vitality: 1.2, dexterity: 0.9, luck: 0.6, intelligence: 0.4, focus: 0.7 },
+    palette: MONSTER_PALETTES.fire_lion,
+    minLevel: 20,
+    maxLevel: 25,
+    pixels: [
+      [0,0,0,0,0,0,5,0,5,0,0,0,0,0,0,0],
+      [0,0,0,0,0,5,4,0,4,5,0,0,0,0,0,0],
+      [0,0,0,0,4,4,3,5,3,4,4,0,0,0,0,0],
+      [0,0,0,4,3,4,4,4,4,4,3,4,0,0,0,0],
+      [0,0,4,3,4,2,3,3,3,2,4,3,4,0,0,0],
+      [0,0,4,4,3,3,5,3,5,3,3,4,4,0,0,0],
+      [0,0,4,3,3,3,2,2,2,3,3,3,4,0,0,0],
+      [0,0,4,3,4,3,3,2,3,3,4,3,4,0,0,0],
+      [0,0,0,4,4,3,2,4,2,3,4,4,0,0,0,0],
+      [0,0,0,0,2,4,3,4,4,3,4,2,0,0,0,0],
+      [0,0,0,2,3,4,4,3,3,4,4,3,2,0,0,0],
+      [0,0,2,3,4,3,3,3,3,3,3,4,3,2,0,0],
+      [0,0,3,4,3,3,3,5,5,3,3,3,4,3,0,0],
+      [0,0,3,3,3,2,3,3,3,3,2,3,3,3,0,0],
+      [0,0,2,2,0,2,2,0,0,2,2,0,2,2,0,0],
+      [0,0,1,1,0,1,1,0,0,1,1,0,1,1,0,0],
+    ],
+  },
+  {
+    id: 'ice_wolf',
+    name: 'Frost Wolf',
+    element: 'water',
+    specialty: 'Glacial Crit',
+    baseStats: { strength: 8, vitality: 5, dexterity: 14, luck: 10, intelligence: 3, focus: 6, hp: 60 },
+    growthRates: { strength: 1.3, vitality: 0.5, dexterity: 2.4, luck: 1.8, intelligence: 0.3, focus: 0.7 },
+    palette: MONSTER_PALETTES.ice_wolf,
+    minLevel: 20,
+    maxLevel: 25,
+    pixels: [
+      [0,0,0,0,0,0,0,0,0,0,0,4,1,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,4,3,4,1,0,0],
+      [0,0,0,0,0,0,0,0,0,4,3,4,3,4,0,0],
+      [0,0,0,0,0,0,0,4,4,3,4,3,3,4,0,0],
+      [0,0,0,0,0,0,4,3,4,4,3,4,3,4,0,0],
+      [0,0,0,0,0,4,3,3,4,3,3,3,3,4,0,0],
+      [0,0,0,0,4,3,3,5,3,3,3,3,4,0,0,0],
+      [0,0,0,4,3,4,3,4,5,4,3,4,3,0,0,0],
+      [0,0,4,3,4,3,3,4,4,3,3,4,3,0,0,0],
+      [0,4,3,3,2,3,3,3,3,3,3,2,0,0,0,0],
+      [4,3,4,3,2,2,3,4,3,3,2,0,0,0,0,0],
+      [4,2,3,3,2,2,2,2,2,2,1,0,0,0,0,0],
+      [0,1,2,3,2,2,2,2,2,1,0,0,0,0,0,0],
+      [0,1,2,4,4,2,2,4,4,1,0,0,0,0,0,0],
+      [0,0,1,5,5,1,1,5,5,0,0,0,0,0,0,0],
+      [0,0,0,1,1,0,0,1,1,0,0,0,0,0,0,0],
     ],
   },
 ];

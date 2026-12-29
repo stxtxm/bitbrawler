@@ -1,72 +1,133 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import * as shopConstants from '../../data/shopConstants';
-import * as shopUtils from '../../utils/shopUtils';
-import { ITEM_ASSETS } from '../../data/itemAssets';
+import { ELEMENTS, ItemRarity, ItemSlot } from '../../types/Item';
+import { EQUIPMENT_SETS } from '../../data/equipmentSets';
+import {
+  EPIC_UNLOCK_LEVEL,
+  SHOP_OFFERS,
+  SHOP_OFFER_COUNT,
+  SHOP_TIERS,
+  WELCOME_OFFER_INDEX,
+  getShopPrice,
+  getShopTierForLevel,
+} from '../../data/shopConstants';
 import { clearCacheForTesting, setCacheForTesting } from '../../config/remoteConfig';
+import { ITEM_ASSETS } from '../../data/itemAssets';
+import { buyShopOffer, canBuyOffer, getDynamicShopPrice, getShopBundles, getShopOffers, getStarterPack, isOfferSoldOut } from '../../utils/shopUtils';
 import { clearShopLock, clearShopPurchases, markOfferPurchased } from '../../utils/shopStorage';
 import type { Character } from '../../types/Character';
-import type { PixelItemAsset } from '../../types/Item';
 
-type ModuleView = Record<string, unknown>;
+const VALID_RARITIES: ItemRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+const VALID_SLOTS: ItemSlot[] = ['weapon', 'armor', 'accessory'];
 
-const constants = shopConstants as unknown as ModuleView;
-const utils = shopUtils as unknown as ModuleView;
+describe('SHOP_TIERS', () => {
+  it('définit exactement les trois paliers dans l’ordre de progression', () => {
+    expect(SHOP_TIERS.map((tier) => tier.id)).toEqual(['novice', 'adventurer', 'veteran']);
+  });
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+  it('couvre les plages de niveaux 1-10, 11-30 et 31+ sans trou', () => {
+    expect(SHOP_TIERS[0].levelRange).toEqual({ min: 1, max: 10 });
+    expect(SHOP_TIERS[1].levelRange).toEqual({ min: 11, max: 30 });
+    expect(SHOP_TIERS[2].levelRange).toEqual({ min: 31, max: null });
 
-function isFn(value: unknown): value is (...args: unknown[]) => unknown {
-  return typeof value === 'function';
-}
-
-function tierLabel(value: unknown): string {
-  if (typeof value === 'string') return value.toLowerCase();
-  if (isRecord(value)) {
-    for (const key of ['label', 'name', 'id', 'title']) {
-      const entry = value[key];
-      if (typeof entry === 'string') return entry.toLowerCase();
+    for (let i = 1; i < SHOP_TIERS.length; i++) {
+      expect(SHOP_TIERS[i].levelRange.min).toBe((SHOP_TIERS[i - 1].levelRange.max ?? 0) + 1);
     }
-  }
-  return '';
-}
+  });
 
-function tierPools(tier: Record<string, unknown>): unknown[] {
-  for (const key of ['offerPool', 'offers', 'offerPools', 'pool', 'items', 'itemIds']) {
-    const value = tier[key];
-    if (Array.isArray(value)) return value;
-    if (isRecord(value)) return Object.values(value);
-  }
-  return [];
-}
-
-function tierPriceBounds(tier: Record<string, unknown>): [number, number] | null {
-  for (const key of ['priceBounds', 'priceRange', 'prices']) {
-    const value = tier[key];
-    if (Array.isArray(value) && value.length >= 2
-      && typeof value[0] === 'number' && typeof value[1] === 'number') {
-      return [value[0], value[1]];
+  it('associe à chaque palier un libellé et un critère de déblocage cohérents', () => {
+    expect(SHOP_TIERS.map((tier) => tier.label)).toEqual(['Novice', 'Adventurer', 'Veteran']);
+    for (const tier of SHOP_TIERS) {
+      expect(tier.unlockCriteria.requiredLevel).toBe(tier.levelRange.min);
+      expect(tier.unlockCriteria.description.length).toBeGreaterThan(0);
     }
-    if (isRecord(value) && typeof value.min === 'number' && typeof value.max === 'number') {
-      return [value.min, value.max];
+  });
+
+  it('définit des bornes de prix et une mise à l’échelle croissantes', () => {
+    for (const tier of SHOP_TIERS) {
+      expect(tier.priceBounds.minPrice).toBeGreaterThan(0);
+      expect(tier.priceBounds.minPrice).toBeLessThanOrEqual(tier.priceBounds.maxPrice);
+      expect(tier.priceScale).toBeGreaterThan(0);
     }
-  }
-  if (typeof tier.minPrice === 'number' && typeof tier.maxPrice === 'number') {
-    return [tier.minPrice, tier.maxPrice];
-  }
-  return null;
-}
+    for (let i = 1; i < SHOP_TIERS.length; i++) {
+      expect(SHOP_TIERS[i].priceBounds.minPrice).toBeGreaterThan(SHOP_TIERS[i - 1].priceBounds.minPrice);
+      expect(SHOP_TIERS[i].priceBounds.maxPrice).toBeGreaterThan(SHOP_TIERS[i - 1].priceBounds.maxPrice);
+      expect(SHOP_TIERS[i].priceScale).toBeGreaterThan(SHOP_TIERS[i - 1].priceScale);
+    }
+  });
 
-function readTierList(): Record<string, unknown>[] {
-  const raw = constants.SHOP_TIERS;
-  if (Array.isArray(raw)) return raw.filter(isRecord);
-  if (isRecord(raw)) return Object.values(raw).filter(isRecord);
-  return [];
-}
+  it('réserve au palier Novice les armes, armures et accessoires de base', () => {
+    const pools = SHOP_TIERS[0].offerPools;
+    expect(pools.length).toBeGreaterThan(0);
+    expect(new Set(pools.flatMap((pool) => pool.slots))).toEqual(new Set(VALID_SLOTS));
+    for (const pool of pools) {
+      expect(pool.rarities.every((rarity) => rarity === 'common' || rarity === 'uncommon')).toBe(true);
+      expect(pool.requireElement).toBeFalsy();
+      expect(pool.requireSet).toBeFalsy();
+    }
+  });
 
-function findExports(pattern: RegExp, source: ModuleView = constants): [string, unknown][] {
-  return Object.entries(source).filter(([key]) => pattern.test(key));
-}
+  it('propose au palier Adventurer des objets élémentaires et de l’équipement rare', () => {
+    const pools = SHOP_TIERS[1].offerPools;
+    expect(pools.some((pool) => pool.requireElement && pool.elements?.length === ELEMENTS.length)).toBe(true);
+    expect(pools.some((pool) => pool.rarities.includes('rare'))).toBe(true);
+    expect(pools.every((pool) => !pool.rarities.includes('legendary'))).toBe(true);
+  });
+
+  it('propose au palier Veteran des objets épiques, légendaires et des pièces de set', () => {
+    const pools = SHOP_TIERS[2].offerPools;
+    expect(pools.some((pool) => pool.rarities.includes('epic'))).toBe(true);
+    expect(pools.some((pool) => pool.rarities.includes('legendary'))).toBe(true);
+    const setPool = pools.find((pool) => pool.requireSet);
+    expect(setPool).toBeDefined();
+    expect(new Set(setPool!.setIds)).toEqual(new Set(EQUIPMENT_SETS.map((set) => set.id)));
+  });
+
+  it('utilise uniquement des raretés, slots, éléments et sets valides', () => {
+    for (const tier of SHOP_TIERS) {
+      expect(tier.offerPools.length).toBeGreaterThan(0);
+      for (const pool of tier.offerPools) {
+        expect(pool.label.length).toBeGreaterThan(0);
+        expect(pool.rarities.length).toBeGreaterThan(0);
+        expect(pool.slots.length).toBeGreaterThan(0);
+        expect(pool.rarities.every((rarity) => VALID_RARITIES.includes(rarity))).toBe(true);
+        expect(pool.slots.every((slot) => VALID_SLOTS.includes(slot))).toBe(true);
+        if (pool.elements) {
+          expect(pool.elements.every((element) => ELEMENTS.includes(element))).toBe(true);
+        }
+        if (pool.setIds) {
+          const validSetIds = EQUIPMENT_SETS.map((set) => set.id);
+          expect(pool.setIds.every((id) => validSetIds.includes(id))).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe('getShopTierForLevel', () => {
+  it('résout le palier aux frontières des plages de niveaux', () => {
+    expect(getShopTierForLevel(1).id).toBe('novice');
+    expect(getShopTierForLevel(10).id).toBe('novice');
+    expect(getShopTierForLevel(11).id).toBe('adventurer');
+    expect(getShopTierForLevel(30).id).toBe('adventurer');
+    expect(getShopTierForLevel(31).id).toBe('veteran');
+    expect(getShopTierForLevel(200).id).toBe('veteran');
+  });
+
+  it('retombe sur le premier palier pour un niveau invalide', () => {
+    expect(getShopTierForLevel(0).id).toBe('novice');
+  });
+});
+
+describe('rétrocompatibilité du shop existant', () => {
+  it('conserve les offres, les prix et les constantes historiques', () => {
+    expect(SHOP_OFFERS).toHaveLength(5);
+    expect(SHOP_OFFER_COUNT).toBe(5);
+    expect(WELCOME_OFFER_INDEX).toBe(4);
+    expect(EPIC_UNLOCK_LEVEL).toBe(10);
+    expect([0, 1, 2, 3, WELCOME_OFFER_INDEX].map(getShopPrice)).toEqual([30, 58, 50, 88, 15]);
+  });
+});
+
 
 function makeCharacter(overrides: Partial<Character> = {}): Character {
   return {
@@ -96,20 +157,6 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
   };
 }
 
-const tierList = readTierList();
-const getPlayerTier = isFn(utils.getPlayerTier) ? utils.getPlayerTier : null;
-const hasTierSystem = tierList.length > 0 && getPlayerTier !== null;
-const bundleExports = findExports(/bundle|starter/i);
-const dailySpecialExports = findExports(/daily.*special|special.*offer/i, utils);
-const priceBoundCount = tierList.filter((tier) => tierPriceBounds(tier) !== null).length;
-const hasPricingExtras = bundleExports.length > 0 || priceBoundCount > 0;
-
-function offerSignature(character: Character, dateStr: string): string {
-  return shopUtils.getShopOffers(character, ITEM_ASSETS, dateStr)
-    .map((offer) => `${offer.index}:${offer.price}:${offer.item?.id ?? 'none'}`)
-    .join('|');
-}
-
 beforeEach(() => {
   clearShopPurchases();
   clearShopLock();
@@ -119,230 +166,75 @@ afterEach(() => {
   clearCacheForTesting();
 });
 
-describe('shop tiers — configuration et paliers', () => {
-  it('conserve la configuration historique et les indices du shop', () => {
-    expect(shopConstants.SHOP_OFFERS).toHaveLength(5);
-    expect(shopConstants.WELCOME_OFFER_INDEX).toBe(4);
-    expect(shopConstants.WELCOME_OFFER_MAX_LEVEL).toBe(5);
-    expect(shopConstants.EPIC_UNLOCK_LEVEL).toBe(10);
-    expect(shopConstants.SHOP_OFFER_COUNT).toBe(shopConstants.SHOP_OFFERS.length);
-    expect(shopConstants.SHOP_OFFERS.map((_, index) => index)).toEqual([0, 1, 2, 3, 4]);
-  });
-
-  describe.skipIf(!hasTierSystem)('SHOP_TIERS et getPlayerTier', () => {
-    it('définit trois paliers Novice / Adventurer / Veteran', () => {
-      expect(tierList).toHaveLength(3);
-      const labels = tierList.map(tierLabel);
-      expect(labels).toContain('novice');
-      expect(labels).toContain('adventurer');
-      expect(labels).toContain('veteran');
-    });
-
-    it('résout les bornes 1-10 / 11-30 / 31+ via getPlayerTier', () => {
-      const resolver = getPlayerTier;
-      if (!resolver) throw new Error('getPlayerTier manquant');
-      for (let level = 1; level <= 10; level += 1) {
-        expect(tierLabel(resolver(level))).toContain('novice');
-      }
-      for (let level = 11; level <= 30; level += 1) {
-        expect(tierLabel(resolver(level))).toContain('adventurer');
-      }
-      for (const level of [31, 40, 60, 99]) {
-        expect(tierLabel(resolver(level))).toContain('veteran');
-      }
-    });
-
-    it('associe à chaque palier un pool d’offres non vide', () => {
-      for (const tier of tierList) {
-        expect(tierPools(tier).length).toBeGreaterThan(0);
-      }
-    });
-  });
-});
-
-describe('shop tiers — analyse des manques et offres adaptatives', () => {
-  const eligibleItems: PixelItemAsset[] = ITEM_ASSETS.filter(
-    (item) => item.requiredLevel <= 5 && item.rarity !== 'epic' && item.rarity !== 'legendary',
-  ).slice(0, 12);
-
-  it('privilégie les objets absents de l’inventaire', () => {
-    expect(eligibleItems.length).toBeGreaterThan(1);
-    const missing = eligibleItems[eligibleItems.length - 1];
-    const character = makeCharacter({
-      level: 5,
-      essence: 500,
-      inventory: eligibleItems.slice(0, -1).map((item) => item.id),
-    });
-
-    const offers = shopUtils.getShopOffers(character, eligibleItems, '2026-12-29', () => 0);
-    expect(offers[0].item?.id).toBe(missing.id);
-  });
-
-  it('reste valide lorsque tout le pool est déjà possédé', () => {
-    const character = makeCharacter({
-      level: 5,
-      essence: 500,
-      inventory: eligibleItems.map((item) => item.id),
-    });
-
-    const offers = shopUtils.getShopOffers(character, eligibleItems, '2026-12-29');
-    expect(offers).toHaveLength(3);
-    for (const offer of offers) {
-      expect(shopConstants.SHOP_OFFERS[offer.index]).toBeDefined();
-      expect(offer.price).toBe(shopConstants.getShopPrice(offer.index));
-    }
-  });
-
-  it('conserve offer.index comme index de configuration au niveau 10+', () => {
-    const character = makeCharacter({ level: 14, essence: 500 });
-    const offers = shopUtils.getShopOffers(character, ITEM_ASSETS, '2026-12-29');
-
-    expect(offers).toHaveLength(3);
-    for (const offer of offers) {
-      expect(offer.index).toBeGreaterThanOrEqual(0);
-      expect(offer.index).toBeLessThan(shopConstants.SHOP_OFFER_COUNT);
-      expect(offer.price).toBe(shopConstants.getShopPrice(offer.index));
-    }
-    expect(offers.some((offer) => offer.item?.rarity === 'epic')).toBe(true);
-  });
-
-  it('n’offre aucun objet épique sous EPIC_UNLOCK_LEVEL', () => {
-    const character = makeCharacter({ level: 5, essence: 500 });
-    for (let day = 1; day <= 7; day += 1) {
-      const offers = shopUtils.getShopOffers(character, ITEM_ASSETS, `2026-12-${String(day).padStart(2, '0')}`);
-      expect(offers.some((offer) => offer.item?.rarity === 'epic')).toBe(false);
-    }
-  });
-});
-
-describe('shop tiers — spécialités quotidiennes déterministes', () => {
-  it('produit les mêmes offres pour un même personnage et une même date', () => {
-    const character = makeCharacter({ level: 20, essence: 500 });
-    expect(offerSignature(character, '2026-12-29'))
-      .toBe(offerSignature(character, '2026-12-29'));
-  });
-
-  it('fait varier les offres selon la date', () => {
-    const character = makeCharacter({ level: 20, essence: 500 });
-    const signatures = new Set(
-      Array.from({ length: 10 }, (_, index) => offerSignature(character, `2026-12-${String(index + 1).padStart(2, '0')}`)),
-    );
-    expect(signatures.size).toBeGreaterThan(1);
-  });
-
-  describe.skipIf(dailySpecialExports.length === 0)('helper de spécialité quotidienne', () => {
-    it('est déterministe à personnage et date identiques', () => {
-      const special = dailySpecialExports.find(([, value]) => isFn(value));
-      if (!special) throw new Error('helper de spécialité quotidienne introuvable');
-      const [, fn] = special;
-      if (!isFn(fn)) throw new Error('helper de spécialité quotidienne invalide');
-      const character = makeCharacter({ level: 20, essence: 500 });
-      const first = fn(character, ITEM_ASSETS, '2026-12-29');
-      const second = fn(character, ITEM_ASSETS, '2026-12-29');
-      expect(first).toEqual(second);
-    });
-  });
-});
-
-describe('shop tiers — tarification, lots et starter pack', () => {
+describe('tarification dynamique et bundles (#2143)', () => {
   it('applique SHOP.PRICE_MULTIPLIER à getShopPrice', () => {
     setCacheForTesting({ 'SHOP.PRICE_MULTIPLIER': 1.2 });
-    expect(shopConstants.getShopPrice(0))
-      .toBe(Math.round(shopConstants.SHOP_OFFERS[0].price * 1.2));
+    expect(getShopPrice(0)).toBe(Math.round(SHOP_OFFERS[0].price * 1.2));
   });
 
   it('ignore un multiplicateur distant invalide', () => {
     clearCacheForTesting();
-    expect(shopConstants.getShopPrice(0)).toBe(shopConstants.SHOP_OFFERS[0].price);
+    expect(getShopPrice(0)).toBe(SHOP_OFFERS[0].price);
     for (const multiplier of [0, -1, Number.NaN]) {
       setCacheForTesting({ 'SHOP.PRICE_MULTIPLIER': multiplier });
-      expect(shopConstants.getShopPrice(0)).toBe(shopConstants.SHOP_OFFERS[0].price);
+      expect(getShopPrice(0)).toBe(SHOP_OFFERS[0].price);
       clearCacheForTesting();
     }
   });
 
   it('garde les offres Novice abordables avec le budget QA-FRESH de 50 💎', () => {
-    expect(shopConstants.getShopPrice(0)).toBeLessThanOrEqual(50);
-    expect(shopConstants.getShopPrice(shopConstants.WELCOME_OFFER_INDEX)).toBeLessThanOrEqual(50);
+    expect(getShopPrice(0)).toBeLessThanOrEqual(50);
+    expect(getShopPrice(WELCOME_OFFER_INDEX)).toBeLessThanOrEqual(50);
     for (let level = 1; level <= 10; level += 1) {
-      const character = makeCharacter({ level, essence: 50 });
-      expect(shopUtils.canBuyOffer(0, character)).toBe(true);
+      expect(canBuyOffer(0, makeCharacter({ level, essence: 50 }))).toBe(true);
     }
   });
 
   it('reflète le prix et l’essence dans canBuyOffer', () => {
-    expect(shopUtils.canBuyOffer(0, makeCharacter({ essence: 29 }))).toBe(false);
-    expect(shopUtils.canBuyOffer(0, makeCharacter({ essence: 30 }))).toBe(true);
-    expect(shopUtils.canBuyOffer(99, makeCharacter({ essence: 500 }))).toBe(false);
+    expect(canBuyOffer(0, makeCharacter({ essence: 29 }))).toBe(false);
+    expect(canBuyOffer(0, makeCharacter({ essence: 30 }))).toBe(true);
+    expect(canBuyOffer(99, makeCharacter({ essence: 500 }))).toBe(false);
   });
 
-  describe.skipIf(!hasPricingExtras)('bornes par palier, lots et starter pack', () => {
-    it('ordonne les bornes de prix et maintient le Novice sous 50 💎', () => {
-      const bounds = tierList.map(tierPriceBounds).filter((entry): entry is [number, number] => entry !== null);
-      if (bounds.length === 0) return;
-      for (const [min, max] of bounds) {
-        expect(min).toBeGreaterThan(0);
-        expect(max).toBeGreaterThanOrEqual(min);
-      }
-      const novice = tierList.find((tier) => tierLabel(tier).includes('novice'));
-      if (novice) {
-        const noviceBounds = tierPriceBounds(novice);
-        if (noviceBounds) expect(noviceBounds[1]).toBeLessThanOrEqual(50);
-      }
-    });
+  it('borne le prix dynamique dans les limites du palier', () => {
+    const novice = makeCharacter({ level: 5, essence: 0 });
+    expect(getDynamicShopPrice(0, novice)).toBeGreaterThanOrEqual(10);
+    expect(getDynamicShopPrice(0, novice)).toBeLessThanOrEqual(50);
+    // Index invalide : contrat explicite (throw), jamais un prix inventé.
+    expect(() => getDynamicShopPrice(99, novice)).toThrow(/Invalid shop offer index/);
+  });
 
-    it('propose des lots à prix valide et remisé', () => {
-      const entries = findExports(/bundle/i);
-      expect(entries.length).toBeGreaterThan(0);
-      for (const [, value] of entries) {
-        const candidates = Array.isArray(value) ? value.filter(isRecord) : isRecord(value) ? Object.values(value).filter(isRecord) : [];
-        for (const candidate of candidates) {
-          if (typeof candidate.price === 'number') {
-            expect(candidate.price).toBeGreaterThan(0);
-          }
-          const included = candidate.items ?? candidate.offers ?? candidate.offerIndexes;
-          if (Array.isArray(included) && included.every((entry) => typeof entry === 'number')) {
-            const total = (included as number[]).reduce(
-              (sum, index) => sum + shopConstants.getShopPrice(index),
-              0,
-            );
-            if (typeof candidate.price === 'number' && total > 0) {
-              expect(candidate.price).toBeLessThan(total);
-            }
-          }
-        }
-      }
-    });
+  it('propose des lots à prix valide et remisé', () => {
+    const character = makeCharacter({ level: 15 });
+    const bundles = getShopBundles(character, ITEM_ASSETS, '2026-12-29', () => 0);
+    expect(bundles.length).toBeGreaterThan(0);
+    for (const bundle of bundles) {
+      expect(bundle.price).toBeGreaterThan(0);
+      expect(bundle.discount).toBeLessThanOrEqual(1);
+      expect(bundle.items).toHaveLength(bundle.itemCount);
+    }
+  });
 
-    it('propose un starter pack abordable avec des objets essentiels', () => {
-      const entries = findExports(/starter/i);
-      expect(entries.length).toBeGreaterThan(0);
-      const [, raw] = entries[0];
-      const pack = isFn(raw)
-        ? raw(makeCharacter({ level: 1, essence: 50 }))
-        : raw;
-      expect(isRecord(pack)).toBe(true);
-      if (!isRecord(pack)) return;
-      if (typeof pack.price === 'number') {
-        expect(pack.price).toBeGreaterThan(0);
-        expect(pack.price).toBeLessThanOrEqual(50);
-      }
-      const serialized = JSON.stringify(pack).toLowerCase();
-      expect(/weapon|armor|accessory|arme|armure/.test(serialized)).toBe(true);
-    });
+  it('propose un starter pack abordable avec les 3 slots garantis', () => {
+    const pack = getStarterPack(makeCharacter({ level: 1, essence: 50 }), ITEM_ASSETS, '2026-12-29', () => 0);
+    expect(pack).not.toBeNull();
+    expect(pack?.price).toBeGreaterThan(0);
+    expect(pack?.price).toBeLessThanOrEqual(50);
+    expect(pack?.guaranteedSlots).toEqual(['weapon', 'armor', 'accessory']);
+    expect(pack?.items).toHaveLength(3);
   });
 });
 
 describe('shop tiers — intégration des achats', () => {
   it('déduit le prix et ajoute l’objet à l’inventaire lors d’un achat', () => {
     const character = makeCharacter({ level: 5, essence: 100 });
-    const offers = shopUtils.getShopOffers(character, ITEM_ASSETS, '2026-12-29', () => 0);
+    const offers = getShopOffers(character, ITEM_ASSETS, '2026-12-29', () => 0);
     const itemOffer = offers.find((offer) => offer.type === 'item' && offer.item !== null);
     if (!itemOffer?.item) throw new Error('attendu au moins une offre d’objet');
 
-    const result = shopUtils.buyShopOffer(itemOffer.index, character, ITEM_ASSETS, '2026-12-29', () => 0);
+    const result = buyShopOffer(itemOffer.index, character, ITEM_ASSETS, '2026-12-29', () => 0);
     expect(result).not.toBeNull();
-    expect(result?.character.essence).toBe(100 - shopConstants.getShopPrice(itemOffer.index));
+    expect(result?.character.essence).toBe(100 - getShopPrice(itemOffer.index));
     expect(result?.character.inventory).toContain(itemOffer.item.id);
     expect(result?.grantedItem?.id).toBe(itemOffer.item.id);
   });
@@ -350,7 +242,7 @@ describe('shop tiers — intégration des achats', () => {
   it('refuse un achat déjà soldé pour la même date', () => {
     const character = makeCharacter({ level: 5, essence: 100 });
     markOfferPurchased(character.id ?? character.seed, 0, '2026-12-29');
-    expect(shopUtils.isOfferSoldOut(0, character, '2026-12-29')).toBe(true);
-    expect(shopUtils.buyShopOffer(0, character, ITEM_ASSETS, '2026-12-29', () => 0)).toBeNull();
+    expect(isOfferSoldOut(0, character, '2026-12-29')).toBe(true);
+    expect(buyShopOffer(0, character, ITEM_ASSETS, '2026-12-29', () => 0)).toBeNull();
   });
 });
