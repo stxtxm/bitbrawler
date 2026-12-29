@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-27T23:15:52Z",
+  "last_session": "2026-12-29T02:49:31Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "useIdleCombat: un useEffect qui dépend de l'objet `character` boucle à l'infini (objet recréé à chaque render dans les tests renderHook) et finit en OOM du worker sous fake timers. Dépendre d'une clé stable (id/seed) et lire charRef.current dans l'effet.",
-      "issue": "#2020",
-      "date": "2026-12-18"
-    },
     {
       "lesson": "Flaky test monster-utils (#2032 CI): generateMonster pose lastFightReset: Date.now(), donc deux appels comparés avec toEqual peuvent tomber sur deux millisecondes différentes. Fix = vi.useFakeTimers + vi.setSystemTime dans le describe (même pattern que 'ascension PvE scaling'), pas un changement de comportement prod.",
       "issue": "#2032",
@@ -170,6 +165,11 @@
       "lesson": "Issue #2124: les constantes de coutUpgrade dans src/data/forgeConstants.ts (UPGRADE_COST, UPGRADE_COST_SCALING) sont figees en dur dans DEUX fichiers de test: src/test/unit/forge-utils.test.ts (valeurs + commentaires de doc) et src/test/unit/economyBalance.test.ts (tableau [25,40,55,70,85]). Toute modif de ces constantes doit mettre a jour les deux; FUSION_COST optionnel laisse inchange faute de valeur cible dans l issue.",
       "issue": "#2124",
       "date": "2026-12-27"
+    },
+    {
+      "lesson": "Issue #2133 contenu tier 20-25: (1) nouveaux monsters dans monsterAssets exigent aussi une entree dans MONSTER_VISUAL_SCALE (Record<MonsterId, number>) sinon TS casse; (2) fire_lion ajoute a VOLCANIC_MONSTER_POOL et ice_wolf rejoint PLAINS automatiquement par exclusion; le test biomes.test.ts fige la liste exacte du pool volcanic a mettre a jour; (3) ITEM_PALETTE peut etre etendue avec les cles 10-17 -> sprite palette ITEM_BLIT_OFFSET(70)+key = 80-87, sans collision avec les constantes 62-69/90-113; (4) codexData.test.ts fige le nombre d entrees et le nb de lignes de grille (12 cols, 308 -> 26 lignes).",
+      "issue": "#2133",
+      "date": "2026-12-29"
     }
   ]
 }
