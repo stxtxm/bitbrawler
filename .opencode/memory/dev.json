@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-29T02:55:02Z",
+  "last_session": "2026-12-29T02:55:37Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "resolvePersistentCharacter (#2036) : belowBand ne déclenche plus de reseed (laisser monter, cohorte déjà exclue) ; needs_reseed redevient un reset dur même avec un personnage existant car qa-bot ne le pose plus sur band violation (#1881). Ne pas re-conditionner needs_reseed à !character sans rouvrir #2036, et garder le test source qui interdit needs_reseed dérivé de bandViolation.",
-      "issue": "#2036",
-      "date": "2026-12-20"
-    },
     {
       "lesson": "QA bot (#2039): tout overlay plein écran du jeu doit avoir un page.addLocatorHandler dans qa-bot.mjs, sinon il intercepte les clics d'onglets pendant 30 s et le run finit à 0 combat. .offline-gains-overlay réapparaît après reload: handler avec flag suppressOfflineGainsHandler (levé pendant checkOfflineGains qui doit lire .idle-offline-notification/.offline-claim-btn), force click 2 s puis waitFor hidden 3 s, noWaitAfter. Borner aussi les clics critiques (button.click({timeout:5000})) sur les onglets PVE/PVP.",
       "issue": "#2039",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2137 dynamic shop pricing: (1) deploy-freshness parseExpectedMarkers scans src/data/shopConstants.ts for /price:\\s*(\\d+)/ — any new numeric `price:` literal ajoute un marqueur et casse deploy-freshness.test.ts (utiliser basePrice pour les configs hors SHOP_OFFERS). (2) TDD 17 tests, 5161 tests verts, lint + build OK ; getShopPrice(index) et SHOP_OFFERS conservés intacts pour la compatibilité QA/telemetrie.",
       "issue": "#2137",
+      "date": "2026-12-29"
+    },
+    {
+      "lesson": "Issue #2139 (phase 5 tests) dispatchée avant la fusion des phases #2135-#2138 : écrire des tests de contrat avec describe.skipIf sur la présence des exports (SHOP_TIERS/getPlayerTier) + des tests actifs sur le comportement existant (déterminisme, gap inventaire, offer.index, prix, ShopPanel) — npm test/build restent verts et les tests de paliers s activent automatiquement au merge des dépendances",
+      "issue": "#2139",
       "date": "2026-12-29"
     }
   ]
