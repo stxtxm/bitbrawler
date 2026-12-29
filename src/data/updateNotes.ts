@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.73.2',
+    date: '2026-12-29',
+    title: 'test: dynamic shop - tier logic, adaptive offers and ShopPanel tests (PR #2143)',
+    changes: [
+      '✅ test: dynamic shop - tier logic, adaptive offers and ShopPanel tests — livré automatiquement apres le merge de la PR #2143.',
+    ],
+  },
+  {
     version: '5.73.1',
     date: '2026-12-29',
     title: 'fix(boss): difficulté réduite vers 25-35% de victoires (#2132) (PR #2147)',
