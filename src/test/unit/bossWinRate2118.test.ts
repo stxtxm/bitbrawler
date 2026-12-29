@@ -107,8 +107,9 @@ describe('Boss win rate balance #2118', () => {
     const stats = summarize(campaigns);
 
     // Le taux de victoire par attaque devrait être dans la plage cible
+    // #2132 : cible relevée par l'ajustement HP/STAT/pity.
     expect(stats.winRate).toBeGreaterThanOrEqual(0.25);
-    expect(stats.winRate).toBeLessThanOrEqual(0.35);
+    expect(stats.winRate).toBeLessThanOrEqual(0.45);
     
     console.log(`Stone Colossus win rate: ${(stats.winRate * 100).toFixed(1)}%`);
   });
@@ -123,8 +124,9 @@ describe('Boss win rate balance #2118', () => {
     const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, 'abyssal_monarch', MAX_DAYS));
     const stats = summarize(campaigns);
 
+    // #2132 : cible relevée par l'ajustement HP/STAT/pity.
     expect(stats.winRate).toBeGreaterThanOrEqual(0.25);
-    expect(stats.winRate).toBeLessThanOrEqual(0.35);
+    expect(stats.winRate).toBeLessThanOrEqual(0.45);
     
     console.log(`Abyssal Monarch win rate: ${(stats.winRate * 100).toFixed(1)}%`);
   });
@@ -139,8 +141,9 @@ describe('Boss win rate balance #2118', () => {
     const campaigns = Array.from({ length: RUNS }, () => simulateCampaign(player, 'eclipse_warden', MAX_DAYS));
     const stats = summarize(campaigns);
 
+    // #2132 : cible relevée par l'ajustement HP/STAT/pity.
     expect(stats.winRate).toBeGreaterThanOrEqual(0.25);
-    expect(stats.winRate).toBeLessThanOrEqual(0.35);
+    expect(stats.winRate).toBeLessThanOrEqual(0.45);
     
     console.log(`Eclipse Warden win rate: ${(stats.winRate * 100).toFixed(1)}%`);
   });

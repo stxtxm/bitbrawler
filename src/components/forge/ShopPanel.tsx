@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useGame } from '../../context/GameContext';
 import { useNotification } from '../../hooks/useNotification';
 import { useSound } from '../../hooks/useSound';
@@ -12,8 +12,184 @@ import { getAdsRemaining } from '../../utils/rewardedAdUtils';
 import { REWARDED_AD_MESSAGES } from '../../config/rewardedAdConfig';
 import { PixelIcon } from '../PixelIcon';
 import { PixelItemIcon } from '../PixelItemIcon';
-import type { PixelItemAsset } from '../../types/Item';
+import type { PixelItemAsset, ItemSlot } from '../../types/Item';
+import type { Character } from '../../types/Character';
 import '../../styles/components/_forge.scss';
+
+interface ShopTierDef {
+  id: 'novice' | 'adventurer' | 'veteran';
+  name: string;
+  minLevel: number;
+  maxLevel: number | null;
+  perk: string;
+}
+
+const SHOP_TIER_DEFS: readonly ShopTierDef[] = [
+  { id: 'novice', name: 'Novice', minLevel: 1, maxLevel: 10, perk: 'Starter essentials at novice prices' },
+  { id: 'adventurer', name: 'Adventurer', minLevel: 11, maxLevel: 30, perk: 'Rare gear & balanced offers' },
+  { id: 'veteran', name: 'Veteran', minLevel: 31, maxLevel: null, perk: 'Epic picks & veteran bundles' },
+];
+
+const ITEM_SLOTS: readonly ItemSlot[] = ['weapon', 'armor', 'accessory'];
+
+interface DynamicShopOffer extends ShopOffer {
+  recommended?: boolean;
+  recommendationReason?: string;
+  offerKind?: 'standard' | 'bundle' | 'starter';
+  bundleItems?: string[];
+  description?: string;
+}
+
+interface ShopRecommendation {
+  index: number;
+  label: string;
+  reason: string;
+}
+
+interface ShopBundleInfo {
+  index: number;
+  tag: string;
+  description: string;
+}
+
+function getShopTierProgress(level: number) {
+  const safeLevel = Math.max(1, Math.floor(level || 1));
+  const found = SHOP_TIER_DEFS.findIndex(
+    (tier) => safeLevel >= tier.minLevel && (tier.maxLevel === null || safeLevel <= tier.maxLevel),
+  );
+  const index = found === -1 ? 0 : found;
+  const tier = SHOP_TIER_DEFS[index];
+  const next = SHOP_TIER_DEFS[index + 1] ?? null;
+  const progress = next
+    ? Math.min(100, Math.max(0, Math.round(((safeLevel - tier.minLevel + 1) / (next.minLevel - tier.minLevel)) * 100)))
+    : 100;
+  return {
+    tier,
+    index,
+    next,
+    progress,
+    levelsToNext: next ? Math.max(0, next.minLevel - safeLevel) : 0,
+  };
+}
+
+function getEmptySlots(character: Character): Set<ItemSlot> {
+  const owned = new Set<string>(character.inventory ?? []);
+  const equipped = character.equippedItems;
+  if (equipped) {
+    for (const slot of ITEM_SLOTS) {
+      const itemId = equipped[slot];
+      if (itemId) owned.add(itemId);
+    }
+  }
+  const filled = new Set<ItemSlot>();
+  for (const asset of ITEM_ASSETS) {
+    if (owned.has(asset.id)) filled.add(asset.slot);
+  }
+  const gaps = new Set<ItemSlot>();
+  for (const slot of ITEM_SLOTS) {
+    if (!filled.has(slot)) gaps.add(slot);
+  }
+  return gaps;
+}
+
+function isStarterOffer(offer: DynamicShopOffer): boolean {
+  return offer.offerKind === 'starter' || /starter|bienvenue/i.test(offer.label);
+}
+
+function isBundleOffer(offer: DynamicShopOffer): boolean {
+  return offer.offerKind === 'bundle'
+    || isStarterOffer(offer)
+    || Boolean(offer.bundleItems?.length)
+    || /bundle|pack|lot/i.test(offer.label);
+}
+
+function buildRecommendations(offers: DynamicShopOffer[], character: Character): ShopRecommendation[] {
+  const gaps = getEmptySlots(character);
+  const result: ShopRecommendation[] = [];
+  for (const offer of offers) {
+    if (offer.recommended) {
+      result.push({
+        index: offer.index,
+        label: offer.item?.name ?? 'Daily lootbox',
+        reason: offer.recommendationReason ?? 'Picked for your tier',
+      });
+      continue;
+    }
+    if (offer.item) {
+      const asset = ITEM_ASSETS.find((entry) => entry.id === offer.item?.id);
+      if (asset && gaps.has(asset.slot)) {
+        result.push({
+          index: offer.index,
+          label: offer.item.name,
+          reason: `Fills your empty ${asset.slot} slot`,
+        });
+      }
+      continue;
+    }
+    if (offer.type === 'lootbox' && gaps.size > 0 && result.length === 0) {
+      result.push({
+        index: offer.index,
+        label: 'Daily lootbox',
+        reason: 'Chance to fill an empty slot',
+      });
+    }
+  }
+  return result.slice(0, 2);
+}
+
+function buildBundles(offers: DynamicShopOffer[]): ShopBundleInfo[] {
+  return offers.filter(isBundleOffer).map((offer) => ({
+    index: offer.index,
+    tag: isStarterOffer(offer) ? 'STARTER PACK' : 'BUNDLE',
+    description: offer.description
+      ?? (isStarterOffer(offer)
+        ? 'Guaranteed essential gear to start your run'
+        : 'Multiple essentials grouped into one value offer'),
+  }));
+}
+
+const NEW_UI_STYLES = {
+  section: {
+    position: 'relative',
+    zIndex: 1,
+    margin: '0 16px 12px',
+    padding: '10px 12px',
+    background: 'linear-gradient(180deg, rgba(42, 26, 14, 0.95) 0%, rgba(26, 15, 8, 0.98) 100%)',
+    border: '2px solid #5c3a1e',
+    boxShadow: 'inset 0 1px 0 rgba(212, 165, 90, 0.12)',
+  },
+  title: {
+    fontFamily: "'Press Start 2P', monospace",
+    fontSize: '0.42rem',
+    letterSpacing: '2px',
+    color: '#e8c86a',
+    marginBottom: '8px',
+  },
+  muted: {
+    color: '#8b7355',
+    fontSize: '0.4rem',
+  },
+  pill: {
+    padding: '2px 6px',
+    fontSize: '0.36rem',
+    letterSpacing: '1px',
+    border: '1px solid #c49a2a',
+    background: '#2a1a0e',
+    color: '#e8c86a',
+  },
+  badge: {
+    position: 'absolute',
+    top: '6px',
+    left: '6px',
+    padding: '2px 5px',
+    fontSize: '0.34rem',
+    letterSpacing: '1px',
+    border: '1px solid #c49a2a',
+    background: '#2a1a0e',
+    color: '#e8c86a',
+    zIndex: 2,
+  },
+} satisfies Record<string, CSSProperties>;
 
 interface ShopPanelProps {
   onClose: () => void;
@@ -37,11 +213,26 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
   const [adsRemaining, setAdsRemaining] = useState(0);
   const [revealItem, setRevealItem] = useState<PixelItemAsset | null>(null);
 
-  const { offers, lockedIndex } = useMemo<{ offers: ShopOffer[]; lockedIndex: number | null }>(() => {
-    if (!activeCharacter) return { offers: [], lockedIndex: null };
+  const { offers, lockedIndex, recommendations, bundles, tierProgress } = useMemo(() => {
+    if (!activeCharacter) {
+      return {
+        offers: [] as DynamicShopOffer[],
+        lockedIndex: null as number | null,
+        recommendations: [] as ShopRecommendation[],
+        bundles: [] as ShopBundleInfo[],
+        tierProgress: getShopTierProgress(1),
+      };
+    }
     const locked = lockedShopOffer ?? getLockedOffer(activeCharacter.id ?? activeCharacter.seed);
     const base = rerolledOffers ?? getShopOffers(activeCharacter, ITEM_ASSETS);
-    return { offers: mergeLockedOffer(base, locked), lockedIndex: locked?.index ?? null };
+    const merged: DynamicShopOffer[] = mergeLockedOffer(base, locked);
+    return {
+      offers: merged,
+      lockedIndex: locked?.index ?? null,
+      recommendations: buildRecommendations(merged, activeCharacter),
+      bundles: buildBundles(merged),
+      tierProgress: getShopTierProgress(activeCharacter.level ?? 1),
+    };
   }, [activeCharacter, rerolledOffers, lockedShopOffer]);
 
   useEffect(() => {
@@ -233,11 +424,94 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
         <span className="shop-sign-sub">Daily Wares</span>
       </div>
 
+      <div className="shop-tier-section" style={NEW_UI_STYLES.section} data-shop-tier={tierProgress.tier.id}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+          <span style={NEW_UI_STYLES.title}>CURRENT TIER</span>
+          <span className={`shop-tier-badge shop-tier-badge-${tierProgress.tier.id}`} style={NEW_UI_STYLES.pill}>
+            {tierProgress.tier.name.toUpperCase()}
+          </span>
+        </div>
+        <div className="shop-tier-perk" style={NEW_UI_STYLES.muted}>{tierProgress.tier.perk}</div>
+        <div
+          className="shop-tier-milestones"
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginTop: 10 }}
+          role="group"
+          aria-label="Tier progression milestones"
+        >
+          {SHOP_TIER_DEFS.map((tier, index) => (
+            <div
+              key={tier.id}
+              className={`shop-tier-milestone ${index === tierProgress.index ? 'shop-tier-milestone-active' : ''} ${index < tierProgress.index ? 'shop-tier-milestone-done' : ''}`}
+              style={{
+                border: `1px solid ${index <= tierProgress.index ? '#c49a2a' : '#3a2818'}`,
+                padding: '5px 4px',
+                background: index === tierProgress.index ? '#2a1a0e' : '#140c07',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ color: index <= tierProgress.index ? '#e8c86a' : '#7a5a3a', fontSize: '0.36rem', letterSpacing: '1px' }}>
+                {tier.name.toUpperCase()} {tier.maxLevel === null ? '31+' : `${tier.minLevel}-${tier.maxLevel}`}
+              </div>
+              <div className="shop-tier-bar" style={{ height: 4, marginTop: 5, background: '#0d0805', border: '1px solid #3a2818' }}>
+                <div
+                  style={{
+                    height: '100%',
+                    width: index < tierProgress.index ? '100%' : index === tierProgress.index ? `${tierProgress.progress}%` : '0%',
+                    background: '#c49a2a',
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="shop-tier-next" style={{ ...NEW_UI_STYLES.muted, marginTop: 8 }}>
+          {tierProgress.next
+            ? `${tierProgress.levelsToNext} levels to ${tierProgress.next.name}`
+            : 'MAX TIER REACHED'}
+        </div>
+      </div>
+
       <div className="shop-welcome">Welcome, traveler! Browse my wares...</div>
 
       {/* Candle decorations */}
       <div className="shop-candle shop-candle-left" />
       <div className="shop-candle shop-candle-right" />
+
+      {recommendations.length > 0 && (
+        <div className="shop-recommendations" style={NEW_UI_STYLES.section}>
+          <div style={NEW_UI_STYLES.title}>RECOMMENDED FOR YOU</div>
+          {recommendations.map((rec) => (
+            <div
+              key={rec.index}
+              className="shop-recommendation-item"
+              data-recommended-index={rec.index}
+              style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, padding: '4px 0', borderTop: '1px solid #3a2818' }}
+            >
+              <span className="shop-recommendation-name" style={{ color: '#e8c86a', fontSize: '0.4rem' }}>{rec.label}</span>
+              <span className="shop-recommendation-reason" style={NEW_UI_STYLES.muted}>{rec.reason}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {bundles.length > 0 && (
+        <div className="shop-bundles" style={NEW_UI_STYLES.section}>
+          <div style={NEW_UI_STYLES.title}>BUNDLES & STARTER PACKS</div>
+          {bundles.map((bundle) => (
+            <div
+              key={bundle.index}
+              className="shop-bundle-item"
+              data-bundle-index={bundle.index}
+              style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '4px 0', borderTop: '1px solid #3a2818' }}
+            >
+              <span className="shop-bundle-tag" style={{ ...NEW_UI_STYLES.pill, borderColor: '#4cd964', color: '#4cd964' }}>
+                {bundle.tag}
+              </span>
+              <span className="shop-bundle-desc" style={NEW_UI_STYLES.muted}>{bundle.description}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Offers grid */}
       <div className="shop-vitrine">
@@ -256,6 +530,17 @@ export const ShopPanel = memo(function ShopPanel({ onClose }: ShopPanelProps) {
               className={`shop-offer-card forge-rarity-${offer.item?.rarity ?? 'common'} ${isSold ? 'shop-sold' : ''} ${isLocked ? 'shop-locked' : ''} ${purchasedIndex === index && showItemGlow ? 'shop-anim-purchased' : ''}`}
             >
               {isLocked && <div className="shop-lock-badge">🔒</div>}
+              {recommendations.some((rec) => rec.index === index) && (
+                <div className="shop-recommendation-badge" style={NEW_UI_STYLES.badge}>FOR YOU</div>
+              )}
+              {bundles.some((bundle) => bundle.index === index) && (
+                <div
+                  className="shop-bundle-badge"
+                  style={{ ...NEW_UI_STYLES.badge, left: 'auto', right: '6px', borderColor: '#4cd964', color: '#4cd964' }}
+                >
+                  {isStarterOffer(offer) ? 'STARTER' : 'BUNDLE'}
+                </div>
+              )}
               {/* Item preview area */}
               <div className={`shop-offer-preview shop-rarity-bg-${offer.item?.rarity ?? 'common'}`}>
                 {offer.type === 'lootbox' ? (

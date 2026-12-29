@@ -8,6 +8,22 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.73.1',
+    date: '2026-12-29',
+    title: 'fix(boss): difficulté réduite vers 25-35% de victoires (#2132) (PR #2147)',
+    changes: [
+      '✅ fix(boss): difficulté réduite vers 25-35% de victoires (#2132) — livré automatiquement apres le merge de la PR #2147.',
+    ],
+  },
+  {
+    version: '5.73.0',
+    date: '2026-12-29',
+    title: 'feat: dynamic shop - dynamic pricing, bundles and starter pack (PR #2142)',
+    changes: [
+      '✅ feat: dynamic shop - dynamic pricing, bundles and starter pack — livré automatiquement apres le merge de la PR #2142.',
+    ],
+  },
+  {
     version: '5.72.0',
     date: '2026-12-28',
     title: 'feat: Update idle-processor server constants for essence economy (PR #2127)',
