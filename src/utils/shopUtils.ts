@@ -1,5 +1,5 @@
 import { Character } from '../types/Character';
-import { PixelItemAsset } from '../types/Item';
+import { ItemSlot, PixelItemAsset } from '../types/Item';
 import {
   SHOP_OFFERS,
   REROLL_COST,
@@ -7,7 +7,14 @@ import {
   WELCOME_OFFER_INDEX,
   WELCOME_OFFER_MAX_LEVEL,
   SHOP_OFFER_COUNT,
+  SHOP_BUNDLES,
+  SHOP_TIER_ORDER,
+  SHOP_TIER_PRICE_BOUNDS,
+  STARTER_PACK,
+  applyPriceMultiplier,
   getShopPrice,
+  type ShopTierId,
+  type ShopTierPriceBounds,
 } from '../data/shopConstants';
 import { rollSimpleLootbox } from './lootboxUtils';
 import {
@@ -340,4 +347,148 @@ export function consumeShopRerollCredit(characterId: string, dateStr?: string): 
   const today = dateStr ?? new Date().toISOString().slice(0, 10);
   if (consumeFreeReroll(characterId, today)) return true;
   return false;
+}
+
+export interface ShopBundleOffer {
+  id: string;
+  label: string;
+  tier: ShopTierId;
+  price: number;
+  discount: number;
+  itemCount: number;
+  items: PixelItemAsset[];
+}
+
+export interface StarterPackOffer {
+  id: string;
+  label: string;
+  price: number;
+  items: PixelItemAsset[];
+  guaranteedSlots: ItemSlot[];
+}
+
+export function getShopPriceTier(level: number): ShopTierPriceBounds {
+  const safeLevel = Math.max(1, Math.floor(level || 1));
+  for (const tierId of SHOP_TIER_ORDER) {
+    const bounds = SHOP_TIER_PRICE_BOUNDS[tierId];
+    if (safeLevel >= bounds.minLevel && (bounds.maxLevel === null || safeLevel <= bounds.maxLevel)) {
+      return bounds;
+    }
+  }
+  return SHOP_TIER_PRICE_BOUNDS.veteran;
+}
+
+function clampToTierBounds(price: number, bounds: ShopTierPriceBounds): number {
+  return Math.max(bounds.minPrice, Math.min(bounds.maxPrice, Math.max(1, price)));
+}
+
+function getRawDynamicPrice(index: number, character: Character): number {
+  const config = SHOP_OFFERS[index];
+  if (!config) throw new Error(`Invalid shop offer index: ${index}`);
+
+  const level = Math.max(1, character.level ?? 1);
+  const essence = Math.max(0, character.essence ?? 0);
+  const bounds = getShopPriceTier(level);
+  const levelFactor = 1 + (level - bounds.minLevel) * bounds.levelScale;
+  const essenceDiscount = bounds.essenceScale > 0
+    ? Math.min(bounds.essenceScale, (essence / 500) * bounds.essenceScale)
+    : 0;
+  const scaled = Math.round(config.price * levelFactor * (1 - essenceDiscount));
+  return clampToTierBounds(scaled, bounds);
+}
+
+export function getDynamicShopPrice(index: number, character: Character): number {
+  const bounds = getShopPriceTier(character.level ?? 1);
+  return clampToTierBounds(applyPriceMultiplier(getRawDynamicPrice(index, character)), bounds);
+}
+
+export function getShopBundles(
+  character: Character,
+  items: PixelItemAsset[],
+  dateStr?: string,
+  rng?: () => number,
+): ShopBundleOffer[] {
+  const level = Math.max(1, character.level ?? 1);
+  const bounds = getShopPriceTier(level);
+  const tierRank = SHOP_TIER_ORDER.indexOf(bounds.id);
+  const owned = new Set(character.inventory ?? []);
+  const today = dateStr ?? new Date().toISOString().slice(0, 10);
+  const rawUnit = getRawDynamicPrice(0, character);
+
+  return SHOP_BUNDLES
+    .filter((bundle) => SHOP_TIER_ORDER.indexOf(bundle.minTier) <= tierRank)
+    .map((bundle) => {
+      const rand = rng ?? seededRandom(getDailySeed(character.id ?? character.seed, `${today}-${bundle.id}`));
+      const eligible = items.filter(
+        (item) => item.requiredLevel <= level
+          && item.rarity !== 'legendary'
+          && bundle.rarityPool.includes(item.rarity),
+      );
+      const fresh = eligible.filter((item) => !owned.has(item.id));
+      const available = [...(fresh.length >= bundle.itemCount ? fresh : eligible)];
+      const chosen: PixelItemAsset[] = [];
+
+      while (chosen.length < bundle.itemCount && available.length > 0) {
+        const picked = pickItem(available, rand);
+        if (!picked) break;
+        chosen.push(picked);
+        available.splice(available.findIndex((item) => item.id === picked.id), 1);
+      }
+
+      const rawPrice = Math.round(rawUnit * bundle.itemCount * bundle.discount);
+      return {
+        id: bundle.id,
+        label: bundle.label,
+        tier: bounds.id,
+        price: clampToTierBounds(applyPriceMultiplier(rawPrice), bounds),
+        discount: bundle.discount,
+        itemCount: bundle.itemCount,
+        items: chosen,
+      };
+    })
+    .filter((bundle) => bundle.items.length === bundle.itemCount);
+}
+
+export function getStarterPack(
+  character: Character,
+  items: PixelItemAsset[],
+  dateStr?: string,
+  rng?: () => number,
+): StarterPackOffer | null {
+  const level = Math.max(1, character.level ?? 1);
+  if (level > STARTER_PACK.maxLevel) return null;
+
+  const bounds = getShopPriceTier(level);
+  const owned = new Set(character.inventory ?? []);
+  const ownedSlots = new Set(
+    (character.inventory ?? [])
+      .map((id) => items.find((item) => item.id === id)?.slot)
+      .filter((slot): slot is ItemSlot => slot !== undefined),
+  );
+  if (STARTER_PACK.slots.every((slot) => ownedSlots.has(slot))) return null;
+
+  const today = dateStr ?? new Date().toISOString().slice(0, 10);
+  const rand = rng ?? seededRandom(getDailySeed(character.id ?? character.seed, `${today}-starter-pack`));
+  const chosen: PixelItemAsset[] = [];
+
+  for (const slot of STARTER_PACK.slots) {
+    const eligible = items.filter(
+      (item) => item.slot === slot
+        && item.requiredLevel <= level
+        && STARTER_PACK.rarityPool.includes(item.rarity)
+        && !chosen.some((picked) => picked.id === item.id),
+    );
+    const fresh = eligible.filter((item) => !owned.has(item.id));
+    const picked = pickItem(fresh.length > 0 ? fresh : eligible, rand);
+    if (!picked) return null;
+    chosen.push(picked);
+  }
+
+  return {
+    id: STARTER_PACK.id,
+    label: STARTER_PACK.label,
+    price: clampToTierBounds(applyPriceMultiplier(STARTER_PACK.basePrice), bounds),
+    items: chosen,
+    guaranteedSlots: [...STARTER_PACK.slots],
+  };
 }
