@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-29T02:56:54Z",
+  "last_session": "2026-12-30T00:23:20Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Ajout de contenu monsters/items (#2043): les compteurs de tests sont centralisés (monster-assets, item-assets, codexData) mais biomes.test.ts asserte le pool volcanic en toEqual EXACT et codexData fige le produit grille (12*23=276) en plus du count: mettre a jour le count ET l array exact, pas seulement le total. MONSTER_PALETTES et MONSTER_VISUAL_SCALE sont des Record<MonsterId,...> donc le compilateur impose les 2 nouvelles entrees.",
-      "issue": "#2043",
-      "date": "2026-12-22"
-    },
     {
       "lesson": "Issue #2050 tier 70: (1) hellfire_claymore existait deja au lvl 70 avec les stats exactes -> verifier les IDs existants avant d ajouter (unicite ITEM_ASSETS + CODEX) ; ajouter seulement les 4 items manquants. (2) PLAINS_MONSTER_POOL = MONSTER_ASSETS moins VOLCANIC_MONSTER_POOL -> un monstre volcanic n est jamais dans plains. (3) Ajouter un item exige de maj item-assets.test.ts (count), codexData.test.ts (3 counts + rows 23->24 + 276->288, codex derive de ITEM_ASSETS) ; ajouter un monstre exige monster-assets.test.ts (count) + monsterVisualScale.ts (Record<MonsterId, number> exhaustif) + biomes.ts (pools) + biomes.test.ts (pool volcanic compare avec toEqual exact).",
       "issue": "#2050",
@@ -170,6 +165,11 @@
       "lesson": "Issue #2138 dynamic shop UI: dependances #2135-#2137 pas encore mergees -> ShopPanel.tsx autonome (tiers Novice 1-10 / Adventurer 11-30 / Veteran 31+ en local, recommandations via inventory gaps, bundles via champs optionnels futurs offerKind/recommended/description). Garder les tests existants verts: exactement 3 .shop-offer-card et 3 boutons /buy/i, textes de prix et libelles uniques (pas de duplication dans les nouvelles sections), aucun mot SHOP dans les nouveaux titres (getByText(/SHOP/)).",
       "issue": "#2138",
       "date": "2026-12-29"
+    },
+    {
+      "lesson": "Issue #2150 (tier 10: 2 monsters + 5 items): les 7 IDs existaient deja (magma_salamander/frost_crystal_entity avec specs differentes, 3 items au lv10 et 2 au lv21). Regle: ne jamais dupliquer un ID -> aligner les specs des monstres et deplacer les items vers le tier demande, puis adapter les tests existants (monster-assets, item-assets, codex derive automatiquement de ITEM_ASSETS).",
+      "issue": "#2150",
+      "date": "2026-12-30"
     }
   ]
 }
