@@ -880,19 +880,9 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('volcanic')).toContain('magma_drake_adolescent');
   });
 
-  it('includes the tier 26-29 magma salamander and rock golem', () => {
-    const salamander = MONSTER_ASSETS.find((m) => m.id === 'magma_salamander');
+  it('includes the tier 26-29 rock golem', () => {
     const golem = MONSTER_ASSETS.find((m) => m.id === 'rock_golem');
-    expect(salamander).toBeDefined();
     expect(golem).toBeDefined();
-    expect(salamander).toMatchObject({
-      id: 'magma_salamander',
-      name: 'Magma Salamander',
-      element: 'fire',
-      specialty: 'Scorching Breath',
-      minLevel: 26,
-      maxLevel: 30,
-    });
     expect(golem).toMatchObject({
       id: 'rock_golem',
       name: 'Rock Golem',
@@ -901,37 +891,80 @@ describe('Monster assets', () => {
       minLevel: 27,
       maxLevel: 31,
     });
-    expect(salamander!.baseStats).toEqual({
-      strength: 8, vitality: 10, dexterity: 5, luck: 4, intelligence: 3, focus: 6, hp: 95,
-    });
-    expect(salamander!.growthRates).toEqual({
-      strength: 1.2, vitality: 1.5, dexterity: 0.8, luck: 0.5, intelligence: 0.4, focus: 0.7,
-    });
     expect(golem!.baseStats).toEqual({
       strength: 12, vitality: 14, dexterity: 3, luck: 3, intelligence: 2, focus: 5, hp: 110,
     });
     expect(golem!.growthRates).toEqual({
       strength: 1.5, vitality: 2.0, dexterity: 0.4, luck: 0.3, intelligence: 0.3, focus: 0.6,
     });
-    expect(Object.values(MONSTER_PALETTES.magma_salamander)).toEqual(
-      expect.arrayContaining(['#ff6b6b', '#ff8c42', '#ffa726', '#ffd93d']),
-    );
     expect(Object.values(MONSTER_PALETTES.rock_golem)).toEqual(
       expect.arrayContaining(['#8b6914', '#a0522d', '#cd853f', '#f5deb3']),
     );
-    expect(MONSTER_PALETTES.magma_salamander).toBe(salamander!.palette);
     expect(MONSTER_PALETTES.rock_golem).toBe(golem!.palette);
-    expect(MONSTER_VISUAL_SCALE.magma_salamander).toBeGreaterThan(0);
     expect(MONSTER_VISUAL_SCALE.rock_golem).toBeGreaterThan(0);
-    [salamander!, golem!].forEach((monster) => {
+    const keys = new Set(Object.keys(golem!.palette).map(Number));
+    golem!.pixels.flat().forEach((cell) => {
+      expect(keys.has(cell)).toBe(true);
+    });
+    expect(getBiomeMonsterPool('mountain')).toContain('rock_golem');
+    expect(getBiomeMonsterPool('plains')).toContain('rock_golem');
+  });
+
+  it('includes the 2 tier 10 magma salamander and frost crystal entity', () => {
+    const salamander = MONSTER_ASSETS.filter((m) => m.id === 'magma_salamander');
+    const crystal = MONSTER_ASSETS.filter((m) => m.id === 'frost_crystal_entity');
+    expect(salamander).toHaveLength(1);
+    expect(crystal).toHaveLength(1);
+    const magma = salamander[0];
+    const frost = crystal[0];
+    expect(magma).toMatchObject({
+      id: 'magma_salamander',
+      name: 'Magma Salamander',
+      element: 'fire',
+      specialty: 'Cinder Breath',
+      minLevel: 25,
+      maxLevel: 40,
+    });
+    expect(frost).toMatchObject({
+      id: 'frost_crystal_entity',
+      name: 'Frost Crystal Entity',
+      element: 'water',
+      specialty: 'Glacial Pulse',
+      minLevel: 25,
+      maxLevel: 40,
+    });
+    expect(magma.baseStats).toEqual({
+      strength: 8, vitality: 10, dexterity: 6, luck: 4, intelligence: 3, focus: 5, hp: 95,
+    });
+    expect(magma.growthRates).toEqual({
+      strength: 1.2, vitality: 1.5, dexterity: 1.0, luck: 0.5, intelligence: 0.4, focus: 0.8,
+    });
+    expect(frost.baseStats).toEqual({
+      strength: 6, vitality: 8, dexterity: 9, luck: 7, intelligence: 11, focus: 12, hp: 85,
+    });
+    expect(frost.growthRates).toEqual({
+      strength: 0.8, vitality: 1.2, dexterity: 1.5, luck: 1.0, intelligence: 2.0, focus: 1.8,
+    });
+    expect(Object.values(MONSTER_PALETTES.magma_salamander)).toEqual(
+      expect.arrayContaining(['#ff6b6b', '#ff8c42', '#ffa726', '#ffd93d']),
+    );
+    expect(Object.values(MONSTER_PALETTES.frost_crystal_entity)).toEqual(
+      expect.arrayContaining(['#4fc3f7', '#b3e5fc', '#ffffff', '#eafcff']),
+    );
+    expect(MONSTER_PALETTES.magma_salamander).toBe(magma.palette);
+    expect(MONSTER_PALETTES.frost_crystal_entity).toBe(frost.palette);
+    expect(MONSTER_VISUAL_SCALE.magma_salamander).toBeGreaterThan(0);
+    expect(MONSTER_VISUAL_SCALE.frost_crystal_entity).toBeGreaterThan(0);
+    [magma, frost].forEach((monster) => {
+      expect(monster.pixels.length).toBe(16);
+      monster.pixels.forEach((row) => expect(row.length).toBe(16));
       const keys = new Set(Object.keys(monster.palette).map(Number));
       monster.pixels.flat().forEach((cell) => {
         expect(keys.has(cell)).toBe(true);
       });
     });
     expect(getBiomeMonsterPool('volcanic')).toContain('magma_salamander');
-    expect(getBiomeMonsterPool('mountain')).toContain('rock_golem');
-    expect(getBiomeMonsterPool('plains')).toContain('rock_golem');
+    expect(getBiomeMonsterPool('abyssal')).toContain('frost_crystal_entity');
     expect(getBiomeMonsterPool('plains')).not.toContain('magma_salamander');
   });
 
