@@ -10,8 +10,8 @@ describe('idleConfig — essence economy tuning #930', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
-  it('ESSENCE.BASE_RATE is 2.50 to make essence a growth engine (#2121)', () => {
-    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(2.50)
+  it('ESSENCE.BASE_RATE is 2.75 to close the negative net essence per run (#2149)', () => {
+    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(2.75)
   })
 
   it('ESSENCE.LOSS_RATIO remains 0.3', () => {
@@ -22,9 +22,9 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.15)
   })
 
-  it('calculateIdleEssence win at level 10 uses 2.50 base and 0.15 level scale', () => {
+  it('calculateIdleEssence win at level 10 uses 2.75 base and 0.15 level scale', () => {
     const essence = calculateIdleEssence(true, 10, 10, 10)
-    expect(essence).toBeCloseTo(2.50 * (1 + 9 * 0.15), 5)
+    expect(essence).toBeCloseTo(2.75 * (1 + 9 * 0.15), 5)
   })
 
   it('calculateIdleEssence loss at level 10 is 30% of win', () => {
@@ -33,10 +33,10 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(loss).toBeCloseTo(win * 0.3, 5)
   })
 
-  it('5 wins at level 10 total ~29.375', () => {
+  it('5 wins at level 10 total ~32.3125', () => {
     let total = 0
     for (let i = 0; i < 5; i++) total += calculateIdleEssence(true, 10, 10, 10)
-    expect(total).toBeCloseTo(29.375, 1)
+    expect(total).toBeCloseTo(32.3125, 1)
   })
 
   it('yields more than 1 essence per idle run at the 65% target win rate (#1867)', () => {
@@ -75,6 +75,25 @@ describe('idleConfig — essence economy tuning #930', () => {
     const level = IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL + 1
     const essence = calculateIdleEssence(true, level, 10, 10)
     expect(essence).toBeCloseTo(IDLE_CONFIG.ESSENCE.BASE_RATE * (1 + (level - 1) * IDLE_CONFIG.ESSENCE.LEVEL_SCALE), 5)
+  })
+
+  it('keeps the live idle faucet positive for every level from 1 to 40 (#2149)', () => {
+    for (let level = 1; level <= 40; level++) {
+      expect(calculateIdleEssence(true, level, 10, 10)).toBeGreaterThan(0)
+      expect(calculateIdleEssence(false, level, 10, 10)).toBeGreaterThan(0)
+    }
+  })
+
+  it('covers at least half a first upgrade per run across QA-FRESH/MID/END without inflation (#2149)', () => {
+    const fightsPerRun = 1.6
+    const winRate = 0.777
+    for (const level of [3, 16, 30]) {
+      const win = calculateIdleEssence(true, level, 10, 10)
+      const loss = calculateIdleEssence(false, level, 10, 10)
+      const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
+      expect(perRun).toBeGreaterThanOrEqual(8)
+      expect(perRun).toBeLessThanOrEqual(20)
+    }
   })
 })
 
