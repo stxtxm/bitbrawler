@@ -327907,7 +327907,7 @@
     "error_patterns": []
   },
   {
-    "date": "2026-12-30T23:01:35.338Z",
+    "date": "2026-12-30T23:06:16.884Z",
     "run": "2026-12-31",
     "character": "QA-MID-3",
     "character_action": "reused",
@@ -327919,13 +327919,13 @@
       {
         "result": "victory",
         "xp": null,
-        "fight_duration_ms": 1160,
+        "fight_duration_ms": 1111,
         "max_hp": 384,
         "fight_type": "pvp",
         "monster_name": null,
         "level_before_fight": 16,
-        "essence_after": 1436.46,
-        "essence_before": 1436.46,
+        "essence_after": 1461.38,
+        "essence_before": 1461.38,
         "essence_gained": 0
       }
     ],
@@ -327960,7 +327960,7 @@
     "initial_level": 16,
     "ascension_level": 0,
     "initial_xp": {
-      "current": 5886,
+      "current": 5905,
       "max": 11640
     },
     "final_xp": {
@@ -327969,9 +327969,9 @@
     },
     "progression_curve": {
       "level": 16,
-      "total_xp": 70439,
+      "total_xp": 70458,
       "xp_for_next": 11640,
-      "percent": 50.6
+      "percent": 50.7
     },
     "initial_max_hp": 384,
     "initial_equipment": [
@@ -328002,14 +328002,7 @@
     "final_streak": 1,
     "lootbox_equipment": [],
     "lootbox_streak": 1,
-    "return_rites": {
-      "offered": [
-        "riposte",
-        "momentum",
-        "fervor"
-      ],
-      "chosen": "riposte"
-    },
+    "return_rites": null,
     "pve_data": {
       "fights": 0,
       "wins": 0,
@@ -328019,11 +328012,11 @@
     },
     "level_up_events": [],
     "idle_runner": {
-      "observation_duration_ms": 20002,
+      "observation_duration_ms": 20315,
       "cycles_observed": 1,
       "monsters_faced": [
-        "ogre",
-        "skeleton"
+        "goblin",
+        "wraith"
       ],
       "victories": 0,
       "defeats": 0,
@@ -328033,32 +328026,32 @@
       "level_up_fx_detected": false,
       "level_up_events": [],
       "phase_transition_times_ms": [
-        524,
-        1566,
-        3185,
-        11275,
-        12835,
-        14407
+        511,
+        1538,
+        3078,
+        11156,
+        12707,
+        14245
       ]
     },
     "idle_fights": [],
     "efficiency_panel": {
       "visible": true,
       "essence_per_min": 16.48,
-      "next_level_eta": "⬆ 26m 34s",
+      "next_level_eta": "⬆ 26m 11s",
       "power_ratio": "⚔ 0.50x",
       "speed_ratio": "⚡ 0.50x",
       "magic_mult": "🧠 0.94x",
       "interval": "11.0s",
       "streak_bonus": null
     },
-    "initial_essence": 1415.47,
-    "final_essence": 1436.46,
+    "initial_essence": 1439.48,
+    "final_essence": 1461.38,
     "essence": {
-      "before_idle": 1415.47,
-      "after_idle": 1420.6,
+      "before_idle": 1439.48,
+      "after_idle": 1444.61,
       "per_fight": [
-        1436.46
+        1461.38
       ],
       "forge_before": null,
       "forge_after_salvage": null,
@@ -328067,7 +328060,7 @@
       "forge_after": null,
       "shop_before": null,
       "shop_after": null,
-      "final": 1436.46,
+      "final": 1461.38,
       "flow": {
         "idle_gained": 5.13,
         "fights_change": null,
@@ -328076,7 +328069,7 @@
         "upgrade_cost": null,
         "forge_net": null,
         "shop_cost": null,
-        "net_change": 20.99
+        "net_change": 21.9
       }
     },
     "level_up_fx": {
@@ -328202,8 +328195,8 @@
     },
     "errors": [],
     "load_times_ms": {
-      "home": 1588,
-      "arena": 156
+      "home": 1769,
+      "arena": 328
     },
     "aborted": false,
     "abort_reason": null,
