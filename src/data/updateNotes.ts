@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.73.4',
+    date: '2026-12-30',
+    title: 'chore: Fix essence net negative -1.14/run, balance idle economy (PR #2152)',
+    changes: [
+      '✅ chore: Fix essence net negative -1.14/run, balance idle economy — livré automatiquement apres le merge de la PR #2152.',
+    ],
+  },
+  {
     version: '5.73.3',
     date: '2026-12-29',
     title: 'Proposition: Dynamic Shop System with Player Tiers (PR #2140)',
