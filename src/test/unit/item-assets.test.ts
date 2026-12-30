@@ -139,9 +139,31 @@ describe('Item assets', () => {
     expect(ITEM_ASSETS.some((i) => i.rarity === 'legendary' && i.requiredLevel === 99)).toBe(true);
   });
 
-  it('tier 10 has at least 3 items', () => {
+  it('tier 10 has at least 5 items', () => {
     const tier10 = ITEM_ASSETS.filter((i) => i.requiredLevel === 10);
-    expect(tier10.length).toBeGreaterThanOrEqual(3);
+    expect(tier10.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('includes the 5 tier 10 equipment items', () => {
+    const expected = [
+      { id: 'voidreaper', name: 'Voidreaper', slot: 'weapon', rarity: 'epic', element: 'dark', stats: { strength: 4, dexterity: 1 } },
+      { id: 'doom_scythe', name: 'Doom Scythe', slot: 'weapon', rarity: 'legendary', element: 'dark', stats: { strength: 4, dexterity: 2, hp: 5 } },
+      { id: 'aegis_plate', name: 'Aegis Plate', slot: 'armor', rarity: 'epic', element: 'light', stats: { vitality: 3, hp: 8, focus: 1 } },
+      { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', element: 'water', stats: { vitality: 2, hp: 4 } },
+      { id: 'cinder_blade', name: 'Cinder Blade', slot: 'weapon', rarity: 'epic', element: 'fire', stats: { strength: 3, dexterity: 1 } },
+    ];
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: 10,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
   });
 
   it('tier 60 has at least 9 items', () => {
@@ -313,8 +335,6 @@ describe('Item assets', () => {
     const expected = [
       { id: 'runic_hatchet', name: 'Runic Hatchet', slot: 'weapon', rarity: 'uncommon', element: 'earth', stats: { strength: 2 } },
       { id: 'void_sigil', name: 'Void Sigil', slot: 'accessory', rarity: 'rare', element: 'dark', stats: { focus: 2, intelligence: 1 } },
-      { id: 'frost_guard', name: 'Frostguard', slot: 'armor', rarity: 'rare', element: 'water', stats: { vitality: 2, hp: 4 } },
-      { id: 'cinder_blade', name: 'Cinder Blade', slot: 'weapon', rarity: 'epic', element: 'fire', stats: { strength: 3, dexterity: 1 } },
     ];
     expected.forEach((entry) => {
       const item = ITEM_ASSETS.find((candidate) => candidate.id === entry.id);
