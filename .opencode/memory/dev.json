@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-30T00:23:20Z",
+  "last_session": "2026-12-30T00:24:43Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2050 tier 70: (1) hellfire_claymore existait deja au lvl 70 avec les stats exactes -> verifier les IDs existants avant d ajouter (unicite ITEM_ASSETS + CODEX) ; ajouter seulement les 4 items manquants. (2) PLAINS_MONSTER_POOL = MONSTER_ASSETS moins VOLCANIC_MONSTER_POOL -> un monstre volcanic n est jamais dans plains. (3) Ajouter un item exige de maj item-assets.test.ts (count), codexData.test.ts (3 counts + rows 23->24 + 276->288, codex derive de ITEM_ASSETS) ; ajouter un monstre exige monster-assets.test.ts (count) + monsterVisualScale.ts (Record<MonsterId, number> exhaustif) + biomes.ts (pools) + biomes.test.ts (pool volcanic compare avec toEqual exact).",
-      "issue": "#2050",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "Issue #2057 synergy active XP → gains idle : formule +1% par 2000 active XP (50k = +25%, 100k = +50% cap) dans GAME_RULES.ACTIVE_XP_SYNERGY, fonctions pures dans src/utils/xpUtils.ts (sanitize NaN/Infinity/négatif, floor). Dépendances #2052/#2053 non mergées : API prête à brancher sans toucher au schéma DB ni à useIdleCombat (hors périmètre).",
       "issue": "#2057",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2150 (tier 10: 2 monsters + 5 items): les 7 IDs existaient deja (magma_salamander/frost_crystal_entity avec specs differentes, 3 items au lv10 et 2 au lv21). Regle: ne jamais dupliquer un ID -> aligner les specs des monstres et deplacer les items vers le tier demande, puis adapter les tests existants (monster-assets, item-assets, codex derive automatiquement de ITEM_ASSETS).",
       "issue": "#2150",
+      "date": "2026-12-30"
+    },
+    {
+      "lesson": "Issue #2149 essence net -1.14/run = moyenne historique sur 513 runs (pré-boost #2121) ; fenetre recente deja +13/run. Boost mesure BASE_RATE 2.50 -> 2.75 (+10%) avec miroir api/idle-processor.ts, sans toucher LEVEL_SCALE (0.15) ni SHOP_OFFERS (analyse: prix non abordables en QA-FRESH = probleme de robinet, pas de prix). Plafond a respecter : IDLE_ESSENCE_HIGH_PER_RUN = 15 sur avg_idle_essence_gained (QA-END etait a 13.15 a 2.50 -> 14.5 a 2.75).",
+      "issue": "#2149",
       "date": "2026-12-30"
     }
   ]
