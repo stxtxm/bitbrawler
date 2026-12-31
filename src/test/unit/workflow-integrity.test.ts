@@ -576,6 +576,19 @@ describe('Chaîne de modèles : watchdog + repli hors quota partagé (#tech-lead
     expect(broker).toContain('crypto.subtle.verify')
     expect(broker).toContain('ZAI_API_KEY')
   })
+
+  it.each(agentWorkflows)('%s retente une seule fois sur surcharge transitoire (exit 45)', file => {
+    const source = readWorkflow(file)
+    // Incident 2026-12-31 (run 52868380407): surcharge Z.AI sans progression =>
+    // watchdog exit 45, puis "All model attempts failed" sans retentative.
+    expect(source).toContain('RETRY_TRANSIENT')
+    expect(source).toContain('-eq 45')
+    expect(source).toContain('sleep 60')
+    // Un seul retry par modèle (flag armé puis consommé), pas de boucle infinie.
+    expect(source).toMatch(/RETRY_TRANSIENT=0[\s\S]*?RETRY_TRANSIENT=1[\s\S]*?sleep 60/)
+    // Ne jamais retenter quota/auth/slug/budget.
+    expect(source).toContain('42/43/44/124')
+  })
 })
 
 describe('Fraîcheur du déploiement — le watchdog doit voir la prod gelée (#1228)', () => {
