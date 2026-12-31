@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.73.6',
+    date: '2026-12-31',
+    title: 'test(ci): contrat retry exit 45 et commentaire budget reviewer (PR #2155)',
+    changes: [
+      '✅ test(ci): contrat retry exit 45 et commentaire budget reviewer — livré automatiquement apres le merge de la PR #2155.',
+    ],
+  },
+  {
     version: '5.73.5',
     date: '2026-12-31',
     title: 'fix(ci): retenter une fois sur surcharge provider transitoire (tech-lead) (PR #2153)',
