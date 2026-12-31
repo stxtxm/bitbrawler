@@ -597,18 +597,32 @@ jobs:
           SUCCESS=0
           MODEL_IDX=0
           for MODEL in "${MODELS[@]}"; do
-            MODEL_ATTEMPTS=$((MODEL_ATTEMPTS + 1))
             MODEL_BUDGET="${MODEL_BUDGETS[$MODEL_IDX]}"
             MODEL_IDX=$((MODEL_IDX + 1))
-            echo "Trying model: $MODEL (attempt $MODEL_ATTEMPTS, budget $MODEL_BUDGET)"
-            START=$(date +%s)
-            if bash scripts/run-agent-model.sh --budget "$MODEL_BUDGET" --agent reviewer \
-              --model "$MODEL" --prompt "$PROMPT"; then
-              echo "Model selected: $MODEL ($(( $(date +%s) - START ))s)"
-              SUCCESS=1
+            RETRY_TRANSIENT=0
+            while true; do
+              MODEL_ATTEMPTS=$((MODEL_ATTEMPTS + 1))
+              echo "Trying model: $MODEL (attempt $MODEL_ATTEMPTS, budget $MODEL_BUDGET)"
+              START=$(date +%s)
+              rc=0
+              bash scripts/run-agent-model.sh --budget "$MODEL_BUDGET" --agent reviewer \
+                --model "$MODEL" --prompt "$PROMPT" || rc=$?
+              if [[ "$rc" -eq 0 ]]; then
+                echo "Model selected: $MODEL ($(( $(date +%s) - START ))s)"
+                SUCCESS=1
+                break 2
+              fi
+              echo "Model failed or timed out after $(( $(date +%s) - START ))s: $MODEL (exit $rc)"
+              # 45 = surcharge provider transitoire sans progression (incident 2026-12-31, run 52868380407).
+              # Une seule retentative du même modèle après pause. Pas de retry sur 42/43/44/124.
+              if [[ "$rc" -eq 45 && "$RETRY_TRANSIENT" -eq 0 ]]; then
+                RETRY_TRANSIENT=1
+                echo "Transient provider overload (45) — retrying $MODEL once in 60s..."
+                sleep 60
+                continue
+              fi
               break
-            fi
-            echo "Model failed or timed out after $(( $(date +%s) - START ))s: $MODEL"
+            done
           done
 
           # Tous les modèles KO (quota gratuit épuisé…) : on ne bloque plus le
