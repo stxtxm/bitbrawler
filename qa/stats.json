@@ -330744,8 +330744,8 @@
     "error_patterns": []
   },
   {
-    "date": "2026-12-31T22:56:56.545Z",
-    "run": "2026-12-31",
+    "date": "2026-12-31T23:01:38.520Z",
+    "run": "2027-01-01",
     "character": "QA-MID-3",
     "character_action": "reused",
     "replaced_character": null,
@@ -330756,13 +330756,13 @@
       {
         "result": "victory",
         "xp": null,
-        "fight_duration_ms": 1176,
+        "fight_duration_ms": 1085,
         "max_hp": 384,
         "fight_type": "pvp",
         "monster_name": null,
         "level_before_fight": 16,
-        "essence_after": 1872.07,
-        "essence_before": 1872.07,
+        "essence_after": 1908.18,
+        "essence_before": 1908.18,
         "essence_gained": 0
       }
     ],
@@ -330778,7 +330778,7 @@
       "fightButtonLabel": "FIGHT!",
       "fightButtonVisible": true,
       "fightButtonEnabled": true,
-      "fightsAvailable": null,
+      "fightsAvailable": 5,
       "isResting": false,
       "hasFightCta": true,
       "isSearching": false,
@@ -330797,7 +330797,7 @@
     "initial_level": 16,
     "ascension_level": 0,
     "initial_xp": {
-      "current": 7848,
+      "current": 8098,
       "max": 11640
     },
     "final_xp": {
@@ -330806,9 +330806,9 @@
     },
     "progression_curve": {
       "level": 16,
-      "total_xp": 72401,
+      "total_xp": 72651,
       "xp_for_next": 11640,
-      "percent": 67.4
+      "percent": 69.6
     },
     "initial_max_hp": 384,
     "initial_equipment": [
@@ -330832,21 +330832,14 @@
       "luk": 8,
       "int": 7,
       "foc": 7,
-      "fights": 11
+      "fights": 9
     },
     "final_max_hp": 384,
     "final_equipment": [],
     "final_streak": 1,
     "lootbox_equipment": [],
     "lootbox_streak": 1,
-    "return_rites": {
-      "offered": [
-        "momentum",
-        "riposte",
-        "spoils"
-      ],
-      "chosen": "momentum"
-    },
+    "return_rites": null,
     "pve_data": {
       "fights": 0,
       "wins": 0,
@@ -330856,11 +330849,11 @@
     },
     "level_up_events": [],
     "idle_runner": {
-      "observation_duration_ms": 20465,
+      "observation_duration_ms": 20255,
       "cycles_observed": 1,
       "monsters_faced": [
-        "mire_lurker",
-        "wolf"
+        "skeleton",
+        "barkshell"
       ],
       "victories": 0,
       "defeats": 0,
@@ -330870,34 +330863,32 @@
       "level_up_fx_detected": false,
       "level_up_events": [],
       "phase_transition_times_ms": [
-        544,
-        1587,
-        3134,
-        9222,
-        10764,
-        12307,
-        17877,
-        19431
+        512,
+        1540,
+        3074,
+        11136,
+        12673,
+        14204
       ]
     },
     "idle_fights": [],
     "efficiency_panel": {
       "visible": true,
       "essence_per_min": 16.48,
-      "next_level_eta": "⬆ 17m 12s",
+      "next_level_eta": "⬆ 14m 53s",
       "power_ratio": "⚔ 0.50x",
       "speed_ratio": "⚡ 0.50x",
       "magic_mult": "🧠 0.94x",
       "interval": "11.0s",
       "streak_bonus": null
     },
-    "initial_essence": 1842.82,
-    "final_essence": 1872.07,
+    "initial_essence": 1885.28,
+    "final_essence": 1908.18,
     "essence": {
-      "before_idle": 1842.82,
-      "after_idle": 1851.15,
+      "before_idle": 1885.28,
+      "after_idle": 1891.05,
       "per_fight": [
-        1872.07
+        1908.18
       ],
       "forge_before": null,
       "forge_after_salvage": null,
@@ -330906,16 +330897,16 @@
       "forge_after": null,
       "shop_before": null,
       "shop_after": null,
-      "final": 1872.07,
+      "final": 1908.18,
       "flow": {
-        "idle_gained": 8.33,
+        "idle_gained": 5.77,
         "fights_change": null,
         "salvage_gained": null,
         "fusion_cost": null,
         "upgrade_cost": null,
         "forge_net": null,
         "shop_cost": null,
-        "net_change": 29.25
+        "net_change": 22.9
       }
     },
     "level_up_fx": {
@@ -330927,10 +330918,10 @@
     "offline_gains": {
       "notification_shown": true,
       "modal": "offline-notification",
-      "offline_time": "⏰ 1m 15s",
+      "offline_time": "⏰ 1m 13s",
       "fights": 0,
       "xp_gained": 0,
-      "essence_gained": 10,
+      "essence_gained": null,
       "levels_gained": null,
       "claimed": true
     },
@@ -330982,7 +330973,7 @@
       "essence_budget": 40
     },
     "combat_speed": 2,
-    "pvp_since_last_pve": 2,
+    "pvp_since_last_pve": 1,
     "skipped_inventory": "overlay",
     "skipped_fights": [],
     "ui_feature_checks": {
@@ -331041,8 +331032,8 @@
     },
     "errors": [],
     "load_times_ms": {
-      "home": 1840,
-      "arena": 264
+      "home": 2180,
+      "arena": 573
     },
     "aborted": false,
     "abort_reason": null,
