@@ -271,14 +271,32 @@ jobs:
           for MODEL in "${MODELS[@]}"; do
             MODEL_BUDGET="${MODEL_BUDGETS[$MODEL_IDX]}"
             MODEL_IDX=$((MODEL_IDX + 1))
-            echo "Trying model: $MODEL (budget $MODEL_BUDGET)"
-            if bash scripts/run-agent-model.sh --budget "$MODEL_BUDGET" --agent tech-lead \
-              --model "$MODEL" --prompt "$PROMPT"; then
-              echo "Model selected: $MODEL"
-              SUCCESS=1
+            RETRY_TRANSIENT=0
+            while true; do
+              echo "Trying model: $MODEL (budget $MODEL_BUDGET)"
+              rc=0
+              bash scripts/run-agent-model.sh --budget "$MODEL_BUDGET" --agent tech-lead \
+                --model "$MODEL" --prompt "$PROMPT" || rc=$?
+              if [[ "$rc" -eq 0 ]]; then
+                echo "Model selected: $MODEL"
+                SUCCESS=1
+                break 2
+              fi
+              echo "Model failed: $MODEL (exit $rc)"
+              # 45 = surcharge provider transitoire sans progression (incident
+              # 2026-12-31, run 52868380407) : Z.AI/opencode ont répondu
+              # "temporarily overloaded" pendant ~1m40 sans progression, le
+              # watchdog a coupé, puis "All model attempts failed". On retente
+              # UNE fois le même modèle après une pause avant de passer au
+              # suivant. On ne retente PAS 42/43/44/124 (quota/auth/slug/budget).
+              if [[ "$rc" -eq 45 && "$RETRY_TRANSIENT" -eq 0 ]]; then
+                RETRY_TRANSIENT=1
+                echo "Transient provider overload (45) — retrying $MODEL once in 60s..."
+                sleep 60
+                continue
+              fi
               break
-            fi
-            echo "Model failed: $MODEL"
+            done
           done
 
           if [ "$SUCCESS" -ne 1 ]; then
