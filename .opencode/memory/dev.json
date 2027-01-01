@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2027-01-01T00:21:25Z",
+  "last_session": "2027-01-01T08:25:48Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2054 Active XP (campagne #2051) : xpUtils.ts expose getActiveXp (tolère activeXp et active_xp en attendant la migration #2052), getActiveXpSynergyBonus (+1% idle / 2000 XP actif, plafond +50% = 50k → +25%), applyActiveXpGain / gainActiveXp (source pvp|pve|boss, sans compter medalXpBonus/soulEmbers dans activeXp), gainIdleXp et getXpAccounting (fenêtre explicite idleXp/totalXp optionnelle). Ne pas toucher Character.ts ni dualXPConfig.ts : périmètre xpUtils.ts uniquement.",
-      "issue": "#2054",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "Issue #2062: vitest 1.6 ne supporte pas --testPathPattern (option Jest) -> utiliser npx vitest run <chemin>. Le test de garde d alignement BOSS.HP_MULTIPLIER / BOSS_TIERS.void_titan.HP_MULTIPLIER doit comparer les deux configs sans figer la valeur (2.1 aujourd hui, 1.8 au moment de la redaction de l issue) pour survivre aux futurs ajustements de balance.",
       "issue": "#2062",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2157 (contenu tier 31-40): frost_lich, cinder_knight et frost_band existaient deja (frost_band = seul legendary lvl 4, indispensable a la pity #558) -> ne jamais deplacer/renommer un item existant pour une issue de contenu; ajouter uniquement les IDs libres (glacial_scepter, emberfall_talisman, volcanic_core, ashen_grimoire) + maj tests item-assets/codexData (308->312 items = 12x26 grille codex intacte) et documenter le reste dans le body de la PR",
       "issue": "#2157",
+      "date": "2027-01-01"
+    },
+    {
+      "lesson": "Issue #2156 economie essence: le gain idle LIVE en victoire passe par GAME_RULES.ESSENCE_FAUCET.IDLE (getIdleWinEssence dans useIdleCombat.ts), PAS par IDLE_CONFIG.ESSENCE.BASE_RATE (qui ne pilote que les defaites live + le serveur/offline). Pour corriger avg_essence_gained_per_run negatif, aligner les DEUX courbes (+18%: BASE_RATE 2.75->3.25, ESSENCE_FAUCET.IDLE.BASE 2.2->2.6) + miroir api/idle-processor.ts ESSENCE_BASE_RATE. Tester useIdleCombat-packs.test.tsx + gameRules.test.ts + xpCurveSync.test.ts.",
+      "issue": "#2156",
       "date": "2027-01-01"
     }
   ]
