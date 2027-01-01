@@ -333588,7 +333588,7 @@
     "error_patterns": []
   },
   {
-    "date": "2027-01-01T23:00:17.055Z",
+    "date": "2027-01-01T23:04:42.302Z",
     "run": "2027-01-02",
     "character": "QA-MID-3",
     "character_action": "reused",
@@ -333600,13 +333600,13 @@
       {
         "result": "victory",
         "xp": null,
-        "fight_duration_ms": 1104,
+        "fight_duration_ms": 1109,
         "max_hp": 384,
         "fight_type": "pvp",
         "monster_name": null,
         "level_before_fight": 16,
-        "essence_after": 2251.36,
-        "essence_before": 2251.36,
+        "essence_after": 2317.34,
+        "essence_before": 2317.34,
         "essence_gained": 0
       }
     ],
@@ -333641,7 +333641,7 @@
     "initial_level": 16,
     "ascension_level": 0,
     "initial_xp": {
-      "current": 10104,
+      "current": 10402,
       "max": 11640
     },
     "final_xp": {
@@ -333650,9 +333650,9 @@
     },
     "progression_curve": {
       "level": 16,
-      "total_xp": 74657,
+      "total_xp": 74955,
       "xp_for_next": 11640,
-      "percent": 86.8
+      "percent": 89.4
     },
     "initial_max_hp": 384,
     "initial_equipment": [
@@ -333676,21 +333676,14 @@
       "luk": 8,
       "int": 7,
       "foc": 7,
-      "fights": 9
+      "fights": 10
     },
     "final_max_hp": 384,
     "final_equipment": [],
     "final_streak": 1,
     "lootbox_equipment": [],
     "lootbox_streak": 1,
-    "return_rites": {
-      "offered": [
-        "riposte",
-        "spoils",
-        "momentum"
-      ],
-      "chosen": "riposte"
-    },
+    "return_rites": null,
     "pve_data": {
       "fights": 0,
       "wins": 0,
@@ -333700,11 +333693,11 @@
     },
     "level_up_events": [],
     "idle_runner": {
-      "observation_duration_ms": 20464,
+      "observation_duration_ms": 20284,
       "cycles_observed": 1,
       "monsters_faced": [
-        "barkshell",
-        "goblin"
+        "skeleton",
+        "mire_lurker"
       ],
       "victories": 0,
       "defeats": 0,
@@ -333714,32 +333707,32 @@
       "level_up_fx_detected": false,
       "level_up_events": [],
       "phase_transition_times_ms": [
-        526,
-        1570,
-        3126,
-        11210,
-        12779,
-        14373
+        510,
+        1540,
+        3077,
+        11151,
+        12703,
+        14236
       ]
     },
     "idle_fights": [],
     "efficiency_panel": {
       "visible": true,
       "essence_per_min": 37.08,
-      "next_level_eta": "⬆ 4m 1s",
+      "next_level_eta": "⬆ 3m 26s",
       "power_ratio": "⚔ 0.50x",
       "speed_ratio": "⚡ 0.50x",
       "magic_mult": "🧠 0.94x",
       "interval": "11.0s",
-      "streak_bonus": "🔥 1-win streak (+25%)"
+      "streak_bonus": null
     },
-    "initial_essence": 2195.8,
-    "final_essence": 2251.36,
+    "initial_essence": 2257.13,
+    "final_essence": 2317.34,
     "essence": {
-      "before_idle": 2195.8,
-      "after_idle": 2210.07,
+      "before_idle": 2257.13,
+      "after_idle": 2270.12,
       "per_fight": [
-        2251.36
+        2317.34
       ],
       "forge_before": null,
       "forge_after_salvage": null,
@@ -333748,16 +333741,16 @@
       "forge_after": null,
       "shop_before": null,
       "shop_after": null,
-      "final": 2251.36,
+      "final": 2317.34,
       "flow": {
-        "idle_gained": 14.27,
+        "idle_gained": 12.99,
         "fights_change": null,
         "salvage_gained": null,
         "fusion_cost": null,
         "upgrade_cost": null,
         "forge_net": null,
         "shop_cost": null,
-        "net_change": 55.56
+        "net_change": 60.21
       }
     },
     "level_up_fx": {
@@ -333772,7 +333765,7 @@
       "offline_time": "⏰ 1m 13s",
       "fights": 0,
       "xp_gained": 0,
-      "essence_gained": null,
+      "essence_gained": 0,
       "levels_gained": null,
       "claimed": true
     },
@@ -333883,8 +333876,8 @@
     },
     "errors": [],
     "load_times_ms": {
-      "home": 2028,
-      "arena": 447
+      "home": 1789,
+      "arena": 590
     },
     "aborted": false,
     "abort_reason": null,
