@@ -1797,6 +1797,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,4,0,4,0,0,0],[0,4,4,4,4,4,0,0],[0,4,7,7,7,4,0,0],[0,4,7,4,7,4,0,0],
       [0,0,4,4,4,0,0,0],[0,0,0,4,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
     ]},
+    { id: 'glacial_scepter', name: 'Glacial Scepter', slot: 'weapon', rarity: 'epic', stats: { intelligence: 4, focus: 2, dexterity: 2 }, element: 'water', pixels: [
+      [0,0,0,0,7,7,0,0],[0,0,0,7,15,16,7,0],[0,0,0,7,16,13,7,0],[0,0,0,0,15,7,0,0],
+      [0,0,0,0,4,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
+    ]},
   ]},
   { level: 34, items: [
     { id: 'prism_scepter', name: 'Prism Scepter', slot: 'weapon', rarity: 'legendary', stats: { intelligence: 4, focus: 2, luck: 1 }, element: 'light', pixels: [
@@ -1839,6 +1843,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,5,0],[0,0,0,0,0,5,4,0],[0,0,0,0,5,4,2,0],[0,0,0,5,4,2,0,0],
       [0,0,5,4,2,0,0,0],[0,1,3,1,3,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
+    { id: 'emberfall_talisman', name: 'Emberfall Talisman', slot: 'accessory', rarity: 'uncommon', stats: { strength: 2, intelligence: 2, luck: 1 }, element: 'fire', pixels: [
+      [0,0,0,0,4,0,0,0],[0,0,0,11,12,11,0,0],[0,0,5,11,12,11,5,0],[0,4,12,11,4,11,12,4],
+      [0,4,12,5,5,5,12,4],[0,0,5,11,12,11,5,0],[0,0,0,11,12,11,0,0],[0,0,0,0,4,0,0,0],
+    ]},
   ]},
   { level: 37, items: [
     { id: 'duskwing_charm', name: 'Duskwing Charm', slot: 'accessory', rarity: 'rare', stats: { luck: 4, focus: 2 }, element: 'light', pixels: [
@@ -1858,6 +1866,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'cinder_ring', name: 'Cinder Ring', slot: 'accessory', rarity: 'rare', stats: { focus: 5, intelligence: 4, luck: 2 }, element: 'fire', pixels: [
       [0,0,0,1,1,0,0,0],[0,0,1,4,2,1,0,0],[0,1,3,5,5,3,1,0],[1,3,1,5,4,1,3,1],
       [1,3,1,4,5,1,3,1],[0,1,3,5,5,3,1,0],[0,0,1,4,4,1,0,0],[0,0,0,1,1,0,0,0],
+    ]},
+    { id: 'volcanic_core', name: 'Volcanic Core', slot: 'accessory', rarity: 'rare', stats: { vitality: 4, hp: 12, strength: 2 }, element: 'fire', pixels: [
+      [0,0,0,1,1,0,0,0],[0,0,1,10,10,1,0,0],[0,1,10,5,5,10,1,0],[1,10,5,11,12,11,5,10],
+      [1,10,5,12,13,12,5,10],[0,1,10,5,11,5,10,1],[0,0,1,10,10,1,0,0],[0,0,0,1,1,0,0,0],
     ]},
   ]},
   { level: 39, items: [
@@ -1890,6 +1902,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'fire_crystal_amulet', name: 'Fire Crystal Amulet', slot: 'accessory', rarity: 'epic', stats: { intelligence: 7, focus: 6, vitality: 5, hp: 15 }, element: 'fire', pixels: [
       [0,0,1,0,0,1,0,0],[0,1,3,1,1,3,1,0],[0,0,1,5,5,1,0,0],[0,0,1,5,4,1,0,0],
       [0,1,5,4,2,5,1,0],[0,0,1,5,5,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'ashen_grimoire', name: 'Ashen Grimoire', slot: 'weapon', rarity: 'legendary', stats: { strength: 8, intelligence: 5, focus: 3, hp: 10 }, element: 'fire', pixels: [
+      [0,0,0,5,11,0,0,0],[0,1,1,1,1,1,1,0],[0,1,10,10,10,10,1,0],[0,1,10,13,13,10,1,0],
+      [0,1,10,13,4,10,1,0],[0,1,10,13,13,10,1,0],[0,1,10,10,10,10,1,0],[0,0,1,1,1,1,0,0],
     ]},
   ]},
   { level: 41, items: [

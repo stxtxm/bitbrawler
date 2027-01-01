@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 308 items', () => {
-    expect(ITEM_ASSETS.length).toBe(308);
+  it('defines 312 items', () => {
+    expect(ITEM_ASSETS.length).toBe(312);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -103,6 +103,33 @@ describe('Item assets', () => {
   it('all items have unique IDs', () => {
     const ids = ITEM_ASSETS.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('all items have unique names', () => {
+    const names = ITEM_ASSETS.map((i) => i.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('includes the tier 31-40 frost and ember items', () => {
+    const expected = [
+      { id: 'glacial_scepter', name: 'Glacial Scepter', slot: 'weapon', rarity: 'epic', element: 'water', requiredLevel: 33, stats: { intelligence: 4, focus: 2, dexterity: 2 } },
+      { id: 'emberfall_talisman', name: 'Emberfall Talisman', slot: 'accessory', rarity: 'uncommon', element: 'fire', requiredLevel: 36, stats: { strength: 2, intelligence: 2, luck: 1 } },
+      { id: 'volcanic_core', name: 'Volcanic Core', slot: 'accessory', rarity: 'rare', element: 'fire', requiredLevel: 38, stats: { vitality: 4, hp: 12, strength: 2 } },
+      { id: 'ashen_grimoire', name: 'Ashen Grimoire', slot: 'weapon', rarity: 'legendary', element: 'fire', requiredLevel: 40, stats: { strength: 8, intelligence: 5, focus: 3, hp: 10 } },
+    ];
+    expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
+    });
   });
 
   it('legendary items exist at various levels starting from level 1', () => {

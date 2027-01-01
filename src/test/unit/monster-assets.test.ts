@@ -39,6 +39,11 @@ describe('Monster assets', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('has unique names', () => {
+    const names = MONSTER_ASSETS.map(m => m.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it('all monsters have valid elements', () => {
     MONSTER_ASSETS.forEach(m => {
       expect(ELEMENTS).toContain(m.element);

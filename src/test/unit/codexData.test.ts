@@ -3,10 +3,10 @@ import { CODEX_ENTRIES, CODEX_IDS, CODEX_BY_ID, CODEX_GRID_COLS, getCodexEntry }
 import { ITEM_ASSETS } from '../../data/itemAssets';
 
 describe('codex data', () => {
-  it('exports 308 entries', () => {
-    expect(CODEX_ENTRIES.length).toBe(308);
-    expect(CODEX_IDS.length).toBe(308);
-    expect(Object.keys(CODEX_BY_ID).length).toBe(308);
+  it('exports 312 entries', () => {
+    expect(CODEX_ENTRIES.length).toBe(312);
+    expect(CODEX_IDS.length).toBe(312);
+    expect(Object.keys(CODEX_BY_ID).length).toBe(312);
   });
 
   it('all ids exist in itemAssets', () => {
@@ -80,7 +80,7 @@ describe('codex data', () => {
     }
   });
 
-  it('grid is complete: 12 cols cover 308 entries', () => {
+  it('grid is complete: 12 cols cover 312 entries', () => {
     expect(CODEX_GRID_COLS).toBe(12);
     const rows = Math.ceil(CODEX_ENTRIES.length / CODEX_GRID_COLS);
     expect(rows).toBe(26);
@@ -89,7 +89,26 @@ describe('codex data', () => {
   });
 
   it('all items have unique ids', () => {
-    expect(new Set(CODEX_IDS).size).toBe(308);
+    expect(new Set(CODEX_IDS).size).toBe(312);
+  });
+
+  it('registers the tier 31-40 frost and ember items in the codex', () => {
+    const expected = [
+      { id: 'glacial_scepter', level: 33, rarity: 'epic', element: 'water', slot: 'weapon' },
+      { id: 'emberfall_talisman', level: 36, rarity: 'uncommon', element: 'fire', slot: 'accessory' },
+      { id: 'volcanic_core', level: 38, rarity: 'rare', element: 'fire', slot: 'accessory' },
+      { id: 'ashen_grimoire', level: 40, rarity: 'legendary', element: 'fire', slot: 'weapon' },
+    ];
+    expected.forEach(({ id, level, rarity, element, slot }) => {
+      expect(getCodexEntry(id)).toMatchObject({
+        requiredLevel: level,
+        setId: `set-lv${level}`,
+        rarity,
+        element,
+        slot,
+        shinyEligible: true,
+      });
+    });
   });
 
   it('registers the tier 20-25 fire and ice items in the codex', () => {
