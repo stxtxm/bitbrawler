@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2026-12-30T00:24:43Z",
+  "last_session": "2027-01-01T00:21:25Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2057 synergy active XP → gains idle : formule +1% par 2000 active XP (50k = +25%, 100k = +50% cap) dans GAME_RULES.ACTIVE_XP_SYNERGY, fonctions pures dans src/utils/xpUtils.ts (sanitize NaN/Infinity/négatif, floor). Dépendances #2052/#2053 non mergées : API prête à brancher sans toucher au schéma DB ni à useIdleCombat (hors périmètre).",
-      "issue": "#2057",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "Issue #2054 Active XP (campagne #2051) : xpUtils.ts expose getActiveXp (tolère activeXp et active_xp en attendant la migration #2052), getActiveXpSynergyBonus (+1% idle / 2000 XP actif, plafond +50% = 50k → +25%), applyActiveXpGain / gainActiveXp (source pvp|pve|boss, sans compter medalXpBonus/soulEmbers dans activeXp), gainIdleXp et getXpAccounting (fenêtre explicite idleXp/totalXp optionnelle). Ne pas toucher Character.ts ni dualXPConfig.ts : périmètre xpUtils.ts uniquement.",
       "issue": "#2054",
@@ -170,6 +165,11 @@
       "lesson": "Issue #2149 essence net -1.14/run = moyenne historique sur 513 runs (pré-boost #2121) ; fenetre recente deja +13/run. Boost mesure BASE_RATE 2.50 -> 2.75 (+10%) avec miroir api/idle-processor.ts, sans toucher LEVEL_SCALE (0.15) ni SHOP_OFFERS (analyse: prix non abordables en QA-FRESH = probleme de robinet, pas de prix). Plafond a respecter : IDLE_ESSENCE_HIGH_PER_RUN = 15 sur avg_idle_essence_gained (QA-END etait a 13.15 a 2.50 -> 14.5 a 2.75).",
       "issue": "#2149",
       "date": "2026-12-30"
+    },
+    {
+      "lesson": "Issue #2157 (contenu tier 31-40): frost_lich, cinder_knight et frost_band existaient deja (frost_band = seul legendary lvl 4, indispensable a la pity #558) -> ne jamais deplacer/renommer un item existant pour une issue de contenu; ajouter uniquement les IDs libres (glacial_scepter, emberfall_talisman, volcanic_core, ashen_grimoire) + maj tests item-assets/codexData (308->312 items = 12x26 grille codex intacte) et documenter le reste dans le body de la PR",
+      "issue": "#2157",
+      "date": "2027-01-01"
     }
   ]
 }
