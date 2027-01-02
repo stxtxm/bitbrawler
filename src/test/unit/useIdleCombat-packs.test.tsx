@@ -343,8 +343,8 @@ describe('useIdleCombat packs', () => {
     }
 
     it.each([
-      [1, 2.66],
-      [20, 3.8],
+      [1, 2.26],
+      [20, 3.4],
       [50, 5],
       [60, 5],
     ])('credits the idle win faucet at level %i (%f before multipliers)', (level, base) => {
@@ -360,13 +360,12 @@ describe('useIdleCombat packs', () => {
       const { result, onCharacterUpdate } = setup(['lose'], ['goblin'], { level: 20, ...neutralStats });
       advanceUntilQuiescent(result, 1);
       const update = onCharacterUpdate.mock.calls[0][0] as Character;
+      const statMultiplier = calculateStatEssenceMultiplier(10, 10);
       expect(update.essence).toBeCloseTo(
         calculateIdleEssence(false, 20, 10, 10) * expectedEssence(20).xpBonus,
         6,
       );
-      expect(update.essence).toBeLessThan(
-        calculateIdleEssence(true, 20, 10, 10) * expectedEssence(20).xpBonus,
-      );
+      expect(update.essence).toBeLessThan(getIdleWinEssence(true, 20) * statMultiplier);
     });
 
     it('reflects the win faucet in the displayed essence per minute', () => {

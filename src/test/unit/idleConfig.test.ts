@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { IDLE_CONFIG } from '../../config/idleConfig'
-import { GAME_RULES } from '../../config/gameRules'
 import { calculateIdleEssence } from '../../utils/idleXpUtils'
 
 describe('idleConfig — essence economy tuning #930', () => {
@@ -11,8 +10,8 @@ describe('idleConfig — essence economy tuning #930', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
-  it('ESSENCE.BASE_RATE is 3.25 to close the negative net essence per run (#2156)', () => {
-    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(3.25)
+  it('ESSENCE.BASE_RATE is 2.75 to close the negative net essence per run (#2149)', () => {
+    expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(2.75)
   })
 
   it('ESSENCE.LOSS_RATIO remains 0.3', () => {
@@ -23,9 +22,9 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.15)
   })
 
-  it('calculateIdleEssence win at level 10 uses 3.25 base and 0.15 level scale', () => {
+  it('calculateIdleEssence win at level 10 uses 2.75 base and 0.15 level scale', () => {
     const essence = calculateIdleEssence(true, 10, 10, 10)
-    expect(essence).toBeCloseTo(3.25 * (1 + 9 * 0.15), 5)
+    expect(essence).toBeCloseTo(2.75 * (1 + 9 * 0.15), 5)
   })
 
   it('calculateIdleEssence loss at level 10 is 30% of win', () => {
@@ -34,10 +33,10 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(loss).toBeCloseTo(win * 0.3, 5)
   })
 
-  it('5 wins at level 10 total ~38.1875', () => {
+  it('5 wins at level 10 total ~32.3125', () => {
     let total = 0
     for (let i = 0; i < 5; i++) total += calculateIdleEssence(true, 10, 10, 10)
-    expect(total).toBeCloseTo(38.1875, 1)
+    expect(total).toBeCloseTo(32.3125, 1)
   })
 
   it('yields more than 1 essence per idle run at the 65% target win rate (#1867)', () => {
@@ -49,15 +48,15 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(perRun).toBeGreaterThan(1)
   })
 
-  it('yields 8-15 essence per idle run from the live faucet alone for QA-FRESH/MID (#2156)', () => {
+  it('yields 6-12 essence per idle run from the live faucet alone for QA-FRESH/MID (#2121)', () => {
     const fightsPerRun = 1.6
     const winRate = 0.777
     for (const level of [3, 10, 15]) {
       const win = calculateIdleEssence(true, level, 10, 10)
       const loss = calculateIdleEssence(false, level, 10, 10)
       const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
-      expect(perRun).toBeGreaterThanOrEqual(8)
-      expect(perRun).toBeLessThanOrEqual(15)
+      expect(perRun).toBeGreaterThanOrEqual(6)
+      expect(perRun).toBeLessThanOrEqual(12)
     }
   })
 
@@ -93,22 +92,8 @@ describe('idleConfig — essence economy tuning #930', () => {
       const loss = calculateIdleEssence(false, level, 10, 10)
       const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
       expect(perRun).toBeGreaterThanOrEqual(8)
-      expect(perRun).toBeLessThanOrEqual(25)
+      expect(perRun).toBeLessThanOrEqual(20)
     }
-  })
-
-  it('aligns the live win faucet and the base rate to close the negative net per run (#2156)', () => {
-    const previousBaseRate = 2.75
-    const previousWinBase = 2.2
-    const observedIdlePerRun = 1.4
-    const observedNetPerRun = -0.22
-    const winShare = 0.775
-    const winRatio = GAME_RULES.ESSENCE_FAUCET.IDLE.BASE / previousWinBase
-    const lossRatio = IDLE_CONFIG.ESSENCE.BASE_RATE / previousBaseRate
-    expect(winRatio).toBeCloseTo(lossRatio, 2)
-    const projectedDelta = observedIdlePerRun * (winShare * winRatio + (1 - winShare) * lossRatio - 1)
-    expect(projectedDelta + observedNetPerRun).toBeGreaterThan(0)
-    expect(projectedDelta).toBeLessThan(1)
   })
 })
 

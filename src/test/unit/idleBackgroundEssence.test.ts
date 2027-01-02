@@ -26,7 +26,7 @@ describe('idleBackgroundEssence', () => {
       }
 
       expect(totalEssence).toBeGreaterThan(0)
-      expect(totalEssence).toBeCloseTo(38.1875, 1)
+      expect(totalEssence).toBeCloseTo(32.3125, 1)
     })
 
     it('should produce less essence on loss than on win', () => {
@@ -72,10 +72,10 @@ describe('idleBackgroundEssence', () => {
         totalEssence += calculateIdleEssence(true, level, intel, focus)
       }
 
-      // Essence per fight at level 25: 3.25 * (1 + 24*0.15) * (1 + (15+12-20)*0.01)
-      // = 3.25 * 4.6 * 1.07
-      // = 15.9905
-      // 100 fights: ~1599.05
+      // Essence per fight at level 25: 2.75 * (1 + 24*0.15) * (1 + (15+12-20)*0.01)
+      // = 2.75 * 4.6 * 1.07
+      // = 13.5355
+      // 100 fights: ~1353.55
       expect(totalEssence).toBeGreaterThan(20)
     })
   })
