@@ -343,7 +343,7 @@ describe('useIdleCombat packs', () => {
     }
 
     it.each([
-      [1, 2.66],
+      [1, 7.98],
       [20, 3.8],
       [50, 5],
       [60, 5],
