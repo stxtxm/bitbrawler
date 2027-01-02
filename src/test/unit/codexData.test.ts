@@ -3,10 +3,10 @@ import { CODEX_ENTRIES, CODEX_IDS, CODEX_BY_ID, CODEX_GRID_COLS, getCodexEntry }
 import { ITEM_ASSETS } from '../../data/itemAssets';
 
 describe('codex data', () => {
-  it('exports 322 entries', () => {
-    expect(CODEX_ENTRIES.length).toBe(322);
-    expect(CODEX_IDS.length).toBe(322);
-    expect(Object.keys(CODEX_BY_ID).length).toBe(322);
+  it('exports 326 entries', () => {
+    expect(CODEX_ENTRIES.length).toBe(326);
+    expect(CODEX_IDS.length).toBe(326);
+    expect(Object.keys(CODEX_BY_ID).length).toBe(326);
   });
 
   it('all ids exist in itemAssets', () => {
@@ -80,16 +80,38 @@ describe('codex data', () => {
     }
   });
 
-  it('grid is complete: 12 cols cover 322 entries', () => {
+  it('grid is complete: 12 cols cover 326 entries', () => {
     expect(CODEX_GRID_COLS).toBe(12);
     const rows = Math.ceil(CODEX_ENTRIES.length / CODEX_GRID_COLS);
-    expect(rows).toBe(27);
+    expect(rows).toBe(28);
     expect(CODEX_GRID_COLS * rows).toBeGreaterThanOrEqual(CODEX_ENTRIES.length);
-    expect(CODEX_GRID_COLS * rows).toBe(324);
+    expect(CODEX_GRID_COLS * rows).toBe(336);
   });
 
   it('all items have unique ids', () => {
-    expect(new Set(CODEX_IDS).size).toBe(322);
+    expect(new Set(CODEX_IDS).size).toBe(326);
+  });
+
+  it('registers the tier 41-50 items in the codex', () => {
+    const expected = [
+      { id: 'slate_charm', level: 42, rarity: 'common', element: 'earth', slot: 'accessory' },
+      { id: 'cloudsteel_bracer', level: 44, rarity: 'uncommon', element: 'wind', slot: 'armor' },
+      { id: 'glacier_lance', level: 46, rarity: 'rare', element: 'water', slot: 'weapon' },
+      { id: 'sunflare_diadem', level: 48, rarity: 'epic', element: 'light', slot: 'accessory' },
+      { id: 'solarflare_greatsword', level: 50, rarity: 'legendary', element: 'fire', slot: 'weapon' },
+    ];
+    expected.forEach(({ id, level, rarity, element, slot }) => {
+      const entry = getCodexEntry(id);
+      expect(entry).toBeDefined();
+      expect(entry).toMatchObject({
+        requiredLevel: level,
+        setId: `set-lv${level}`,
+        rarity,
+        element,
+        slot,
+        shinyEligible: true,
+      });
+    });
   });
 
   it('registers the tier 31-40 frost and ember items in the codex', () => {
