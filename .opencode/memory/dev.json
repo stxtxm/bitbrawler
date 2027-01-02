@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2027-01-01T08:25:48Z",
+  "last_session": "2027-01-02T01:06:03Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2062: vitest 1.6 ne supporte pas --testPathPattern (option Jest) -> utiliser npx vitest run <chemin>. Le test de garde d alignement BOSS.HP_MULTIPLIER / BOSS_TIERS.void_titan.HP_MULTIPLIER doit comparer les deux configs sans figer la valeur (2.1 aujourd hui, 1.8 au moment de la redaction de l issue) pour survivre aux futurs ajustements de balance.",
-      "issue": "#2062",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "Issue #2052 (Active XP schema): champ activeXp?: number ajoute a Character (camelCase -> colonne DB active_xp, optionnel pour retrocompatibilite avant migration). Test de contrat de type avec expectTypeOf<Character>().toHaveProperty(\"activeXp\") : echec a tsc en RED avant implémentation, vert apres. Migration SQL laisse a #2055 (regle: jamais de fichier sous supabase/migrations/ dans une PR de dev, pr-impact.mjs le classerait major).",
       "issue": "#2052",
@@ -170,6 +165,11 @@
       "lesson": "Issue #2156 economie essence: le gain idle LIVE en victoire passe par GAME_RULES.ESSENCE_FAUCET.IDLE (getIdleWinEssence dans useIdleCombat.ts), PAS par IDLE_CONFIG.ESSENCE.BASE_RATE (qui ne pilote que les defaites live + le serveur/offline). Pour corriger avg_essence_gained_per_run negatif, aligner les DEUX courbes (+18%: BASE_RATE 2.75->3.25, ESSENCE_FAUCET.IDLE.BASE 2.2->2.6) + miroir api/idle-processor.ts ESSENCE_BASE_RATE. Tester useIdleCombat-packs.test.tsx + gameRules.test.ts + xpCurveSync.test.ts.",
       "issue": "#2156",
       "date": "2027-01-01"
+    },
+    {
+      "lesson": "Issue #2166: tests aligned to 317 items were merged before #2163 data → fix by adding the missing 5 tier 41-50 items to ITEM_TIERS in src/data/itemAssets.ts (one per rarity common/uncommon/rare/epic/legendary, defined element, 8x8 palette pixels), NOT by lowering test counts; CODEX_ENTRIES/CODEX_IDS derive automatically from ITEM_ASSETS. Validation: lint --fix && lint, npm test (5229), npm run build.",
+      "issue": "#2166",
+      "date": "2027-01-02"
     }
   ]
 }
