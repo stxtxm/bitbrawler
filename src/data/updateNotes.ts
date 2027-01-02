@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.75.1',
+    date: '2027-01-02',
+    title: 'test(content): tier 41-50 — update item-assets and codex tests (PR #2174)',
+    changes: [
+      '✅ test(content): tier 41-50 — update item-assets and codex tests — livré automatiquement apres le merge de la PR #2174.',
+    ],
+  },
+  {
     version: '5.75.0',
     date: '2027-01-02',
     title: 'feat(content): tier 41-50 — add 5 items to itemAssets (PR #2172)',
