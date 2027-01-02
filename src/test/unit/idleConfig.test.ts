@@ -49,7 +49,7 @@ describe('idleConfig — essence economy tuning #930', () => {
     expect(perRun).toBeGreaterThan(1)
   })
 
-  it('yields 8-15 essence per idle run from the live faucet alone for QA-FRESH/MID (#2156)', () => {
+  it('yields 8-20 essence per idle run for QA-FRESH/MID with the fresh boost (#2156, #2160)', () => {
     const fightsPerRun = 1.6
     const winRate = 0.777
     for (const level of [3, 10, 15]) {
@@ -57,14 +57,24 @@ describe('idleConfig — essence economy tuning #930', () => {
       const loss = calculateIdleEssence(false, level, 10, 10)
       const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
       expect(perRun).toBeGreaterThanOrEqual(8)
-      expect(perRun).toBeLessThanOrEqual(15)
+      expect(perRun).toBeLessThanOrEqual(20)
     }
   })
 
-  it('doubles idle essence for levels 1-5 (QA-FRESH early game, #1388)', () => {
+  it('reaches 15 essence per QA-FRESH idle run at level 3 (#2160)', () => {
+    const fightsPerRun = 1.6
+    const winRate = 0.777
+    const win = calculateIdleEssence(true, 3, 10, 10)
+    const loss = calculateIdleEssence(false, 3, 10, 10)
+    const perRun = fightsPerRun * (winRate * win + (1 - winRate) * loss)
+    expect(perRun).toBeGreaterThanOrEqual(15)
+    expect(perRun).toBeLessThanOrEqual(25)
+  })
+
+  it('triples idle essence for levels 1-5 (QA-FRESH early game, #1388, #2160)', () => {
     const maxLevel = IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL
     const mult = IDLE_CONFIG.ESSENCE.EARLY_GAME_MULT
-    expect(mult).toBe(2)
+    expect(mult).toBe(3)
     for (let level = 1; level <= maxLevel; level++) {
       const boosted = calculateIdleEssence(true, level, 10, 10)
       const expected = IDLE_CONFIG.ESSENCE.BASE_RATE * (1 + (level - 1) * IDLE_CONFIG.ESSENCE.LEVEL_SCALE) * mult
