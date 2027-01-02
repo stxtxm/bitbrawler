@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent' | 'magma_salamander' | 'rock_golem' | 'fire_lion' | 'ice_wolf' | 'tide_revenant' | 'granite_warden';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent' | 'magma_salamander' | 'rock_golem' | 'fire_lion' | 'ice_wolf' | 'tide_revenant' | 'granite_warden' | 'tidefang_serpent' | 'quake_behemoth';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -373,6 +373,28 @@ const ICE_WOLF_PALETTE: Record<number, string> = {
   5: '#ffffff',
 };
 
+const TIDEFANG_SERPENT_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#06202e',
+  2: '#0f4c6b',
+  3: '#1f8fb3',
+  4: '#5fd6e8',
+  5: '#c9f7ff',
+  6: '#ffd166',
+  7: '#ffffff',
+};
+
+const QUAKE_BEHEMOTH_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a120b',
+  2: '#3d2b1f',
+  3: '#6b4a2f',
+  4: '#8b6914',
+  5: '#c9a227',
+  6: '#e8d9a8',
+  7: '#fff4d6',
+};
+
 export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   sand_wyrm: {
     0: 'transparent',
@@ -651,6 +673,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   rock_golem: ROCK_GOLEM_PALETTE,
   fire_lion: FIRE_LION_PALETTE,
   ice_wolf: ICE_WOLF_PALETTE,
+  tidefang_serpent: TIDEFANG_SERPENT_PALETTE,
+  quake_behemoth: QUAKE_BEHEMOTH_PALETTE,
 };
 
 export const MONSTER_ASSETS: MonsterDef[] = [
@@ -2529,6 +2553,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,0,0,1,3,2,1,0,1,2,3,1,0,0,0,0],
       [0,0,1,3,3,1,0,0,0,1,3,3,1,0,0,0],
       [0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,0],
+    ],
+  },
+  {
+    id: 'tidefang_serpent',
+    name: 'Tidefang Serpent',
+    element: 'water',
+    specialty: 'Tidal Crush',
+    baseStats: { strength: 11, vitality: 12, dexterity: 10, luck: 6, intelligence: 8, focus: 9, hp: 118 },
+    growthRates: { strength: 1.4, vitality: 1.7, dexterity: 1.3, luck: 0.7, intelligence: 0.8, focus: 1.0 },
+    palette: MONSTER_PALETTES.tidefang_serpent,
+    minLevel: 41,
+    maxLevel: 50,
+    pixels: [
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,0,1,2,3,3,2,1,0,0,0,0,0],
+      [0,0,0,0,1,2,3,4,4,3,2,1,0,0,0,0],
+      [0,0,0,1,2,3,4,6,6,4,3,2,1,0,0,0],
+      [0,0,1,2,3,4,5,5,5,5,4,3,2,1,0,0],
+      [0,1,2,3,4,5,5,4,4,5,5,4,3,2,1,0],
+      [1,2,3,4,5,5,4,3,3,4,5,5,4,3,2,1],
+      [0,1,2,3,4,4,3,3,3,3,4,4,3,2,1,0],
+      [0,0,1,2,3,3,2,2,2,2,3,3,2,1,0,0],
+      [0,0,0,1,2,2,3,4,4,3,2,2,1,0,0,0],
+      [0,0,0,0,1,2,3,4,4,3,2,1,0,0,0,0],
+      [0,0,0,0,0,1,2,3,3,2,1,0,0,0,0,0],
+      [0,0,0,0,0,0,1,2,2,1,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'quake_behemoth',
+    name: 'Quake Behemoth',
+    element: 'earth',
+    specialty: 'Seismic Stomp',
+    baseStats: { strength: 15, vitality: 18, dexterity: 4, luck: 4, intelligence: 5, focus: 8, hp: 170 },
+    growthRates: { strength: 2.0, vitality: 2.8, dexterity: 0.4, luck: 0.4, intelligence: 0.5, focus: 0.9 },
+    palette: MONSTER_PALETTES.quake_behemoth,
+    minLevel: 41,
+    maxLevel: 50,
+    pixels: [
+      [0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0],
+      [0,0,0,0,1,2,2,3,3,2,2,1,0,0,0,0],
+      [0,0,0,1,2,2,3,3,3,3,2,2,1,0,0,0],
+      [0,0,0,1,2,3,4,4,4,4,3,2,1,0,0,0],
+      [0,0,1,2,2,3,5,5,5,5,3,2,2,1,0,0],
+      [0,1,2,2,3,3,4,4,4,4,3,3,2,2,1,0],
+      [0,1,2,3,3,4,4,5,5,4,4,3,3,2,1,0],
+      [1,2,2,3,4,4,5,6,6,5,4,4,3,2,2,1],
+      [1,2,3,3,4,5,5,6,6,5,5,4,3,3,2,1],
+      [1,2,3,4,4,5,4,4,4,4,5,4,4,3,2,1],
+      [0,1,2,3,4,4,4,4,4,4,4,4,3,2,1,0],
+      [0,1,2,2,3,3,4,4,4,4,3,3,2,2,1,0],
+      [0,0,1,2,2,3,3,3,3,3,3,2,2,1,0,0],
+      [0,0,1,2,2,2,3,3,3,3,2,2,2,1,0,0],
+      [0,0,1,4,4,2,0,0,0,0,2,4,4,1,0,0],
+      [0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
     ],
   },
 ];

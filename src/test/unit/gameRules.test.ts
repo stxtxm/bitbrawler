@@ -121,11 +121,29 @@ describe('Essence faucet helpers', () => {
   });
 
   it('getIdleWinEssence follows the expected curve and cap', () => {
-    expect(getIdleWinEssence(true, 1)).toBe(2.66);
+    expect(getIdleWinEssence(true, 1)).toBe(7.98);
+    expect(getIdleWinEssence(true, 5)).toBe(8.7);
+    expect(getIdleWinEssence(true, 6)).toBe(2.96);
     expect(getIdleWinEssence(true, 20)).toBe(3.8);
     expect(getIdleWinEssence(true, 50)).toBe(5);
     expect(getIdleWinEssence(true, 60)).toBe(5);
     expect(getIdleWinEssence(true, 99)).toBe(5);
+  });
+
+  it('boosts idle win essence for levels 1-5 to close the QA-FRESH shop gap (#2160)', () => {
+    const { BASE, PER_LEVEL, EARLY_GAME_MAX_LEVEL, EARLY_GAME_MULT } =
+      GAME_RULES.ESSENCE_FAUCET.IDLE;
+    expect(EARLY_GAME_MAX_LEVEL).toBe(5);
+    expect(EARLY_GAME_MULT).toBe(3);
+    for (let level = 1; level <= EARLY_GAME_MAX_LEVEL; level++) {
+      expect(getIdleWinEssence(true, level)).toBeCloseTo(
+        (BASE + level * PER_LEVEL) * EARLY_GAME_MULT,
+        2,
+      );
+    }
+    for (let level = 6; level <= 39; level++) {
+      expect(getIdleWinEssence(true, level)).toBeCloseTo(BASE + level * PER_LEVEL, 2);
+    }
   });
 
   it('defines essence faucet parameters in GAME_RULES', () => {
@@ -137,6 +155,8 @@ describe('Essence faucet helpers', () => {
     expect(GAME_RULES.ESSENCE_FAUCET.IDLE.BASE).toBe(2.6);
     expect(GAME_RULES.ESSENCE_FAUCET.IDLE.PER_LEVEL).toBe(0.06);
     expect(GAME_RULES.ESSENCE_FAUCET.IDLE.CAP).toBe(5);
+    expect(GAME_RULES.ESSENCE_FAUCET.IDLE.EARLY_GAME_MAX_LEVEL).toBe(5);
+    expect(GAME_RULES.ESSENCE_FAUCET.IDLE.EARLY_GAME_MULT).toBe(3);
   });
 
   it('raises new-player faucet constants while keeping unrelated combat constants', () => {
