@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.73.7',
+    date: '2027-01-02',
+    title: 'fix(ci): slug primaire retiré du catalogue et budgets tech-lead relevés (PR #2167)',
+    changes: [
+      '✅ fix(ci): slug primaire retiré du catalogue et budgets tech-lead relevés — livré automatiquement apres le merge de la PR #2167.',
+    ],
+  },
+  {
     version: '5.73.6',
     date: '2026-12-31',
     title: 'test(ci): contrat retry exit 45 et commentaire budget reviewer (PR #2155)',
