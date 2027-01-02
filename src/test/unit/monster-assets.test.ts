@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 63 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(63);
+  it('defines exactly 67 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(67);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
@@ -1020,5 +1020,111 @@ describe('Monster assets', () => {
     expect(getBiomeMonsterPool('plains')).toContain('ice_wolf');
     expect(getBiomeMonsterPool('volcanic')).not.toContain('ice_wolf');
     expect(getBiomeMonsterPool('plains')).not.toContain('fire_lion');
+  });
+
+  it('covers every monster in the visual scale table', () => {
+    MONSTER_ASSETS.forEach((monster) => {
+      expect(MONSTER_VISUAL_SCALE[monster.id]).toBeGreaterThan(0);
+    });
+  });
+
+  it('includes the tier 41-50 tide revenant and granite warden', () => {
+    const revenant = MONSTER_ASSETS.find((m) => m.id === 'tide_revenant');
+    const warden = MONSTER_ASSETS.find((m) => m.id === 'granite_warden');
+    expect(revenant).toBeDefined();
+    expect(warden).toBeDefined();
+    expect(revenant).toMatchObject({
+      id: 'tide_revenant',
+      name: 'Tide Revenant',
+      element: 'water',
+      specialty: 'Tidal Ruin',
+      minLevel: 41,
+      maxLevel: 50,
+    });
+    expect(warden).toMatchObject({
+      id: 'granite_warden',
+      name: 'Granite Warden',
+      element: 'earth',
+      specialty: 'Granite Crush',
+      minLevel: 41,
+      maxLevel: 50,
+    });
+    expect(revenant!.baseStats).toEqual({
+      strength: 11, vitality: 13, dexterity: 8, luck: 5, intelligence: 11, focus: 10, hp: 120,
+    });
+    expect(revenant!.growthRates).toEqual({
+      strength: 1.3, vitality: 1.6, dexterity: 0.8, luck: 0.5, intelligence: 1.3, focus: 1.1,
+    });
+    expect(warden!.baseStats).toEqual({
+      strength: 14, vitality: 15, dexterity: 4, luck: 3, intelligence: 5, focus: 8, hp: 150,
+    });
+    expect(warden!.growthRates).toEqual({
+      strength: 1.9, vitality: 2.3, dexterity: 0.4, luck: 0.3, intelligence: 0.5, focus: 0.9,
+    });
+    expect(MONSTER_PALETTES.tide_revenant).toBe(revenant!.palette);
+    expect(MONSTER_PALETTES.granite_warden).toBe(warden!.palette);
+    [revenant!, warden!].forEach((monster) => {
+      expect(monster.pixels.length).toBe(16);
+      monster.pixels.forEach((row) => expect(row.length).toBe(16));
+      const keys = new Set(Object.keys(monster.palette).map(Number));
+      monster.pixels.flat().forEach((cell) => {
+        expect(keys.has(cell)).toBe(true);
+      });
+    });
+    expect(MONSTER_VISUAL_SCALE.tide_revenant).toBe(1.25);
+    expect(MONSTER_VISUAL_SCALE.granite_warden).toBe(1.4);
+    expect(getBiomeMonsterPool('abyssal')).toContain('tide_revenant');
+    expect(getBiomeMonsterPool('mountain')).toContain('granite_warden');
+  });
+
+  it('includes the tier 41-50 tidefang serpent and quake behemoth', () => {
+    const serpent = MONSTER_ASSETS.find((m) => m.id === 'tidefang_serpent');
+    const behemoth = MONSTER_ASSETS.find((m) => m.id === 'quake_behemoth');
+    expect(serpent).toBeDefined();
+    expect(behemoth).toBeDefined();
+    expect(serpent).toMatchObject({
+      id: 'tidefang_serpent',
+      name: 'Tidefang Serpent',
+      element: 'water',
+      specialty: 'Tidal Crush',
+      minLevel: 41,
+      maxLevel: 50,
+    });
+    expect(behemoth).toMatchObject({
+      id: 'quake_behemoth',
+      name: 'Quake Behemoth',
+      element: 'earth',
+      specialty: 'Seismic Stomp',
+      minLevel: 41,
+      maxLevel: 50,
+    });
+    expect(serpent!.baseStats).toEqual({
+      strength: 11, vitality: 12, dexterity: 10, luck: 6, intelligence: 8, focus: 9, hp: 118,
+    });
+    expect(serpent!.growthRates).toEqual({
+      strength: 1.4, vitality: 1.7, dexterity: 1.3, luck: 0.7, intelligence: 0.8, focus: 1.0,
+    });
+    expect(behemoth!.baseStats).toEqual({
+      strength: 15, vitality: 18, dexterity: 4, luck: 4, intelligence: 5, focus: 8, hp: 170,
+    });
+    expect(behemoth!.growthRates).toEqual({
+      strength: 2.0, vitality: 2.8, dexterity: 0.4, luck: 0.4, intelligence: 0.5, focus: 0.9,
+    });
+    expect(MONSTER_PALETTES.tidefang_serpent).toBe(serpent!.palette);
+    expect(MONSTER_PALETTES.quake_behemoth).toBe(behemoth!.palette);
+    expect(MONSTER_VISUAL_SCALE.tidefang_serpent).toBeGreaterThan(0);
+    expect(MONSTER_VISUAL_SCALE.quake_behemoth).toBeGreaterThan(0);
+    [serpent!, behemoth!].forEach((monster) => {
+      expect(monster.pixels).toHaveLength(16);
+      monster.pixels.forEach((row) => expect(row).toHaveLength(16));
+      const keys = new Set(Object.keys(monster.palette).map(Number));
+      monster.pixels.flat().forEach((cell) => {
+        expect(keys.has(cell)).toBe(true);
+      });
+    });
+    expect(getBiomeMonsterPool('mountain')).toContain('tidefang_serpent');
+    expect(getBiomeMonsterPool('mountain')).toContain('quake_behemoth');
+    expect(getBiomeMonsterPool('plains')).toContain('tidefang_serpent');
+    expect(getBiomeMonsterPool('plains')).toContain('quake_behemoth');
   });
 });

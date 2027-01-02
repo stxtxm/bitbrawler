@@ -66,7 +66,7 @@ const ESSENCE_LOSS_RATIO = 0.3
 export const ESSENCE_LEVEL_SCALE = 0.15
 export const IDLE_MONSTER_POWER_MULT = 1.1
 export const ESSENCE_EARLY_GAME_MAX_LEVEL = 5
-export const ESSENCE_EARLY_GAME_MULT = 2
+export const ESSENCE_EARLY_GAME_MULT = 3
 export const DAILY_LOGIN_ESSENCE = 10
 const DAILY_RESET_TIMEZONE = 'Europe/Paris'
 // Offline (cron-processed) essence earns a fraction of the watching rate —

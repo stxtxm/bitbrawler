@@ -3,10 +3,10 @@ import { CODEX_ENTRIES, CODEX_IDS, CODEX_BY_ID, CODEX_GRID_COLS, getCodexEntry }
 import { ITEM_ASSETS } from '../../data/itemAssets';
 
 describe('codex data', () => {
-  it('exports 317 entries', () => {
-    expect(CODEX_ENTRIES.length).toBe(317);
-    expect(CODEX_IDS.length).toBe(317);
-    expect(Object.keys(CODEX_BY_ID).length).toBe(317);
+  it('exports 322 entries', () => {
+    expect(CODEX_ENTRIES.length).toBe(322);
+    expect(CODEX_IDS.length).toBe(322);
+    expect(Object.keys(CODEX_BY_ID).length).toBe(322);
   });
 
   it('all ids exist in itemAssets', () => {
@@ -80,7 +80,7 @@ describe('codex data', () => {
     }
   });
 
-  it('grid is complete: 12 cols cover 317 entries', () => {
+  it('grid is complete: 12 cols cover 322 entries', () => {
     expect(CODEX_GRID_COLS).toBe(12);
     const rows = Math.ceil(CODEX_ENTRIES.length / CODEX_GRID_COLS);
     expect(rows).toBe(27);
@@ -89,7 +89,7 @@ describe('codex data', () => {
   });
 
   it('all items have unique ids', () => {
-    expect(new Set(CODEX_IDS).size).toBe(317);
+    expect(new Set(CODEX_IDS).size).toBe(322);
   });
 
   it('registers the tier 31-40 frost and ember items in the codex', () => {
@@ -98,6 +98,26 @@ describe('codex data', () => {
       { id: 'emberfall_talisman', level: 36, rarity: 'uncommon', element: 'fire', slot: 'accessory' },
       { id: 'volcanic_core', level: 38, rarity: 'rare', element: 'fire', slot: 'accessory' },
       { id: 'ashen_grimoire', level: 40, rarity: 'legendary', element: 'fire', slot: 'weapon' },
+    ];
+    expected.forEach(({ id, level, rarity, element, slot }) => {
+      expect(getCodexEntry(id)).toMatchObject({
+        requiredLevel: level,
+        setId: `set-lv${level}`,
+        rarity,
+        element,
+        slot,
+        shinyEligible: true,
+      });
+    });
+  });
+
+  it('registers the tier 41-50 rarity-distributed items in the codex', () => {
+    const expected = [
+      { id: 'slate_charm', level: 42, rarity: 'common', element: 'earth', slot: 'accessory' },
+      { id: 'emberweave_vest', level: 45, rarity: 'uncommon', element: 'fire', slot: 'armor' },
+      { id: 'coral_reaver', level: 46, rarity: 'rare', element: 'water', slot: 'weapon' },
+      { id: 'quakeheart_charm', level: 48, rarity: 'epic', element: 'earth', slot: 'accessory' },
+      { id: 'tempest_plate', level: 50, rarity: 'legendary', element: 'wind', slot: 'armor' },
     ];
     expected.forEach(({ id, level, rarity, element, slot }) => {
       expect(getCodexEntry(id)).toMatchObject({
