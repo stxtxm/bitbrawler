@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.74.0',
+    date: '2027-01-02',
+    title: 'feat(content): tier 41-50 — add 2 monsters (assets + visual scale) (PR #2170)',
+    changes: [
+      '✅ feat(content): tier 41-50 — add 2 monsters (assets + visual scale) — livré automatiquement apres le merge de la PR #2170.',
+    ],
+  },
+  {
     version: '5.73.9',
     date: '2027-01-02',
     title: 'chore: Boost essence gains for QA-FRESH players - avg essence before shop only 14.83💎 (PR #2171)',
