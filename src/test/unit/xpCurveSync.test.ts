@@ -90,11 +90,13 @@ describe('XP curve sync between client and server API', () => {
     expect(ESSENCE_LEVEL_SCALE).toBe(IDLE_CONFIG.ESSENCE.LEVEL_SCALE);
   });
 
-  it('should use the updated essence economy rates on both client and server (#2123, #2156)', () => {
+  it('should use the updated essence economy rates on both client and server (#2123, #2156, #2160)', () => {
     expect(ESSENCE_BASE_RATE).toBe(3.25);
     expect(ESSENCE_LEVEL_SCALE).toBe(0.15);
+    expect(ESSENCE_EARLY_GAME_MULT).toBe(3);
     expect(IDLE_CONFIG.ESSENCE.BASE_RATE).toBe(3.25);
     expect(IDLE_CONFIG.ESSENCE.LEVEL_SCALE).toBe(0.15);
+    expect(IDLE_CONFIG.ESSENCE.EARLY_GAME_MULT).toBe(3);
     expect(serverIdleEssence(true, 10, 10, 10, ESSENCE_BASE_RATE)).toBeCloseTo(
       clientIdleEssence(true, 10, 10, 10) * OFFLINE_ESSENCE_MODIFIER,
       10,
