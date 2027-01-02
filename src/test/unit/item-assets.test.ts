@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 312 items', () => {
-    expect(ITEM_ASSETS.length).toBe(312);
+  it('defines 317 items', () => {
+    expect(ITEM_ASSETS.length).toBe(317);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -755,6 +755,44 @@ describe('Item assets', () => {
         requiredLevel: entry.requiredLevel,
       });
       expect(matches[0].stats).toEqual(entry.stats);
+    });
+  });
+
+  it('includes the tier 41-50 progression items', () => {
+    const expected = [
+      { id: 'slate_charm', name: 'Slate Charm', slot: 'accessory', rarity: 'common', element: 'earth', requiredLevel: 41, stats: { luck: 3, vitality: 2 } },
+      { id: 'cloudsteel_bracer', name: 'Cloudsteel Bracer', slot: 'armor', rarity: 'uncommon', element: 'wind', requiredLevel: 44, stats: { vitality: 4, hp: 11, dexterity: 2 } },
+      { id: 'glacier_lance', name: 'Glacier Lance', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 46, stats: { strength: 6, dexterity: 3 } },
+      { id: 'sunflare_diadem', name: 'Sunflare Diadem', slot: 'accessory', rarity: 'epic', element: 'light', requiredLevel: 48, stats: { intelligence: 6, focus: 5, luck: 3 } },
+      { id: 'solarflare_greatsword', name: 'Solarflare Greatsword', slot: 'weapon', rarity: 'legendary', element: 'fire', requiredLevel: 50, stats: { strength: 9, dexterity: 5, hp: 18 } },
+    ];
+    expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
+    expect(new Set(expected.map((entry) => entry.rarity))).toEqual(
+      new Set(['common', 'uncommon', 'rare', 'epic', 'legendary']),
+    );
+    const paletteKeys = new Set(Object.keys(ITEM_PALETTE).map(Number));
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      const item = matches[0];
+      expect(item).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(item.requiredLevel).toBeGreaterThanOrEqual(41);
+      expect(item.requiredLevel).toBeLessThanOrEqual(50);
+      expect(['weapon', 'armor', 'accessory']).toContain(item.slot);
+      expect(item.stats).toEqual(entry.stats);
+      expect(item.pixels).toHaveLength(8);
+      item.pixels.forEach((row) => {
+        expect(row).toHaveLength(8);
+        row.forEach((cell) => {
+          expect(paletteKeys.has(cell)).toBe(true);
+        });
+      });
     });
   });
 

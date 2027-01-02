@@ -1917,6 +1917,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,2,3,0,0,3,2,0],[2,6,6,6,6,6,6,2],[2,6,3,6,6,3,6,2],
       [0,6,6,6,6,6,6,0],[0,6,6,3,3,6,6,0],[0,0,6,6,6,6,0,0],[0,0,0,6,6,0,0,0],
     ]},
+    { id: 'slate_charm', name: 'Slate Charm', slot: 'accessory', rarity: 'common', stats: { luck: 3, vitality: 2 }, element: 'earth', pixels: [
+      [0,0,0,2,2,0,0,0],[0,0,2,6,6,2,0,0],[0,2,6,3,3,6,2,0],[0,2,6,3,9,6,2,0],
+      [0,2,6,6,6,6,2,0],[0,0,2,6,6,2,0,0],[0,0,0,2,2,0,0,0],[0,0,0,0,0,0,0,0],
+    ]},
   ]},
   { level: 42, items: [
     { id: 'gale_javelin', name: 'Gale Javelin', slot: 'weapon', rarity: 'rare', stats: { dexterity: 3, strength: 1 }, element: 'wind', pixels: [
@@ -1943,6 +1947,10 @@ const ITEM_TIERS: ItemTier[] = [
       [0,0,0,0,0,0,0,0],[0,7,7,0,0,7,7,0],[0,2,7,7,7,7,2,0],[2,7,8,7,7,8,7,2],
       [2,7,7,1,1,7,7,2],[0,2,7,8,8,7,2,0],[0,0,7,7,7,7,0,0],[0,0,0,2,2,0,0,0],
     ]},
+    { id: 'cloudsteel_bracer', name: 'Cloudsteel Bracer', slot: 'armor', rarity: 'uncommon', stats: { vitality: 4, hp: 11, dexterity: 2 }, element: 'wind', pixels: [
+      [0,0,0,0,0,0,0,0],[0,2,7,7,7,7,2,0],[0,2,7,4,4,7,2,0],[0,2,7,7,7,7,2,0],
+      [0,2,7,4,4,7,2,0],[0,2,7,7,7,7,2,0],[0,0,2,2,2,2,0,0],[0,0,0,0,0,0,0,0],
+    ]},
   ]},
   { level: 45, items: [
     { id: 'harpy_talon_ring', name: 'Harpy Talon Ring', slot: 'accessory', rarity: 'rare', stats: { luck: 2, dexterity: 1 }, element: 'wind', pixels: [
@@ -1954,6 +1962,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'cyclone_crest', name: 'Cyclone Crest', slot: 'accessory', rarity: 'epic', stats: { dexterity: 5, luck: 3 }, element: 'wind', pixels: [
       [0,0,6,0,6,0,6,0],[0,6,7,6,7,6,7,6],[0,6,6,6,6,6,6,0],[6,6,7,6,6,7,6,6],
       [6,6,6,1,1,6,6,6],[2,2,2,6,6,2,2,2],[0,2,2,2,2,2,2,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'glacier_lance', name: 'Glacier Lance', slot: 'weapon', rarity: 'rare', stats: { strength: 6, dexterity: 3 }, element: 'water', pixels: [
+      [0,0,0,0,0,13,0,0],[0,0,0,0,15,13,0,0],[0,0,0,15,16,13,0,0],[0,0,15,16,14,13,0,0],
+      [0,0,0,3,14,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,3,0,0,0,0],[0,0,0,1,0,0,0,0],
     ]},
   ]},
   { level: 47, items: [
@@ -1970,6 +1982,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'duskshade_band', name: 'Duskshade Band', slot: 'accessory', rarity: 'epic', stats: { intelligence: 5, focus: 4, luck: 2 }, element: 'dark', pixels: [
       [0,0,0,0,0,0,0,0],[0,0,8,8,8,8,0,0],[0,8,9,1,1,9,8,0],[8,9,1,7,7,1,9,8],
       [8,9,1,7,7,1,9,8],[0,8,9,1,1,9,8,0],[0,0,8,8,8,8,0,0],[0,0,0,0,0,0,0,0],
+    ]},
+    { id: 'sunflare_diadem', name: 'Sunflare Diadem', slot: 'accessory', rarity: 'epic', stats: { intelligence: 6, focus: 5, luck: 3 }, element: 'light', pixels: [
+      [0,0,0,0,4,0,0,0],[0,0,0,4,13,4,0,0],[0,0,4,4,12,4,4,0],[0,4,4,12,12,12,4,4],
+      [0,4,4,4,4,4,4,4],[0,0,4,13,13,13,4,0],[0,0,0,4,4,4,0,0],[0,0,0,0,0,0,0,0],
     ]},
   ]},
   { level: 49, items: [
@@ -1998,6 +2014,10 @@ const ITEM_TIERS: ItemTier[] = [
     { id: 'astral_plate', name: 'Astral Plate', slot: 'armor', rarity: 'legendary', stats: { vitality: 11, hp: 28, focus: 4 }, element: 'light', pixels: [
       [0,0,0,0,0,0,0,0],[0,4,4,0,0,4,4,0],[4,4,7,4,4,7,4,4],[4,4,4,7,7,4,4,4],
       [4,4,4,4,4,4,4,4],[0,4,4,7,7,4,4,0],[0,0,4,4,4,4,0,0],[0,0,0,4,4,0,0,0],
+    ]},
+    { id: 'solarflare_greatsword', name: 'Solarflare Greatsword', slot: 'weapon', rarity: 'legendary', stats: { strength: 9, dexterity: 5, hp: 18 }, element: 'fire', pixels: [
+      [0,0,0,0,11,0,0,0],[0,0,0,11,12,11,0,0],[0,0,11,12,4,12,11,0],[0,11,12,4,13,4,12,11],
+      [0,0,1,1,4,1,1,0],[0,0,0,0,3,0,0,0],[0,0,0,0,3,0,0,0],[0,0,0,0,1,0,0,0],
     ]},
   ]},
   { level: 51, items: [
