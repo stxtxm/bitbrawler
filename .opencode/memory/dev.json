@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2027-01-02T01:30:15Z",
+  "last_session": "2027-01-02T01:42:30Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2049 faucet early-game: (1) DAILY_LOGIN_ESSENCE a un miroir serveur dans api/idle-processor.ts (test dailyLoginServer.test.ts exige l egalite avec GAME_RULES.ECONOMY) — toujours le synchroniser; (2) pour booster lvl 1-5 sans inflation mid/end, ajouter EARLY_GAME_BASE/EARLY_GAME_MAX_LEVEL dans ESSENCE_FAUCET.ACTIVE et selectionner la base dans getActiveWinEssence (precedent IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL), plutot que modifier BASE globalement; (3) les budgets de qa/qa-bot.config.js (#1469: QA-FRESH=50, QA-MID=40, QA-END=60) sont figes par tests + contrat prix — ne pas les toucher pour un signal faucet",
-      "issue": "#2049",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "Issue #2056 UI active XP: ExperienceBar/StatsPanel props-only + CharacterDisplay passage de getXpAccounting(character) ; jalons [10k,50k,100k,250k] calcules localement dans StatsPanel (compatible #2053 non merge) ; getByText echoue surtexte avec emoji -> envelopper le compteur dans un span dedie",
       "issue": "#2056",
@@ -169,6 +164,11 @@
     {
       "lesson": "biomes.ts: gale_harpy et runic_golem doivent rester UNIQUEMENT dans le pool plains derive (monster-assets.test.ts l assert) — ne jamais les ajouter a MOUNTAIN/VOLCANIC/ABYSSAL/ECLIPSE ; les monstres tier 41-50 deja enregistres sont cinder_knight (fire -> volcanic) et tempest_shade (wind -> mountain).",
       "issue": "#2164",
+      "date": "2027-01-02"
+    },
+    {
+      "lesson": "#2160: le faucet idle live (wins) vit dans gameRules.getIdleWinEssence et n'appliquait pas le boost early-game de idleConfig (seuls losses/offline passaient par calculateIdleEssence). Fix: EARLY_GAME_MULT 2->3 dans idleConfig + miroir api/idle-processor (ESSENCE_EARLY_GAME_MULT), et GAME_RULES.ESSENCE_FAUCET.IDLE lit IDLE_CONFIG pour appliquer le multiplicateur aux niveaux 1-5 (cap applique avant le mult). Augmenter BASE_RATE globalement aurait casse le plafond anti-inflation 8-25/run niveau 30.",
+      "issue": "#2160",
       "date": "2027-01-02"
     }
   ]
