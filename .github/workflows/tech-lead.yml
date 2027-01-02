@@ -26,7 +26,7 @@ jobs:
       # Modèles configurables via `gh variable set AGENT_MODEL_PRIMARY --body "<slug>"`.
       # Les valeurs par defaut restent la chaine historique si aucune variable
       # de depot n'est definie (aucun credential requis pour les slugs gratuits).
-      AGENT_MODEL_PRIMARY: ${{ vars.AGENT_MODEL_PRIMARY || 'opencode/subq-savant-1.4-free' }}
+      AGENT_MODEL_PRIMARY: ${{ vars.AGENT_MODEL_PRIMARY || 'opencode/deepseek-v4.1-flash-free' }}
       AGENT_MODEL_SECONDARY: ${{ vars.AGENT_MODEL_SECONDARY || 'opencode/hy4-flash-free' }}
       AGENT_MODEL_TERTIARY: ${{ vars.AGENT_MODEL_TERTIARY || 'opencode/nemotron-3.5-lightning-free' }}
     steps:
@@ -264,8 +264,13 @@ jobs:
           # Relevé le 2026-12-05 (run 47461364111) : les 4 modèles ont épuisé
           # leur budget en pleine production (12+5+4+15 = 36 min). Un modèle
           # coupé par budget n'est PAS mort : ne pas changer de slug ne sert à
-          # rien, il faut plus de temps. Total 49 min < timeout-minutes: 60.
-          MODEL_BUDGETS=("18m" "6m" "5m" "20m")
+          # rien, il faut plus de temps.
+          # Relevé le 2027-01-02 (run 53222244754) : primaire subq-savant retiré
+          # du catalogue (exit 44), hy4 (46 boucles, 0 erreur) tué à 6m et
+          # nemotron (28 boucles) tué à 5m en pleine production (exit 124),
+          # puis Z.AI en surcharge (45 x2). Budgets secondaires relevés en
+          # conséquence. Total 51 min < timeout-minutes: 60.
+          MODEL_BUDGETS=("18m" "10m" "8m" "15m")
           SUCCESS=0
           MODEL_IDX=0
           for MODEL in "${MODELS[@]}"; do
