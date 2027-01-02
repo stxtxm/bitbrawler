@@ -177,7 +177,7 @@ export const GAME_RULES = {
             CAP: 20,
         },
         IDLE: {
-            BASE: 2.2,
+            BASE: 2.6,
             PER_LEVEL: 0.06,
             CAP: 5,
         },

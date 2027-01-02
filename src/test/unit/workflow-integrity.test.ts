@@ -333,7 +333,7 @@ describe('Agent workflows send no OpenCode credential', () => {
     for (const variable of ['AGENT_MODEL_PRIMARY', 'AGENT_MODEL_SECONDARY', 'AGENT_MODEL_TERTIARY']) {
       expect(opencode).toContain(variable)
     }
-    expect(opencode).toContain("'opencode/subq-savant-1.4-free'")
+    expect(opencode).toContain("'opencode/deepseek-v4.1-flash-free'")
     expect(opencode).not.toContain('OPENCODE_API_KEY')
   })
 })
@@ -588,6 +588,18 @@ describe('Chaîne de modèles : watchdog + repli hors quota partagé (#tech-lead
     expect(source).toMatch(/RETRY_TRANSIENT=0[\s\S]*?RETRY_TRANSIENT=1[\s\S]*?sleep 60/)
     // Ne jamais retenter quota/auth/slug/budget.
     expect(source).toContain('42/43/44/124')
+  })
+
+  it.each(agentWorkflows)('%s: le slug primaire par défaut est dans le catalogue', file => {
+    const source = readWorkflow(file)
+    // Incident 2027-01-02 (run 53222244754): subq-savant-1.4-free a été RETIRÉ
+    // du catalogue opencode/*-free (ProviderModelNotFoundError, exit 44 en ~4s
+    // à chaque run). Sans variable repo, le défaut codé ici est utilisé tel quel.
+    // Si le provider retire encore ce slug, ce test doit échouer bruyamment —
+    // vérifier avec `opencode models | grep '^opencode/'` avant de changer.
+    // Cible la ligne d'affectation du défaut (un commentaire peut citer l'incident).
+    expect(source).not.toMatch(/AGENT_MODEL_PRIMARY:[^\n]*subq-savant/)
+    expect(source).toContain("'opencode/deepseek-v4.1-flash-free'")
   })
 })
 
