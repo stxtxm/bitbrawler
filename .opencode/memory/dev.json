@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2027-01-02T01:46:08Z",
+  "last_session": "2027-01-02T01:48:00Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "StatsPanel active XP block: afficher nextMilestone.label (pas title), IDLE <xp> (<pct>%), +<synergyBonusPct>% IDLE XP SYNERGY et nextMilestoneRemaining ACTIVE XP",
-      "issue": "#2051",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "Issue #2053 Active XP milestones: le fichier est src/config/gameRules.ts (pas src/data/gameRules.ts comme indique l issue). Configuration ajoutee: ACTIVE_XP_MILESTONES (10k title / 50k frame / 100k particles / 250k emote) + GAME_RULES.ACTIVE_XP.MILESTONES + helpers getUnlockedActiveXpMilestones, getNextActiveXpMilestone, getNewlyUnlockedActiveXpMilestones (assainissement XP negatif/NaN). TDD dans src/test/unit/gameRules.test.ts.",
       "issue": "#2053",
@@ -169,6 +164,11 @@
     {
       "lesson": "#2165: les sous-issues du meme DAG sont dispatchees en parallele — recuperer le commit de la dependance encore non mergee (git fetch origin feat/auto-<dep> && git merge --ff-only) pour rendre la suite de tests verte, et ajouter les entrees de pool biome manquantes si #2164 n'est pas livre.",
       "issue": "#2165",
+      "date": "2027-01-02"
+    },
+    {
+      "lesson": "Issue #2166: quand #2163 (5 items tier 41-50) n'est pas encore merge, ne pas baisser les compteurs de tests — ajouter les 5 items manquants dans ITEM_TIERS (src/data/itemAssets.ts, 1 par rarete common/uncommon/rare/epic/legendary, element defini, pixels 8x8 via ITEM_PALETTE) + mettre a jour item-assets.test.ts (312→317) et codexData.test.ts (312→317, rows 26→27, 12*27=324). CODEX_ENTRIES derive automatiquement de ITEM_ASSETS. Suite complete: 5233 tests, lint et build verts.",
+      "issue": "#2166",
       "date": "2027-01-02"
     }
   ]
