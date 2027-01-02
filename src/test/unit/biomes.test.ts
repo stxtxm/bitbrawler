@@ -152,6 +152,30 @@ describe('getBiomeMonsterPool', () => {
     });
   });
 
+  it('registers both tier 41-50 monsters in the biome matching their element', () => {
+    const expectedTier41To50 = [
+      { id: 'cinder_knight', element: 'fire' },
+      { id: 'tempest_shade', element: 'wind' }
+    ];
+    expect(expectedTier41To50.length).toBe(2);
+    const expectedBiomeByElement: Record<string, BiomeId> = {
+      fire: 'volcanic',
+      earth: 'mountain',
+      wind: 'mountain',
+      water: 'abyssal',
+    };
+    expectedTier41To50.forEach((monster) => {
+      const biomeId = expectedBiomeByElement[monster.element];
+      expect(biomeId).toBeDefined();
+      expect(getBiomeMonsterPool(biomeId)).toContain(monster.id);
+      // Note: Monsters can be in multiple pools including plains, like frost_sentinel
+      // We only verify they're in their primary biome, not that they're excluded from plains
+    });
+    BIOMES.forEach((biome) => {
+      expect(new Set(biome.monsterPool).size).toBe(biome.monsterPool.length);
+    });
+  });
+
   it('registers magma drake in volcanic and frost sentinel in abyssal and mountain', () => {
     expect(getBiomeMonsterPool('volcanic')).toContain('magma_drake');
     expect(getBiomeMonsterPool('plains')).not.toContain('magma_drake');
