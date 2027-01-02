@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ITEM_ASSETS, ITEM_PALETTE } from '../../data/itemAssets';
 
 describe('Item assets', () => {
-  it('defines 312 items', () => {
-    expect(ITEM_ASSETS.length).toBe(312);
+  it('defines 317 items', () => {
+    expect(ITEM_ASSETS.length).toBe(317);
   });
 
   it('includes the 61-99 endgame content items', () => {
@@ -785,6 +785,32 @@ describe('Item assets', () => {
       matches[0].pixels.flat().forEach((cell) => {
         expect(paletteKeys.has(cell)).toBe(true);
       });
+    });
+  });
+
+  it('includes the tier 41-50 rarity-distributed items', () => {
+    const expected = [
+      { id: 'slate_charm', name: 'Slate Charm', slot: 'accessory', rarity: 'common', element: 'earth', requiredLevel: 42, stats: { vitality: 2, luck: 3 } },
+      { id: 'emberweave_vest', name: 'Emberweave Vest', slot: 'armor', rarity: 'uncommon', element: 'fire', requiredLevel: 45, stats: { vitality: 4, hp: 12, focus: 2 } },
+      { id: 'coral_reaver', name: 'Coral Reaver', slot: 'weapon', rarity: 'rare', element: 'water', requiredLevel: 46, stats: { dexterity: 5, strength: 2 } },
+      { id: 'quakeheart_charm', name: 'Quakeheart Charm', slot: 'accessory', rarity: 'epic', element: 'earth', requiredLevel: 48, stats: { strength: 5, vitality: 4, hp: 12 } },
+      { id: 'tempest_plate', name: 'Tempest Plate', slot: 'armor', rarity: 'legendary', element: 'wind', requiredLevel: 50, stats: { vitality: 10, dexterity: 5, hp: 28 } },
+    ];
+    expect(new Set(expected.map((entry) => entry.id)).size).toBe(expected.length);
+    expect(new Set(expected.map((entry) => entry.rarity))).toEqual(
+      new Set(['common', 'uncommon', 'rare', 'epic', 'legendary']),
+    );
+    expected.forEach((entry) => {
+      const matches = ITEM_ASSETS.filter((candidate) => candidate.id === entry.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0]).toMatchObject({
+        name: entry.name,
+        slot: entry.slot,
+        rarity: entry.rarity,
+        element: entry.element,
+        requiredLevel: entry.requiredLevel,
+      });
+      expect(matches[0].stats).toEqual(entry.stats);
     });
   });
 });
