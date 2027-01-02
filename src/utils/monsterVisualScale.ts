@@ -64,6 +64,8 @@ export const MONSTER_VISUAL_SCALE: Record<MonsterId, number> = {
   rock_golem: 1.45,
   fire_lion: 1.3,
   ice_wolf: 0.9,
+  tide_revenant: 1.25,
+  granite_warden: 1.4,
 }
 
 export function monsterScaleFor(monsterId: MonsterId, charScale: number): number {

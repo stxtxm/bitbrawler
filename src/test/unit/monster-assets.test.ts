@@ -5,8 +5,8 @@ import { MONSTER_VISUAL_SCALE } from '../../utils/monsterVisualScale';
 import { ELEMENTS } from '../../types/Item';
 
 describe('Monster assets', () => {
-  it('defines exactly 63 monsters', () => {
-    expect(MONSTER_ASSETS.length).toBe(63);
+  it('defines exactly 65 monsters', () => {
+    expect(MONSTER_ASSETS.length).toBe(65);
   });
 
   it('includes the endgame frost wyrm and void reaper', () => {
