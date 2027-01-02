@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2027-01-02T01:42:30Z",
+  "last_session": "2027-01-02T01:46:08Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2056 UI active XP: ExperienceBar/StatsPanel props-only + CharacterDisplay passage de getXpAccounting(character) ; jalons [10k,50k,100k,250k] calcules localement dans StatsPanel (compatible #2053 non merge) ; getByText echoue surtexte avec emoji -> envelopper le compteur dans un span dedie",
-      "issue": "#2056",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "StatsPanel active XP block: afficher nextMilestone.label (pas title), IDLE <xp> (<pct>%), +<synergyBonusPct>% IDLE XP SYNERGY et nextMilestoneRemaining ACTIVE XP",
       "issue": "#2051",
@@ -169,6 +164,11 @@
     {
       "lesson": "#2160: le faucet idle live (wins) vit dans gameRules.getIdleWinEssence et n'appliquait pas le boost early-game de idleConfig (seuls losses/offline passaient par calculateIdleEssence). Fix: EARLY_GAME_MULT 2->3 dans idleConfig + miroir api/idle-processor (ESSENCE_EARLY_GAME_MULT), et GAME_RULES.ESSENCE_FAUCET.IDLE lit IDLE_CONFIG pour appliquer le multiplicateur aux niveaux 1-5 (cap applique avant le mult). Augmenter BASE_RATE globalement aurait casse le plafond anti-inflation 8-25/run niveau 30.",
       "issue": "#2160",
+      "date": "2027-01-02"
+    },
+    {
+      "lesson": "#2165: les sous-issues du meme DAG sont dispatchees en parallele — recuperer le commit de la dependance encore non mergee (git fetch origin feat/auto-<dep> && git merge --ff-only) pour rendre la suite de tests verte, et ajouter les entrees de pool biome manquantes si #2164 n'est pas livre.",
+      "issue": "#2165",
       "date": "2027-01-02"
     }
   ]
