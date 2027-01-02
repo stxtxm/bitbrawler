@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "dev",
-  "last_session": "2027-01-02T01:06:03Z",
+  "last_session": "2027-01-02T01:07:35Z",
   "recent_failures": [],
   "known_limitations": [
     "L'API idle-processor (Cloudflare Pages Function) peut etre indisponible -> fallback local obligatoire",
@@ -21,11 +21,6 @@
     "optional_chaining": "Toujours utiliser ?. et ?? pour les champs optionnels (surtout Supabase)"
   },
   "session_notes": [
-    {
-      "lesson": "Issue #2052 (Active XP schema): champ activeXp?: number ajoute a Character (camelCase -> colonne DB active_xp, optionnel pour retrocompatibilite avant migration). Test de contrat de type avec expectTypeOf<Character>().toHaveProperty(\"activeXp\") : echec a tsc en RED avant implémentation, vert apres. Migration SQL laisse a #2055 (regle: jamais de fichier sous supabase/migrations/ dans une PR de dev, pr-impact.mjs le classerait major).",
-      "issue": "#2052",
-      "date": "2026-12-24"
-    },
     {
       "lesson": "Issue #2061 boss HP_MULTIPLIER 2.1→1.8 (fallback + void_titan tier) : 3 pièges de tests couplés à la constante — (1) arrondi intermédiaire vs final dans bossUtils.test.ts (Math.round(baseMax*0.6) ≠ Math.round(maxHp*mult*0.75*0.6)) → calculer depuis la formule complète ; (2) scénarios déterministes (seed) de 'cannot one-shot' qui deviennent gagnants quand le HP baisse → changer le seed plutôt que l'intention du test ; (3) crew-raids.test.tsx avec boss_hp_left en dur (300) > nouveau bossHp du héros (263) → dériver boss_hp_left de makeBossProgress(hero).bossHp - 1 pour découpler le test de la config",
       "issue": "#2061",
@@ -169,6 +164,11 @@
     {
       "lesson": "Issue #2166: tests aligned to 317 items were merged before #2163 data → fix by adding the missing 5 tier 41-50 items to ITEM_TIERS in src/data/itemAssets.ts (one per rarity common/uncommon/rare/epic/legendary, defined element, 8x8 palette pixels), NOT by lowering test counts; CODEX_ENTRIES/CODEX_IDS derive automatically from ITEM_ASSETS. Validation: lint --fix && lint, npm test (5229), npm run build.",
       "issue": "#2166",
+      "date": "2027-01-02"
+    },
+    {
+      "lesson": "Ajout de 5 items dans ITEM_TIERS (itemAssets.ts) => mettre a jour en meme temps les compteurs codés en dur de item-assets.test.ts (312 -> 317) et codexData.test.ts (312 -> 317, grid rows 26 -> 27, 12*27 = 324) ; CODEX_ENTRIES dérive automatiquement de ITEM_ASSETS. Vérifier aussi les régressions attendues (issue #2166).",
+      "issue": "#2163",
       "date": "2027-01-02"
     }
   ]
