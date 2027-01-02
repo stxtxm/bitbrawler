@@ -8,6 +8,14 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    version: '5.73.9',
+    date: '2027-01-02',
+    title: 'chore: Boost essence gains for QA-FRESH players - avg essence before shop only 14.83💎 (PR #2171)',
+    changes: [
+      '✅ chore: Boost essence gains for QA-FRESH players - avg essence before shop only 14.83💎 — livré automatiquement apres le merge de la PR #2171.',
+    ],
+  },
+  {
     version: '5.73.8',
     date: '2027-01-02',
     title: 'chore: Fix negative essence net per run (-0.42 avg) (PR #2159)',

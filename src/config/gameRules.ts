@@ -1,4 +1,5 @@
 import { ACTIVE_XP_MILESTONES, type ActiveXpMilestone } from '../data/activeXpMilestones';
+import { IDLE_CONFIG } from './idleConfig';
 
 export type ActiveXpMilestoneRewardType = 'title' | 'frame' | 'particles' | 'emote';
 export type { ActiveXpMilestone };
@@ -180,6 +181,8 @@ export const GAME_RULES = {
             BASE: 2.6,
             PER_LEVEL: 0.06,
             CAP: 5,
+            EARLY_GAME_MAX_LEVEL: IDLE_CONFIG.ESSENCE.EARLY_GAME_MAX_LEVEL,
+            EARLY_GAME_MULT: IDLE_CONFIG.ESSENCE.EARLY_GAME_MULT,
         },
     },
     COMEBACK: {
@@ -230,9 +233,11 @@ export function getActiveWinEssence(won: boolean, playerLevel: number): number {
 
 export function getIdleWinEssence(won: boolean, playerLevel: number): number {
     if (!won) return 0;
-    const { BASE, PER_LEVEL, CAP } = GAME_RULES.ESSENCE_FAUCET.IDLE;
-    const raw = BASE + playerLevel * PER_LEVEL;
-    return Math.min(CAP, Math.round(raw * 100) / 100);
+    const { BASE, PER_LEVEL, CAP, EARLY_GAME_MAX_LEVEL, EARLY_GAME_MULT } =
+        GAME_RULES.ESSENCE_FAUCET.IDLE;
+    const raw = Math.min(CAP, BASE + playerLevel * PER_LEVEL);
+    const earlyGameMult = playerLevel <= EARLY_GAME_MAX_LEVEL ? EARLY_GAME_MULT : 1;
+    return Math.round(raw * earlyGameMult * 100) / 100;
 }
 
 function sanitizeActiveXp(value: number): number {

@@ -4,7 +4,7 @@ import { getRushBiomeId, isRushActive } from '../utils/biomeRushUtils';
 
 export type BiomeId = 'plains' | 'volcanic' | 'mountain' | 'abyssal' | 'eclipse';
 
-const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook', 'earth_elemental', 'sand_wyrm', 'glacier_wisp', 'glacier_sentinel', 'rune_titan', 'basalt_warden', 'glacier_hydra', 'permafrost_golem', 'tempest_shade', 'frost_sentinel', 'rock_golem', 'granite_warden'];
+const MOUNTAIN_MONSTER_POOL: MonsterId[] = ['goblin', 'ogre', 'skeleton', 'slime', 'wolf', 'crystal_stag', 'stormrook', 'earth_elemental', 'sand_wyrm', 'glacier_wisp', 'glacier_sentinel', 'rune_titan', 'basalt_warden', 'glacier_hydra', 'permafrost_golem', 'tempest_shade', 'frost_sentinel', 'rock_golem', 'tidefang_serpent', 'quake_behemoth', 'granite_warden'];
 
 export type BiomeDef = {
   id: BiomeId;
