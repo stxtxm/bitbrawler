@@ -121,8 +121,8 @@ describe('Essence faucet helpers', () => {
   });
 
   it('getIdleWinEssence follows the expected curve and cap', () => {
-    expect(getIdleWinEssence(true, 1)).toBe(2.26);
-    expect(getIdleWinEssence(true, 20)).toBe(3.4);
+    expect(getIdleWinEssence(true, 1)).toBe(2.66);
+    expect(getIdleWinEssence(true, 20)).toBe(3.8);
     expect(getIdleWinEssence(true, 50)).toBe(5);
     expect(getIdleWinEssence(true, 60)).toBe(5);
     expect(getIdleWinEssence(true, 99)).toBe(5);
@@ -134,7 +134,7 @@ describe('Essence faucet helpers', () => {
     expect(GAME_RULES.ESSENCE_FAUCET.ACTIVE.EARLY_GAME_MAX_LEVEL).toBe(5);
     expect(GAME_RULES.ESSENCE_FAUCET.ACTIVE.PER_LEVEL).toBe(0.35);
     expect(GAME_RULES.ESSENCE_FAUCET.ACTIVE.CAP).toBe(20);
-    expect(GAME_RULES.ESSENCE_FAUCET.IDLE.BASE).toBe(2.2);
+    expect(GAME_RULES.ESSENCE_FAUCET.IDLE.BASE).toBe(2.6);
     expect(GAME_RULES.ESSENCE_FAUCET.IDLE.PER_LEVEL).toBe(0.06);
     expect(GAME_RULES.ESSENCE_FAUCET.IDLE.CAP).toBe(5);
   });
