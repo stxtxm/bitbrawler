@@ -1,7 +1,7 @@
 import { Element } from '../types/Item';
 import { StatKey } from '../utils/statUtils';
 
-export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent' | 'magma_salamander' | 'rock_golem' | 'fire_lion' | 'ice_wolf' | 'tidefang_serpent' | 'quake_behemoth';
+export type MonsterId = 'goblin' | 'ogre' | 'wraith' | 'slime' | 'wolf' | 'skeleton' | 'chimera' | 'dragon_spawn' | 'magma_golem' | 'lava_hound' | 'cinder_imp' | 'sunfang' | 'mossling' | 'crystal_stag' | 'void_mantis' | 'stormrook' | 'mire_lurker' | 'cinderviper' | 'barkshell' | 'gale_harpy' | 'runic_golem' | 'sand_wyrm' | 'glacier_wisp' | 'eclipse_herald' | 'abyss_leviathan' | 'siren' | 'earth_elemental' | 'frost_wyrm' | 'void_reaper' | 'magma_colossus' | 'frost_wyrm_adolescent' | 'lava_colossus' | 'frost_bite_wolf' | 'glacier_sentinel' | 'rune_titan' | 'basalt_warden' | 'duskmoth' | 'aurora_moth' | 'rimefang' | 'starforge_seraph' | 'frostmaw' | 'glacier_hydra' | 'emberwing' | 'permafrost_golem' | 'umbral_gryphon' | 'cinder_wyrm' | 'frost_lich' | 'cinder_knight' | 'tempest_shade' | 'magma_drake' | 'frost_sentinel' | 'void_reaver' | 'chrono_drake' | 'lava_colossus_alternate' | 'frost_crystal_entity' | 'cinder_wisp' | 'shade_stalker' | 'blazehound' | 'magma_drake_adolescent' | 'magma_salamander' | 'rock_golem' | 'fire_lion' | 'ice_wolf' | 'tide_revenant' | 'granite_warden' | 'tidefang_serpent' | 'quake_behemoth';
 
 export type MonsterDef = {
   id: MonsterId;
@@ -217,6 +217,28 @@ const TEMPEST_SHADE_PALETTE: Record<number, string> = {
   3: '#7fc8e8',
   4: '#c8f0ff',
   5: '#9b8cff',
+};
+
+const TIDE_REVENANT_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#062030',
+  2: '#0f4c6b',
+  3: '#2a8ca8',
+  4: '#6fd6e8',
+  5: '#c8f7ff',
+  6: '#f5e6a8',
+  7: '#ffffff',
+};
+
+const GRANITE_WARDEN_PALETTE: Record<number, string> = {
+  0: 'transparent',
+  1: '#1a1008',
+  2: '#4a3524',
+  3: '#7a5a3a',
+  4: '#a8895a',
+  5: '#d6bc86',
+  6: '#ffb347',
+  7: '#fff0c8',
 };
 
 const MAGMA_DRAKE_PALETTE: Record<number, string> = {
@@ -635,6 +657,8 @@ export const MONSTER_PALETTES: Record<MonsterId, Record<number, string>> = {
   frost_lich: FROST_LICH_PALETTE,
   cinder_knight: CINDER_KNIGHT_PALETTE,
   tempest_shade: TEMPEST_SHADE_PALETTE,
+  tide_revenant: TIDE_REVENANT_PALETTE,
+  granite_warden: GRANITE_WARDEN_PALETTE,
   magma_drake: MAGMA_DRAKE_PALETTE,
   frost_sentinel: FROST_SENTINEL_PALETTE,
   void_reaver: VOID_REAVER_PALETTE,
@@ -2471,6 +2495,64 @@ export const MONSTER_ASSETS: MonsterDef[] = [
       [0,1,2,4,4,2,2,4,4,1,0,0,0,0,0,0],
       [0,0,1,5,5,1,1,5,5,0,0,0,0,0,0,0],
       [0,0,0,1,1,0,0,1,1,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'tide_revenant',
+    name: 'Tide Revenant',
+    element: 'water',
+    specialty: 'Tidal Ruin',
+    baseStats: { strength: 11, vitality: 13, dexterity: 8, luck: 5, intelligence: 11, focus: 10, hp: 120 },
+    growthRates: { strength: 1.3, vitality: 1.6, dexterity: 0.8, luck: 0.5, intelligence: 1.3, focus: 1.1 },
+    palette: MONSTER_PALETTES.tide_revenant,
+    minLevel: 41,
+    maxLevel: 50,
+    pixels: [
+      [0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+      [0,0,0,0,1,2,2,2,2,1,0,0,0,0,0,0],
+      [0,0,0,1,2,3,3,3,3,2,1,0,0,0,0,0],
+      [0,0,0,1,2,3,5,5,3,2,1,0,0,0,0,0],
+      [0,0,0,1,2,3,6,6,3,2,1,0,0,0,0,0],
+      [0,0,0,1,2,2,3,3,2,2,1,0,0,0,0,0],
+      [0,0,1,1,2,3,2,2,3,2,1,1,0,0,0,0],
+      [0,1,2,3,2,2,4,4,2,2,3,2,1,0,0,0],
+      [1,2,3,4,2,3,4,4,3,2,4,3,2,1,0,0],
+      [0,1,2,3,2,2,4,4,2,2,3,2,1,0,0,0],
+      [0,0,1,2,2,2,3,3,2,2,2,1,0,0,0,0],
+      [0,0,0,1,2,3,2,2,3,2,1,0,0,0,0,0],
+      [0,0,0,1,2,2,3,3,2,2,1,0,0,0,0,0],
+      [0,0,0,0,1,2,2,2,2,1,0,0,0,0,0,0],
+      [0,0,0,1,1,2,3,3,2,1,1,0,0,0,0,0],
+      [0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    ],
+  },
+  {
+    id: 'granite_warden',
+    name: 'Granite Warden',
+    element: 'earth',
+    specialty: 'Granite Crush',
+    baseStats: { strength: 14, vitality: 15, dexterity: 4, luck: 3, intelligence: 5, focus: 8, hp: 150 },
+    growthRates: { strength: 1.9, vitality: 2.3, dexterity: 0.4, luck: 0.3, intelligence: 0.5, focus: 0.9 },
+    palette: MONSTER_PALETTES.granite_warden,
+    minLevel: 41,
+    maxLevel: 50,
+    pixels: [
+      [0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0],
+      [0,0,0,0,1,2,3,3,3,2,1,0,0,0,0,0],
+      [0,0,0,1,2,3,5,6,5,3,2,1,0,0,0,0],
+      [0,0,0,1,2,3,6,5,6,3,2,1,0,0,0,0],
+      [0,0,0,1,2,3,5,6,5,3,2,1,0,0,0,0],
+      [0,0,1,2,2,3,3,3,3,3,2,2,1,0,0,0],
+      [0,1,2,3,2,2,3,4,3,2,2,3,2,1,0,0],
+      [1,2,3,4,2,3,4,6,4,3,2,4,3,2,1,0],
+      [1,2,3,4,2,3,4,5,4,3,2,4,3,2,1,0],
+      [0,1,2,3,2,2,3,4,3,2,2,3,2,1,0,0],
+      [0,0,1,2,2,3,3,4,3,3,2,2,1,0,0,0],
+      [0,0,1,2,2,2,3,3,3,2,2,2,1,0,0,0],
+      [0,0,0,1,2,2,2,2,2,2,2,1,0,0,0,0],
+      [0,0,0,1,3,2,1,0,1,2,3,1,0,0,0,0],
+      [0,0,1,3,3,1,0,0,0,1,3,3,1,0,0,0],
+      [0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,0],
     ],
   },
   {
